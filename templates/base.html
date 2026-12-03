@@ -41,6 +41,24 @@
         .amateur-calendar h1 { margin-bottom: 20px; }
         .amateur-calendar .story-title { margin: 0; }
         .amateur-calendar .section-tabs { justify-content: flex-start; }
+        .amateur-feature { margin: 20px 0; border-left: 4px solid #173b6c; }
+        .amateur-feature h2 { margin: 8px 0; line-height: 1.25; }
+        .amateur-feature h2 a { font-size: 1.45rem; }
+        .amateur-feature p:last-child { margin-bottom: 0; }
+        .amateur-story article { line-height: 1.6; }
+        .amateur-story h1 { line-height: 1.12; }
+        .amateur-story li { padding: 5px 0; }
+        .bout-return { padding-top: 16px; border-top: 1px solid #dce0e6; }
+        .amateur-bout-list li:target { background: #e4edf9; outline: 2px solid #173b6c; scroll-margin: 16px; }
+        .amateur-coverage header { margin: 26px 0; }
+        .amateur-coverage h1 { text-align: left; margin: 0; }
+        .amateur-coverage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+        .amateur-coverage details summary { cursor: pointer; color: #173b6c; font-weight: 600; }
+        .amateur-bout-list { background: white; border: 1px solid #dce0e6; border-radius: 10px; }
+        .amateur-bout-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; padding: 12px 16px; }
+        .amateur-bout-list li + li { border-top: 1px solid #dce0e6; }
+        .amateur-bout-list li a { flex-basis: 100%; font-size: .85rem; }
+        @media (max-width: 760px) { .amateur-coverage-grid { grid-template-columns: 1fr; gap: 8px; } }
         .topic-selector { display: none; }
         @media (max-width: 640px) {
             body { padding: 16px; }

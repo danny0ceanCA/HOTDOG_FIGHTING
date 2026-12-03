@@ -12,6 +12,7 @@ from flask import Flask, abort, render_template
 
 from news import aggregate_news, init_db
 from amateur_events import PACIFIC, cached_amateur_events, init_amateur_events, refresh_amateur_events
+from amateur_coverage import COVERAGE, COVERAGE_BY_CARD_URL, FEATURED_STORIES
 from ai_grouping import init_schema
 from ufc_events import init_events, refresh_events, cached_events
 from event_coverage import article_feed, event_article_feed, init_coverage, update_event_coverage
@@ -85,7 +86,24 @@ def create_app(db_file=None):
                 'upcoming': [card for card in cards if card.get('end_date', card['date']) >= today],
                 'past': [card for card in reversed(cards) if card.get('end_date', card['date']) < today],
             }
-        return render_template('amateur.html', sport=sport, calendars=calendars)
+        return render_template('amateur.html', sport=sport, calendars=calendars,
+                               coverage_by_card_url=COVERAGE_BY_CARD_URL,
+                               featured=FEATURED_STORIES, coverage=COVERAGE)
+
+    @app.get('/amateur/events/<slug>')
+    def amateur_event_page(slug):
+        event = COVERAGE.get(slug)
+        if event is None:
+            abort(404)
+        return render_template('amateur_event.html', event=event, event_slug=slug)
+
+    @app.get('/amateur/events/<slug>/stories/<story_slug>')
+    def amateur_story(slug, story_slug):
+        event = COVERAGE.get(slug)
+        if event is None or story_slug not in event['articles']:
+            abort(404)
+        return render_template('amateur_story.html', event=event, event_slug=slug,
+                               article=event['articles'][story_slug])
 
     @app.get('/events/<slug>')
     def event_page(slug):

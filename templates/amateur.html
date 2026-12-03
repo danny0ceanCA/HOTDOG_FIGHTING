@@ -1,10 +1,14 @@
 {% extends "base.html" %}
 {% block title %}California Amateur Fights | HOTDOG FIGHTING{% endblock %}
-{% macro event_list(cards) %}
+{% macro event_list(cards, coverage_by_card_url) %}
 <ul>
     {% for card in cards %}
     <li class="story-card">
-        <h3 class="story-title">{{ card.name }}</h3>
+        {% set coverage_slug = coverage_by_card_url.get(card.url) %}
+        <h3 class="story-title">
+            {% if coverage_slug %}<a class="story-title" href="{{ url_for('amateur_event_page', slug=coverage_slug) }}">{{ card.name }}</a>
+            {% else %}{{ card.name }}{% endif %}
+        </h3>
         <p class="story-meta">
             <time datetime="{{ card.date.isoformat() }}">{{ card.date.strftime('%a, %b %d, %Y') }}</time>
             {% if card.end_date and card.end_date != card.date %}– <time datetime="{{ card.end_date.isoformat() }}">{{ card.end_date.strftime('%b %d, %Y') }}</time>{% endif %}
@@ -33,11 +37,21 @@
     </fieldset>
     {% for name, calendar in calendars.items() %}
     <section id="amateur-{{ name }}">
+        {% if name in featured %}
+        {% set event_slug, story_slug = featured[name] %}
+        {% set event = coverage[event_slug] %}
+        {% set article = event.articles[story_slug] %}
+        <aside class="story-card amateur-feature" aria-label="Featured coverage">
+            <p class="story-meta">Featured · Sample {{ article.type|lower }} · {{ event.title }}</p>
+            <h2><a class="story-title" href="{{ url_for('amateur_story', slug=event_slug, story_slug=story_slug) }}">{{ article.title }}</a></h2>
+            <p>{{ article.summary }}</p>
+        </aside>
+        {% endif %}
         <h2>Upcoming {{ 'MMA' if name == 'mma' else 'boxing' }}</h2>
-        {% if calendar.upcoming %}{{ event_list(calendar.upcoming) }}{% else %}<p>No upcoming events listed.</p>{% endif %}
+        {% if calendar.upcoming %}{{ event_list(calendar.upcoming, coverage_by_card_url) }}{% else %}<p>No upcoming events listed.</p>{% endif %}
         {% if calendar.past %}
         <h2>Past events</h2>
-        {{ event_list(calendar.past) }}
+        {{ event_list(calendar.past, coverage_by_card_url) }}
         {% endif %}
     </section>
     {% endfor %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} | HOTDOG FIGHTING{% endblock %}
+{% block content %}
+<main class="news-section event-coverage amateur-story">
+    <a href="{{ url_for('amateur') }}">&larr; California amateur fights</a>
+    <article>
+        <header>
+            <p class="story-meta">Sample {{ article.type|lower }} · {{ event.sport }}</p>
+            <h1>{{ article.title }}</h1>
+            <p><a href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event.title }}</a>
+                · <time datetime="{{ event.date }}">{{ event.date_label }}</time></p>
+        </header>
+        <p>{{ article.summary }}</p>
+        {% if article.prompts %}
+        <h2>Interview questions</h2>
+        <ol>{% for question in article.prompts %}<li>{{ question }}</li>{% endfor %}</ol>
+        {% else %}
+        <p>{{ article.body }}</p>
+        {% endif %}
+        {% if article.bout_anchor %}
+        <p class="bout-return"><a href="{{ url_for('amateur_event_page', slug=event_slug, _anchor=article.bout_anchor) }}">View {{ article.matchup }} on the bout card &rarr;</a></p>
+        {% endif %}
+    </article>
+</main>
+{% endblock %}

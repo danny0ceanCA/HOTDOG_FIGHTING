@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} | HOTDOG FIGHTING{% endblock %}
+{% block content %}
+<main class="news-section amateur-calendar amateur-coverage">
+    <a href="{{ url_for('amateur') }}">&larr; California amateur fights</a>
+    <header>
+        <p>{{ event.sport }}</p>
+        <h1>{{ event.title }}</h1>
+        <p><time datetime="{{ event.date }}">{{ event.date_label }}</time> · {{ event.venue }}</p>
+        <a href="{{ event.official_url }}">Official CAMO bout card</a>
+    </header>
+
+    <div class="amateur-coverage-grid">
+        <section aria-labelledby="coverage-heading">
+            <h2 id="coverage-heading">Interviews &amp; articles</h2>
+            <p class="story-meta">Sample stories for this preview. The interview is a proposed Q&amp;A.</p>
+            {% for story_slug, article in event.articles.items() %}
+            <article class="story-card" id="{{ story_slug }}">
+                <p class="story-meta">{{ article.type }} · Sample</p>
+                <h3 class="story-title"><a class="story-title" href="{{ url_for('amateur_story', slug=event_slug, story_slug=story_slug) }}">{{ article.title }}</a></h3>
+                {% if article.matchup %}<p class="story-meta">{{ article.matchup }}</p>{% endif %}
+                <p>{{ article.summary }}</p>
+                {% if article.prompts %}
+                <details>
+                    <summary>Preview the questions</summary>
+                    <ol>
+                        {% for question in article.prompts %}<li>{{ question }}</li>{% endfor %}
+                    </ol>
+                </details>
+                {% else %}
+                <p>{{ article.body }}</p>
+                {% endif %}
+            </article>
+            {% endfor %}
+        </section>
+        <section aria-labelledby="bout-card-heading">
+            <h2 id="bout-card-heading">Bout card</h2>
+            <ul class="amateur-bout-list">
+                {% for red, blue, weight, story_slug in event.bouts %}
+                <li{% if story_slug %} id="{{ event.articles[story_slug].bout_anchor }}"{% endif %}>
+                    <span>{{ red }} vs. {{ blue }}</span>
+                    <span class="story-meta">{{ weight }} lb</span>
+                    {% if story_slug %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=story_slug) }}">Related interview preview</a>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+</main>
+{% endblock %}
