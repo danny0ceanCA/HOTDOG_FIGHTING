@@ -13,7 +13,6 @@
     <div class="amateur-coverage-grid">
         <section aria-labelledby="coverage-heading">
             <h2 id="coverage-heading">Interviews &amp; articles</h2>
-            <p class="story-meta">Sample stories for this preview. The interview is a proposed Q&amp;A.</p>
             {% for story_slug, article in event.articles.items() %}
             <article class="story-card" id="{{ story_slug }}">
                 <p class="story-meta">{{ article.type }} · Sample</p>

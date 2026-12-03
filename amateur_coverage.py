@@ -1,4 +1,4 @@
-"""Editorial coverage and the source-verified bout card for the sample event."""
+"""Editorial coverage and source-verified bout cards for amateur events."""
 
 COVERAGE = {
     'battle-at-the-hive-5': {
@@ -9,7 +9,7 @@ COVERAGE = {
         'venue': 'The Hornets Nest at Sacramento State, Sacramento',
         'official_url': 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr',
         'bouts': [
-            ('Jayden Allanach', 'Ryan Harwell', 135, 'before-the-bell'),
+            ('Jayden Allanach', 'Ryan Harwell', 135, None),
             ('Andre Huddleston', 'Ali Hashimi', 160, None),
             ('Jacob Davis', 'Ty Crisp', 170, None),
             ('Viktor Oliver', 'Niko Perez', 170, None),
@@ -21,18 +21,6 @@ COVERAGE = {
             ('Josiah Sandoval', 'Jared Hunter', 135, None),
         ],
         'articles': {
-            'before-the-bell': {
-                'type': 'Interview',
-                'title': 'Before the Bell: Preparing for an Amateur Debut',
-                'matchup': 'Jayden Allanach vs. Ryan Harwell',
-                'bout_anchor': 'allanach-harwell',
-                'summary': 'A proposed pre-fight Q&A with Jayden Allanach about his first training camp and what he hopes to learn from his debut.',
-                'prompts': [
-                    'What surprised you most about preparing for your first bout?',
-                    'What’s one thing your coaches want you to focus on?',
-                    'How do you plan to spend the hours before the first bell?',
-                ],
-            },
             'first-time-fan': {
                 'type': 'Card preview',
                 'title': 'A First-Time Fan’s Guide to Battle at the Hive 5',

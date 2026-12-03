@@ -85,10 +85,16 @@ def create_app(db_file=None):
             calendars[name] = {
                 'upcoming': [card for card in cards if card.get('end_date', card['date']) >= today],
                 'past': [card for card in reversed(cards) if card.get('end_date', card['date']) < today],
+                'interviews': [
+                    (event_slug, event['title'], story_slug, article)
+                    for event_slug, event in COVERAGE.items()
+                    if event['sport'].lower() == f'amateur {name}'
+                    for story_slug, article in event['articles'].items()
+                    if article['type'] == 'Interview'
+                ],
             }
         return render_template('amateur.html', sport=sport, calendars=calendars,
-                               coverage_by_card_url=COVERAGE_BY_CARD_URL,
-                               coverage=COVERAGE)
+                               coverage_by_card_url=COVERAGE_BY_CARD_URL)
 
     @app.get('/amateur/events/<slug>')
     def amateur_event_page(slug):

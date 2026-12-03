@@ -37,29 +37,25 @@
     </fieldset>
     {% for name, calendar in calendars.items() %}
     <section id="amateur-{{ name }}">
-        {% if name == 'mma' %}
-        <nav class="mma-section-links" aria-label="Amateur MMA sections">
-            <a href="#mma-interviews">Interviews</a>
-            <a href="#mma-upcoming">Upcoming events</a>
+        <nav class="amateur-section-links" aria-label="Amateur {{ 'MMA' if name == 'mma' else 'boxing' }} sections">
+            <a href="#{{ name }}-interviews">Interviews</a>
+            <a href="#{{ name }}-upcoming">Upcoming events</a>
         </nav>
-        {% endif %}
-        <div{% if name == 'mma' %} class="mma-calendar-columns"{% endif %}>
-            {% if name == 'mma' %}
-            <section aria-labelledby="mma-interviews">
-                <h2 id="mma-interviews" tabindex="-1">Interviews</h2>
-                {% for event_slug, event in coverage.items() if event.sport == 'Amateur MMA' %}
-                {% for story_slug, article in event.articles.items() if article.type == 'Interview' %}
+        <div class="amateur-calendar-columns">
+            <section aria-labelledby="{{ name }}-interviews">
+                <h2 id="{{ name }}-interviews" tabindex="-1">Interviews</h2>
+                {% for event_slug, event_title, story_slug, article in calendar.interviews %}
                 <article class="story-card amateur-feature">
-                    <p class="story-meta">Sample interview · {{ event.title }}</p>
+                    <p class="story-meta">{{ event_title }}</p>
                     <h3><a class="story-title" href="{{ url_for('amateur_story', slug=event_slug, story_slug=story_slug) }}">{{ article.title }}</a></h3>
                     <p>{{ article.summary }}</p>
                 </article>
-                {% endfor %}
+                {% else %}
+                <p>No interviews published yet.</p>
                 {% endfor %}
             </section>
-            {% endif %}
             <section aria-labelledby="{{ name }}-upcoming">
-                <h2 id="{{ name }}-upcoming" tabindex="-1">{{ 'Upcoming events' if name == 'mma' else 'Upcoming boxing' }}</h2>
+                <h2 id="{{ name }}-upcoming" tabindex="-1">Upcoming events</h2>
                 {% if calendar.upcoming %}{{ event_list(calendar.upcoming, coverage_by_card_url) }}{% else %}<p>No upcoming events listed.</p>{% endif %}
             </section>
         </div>
