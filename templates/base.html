@@ -24,11 +24,29 @@
         .event-coverage header { margin: 24px 0; }
         .event-coverage h1 { margin: 0; text-align: left; }
         .event-coverage a:not(.story-title, .event-tag) { color: #173b6c; }
+        .desktop-topics, .section-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+        .section-tab {
+            display: block; padding: 12px 14px; background: white; border: 1px solid #dce0e6;
+            border-radius: 8px; text-align: center; color: #173b6c; font-weight: bold; text-decoration: none;
+        }
+        .sport-selector { border: 0; padding: 0; margin: 0; min-width: 0; }
+        .sport-selector legend { margin-bottom: 6px; }
+        .sport-selector label { cursor: pointer; }
+        .sport-selector input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+        .sport-selector input:checked + span { background: #173b6c; border-color: #173b6c; color: white; }
+        .sport-selector input:focus-visible + span { outline: 3px solid #bf5814; outline-offset: 3px; }
+        .amateur-calendar:has(#amateur-mma-toggle:checked) #amateur-boxing,
+        .amateur-calendar:has(#amateur-boxing-toggle:checked) #amateur-mma { display: none; }
+        .amateur-calendar { max-width: 800px; margin: 0 auto; }
+        .amateur-calendar h1 { margin-bottom: 20px; }
+        .amateur-calendar .story-title { margin: 0; }
+        .amateur-calendar .section-tabs { justify-content: flex-start; }
         .topic-selector { display: none; }
         @media (max-width: 640px) {
             body { padding: 16px; }
             h1 { font-size: 2rem; }
             .news-container { flex-direction: column; }
+            .desktop-topics { display: none; }
             .topic-selector {
                 display: flex; gap: 8px; position: sticky; top: 0; z-index: 10;
                 margin: 20px 0 8px; padding: 10px; border: 1px solid #dce0e6;
@@ -38,9 +56,10 @@
             .topic-selector label { flex: 1; text-align: center; cursor: pointer; }
             .topic-selector input { position: absolute; width: 1px; height: 1px; opacity: 0; }
             .topic-selector span {
-                display: block; padding: 14px 16px; border-radius: 8px; background: white;
+                    display: block; padding: 14px 8px; border-radius: 8px; background: white;
                 border: 1px solid #dce0e6; font-weight: bold; color: #173b6c;
             }
+                .topic-selector .section-tab { flex: 1; padding: 14px 8px; }
             .topic-selector input:checked + span { background: #173b6c; color: white; border-color: #173b6c; }
             .topic-selector input:focus-visible + span { outline: 3px solid #bf5814; outline-offset: 3px; }
             body:has(#topic-mma:checked) #boxing-news,

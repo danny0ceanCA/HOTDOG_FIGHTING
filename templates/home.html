@@ -2,10 +2,14 @@
 {% from "articles.html" import article_list %}
 {% block content %}
 <h1>HOTDOG FIGHTING</h1>
+<nav class="desktop-topics" aria-label="Fight coverage">
+    <a class="section-tab" href="{{ url_for('amateur') }}">Amateur</a>
+</nav>
 <fieldset class="topic-selector">
     <legend>Choose your topic</legend>
     <label><input type="radio" name="topic" id="topic-mma" value="mma" aria-controls="mma-news" checked><span>MMA</span></label>
     <label><input type="radio" name="topic" id="topic-boxing" value="boxing" aria-controls="boxing-news"><span>Boxing</span></label>
+    <a class="section-tab" href="{{ url_for('amateur') }}">Amateur</a>
 </fieldset>
 <div class="news-container">
     <section class="news-section" id="mma-news" aria-labelledby="mma-heading">

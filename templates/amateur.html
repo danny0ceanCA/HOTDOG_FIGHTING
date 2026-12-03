@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}California Amateur Fights | HOTDOG FIGHTING{% endblock %}
+{% macro event_list(cards) %}
+<ul>
+    {% for card in cards %}
+    <li class="story-card">
+        <h3 class="story-title">{{ card.name }}</h3>
+        <p class="story-meta"><time datetime="{{ card.date.isoformat() }}">{{ card.date.strftime('%a, %b %d, %Y') }}</time> · {{ card.venue }}</p>
+        {% if card.details %}<p class="story-meta">{{ card.details }}</p>{% endif %}
+        <a href="{{ card.url }}">{{ card.source }}</a>
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+{% block content %}
+<main class="news-section amateur-calendar">
+    <p><a href="{{ url_for('home') }}">← Fight news</a></p>
+    <h1>California Amateur Fights</h1>
+    <fieldset class="section-tabs sport-selector">
+        <legend>Choose a sport</legend>
+        <label>
+            <input type="radio" name="amateur-sport" id="amateur-mma-toggle" aria-controls="amateur-mma"{% if sport == 'mma' %} checked{% endif %}>
+            <span class="section-tab">MMA</span>
+        </label>
+        <label>
+            <input type="radio" name="amateur-sport" id="amateur-boxing-toggle" aria-controls="amateur-boxing"{% if sport == 'boxing' %} checked{% endif %}>
+            <span class="section-tab">Boxing</span>
+        </label>
+    </fieldset>
+    {% for name, calendar in calendars.items() %}
+    <section id="amateur-{{ name }}">
+        <h2>Upcoming {{ 'MMA' if name == 'mma' else 'boxing' }}</h2>
+        {% if calendar.upcoming %}{{ event_list(calendar.upcoming) }}{% else %}<p>No upcoming events listed.</p>{% endif %}
+        {% if calendar.past %}
+        <h2>Past events</h2>
+        {{ event_list(calendar.past) }}
+        {% endif %}
+    </section>
+    {% endfor %}
+</main>
+{% endblock %}

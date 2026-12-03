@@ -4,8 +4,9 @@ import logging
 import os
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from flask import Flask, abort, render_template
@@ -14,6 +15,29 @@ from news import aggregate_news, init_db
 from ai_grouping import init_schema
 from ufc_events import init_events, refresh_events, cached_events
 from event_coverage import article_feed, event_article_feed, init_coverage, update_event_coverage
+
+AMATEUR_EVENTS = {
+    'mma': [
+        {
+            'name': 'Battle at the Hive 5',
+            'date': date(2026, 12, 11),
+            'venue': 'The Hornets Nest at Sacramento State, Sacramento',
+            'details': 'First bout at 7 p.m. Pacific · 10 bouts listed',
+            'source': 'CAMO bout card',
+            'url': 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr',
+        },
+    ],
+    'boxing': [
+        {
+            'name': 'War in the Bay 2',
+            'date': date(2026, 12, 12),
+            'venue': 'Stone Boxing, San Jose',
+            'details': '',
+            'source': 'USA Boxing event listing',
+            'url': 'https://usab.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=692278',
+        },
+    ],
+}
 
 
 def refresh_event_data(db_file, force=False):
@@ -40,6 +64,21 @@ def create_app(db_file=None):
             return render_template('home.html',
                 mma_articles=article_feed(app.config['DB_FILE'], conn, 'MMA'),
                 boxing_articles=article_feed(app.config['DB_FILE'], conn, 'Boxing'))
+
+    @app.get('/amateur')
+    @app.get('/amateur/<sport>')
+    def amateur(sport='mma'):
+        if sport not in AMATEUR_EVENTS:
+            abort(404)
+        today = datetime.now(ZoneInfo('America/Los_Angeles')).date()
+        calendars = {}
+        for name, events in AMATEUR_EVENTS.items():
+            cards = sorted(events, key=lambda card: card['date'])
+            calendars[name] = {
+                'upcoming': [card for card in cards if card['date'] >= today],
+                'past': [card for card in reversed(cards) if card['date'] < today],
+            }
+        return render_template('amateur.html', sport=sport, calendars=calendars)
 
     @app.get('/events/<slug>')
     def event_page(slug):
