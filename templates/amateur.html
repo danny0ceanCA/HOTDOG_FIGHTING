@@ -5,7 +5,11 @@
     {% for card in cards %}
     <li class="story-card">
         <h3 class="story-title">{{ card.name }}</h3>
-        <p class="story-meta"><time datetime="{{ card.date.isoformat() }}">{{ card.date.strftime('%a, %b %d, %Y') }}</time> · {{ card.venue }}</p>
+        <p class="story-meta">
+            <time datetime="{{ card.date.isoformat() }}">{{ card.date.strftime('%a, %b %d, %Y') }}</time>
+            {% if card.end_date and card.end_date != card.date %}– <time datetime="{{ card.end_date.isoformat() }}">{{ card.end_date.strftime('%b %d, %Y') }}</time>{% endif %}
+            · {{ card.venue }}
+        </p>
         {% if card.details %}<p class="story-meta">{{ card.details }}</p>{% endif %}
         <a href="{{ card.url }}">{{ card.source }}</a>
     </li>

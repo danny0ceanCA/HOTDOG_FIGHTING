@@ -6,12 +6,12 @@ import sqlite3
 from contextlib import closing
 from datetime import date, datetime, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from flask import Flask, abort, render_template
 
 from news import aggregate_news, init_db
+from amateur_events import PACIFIC, cached_amateur_events, init_amateur_events, refresh_amateur_events
 from ai_grouping import init_schema
 from ufc_events import init_events, refresh_events, cached_events
 from event_coverage import article_feed, event_article_feed, init_coverage, update_event_coverage
@@ -53,6 +53,7 @@ def create_app(db_file=None):
     init_schema(app.config['DB_FILE'])
     init_events(app.config['DB_FILE'])
     init_coverage(app.config['DB_FILE'])
+    init_amateur_events(app.config['DB_FILE'])
 
     @app.route('/api/events')
     def events():
@@ -70,13 +71,19 @@ def create_app(db_file=None):
     def amateur(sport='mma'):
         if sport not in AMATEUR_EVENTS:
             abort(404)
-        today = datetime.now(ZoneInfo('America/Los_Angeles')).date()
+        today = datetime.now(PACIFIC).date()
+        imported = cached_amateur_events(app.config['DB_FILE'])
         calendars = {}
-        for name, events in AMATEUR_EVENTS.items():
-            cards = sorted(events, key=lambda card: card['date'])
+        for name, starter in AMATEUR_EVENTS.items():
+            cards = starter
+            if name in imported:
+                cards = [dict(card, date=date.fromisoformat(card['date']),
+                              end_date=date.fromisoformat(card.get('end_date', card['date'])))
+                         for card in imported[name]]
+            cards = sorted(cards, key=lambda card: (card['date'], card['name']))
             calendars[name] = {
-                'upcoming': [card for card in cards if card['date'] >= today],
-                'past': [card for card in reversed(cards) if card['date'] < today],
+                'upcoming': [card for card in cards if card.get('end_date', card['date']) >= today],
+                'past': [card for card in reversed(cards) if card.get('end_date', card['date']) < today],
             }
         return render_template('amateur.html', sport=sport, calendars=calendars)
 
@@ -97,6 +104,7 @@ def main():
     parser.add_argument('--init-db', action='store_true', help='Migrate the database and exit')
     parser.add_argument('--refresh', action='store_true', help='Fetch feeds once and exit')
     parser.add_argument('--refresh-events', action='store_true', help='Refresh official UFC event cards and exit')
+    parser.add_argument('--refresh-amateur', action='store_true', help='Refresh California amateur calendars and exit')
     parser.add_argument('--events-status', action='store_true', help='Show cached event source status and exit')
     parser.add_argument('--match-events', action='store_true', help='Tag individual articles with cached UFC events and exit')
     args = parser.parse_args()
@@ -106,6 +114,12 @@ def main():
         return
     if args.match_events:
         print(update_event_coverage(app.config['DB_FILE']))
+        return
+    if args.refresh_amateur:
+        counts = refresh_amateur_events(app.config['DB_FILE'])
+        print(counts)
+        if any(count is None for count in counts.values()):
+            raise SystemExit(1)
         return
     if args.refresh_events:
         print(refresh_event_data(app.config['DB_FILE'], force=True))
@@ -120,6 +134,8 @@ def main():
     from waitress import serve
     scheduler = BackgroundScheduler(timezone='UTC')
     scheduler.add_job(refresh_event_data, 'interval', hours=6, args=[app.config['DB_FILE']],
+                      next_run_time=datetime.now(timezone.utc), max_instances=1, coalesce=True)
+    scheduler.add_job(refresh_amateur_events, 'interval', hours=6, args=[app.config['DB_FILE']],
                       next_run_time=datetime.now(timezone.utc), max_instances=1, coalesce=True)
     scheduler.add_job(aggregate_news, 'interval', minutes=int(os.getenv('REFRESH_MINUTES', '90')),
                       args=[app.config['DB_FILE']], next_run_time=datetime.now(timezone.utc),

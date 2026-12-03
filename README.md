@@ -34,6 +34,7 @@ The Procfile launches `python app.py`. Use one application process with persiste
 python app.py --init-db
 python app.py --refresh
 python app.py --refresh-events
+python app.py --refresh-amateur
 python app.py --match-events
 python app.py --events-status
 python -m unittest discover -s tests -v
@@ -49,6 +50,10 @@ The official `https://www.ufc.com/events` listing supplies up to 12 cached cards
 Explicit references to verified numbered events can display badges immediately. AI reviews up to 40 changed candidate articles per run using public headline/date and cached card evidence. Roster mentions use a 60-day pre-event window; explicit numbered-event references can match farther ahead. Coverage through seven days after an event remains eligible. Archived full-fight videos and ambiguous identities are excluded from roster matching. A tag such as “Fighter on UFC 336” identifies coverage of an athlete on an upcoming card. The six-hour main-card grace window avoids treating an in-progress event as past.
 
 Decisions are cached per article in `event_story_links`, validated against known events and confidence >= 0.85, and invalidated when article/card inputs change. OpenAI requests use structured output, `store=false`, and no automatic retries. Usage is billed to the configured OpenAI project. Without a key or when the API fails, articles remain visible and explicit numbered-event badges still work. Page loads never call AI. Automatic story grouping and group naming are disabled; historical assignments/titles remain in SQLite but do not affect display or tagging.
+
+## California amateur calendar
+
+The Amateur page shows upcoming California MMA and boxing cards. The launcher refreshes the CAMO and USA Boxing listings at startup and every six hours. It caches each source independently and retains the last successful listings after a failed refresh. The page reads the cache and uses starter listings before the first successful refresh. Recent past listings are retained for 45 days. Run `python app.py --refresh-amateur` to refresh the calendars directly.
 
 ## Database maintenance
 
