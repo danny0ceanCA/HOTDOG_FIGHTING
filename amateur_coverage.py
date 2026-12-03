@@ -44,4 +44,3 @@ COVERAGE = {
 }
 
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
-FEATURED_STORIES = {'mma': ('battle-at-the-hive-5', 'before-the-bell')}

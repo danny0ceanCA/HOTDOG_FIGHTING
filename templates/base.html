@@ -41,9 +41,16 @@
         .amateur-calendar h1 { margin-bottom: 20px; }
         .amateur-calendar .story-title { margin: 0; }
         .amateur-calendar .section-tabs { justify-content: flex-start; }
-        .amateur-feature { margin: 20px 0; border-left: 4px solid #173b6c; }
-        .amateur-feature h2 { margin: 8px 0; line-height: 1.25; }
-        .amateur-feature h2 a { font-size: 1.45rem; }
+        .mma-calendar-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; }
+        .mma-section-links { display: none; }
+        @media (max-width: 760px) {
+            .mma-calendar-columns { grid-template-columns: minmax(0, 1fr); gap: 0; }
+            .mma-section-links { display: flex; gap: 16px; margin-top: 16px; }
+            .mma-section-links a { padding: 6px 0; color: #173b6c; }
+        }
+        .amateur-feature { border-left: 4px solid #173b6c; }
+        .amateur-feature h3 { margin: 8px 0; line-height: 1.25; }
+        .amateur-feature h3 a { font-size: 1.45rem; }
         .amateur-feature p:last-child { margin-bottom: 0; }
         .amateur-story article { line-height: 1.6; }
         .amateur-story h1 { line-height: 1.12; }
