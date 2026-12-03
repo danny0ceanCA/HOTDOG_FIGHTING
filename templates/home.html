@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% from "articles.html" import article_list %}
 {% block content %}
-<h1>HOTDOG FIGHTING</h1>
+<header class="mascot-masthead">
+    <h1>HOTDOG FIGHTING</h1>
+    <img src="{{ url_for('static', filename='flying-frank.png') }}" width="162" height="162" alt="Flying Frank karate-chops a mustard packet">
+</header>
 <nav class="desktop-topics" aria-label="Fight coverage">
     <a class="section-tab" href="{{ url_for('amateur') }}">Amateur</a>
 </nav>
