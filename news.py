@@ -27,6 +27,7 @@ NEWS_SOURCES = {
         'https://www.mmafighting.com/rss/current.xml',
         'https://www.mmaweekly.com/feed',
         'https://mmajunkie.usatoday.com/feed',
+        'https://vestnikmma.kz/feed/',
     ],
     'Boxing': [
         'https://www.badlefthook.com/rss/index.xml',
