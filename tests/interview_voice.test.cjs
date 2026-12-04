@@ -115,6 +115,22 @@ test('manual recovery waits for an explicit submit and a receipt clears only its
     assert.equal(storage.size, 0);
 });
 
+test('a ten-minute promoter call stays open past seven minutes and cues the wrap in its final 45 seconds', async () => {
+    const call = interview({connect: async () => ({ok: true, json: async () => ({seconds_remaining: 600, sdp: 'answer'})})});
+    await call.start();
+    call.event('session.started');
+    call.fire(250, 420000);
+    call.fire(250, 554000);
+    assert.deepEqual(call.channel.sent, []);
+    assert.equal(call.media.stopped, false);
+    call.fire(250, 555000);
+    call.fire(250, 599000);
+    assert.deepEqual(call.channel.sent.map(message => message.type), ['session.thinking.append']);
+    call.fire(250, 600000);
+    assert.deepEqual(call.channel.sent.map(message => message.type), ['session.thinking.append', 'session.close']);
+    assert.ok(call.media.stopped);
+});
+
 test('a six-minute promoter call cues the wrap once, captures both speakers and submits once', async () => {
     const call = interview();
     await call.start();

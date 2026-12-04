@@ -190,7 +190,7 @@ class LiveRegionalInviteTests(unittest.TestCase):
         action = form['action']
         other = self.page(self.dot, '/fighter-briefs')
         self.assertEqual(self.post(self.dot, action, other, name='Morgan').status_code, 403)
-        for minutes in ('4', '8', '5.5'):
+        for minutes in ('4', '8', '11', '5.5'):
             self.assertEqual(self.post(self.owner, action, form, name='Morgan', minutes=minutes).status_code, 400)
         self.assertEqual(self.post(self.owner, action, form, name='Morgan Lee').status_code, 302)
         link = self.desk(self.mma).find('a', string='Open promoter view')['href']
@@ -312,8 +312,9 @@ class LiveRegionalInviteTests(unittest.TestCase):
         desk = self.desk(slug)
         form = desk.select_one('#promoter-interview form')
         self.assertEqual(form.select_one('option[selected]')['value'], '6')
+        self.assertIsNotNone(form.select_one('option[value="10"]'))
         self.assertEqual(form.button.get_text(strip=True), 'Create promoter invite')
-        created = self.post(self.owner, form['action'], form, name='Casey Smith', minutes='7')
+        created = self.post(self.owner, form['action'], form, name='Casey Smith', minutes='10')
         self.assertIn(created.status_code, (302, 303))
         path = urlsplit(self.desk(slug).find('a', string='Open promoter view')['href']).path
         visitor = self.app.test_client()
@@ -325,7 +326,7 @@ class LiveRegionalInviteTests(unittest.TestCase):
         self.post(self.dot, '/fighter-briefs', action='submit', event=slug,
                   briefs=json.dumps(dict(event=slug, briefs=[research])))
         invite = self.page(self.fighter, path)
-        self.assertIn('7 minutes', invite.get_text())
+        self.assertIn('10 minutes', invite.get_text())
         self.assertIn('Promoter Preview', invite.get_text())
         notice = invite.select_one('[name=publication_notice]')['value']
         self.assertEqual(self.post(self.fighter, path, invite, consent='yes', publication_notice=notice).location,
@@ -335,16 +336,28 @@ class LiveRegionalInviteTests(unittest.TestCase):
         self.assertEqual(interview.select_one('#voice-interview')['data-speaker'], 'Promoter')
         self.assertNotIn(note, str(interview))
         answer = BytesIO(b'{"session":{"id":"promoter-call"},"transport":{"sdp":"answer"}}')
-        with patch('interview_voice.urlopen', return_value=answer) as provider, patch('interview_preview.Timer') as timer:
+        started = datetime.now(timezone.utc).timestamp()
+        with patch('interview_voice.urlopen', return_value=answer) as provider, patch('interview_preview.Timer') as timer, patch(
+                'interview_preview.time', return_value=started):
             connected = self.post(self.fighter, '/interview/voice-session', interview, sdp='v=0')
         self.assertEqual(connected.status_code, 200)
         remaining = connected.json['seconds_remaining']
-        self.assertAlmostEqual(remaining, 7 * 60, delta=2)
+        self.assertAlmostEqual(remaining, 600, delta=2)
         self.assertEqual(timer.call_args.args[0], remaining)
         self.assertEqual(timer.call_args.args[1].__name__, 'end_due_voice')
         self.assertEqual(timer.call_args.kwargs['args'], (slug, 'Casey Smith', '', 'promoter-call'))
         timer.return_value.start.assert_called_once_with()
-        self.assertIn(note, str(json.loads(provider.call_args.args[0].data)['session']['input']))
+        session_payload = json.loads(provider.call_args.args[0].data)['session']
+        self.assertIn(note, str(session_payload['input']))
+        self.assertIn('up to 10 minutes', session_payload['instructions'])
+        sweep = self.app.extensions['end_overdue_voice_sessions']
+        with patch('interview_preview.time', return_value=started + 599) as clock, patch(
+                'interview_preview.hang_up', return_value=True) as hang_up:
+            sweep()
+            hang_up.assert_not_called()
+            clock.return_value = started + 600
+            sweep()
+            hang_up.assert_called_once_with('test-voice', 'promoter-call')
         wrong_role = self.post(self.fighter, '/interview', interview, transcript=json.dumps([['Fighter', 'Hello']]))
         self.assertEqual(wrong_role.status_code, 400)
         question = 'What went into getting this event ready?'

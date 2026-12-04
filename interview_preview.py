@@ -40,6 +40,7 @@ from regional_desk_cards import LocalCards, register_card_controls
 DEMO_PASSCODE = 'frank-preview'
 INVITES_PER_CARD = 6
 MODERATION_PAGE_SIZE = 50
+PROMOTER_CALL_LENGTHS = ('5', '6', '7', '10')
 # Outside both the legacy roster indices and the hashed matchup slot range.
 PROMOTER_NUMBER = 1 << 130
 
@@ -490,7 +491,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                event=event, slug=slug, fighters=fighters,
                                entries=entries, used=used, limit=limits['slots'], batch=batch,
                                matched_brief_count=len(briefs), brief_records=briefs, fighter_numbers=numbers,
-                               promoters=promoters, promoter_number=PROMOTER_NUMBER)
+                               promoters=promoters, promoter_number=PROMOTER_NUMBER,
+                               promoter_call_lengths=PROMOTER_CALL_LENGTHS)
 
     @app.post('/interview-desk/<slug>/promoter-invite')
     def promoter_invite(slug):
@@ -498,8 +500,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         desk_event(slug)
         name = normalize('NFC', request.form.get('name', '').strip())
         minutes = request.form.get('minutes', '6')
-        if not name or not name.isprintable() or len(name) > 100 or minutes not in ('5', '6', '7'):
-            abort(400, 'Enter the promoter’s name and choose a call length of 5, 6, or 7 minutes.')
+        if not name or not name.isprintable() or len(name) > 100 or minutes not in PROMOTER_CALL_LENGTHS:
+            abort(400, 'Enter the promoter’s name and select one of the available call lengths.')
         name = ' '.join(name.split())
         name_key = promoter_name_key(name)
         with store().card(slug, write=True) as entries:

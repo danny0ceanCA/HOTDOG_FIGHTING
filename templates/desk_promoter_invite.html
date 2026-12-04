@@ -9,8 +9,8 @@
             </label>
             <label for="promoter-minutes">Interview length
                 <select id="promoter-minutes" name="minutes">
-                    {% for minutes in (5, 6, 7) %}
-                    <option value="{{ minutes }}"{% if minutes == 6 %} selected{% endif %}>{{ minutes }} minutes</option>
+                    {% for minutes in promoter_call_lengths %}
+                    <option value="{{ minutes }}"{% if minutes == '6' %} selected{% endif %}>{{ minutes }} minutes</option>
                     {% endfor %}
                 </select>
             </label>
