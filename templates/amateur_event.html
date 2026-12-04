@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% from 'coverage_layout.html' import assets, story_card %}
+{% block head %}{{ assets() }}{% endblock %}
 {% block title %}{{ event.title }} | HOTDOG FIGHTING{% endblock %}
 {% block content %}
 <main class="news-section amateur-calendar amateur-coverage">
@@ -25,18 +27,14 @@
             <h2 id="coverage-heading">Interviews &amp; Articles</h2>
             {% set interviews = published_interviews(event_slug) if config.INTERVIEW_DESK_ENABLED and event.bouts else [] %}
             {% for number, item in interviews %}
-            <article class="story-card">
-                <p class="story-meta">Interview</p>
-                <h3 class="story-title"><a class="story-title" href="{{ url_for('preview_interview_article', slug=event_slug, number=number) }}">{{ item.title }}</a></h3>
-            </article>
+            {{ story_card(item.title, 'Interview', item.published_on,
+                          url_for('preview_interview_article', slug=event_slug, number=number),
+                          matchup=item.fighter ~ ' vs. ' ~ item.opponent) }}
             {% endfor %}
             {% for story_slug, article in event.articles.items() %}
-            <article class="story-card" id="{{ story_slug }}">
-                <p class="story-meta">{{ article.type }}</p>
-                <h3 class="story-title"><a class="story-title" href="{{ url_for('amateur_story', slug=event_slug, story_slug=story_slug) }}">{{ article.title }}</a></h3>
-                {% if article.matchup %}<p class="story-meta">{{ article.matchup }}</p>{% endif %}
-                <p>{{ article.summary }}</p>
-            </article>
+            {{ story_card(article.title, article.type, article.published_on,
+                          url_for('amateur_story', slug=event_slug, story_slug=story_slug),
+                          summary=article.summary, matchup=article.matchup, story_id=story_slug) }}
             {% endfor %}
             {% if not event.articles and not interviews %}<p>No interviews or articles have been published for this card yet.</p>{% endif %}
         </section>

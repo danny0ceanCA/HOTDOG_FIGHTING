@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% from 'coverage_layout.html' import assets, story_card %}
+{% block head %}{{ assets() }}{% endblock %}
 {% block title %}California Regional Fights | HOTDOG FIGHTING{% endblock %}
 {% macro event_list(cards) %}
 <ul>
@@ -45,17 +47,14 @@
                 <h2 id="{{ name }}-interviews" tabindex="-1">Interviews &amp; Articles</h2>
                 {% set desk_interviews = published_by_sport(name) if config.INTERVIEW_DESK_ENABLED else [] %}
                 {% for event_slug, event_title, number, item in desk_interviews %}
-                <article class="story-card amateur-feature">
-                    <p class="story-meta">Interview · <a href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event_title }}</a></p>
-                    <h3><a class="story-title" href="{{ url_for('preview_interview_article', slug=event_slug, number=number) }}">{{ item.title }}</a></h3>
-                </article>
+                {{ story_card(item.title, 'Interview', item.published_on,
+                              url_for('preview_interview_article', slug=event_slug, number=number),
+                              event_title=event_title, event_slug=event_slug) }}
                 {% endfor %}
                 {% for event_slug, event_title, story_slug, article in calendar.articles %}
-                <article class="story-card amateur-feature">
-                    <p class="story-meta">{{ article.type }} · <a href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event_title }}</a></p>
-                    <h3><a class="story-title" href="{{ url_for('amateur_story', slug=event_slug, story_slug=story_slug) }}">{{ article.title }}</a></h3>
-                    <p>{{ article.summary }}</p>
-                </article>
+                {{ story_card(article.title, article.type, article.published_on,
+                              url_for('amateur_story', slug=event_slug, story_slug=story_slug),
+                              summary=article.summary, event_title=event_title, event_slug=event_slug) }}
                 {% else %}
                 {% if not desk_interviews %}<p>No interviews or articles published yet.</p>{% endif %}
                 {% endfor %}

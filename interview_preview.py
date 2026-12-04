@@ -346,6 +346,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False):
                 item.title, item.body = title, body
                 if action == 'publish':
                     item.status = 'Published'
+                    item.published_at = datetime.now(timezone.utc).isoformat()
                     return redirect(url_for('preview_interview_article', slug=slug, number=number))
                 return desk_redirect(slug)
         return render_template('interview_preview.html', view='review', event=COVERAGE[slug], item=item)
@@ -358,8 +359,10 @@ def register_interview_desk(app, database_url, owner_hash, preview=False):
         item = dict(published(slug)).get(number) if slug in COVERAGE else None
         if item is None:
             abort(404)
-        return render_template('interview_preview.html', view='article', item=item, slug=slug, number=number,
-                               bout_anchor=f'bout-{number // 2 + 1}')
+        article = dict(title=item.title, type='Interview', body=item.body, published_on=item.published_on,
+                       matchup=f'{item.fighter} vs. {item.opponent}', bout_anchor=f'bout-{number // 2 + 1}')
+        return render_template('amateur_story.html', event=COVERAGE[slug], event_slug=slug, article=article,
+                               share_path=url_for('preview_interview_article', slug=slug, number=number))
 
 if __name__ == '__main__':
     serve(create_preview_app(), host='127.0.0.1', port=8012)

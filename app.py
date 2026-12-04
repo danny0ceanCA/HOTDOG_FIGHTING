@@ -8,7 +8,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from flask import Flask, abort, render_template
+from flask import Flask, abort, render_template, url_for
 
 from news import aggregate_news, init_db
 from amateur_events import (
@@ -61,6 +61,12 @@ def refresh_amateur_data(db_file):
 
 def create_app(db_file=None):
     app = Flask(__name__)
+
+    @app.template_filter('publication_label')
+    def publication_label(value):
+        day = date.fromisoformat(value) if isinstance(value, str) else value
+        return f'{day:%B} {day.day}, {day.year}'
+
     app.config['DB_FILE'] = str(db_file or os.getenv('DB_FILE') or Path(__file__).with_name('news.db'))
     init_db(app.config['DB_FILE'])
     init_schema(app.config['DB_FILE'])
@@ -141,7 +147,8 @@ def create_app(db_file=None):
         event = regional_event(slug)
         if event is None or story_slug not in event['articles']:
             abort(404)
-        return render_template('amateur_story.html', event=event, event_slug=slug, story_slug=story_slug,
+        return render_template('amateur_story.html', event=event, event_slug=slug,
+                               share_path=url_for('amateur_story', slug=slug, story_slug=story_slug),
                                article=event['articles'][story_slug])
 
     @app.get('/events/<slug>')

@@ -1,0 +1,24 @@
+{% macro assets() %}
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-articles.css') }}">
+<script defer src="{{ url_for('static', filename='share_link.js') }}"></script>
+{% endmacro %}
+
+{% macro publication_date(day) -%}
+{% if day %}Published <time datetime="{{ day }}">{{ day|publication_label }}</time>{% else %}Publication date unavailable{% endif %}
+{%- endmacro %}
+
+{% macro story_card(title, kind, day, path, summary=none, matchup=none, story_id=none, event_title=none, event_slug=none) %}
+<article class="amateur-feature regional-story-card"{% if story_id %} id="{{ story_id }}"{% endif %}>
+    <p class="story-kicker">{{ kind }}</p>
+    <h3><a class="story-title" href="{{ path }}">{{ title }}</a></h3>
+    {% if event_title %}<p class="story-card-event"><a href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event_title }}</a></p>{% endif %}
+    {% if matchup %}<p>{{ matchup }}</p>{% endif %}
+    {% if summary %}<p class="story-excerpt">{{ summary }}</p>{% endif %}
+    <footer class="story-tools">
+        <span>{{ publication_date(day) }}</span>
+        {% with share_path = path, share_label = 'Copy article link' %}
+            {% include 'share_link.html' %}
+        {% endwith %}
+    </footer>
+</article>
+{% endmacro %}

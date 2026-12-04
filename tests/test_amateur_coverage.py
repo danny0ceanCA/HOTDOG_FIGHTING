@@ -46,6 +46,15 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertEqual(story.select_one('[data-share-path]')['data-share-path'],
                          EVENT_PATH + '/stories/first-time-fan')
 
+    def test_guide_uses_its_publication_date_on_story_and_card(self):
+        story = self.page(EVENT_PATH + '/stories/first-time-fan')
+        listing = self.page(EVENT_PATH)
+        for surface in (story.select_one('article'), listing.find(id='first-time-fan')):
+            with self.subTest(surface=surface.name):
+                date = surface.find('time', datetime='2026-12-03')
+                self.assertIsNotNone(date)
+                self.assertTrue(date.get_text(strip=True))
+
     def test_sample_interview_is_removed_but_bout_card_remains(self):
         self.assertIsNone(self.page('/regional').find('a', href=INTERVIEW_PATH))
         event = self.page(EVENT_PATH)

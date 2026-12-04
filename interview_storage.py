@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from secrets import token_urlsafe
 from threading import Lock
+from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -45,6 +46,13 @@ class Interview:
     voice_session_id: str = ''
     title: str = ''
     body: str = ''
+    published_at: str | None = None
+
+    @property
+    def published_on(self) -> date | None:
+        if not self.published_at:
+            return None
+        return datetime.fromisoformat(self.published_at).astimezone(ZoneInfo('America/Los_Angeles')).date()
 
     @property
     def expired(self):

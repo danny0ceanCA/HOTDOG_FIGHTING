@@ -33,6 +33,7 @@ ARTICLES_BY_EVENT = {
     'battle-at-the-hive-5': {
         'first-time-fan': {
             'type': 'Card preview',
+            'published_on': '2026-12-03',
             'title': 'A First-Time Fan’s Guide to Battle at the Hive 5',
             'summary': 'The Sacramento State card opens with Jayden Allanach vs. Ryan Harwell at 135 lb. It has ten listed matchups, with five different listed bout weights.',
             'body': 'Start with the bout list to find the matchups you want to follow. CAMO’s official card also lists round lengths and links to available fighter profiles.',

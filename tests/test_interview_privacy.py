@@ -1,5 +1,6 @@
 import hashlib
 import os
+from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -9,8 +10,9 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
 
 from app import create_app
+from amateur_coverage import COVERAGE
 from interview_preview import enable_production_interview_desk
-from interview_storage import InterviewStore
+from interview_storage import Interview, InterviewStore
 
 
 class InterviewPrivacyTests(unittest.TestCase):
@@ -26,8 +28,8 @@ class InterviewPrivacyTests(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         app = create_app(Path(folder.name) / 'news.db')
-        self.enterContext(patch('interview_preview.InterviewStore',
-                                side_effect=lambda _, events: InterviewStore('', events)))
+        self.store = InterviewStore('', COVERAGE)
+        self.enterContext(patch('interview_preview.InterviewStore', return_value=self.store))
         with patch.dict(os.environ, {
             'INTERVIEW_DATABASE_URL': 'test-database',
             'INTERVIEW_SESSION_KEY': 'interview-privacy-test-secret-abcdef',
@@ -67,6 +69,38 @@ class InterviewPrivacyTests(unittest.TestCase):
         }).status_code, 403)
         self.assertEqual(self.other.get('/interview-desk/battle-at-the-hive-5/0/review',
                                         base_url=self.base).status_code, 403)
+
+    def test_publication_records_first_publish_time_and_california_day(self):
+        slug = 'battle-at-the-hive-5'
+        bout = ('Jayden Allanach', 'Ryan Harwell')
+        with self.store.card(slug, write=True) as entries:
+            entries[bout] = Interview(*bout, status='Draft ready')
+        self.login_owner(self.owner_key)
+        path = f'/interview-desk/{slug}/0/review'
+        data = {'csrf': self.csrf(self.owner, path), 'title': 'Fight night', 'body': 'The interview.'}
+        self.owner.post(path, base_url=self.base, data=dict(data, action='save'))
+        with self.store.card(slug) as entries:
+            self.assertIsNone(entries[bout].published_on)
+
+        instant = datetime(2026, 12, 4, 2, tzinfo=timezone.utc)
+        with patch('interview_preview.datetime') as clock:
+            clock.now.return_value = instant
+            response = self.owner.post(path, base_url=self.base, data=dict(data, action='publish'))
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(self.owner.post(path, base_url=self.base, data=dict(data, action='publish')).status_code, 404)
+            clock.now.assert_called_once_with(timezone.utc)
+        with self.store.card(slug) as entries:
+            self.assertEqual(entries[bout].published_at, instant.isoformat())
+            self.assertEqual(entries[bout].published_on, date(2026, 12, 3))
+        published = self.other.get(response.location, base_url=self.base)
+        self.assertEqual(published.status_code, 200)
+        article = BeautifulSoup(published.data, 'html.parser').select_one('main article')
+        self.assertEqual(article.h1.get_text(strip=True), 'Fight night')
+        self.assertIsNotNone(article.find('time', datetime='2026-12-03'))
+        self.assertEqual(article.select_one('[data-share-path]')['data-share-path'], urlsplit(response.location).path)
+        self.assertIsNotNone(article.find('a', href=f'/regional/events/{slug}#bout-1'))
+        # Rows written before publication tracking have no publication field in details.
+        self.assertIsNone(Interview(*bout, status='Published').published_on)
 
     def test_fighter_link_is_single_use_and_confers_only_interview_access(self):
         self.login_owner(self.owner_key)

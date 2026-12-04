@@ -1,28 +1,56 @@
 {% extends "base.html" %}
+{% from "coverage_layout.html" import assets, publication_date %}
 {% block title %}{{ article.title }} | HOTDOG FIGHTING{% endblock %}
+{% block head %}
+{{ assets() }}
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{ article.title }}">
+{% if article.summary %}<meta property="og:description" content="{{ article.summary }}">{% endif %}
+{% endblock %}
 {% block content %}
-<main class="news-section event-coverage amateur-story">
-    <a href="{{ url_for('amateur_event_page', slug=event_slug) }}">&larr; {{ event.title }}</a>
+<main class="regional-story">
+    <nav class="story-masthead" aria-label="Site navigation">
+        <a class="story-wordmark" href="{{ url_for('home') }}">Hotdog <strong>Fighting</strong></a>
+        <a href="{{ url_for('amateur') }}">California Regional</a>
+    </nav>
     <article>
-        <header>
-            <p class="story-meta">{{ article.type }} · {{ event.sport }}</p>
-            <h1>{{ article.title }}</h1>
-            <p><a href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event.title }}</a>
-                · <time datetime="{{ event.date }}">{{ event.date_label }}</time></p>
-            {% with share_path = url_for('amateur_story', slug=event_slug, story_slug=story_slug), share_label = 'Copy article link' %}
-                {% include 'share_link.html' %}
-            {% endwith %}
+        <header class="story-hero">
+            <div>
+                <p class="story-kicker">{{ event.sport }} <span>/</span> {{ article.type }}</p>
+                <h1>{{ article.title }}</h1>
+            </div>
+            <div class="story-frank"><img src="{{ url_for('static', filename='flying-frank.png') }}" alt="" width="162" height="162"></div>
         </header>
-        <p>{{ article.summary }}</p>
-        {% if article.prompts %}
-        <h2>Interview questions</h2>
-        <ol>{% for question in article.prompts %}<li>{{ question }}</li>{% endfor %}</ol>
-        {% else %}
-        <p>{{ article.body }}</p>
-        {% endif %}
-        {% if article.bout_anchor %}
-        <p class="bout-return"><a href="{{ url_for('amateur_event_page', slug=event_slug, _anchor=article.bout_anchor) }}">View {{ article.matchup }} on the bout card &rarr;</a></p>
-        {% endif %}
+        <div class="story-tools story-dateline">
+            <span>{{ publication_date(article.published_on) }}</span>
+            {% with share_label = 'Copy article link' %}{% include 'share_link.html' %}{% endwith %}
+        </div>
+        <div class="story-columns">
+            <div class="story-prose">
+                {% if article.summary %}<p class="story-lead">{{ article.summary }}</p>{% endif %}
+                {% for paragraph in (article.body or '').replace('\r\n', '\n').split('\n\n') if paragraph.strip() %}
+                    {% if paragraph.strip().startswith('“') and paragraph.strip().endswith('”') %}
+                    <blockquote>{{ paragraph.strip() }}</blockquote>
+                    {% else %}
+                    <p>{{ paragraph.strip() }}</p>
+                    {% endif %}
+                {% endfor %}
+                {% if article.prompts %}
+                <h2>Interview questions</h2>
+                <ol>{% for question in article.prompts %}<li>{{ question }}</li>{% endfor %}</ol>
+                {% endif %}
+            </div>
+            <aside class="story-event" aria-label="Event details">
+                <h2>On the card</h2>
+                <a class="story-event-name" href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event.title }}</a>
+                <p><time datetime="{{ event.date }}">{{ event.date_label }}</time><br>{{ event.venue }}</p>
+                {% if article.bout_anchor %}
+                <a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor=article.bout_anchor) }}">View {{ article.matchup }} on the bout card &rarr;</a>
+                {% else %}
+                <a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor='bout-card-heading') }}">View bout lineup &rarr;</a>
+                {% endif %}
+            </aside>
+        </div>
     </article>
 </main>
 {% endblock %}
