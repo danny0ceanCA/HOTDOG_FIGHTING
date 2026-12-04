@@ -69,7 +69,7 @@
         {% if events|length > 1 %}<p><button type="submit">Open card</button></p>{% endif %}
     </form>
     <p>{{ event.sport }} · {{ event.date_label }} · {{ used }} of {{ limit }} interview spots reserved</p>
-    <p class="story-meta">Fighters speak with GPT-Live 1.1 for up to five minutes. Voice usage starts when they connect. Copy and send invites yourself.</p>
+    <p class="story-meta">Fighters speak with Hotdog, the Hotdog Fighting AI interviewer, for up to five minutes. Voice usage starts when they connect. Copy and send invites yourself.</p>
     {% for message in get_flashed_messages() %}<p role="alert">{{ message }}</p>{% endfor %}
     {% if batch %}
     <section class="story-card narrow-panel" aria-labelledby="promoter-email-heading">
@@ -224,14 +224,14 @@ Private interview link: {{ invite }}</textarea>
         <p>Speak with Hotdog, the AI interviewer from Hotdog Fighting, for up to {{ voice_minutes|default(5) }} {{ 'minute' if voice_minutes == 1 else 'minutes' }}. Your conversation will be transcribed for editorial review.</p>
         <form method="post">
             {{ form_token() }}
-            <label><input type="checkbox" name="consent" value="yes" required> I agree to share microphone audio with OpenAI for this interview and have Hotdog Fighting keep the transcript for editorial review.</label>
+            <label><input type="checkbox" name="consent" value="yes" required> I agree to share my microphone audio with Hotdog Fighting’s voice service provider for this AI interview and allow Hotdog Fighting to keep the transcript for editorial review.</label>
             <p><button type="submit">Continue to interview</button></p>
         </form>
     </div>
     {% elif view == 'voice' %}
     <h1>Interview with {{ item.fighter }}</h1>
     <section class="story-card narrow-panel" id="voice-interview" data-connect="{{ url_for('interview_voice_session') }}">
-        <p>{{ event.title }} · GPT-Live 1.1</p>
+        <p>{{ event.title }} · Live with Hotdog</p>
         {% if voice_available %}
         <p>Allow microphone access. Hotdog will greet you and ask the first question.</p>
         <button type="button" id="start-voice">Start voice interview</button>
@@ -259,7 +259,7 @@ Private interview link: {{ invite }}</textarea>
         {% elif voice_configured %}
         <p>This invite has already requested a voice interview.</p>
         {% else %}
-        <p>The owner needs to configure OpenAI Live API access before you can start.</p>
+        <p>The organizer needs to enable voice interviews before you can start.</p>
         {% endif %}
     </section>
     {% elif view == 'thanks' %}

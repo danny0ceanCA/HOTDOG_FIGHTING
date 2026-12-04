@@ -31,6 +31,7 @@ let mediaClock;
 let forceClose;
 let closing = false;
 let finished = false;
+const providerBrand = /open[\s._-]*ai|gpt/i;
 
 function log(message, show = false) {
     entries.push(`${new Date().toLocaleTimeString()}  ${message}`);
@@ -41,7 +42,7 @@ function log(message, show = false) {
 }
 
 function safeCode(value) {
-    return typeof value === 'string' && /^[\w.\[\]-]{1,80}$/.test(value) ? value : '';
+    return typeof value === 'string' && /^[\w.\[\]-]{1,80}$/.test(value) && !providerBrand.test(value) ? value : '';
 }
 
 function noteResponse() {
@@ -237,7 +238,7 @@ start.addEventListener('click', async () => {
             if (event.type === 'session.started') {
                 modelReady = true;
                 clearTimeout(sessionTimer);
-                log('GPT-Live session started. Waiting for Hotdog’s greeting.');
+                log('Voice session started. Waiting for Hotdog’s greeting.');
                 status.textContent = 'Connected. Speak naturally with the AI interviewer.';
                 end.disabled = false;
                 greetingTimer = setTimeout(() => {
@@ -254,10 +255,10 @@ start.addEventListener('click', async () => {
                     }, 10000);
                 }, 8000);
             } else if (event.type === 'session.closed') {
-                log(`GPT-Live ended the session (${safeCode(event.reason) || 'reason unavailable'}).`);
+                log(`Voice session ended (${safeCode(event.reason) || 'reason unavailable'}).`);
                 finish();
             } else if (event.type === 'error') {
-                log(`GPT-Live reported an error (${safeCode(event.error?.code) || 'code unavailable'}).`, true);
+                log(`Voice session error (${safeCode(event.error?.code) || 'code unavailable'}).`, true);
             } else if (event.type === 'session.input_transcript.delta' || event.type === 'session.output_transcript.delta') {
                 const speaker = event.type === 'session.input_transcript.delta' ? 'Fighter' : 'Interviewer';
                 if (!fragments.some(fragment => fragment.speaker === speaker)) {
@@ -279,17 +280,21 @@ start.addEventListener('click', async () => {
         form.set('csrf', submission.elements.csrf.value);
         form.set('sdp', peer.localDescription.sdp);
         attempted = true;
-        stage = 'OpenAI session creation';
+        stage = 'voice session setup';
         const response = await fetch(panel.dataset.connect, { method: 'POST', body: form });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || `The preview server returned HTTP ${response.status}.`);
-        log('OpenAI accepted the session request.');
+        if (!response.ok) {
+            const message = typeof result?.error === 'string' && result.error && !providerBrand.test(result.error)
+                ? result.error : `The interview service returned HTTP ${response.status}.`;
+            throw new Error(message);
+        }
+        log('Voice session request accepted.');
         stage = 'WebRTC negotiation';
         deadline = performance.now() + result.seconds_remaining * 1000;
         clock = setInterval(updateInterviewClock, 250);
         sessionTimer = setTimeout(() => {
             if (modelReady || finished) return;
-            log('OpenAI accepted the request, but the browser never received a session-start event.', true);
+            log('The browser is still waiting for the voice session to start.', true);
             status.textContent = 'The voice connection did not finish starting.';
             end.disabled = false;
         }, 15000);
@@ -301,7 +306,7 @@ start.addEventListener('click', async () => {
         finished = true;
         stopConnection();
         const message = error.name === 'NotAllowedError' ? 'Microphone access was declined.'
-            : stage === 'OpenAI session creation' && error.name === 'Error' ? error.message
+            : stage === 'voice session setup' && error.name === 'Error' ? error.message
                 : `Could not complete ${stage} (${safeCode(error.name) || 'unknown error'}).`;
         log(message, true);
         status.textContent = message;

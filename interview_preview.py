@@ -489,7 +489,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 return {'error': 'The owner paused new voice interviews for this card. Try again later.'}, 409
             event['voice_minutes'] = options['minutes']
             if not api_key:
-                return {'error': 'The preview is missing its server-side OpenAI API key.'}, 503
+                return {'error': 'Voice interviews are unavailable until the organizer configures the voice service.'}, 503
             sdp = request.form.get('sdp', '')
             if not sdp.startswith('v=0') or not 0 < len(sdp) <= 24000:
                 return {'error': 'The browser could not prepare the microphone connection.'}, 400
@@ -500,7 +500,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         try:
             provider_id, answer = create_voice_session(api_key, sdp, item.fighter, item.opponent, event)
         except HTTPError as error:
-            details = [f'OpenAI rejected the Live session (HTTP {error.code})']
+            details = [f'The voice service declined the connection (HTTP {error.code})']
             try:
                 provider_error = json.loads(error.read(8192)).get('error', {})
             except (OSError, ValueError, AttributeError):
@@ -508,15 +508,16 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             if isinstance(provider_error, dict):
                 for label, key in (('code', 'code'), ('field', 'param')):
                     value = provider_error.get(key)
-                    if isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9_.\[\]-]{1,80}', value):
+                    if (isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9_.\[\]-]{1,80}', value)
+                            and not re.search(r'openai|gpt', value, re.I)):
                         details.append(f'{label} {value}')
             description = ' · '.join(details)
             app.logger.warning('%s', description)
             return {'error': description}, 502
         except OSError:
-            return {'error': 'The local server could not reach OpenAI Live.'}, 502
+            return {'error': 'The server could not reach the voice service.'}, 502
         except (ValueError, KeyError, TypeError):
-            return {'error': 'OpenAI did not return a usable voice connection.'}, 502
+            return {'error': 'The voice service returned an incomplete connection.'}, 502
         remaining = max(0, options['minutes'] * 60 - (monotonic() - started))
         timer = Timer(remaining, hang_up, args=(api_key, provider_id))
         timer.daemon = True

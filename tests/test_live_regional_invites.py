@@ -97,9 +97,12 @@ class LiveRegionalInviteTests(unittest.TestCase):
                 path = urlsplit(invite).path
                 self.set_lineup(slug, self.bouts[::-1])
                 form = self.page(self.fighter, path)
+                self.assertNotRegex(form.get_text(), r'(?i)openai|gpt-live')
+                self.assertIn('voice service provider', form.get_text())
                 self.assertNotIn(briefs[0]['background'], form.get_text())
                 self.assertEqual(self.post(self.fighter, path, form, consent='yes').location, '/interview')
                 interview = self.page(self.fighter, '/interview')
+                self.assertNotRegex(interview.get_text(), r'(?i)openai|gpt-live')
                 self.assertNotIn(briefs[0]['background'], interview.get_text())
                 answer = BytesIO(b'{"session":{"id":"test-call"},"transport":{"sdp":"answer"}}')
                 with patch('interview_voice.urlopen', return_value=answer) as provider, patch('interview_preview.Timer'):
