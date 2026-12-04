@@ -53,6 +53,34 @@ CAMO_LINEUP = '''
 
 
 class AmateurCalendarTests(unittest.TestCase):
+    def test_shared_event_and_story_pick_up_an_official_venue_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db_file = Path(directory) / 'test.db'
+            client = create_app(db_file).test_client()
+            event_path = '/regional/events/battle-at-the-hive-5'
+            story_path = event_path + '/stories/first-time-fan'
+            old_venue = 'The Hornets Nest at Sacramento State, Sacramento'
+            self.assertIn(old_venue.encode(), client.get(event_path).data)
+
+            listing = CAMO.replace('california-card', 'fxc-battle-at-the-hive-4-muq40uhr')
+            with patch('amateur_events.fetch_html', side_effect=[listing, BOXING]):
+                refresh_amateur_events(db_file)
+            moved_venue = 'Convention Center · Sacramento, CA'
+            with patch('amateur_events.fetch_html', side_effect=[
+                listing.replace('Hard Rock Live · Wheatland, CA', moved_venue), BOXING,
+            ]):
+                refresh_amateur_events(db_file)
+
+            visitor = create_app(db_file).test_client()
+            for path in [event_path, story_path, event_path.replace('/regional/', '/amateur/')]:
+                with self.subTest(path=path):
+                    response = visitor.get(path)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn(moved_venue, response.get_data(as_text=True))
+                    self.assertNotIn(old_venue, response.get_data(as_text=True))
+            event = BeautifulSoup(visitor.get(event_path).data, 'html.parser')
+            self.assertIn(moved_venue, event.select_one('meta[property="og:description"]')['content'])
+
     def test_regional_stories_keep_their_layout_and_sport_after_calendar_refresh(self):
         cases = (
             ('mma', 'mma-california-card', 'California Card'),

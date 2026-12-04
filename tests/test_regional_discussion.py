@@ -8,7 +8,7 @@ from bs4 import BeautifulSoup
 
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from app import create_app
-from interview_preview import register_interview_desk
+from interview_preview import interview_article_key, register_interview_desk
 from interview_storage import Interview, InterviewStore
 
 
@@ -35,11 +35,16 @@ class RegionalDiscussionTests(unittest.TestCase):
     def test_submit_receipt_retry_and_publication_only_on_the_matching_board(self):
         token = self.form('/amateur/events/' + self.slug)
         text = '<b>Good luck!</b>'
-        for message in (b'Your comment is posted.', b'You already submitted this comment.'):
+        for outcome, message in [('posted', b'Your comment is posted.'),
+                                 ('duplicate', b'You already submitted this comment.')]:
             response = self.client.post(self.card + '/comments', data=self.data(token, text))
             self.assertEqual(response.status_code, 303)
             self.assertEqual(response.location, self.card + '#discussion')
-            self.assertIn(message, self.client.get(response.location).data)
+            self.assertNotIn(b'data-comment-result=', self.client.get(self.boxing).data)
+            receipt = self.client.get(response.location)
+            self.assertIn(message, receipt.data)
+            self.assertIn(f'data-comment-result="{outcome}"'.encode(), receipt.data)
+            self.assertNotIn(b'data-comment-result=', self.client.get(response.location).data)
         reader = self.app.test_client()
         self.assertEqual(len(self.store.approved(self.slug)), 1)
         self.assertIn(b'&lt;b&gt;Good luck!&lt;/b&gt;', reader.get(self.card).data)
@@ -74,32 +79,48 @@ class RegionalDiscussionTests(unittest.TestCase):
         with interviews.card(self.slug, write=True) as entries:
             for pair in (first, second):
                 entries[pair] = Interview(*pair, status='Published', title='Fight night', body='An interview.')
-        path = self.card + '/interviews/'
-        token = self.form(path + '0')
+        base = self.card + '/interviews/'
+        path = base + interview_article_key(Interview(*first))
+        other = base + interview_article_key(Interview(*second))
+        token = self.form(path)
         text = 'Loved hearing about this training camp.'
-        post = self.client.post(path + '0/comments', data=self.data(token, text))
-        self.assertEqual(post.location, path + '0#discussion')
+        post = self.client.post(path + '/comments', data=self.data(token, text))
+        self.assertEqual(post.location, path + '#discussion')
         reader = self.app.test_client()
-        self.assertIn(text.encode(), reader.get(path + '0').data)
+        self.assertIn(text.encode(), reader.get(path).data)
         self.assertNotIn(text.encode(), reader.get(self.card).data)
         with patch.dict(COVERAGE[self.slug], {'bouts': [bouts[1], bouts[0], *bouts[2:]]}):
-            self.assertNotIn(text.encode(), reader.get(path + '0').data)
-            self.assertIn(text.encode(), reader.get(path + '2').data)
-            self.assertEqual(self.client.post(path + '0/comments', data=self.data(token)).status_code, 400)
+            self.assertNotIn(text.encode(), reader.get(other).data)
+            self.assertIn(text.encode(), reader.get(path).data)
+            self.assertEqual(self.client.post(other + '/comments', data=self.data(token)).status_code, 400)
+            for old in [base + '0', base.replace('/regional/', '/amateur/') + '0']:
+                self.assertEqual(reader.get(old).location, path)
+                self.assertIn(text.encode(), reader.get(old, follow_redirects=True).data)
+        with patch.dict(COVERAGE[self.slug], {'bouts': bouts[1:]}):
+            page = reader.get(path)
+            self.assertIn(text.encode(), page.data)
+            self.assertIn((self.card + '#bout-card-heading').encode(), page.data)
+            self.assertIn(path.encode(), reader.get(self.card).data)
+            self.assertIn(path.encode(), reader.get('/regional/mma').data)
+            self.assertEqual(reader.get(base + '0').location, path)
         with interviews.card(self.slug, write=True) as entries:
             entries[first].status = 'Draft ready'
-        self.assertEqual(reader.get(path + '0').status_code, 404)
-        self.assertEqual(self.client.post(path + '0/comments', data=self.data(token)).status_code, 404)
+        self.assertEqual(reader.get(path).status_code, 404)
+        self.assertEqual(reader.get(base + '0').status_code, 404)
+        self.assertEqual(self.client.post(path + '/comments', data=self.data(token)).status_code, 404)
 
     def test_submission_requires_existing_event_valid_input_and_matching_browser_form(self):
         path = self.boxing + '/comments'
         token = self.form(self.card)
-        self.assertEqual(self.client.post(path, data=self.data(token)).status_code, 400)
+        expired = self.client.post(path, data=self.data(token))
+        self.assertEqual(expired.status_code, 400)
+        self.assertIn(b'data-comment-result="expired"', expired.data)
         other = self.app.test_client()
         self.assertEqual(other.post(self.card + '/comments', data=self.data(token)).status_code, 400)
         self.assertEqual(self.client.post('/regional/events/missing/comments', data=self.data(token)).status_code, 404)
         response = self.client.post(path, data=self.data(self.form(self.boxing), 'a' * 1201))
         self.assertEqual(response.status_code, 422)
+        self.assertIn(b'data-comment-result="invalid"', response.data)
         self.assertIn(b'a' * 1201, response.data)
         self.assertEqual(self.store.pending(), [])
         self.assertEqual(self.store.recent(), [])
@@ -110,7 +131,45 @@ class RegionalDiscussionTests(unittest.TestCase):
             self.assertEqual(response.status_code, 303)
         capped = self.client.post(self.boxing + '/comments', data=self.data(self.form(self.boxing)))
         self.assertEqual(capped.status_code, 429)
+        self.assertIn(b'data-comment-result="rate_limited"', capped.data)
         self.assertEqual(capped.headers['Retry-After'], '600')
+
+    def test_reusing_posted_form_with_new_text_preserves_the_new_draft(self):
+        token = self.form(self.card)
+        self.client.post(self.card + '/comments', data=self.data(token, 'First message'))
+        response = self.client.post(self.card + '/comments', data=self.data(token, 'Another thought'))
+        self.assertEqual(response.status_code, 409)
+        self.assertIn(b'data-comment-result="form_reused"', response.data)
+        form = BeautifulSoup(response.data, 'html.parser').select_one('#discussion form')
+        new_token = form.select_one('[name=csrf]')['value']
+        self.assertNotEqual(new_token, token)
+        self.assertEqual(form.select_one('textarea').text, 'Another thought')
+        self.assertEqual(len(self.store.recent()), 1)
+        retry = self.client.post(self.card + '/comments', data=self.data(new_token, 'Another thought'))
+        self.assertEqual(retry.status_code, 303)
+        self.assertEqual([c.body for c in self.store.recent()], ['Another thought', 'First message'])
+
+    def test_multiline_post_accepts_browser_newlines_at_character_limit(self):
+        text = 'a' * 1198 + '\r\nb'
+        response = self.client.post(self.card + '/comments', data=self.data(self.form(self.card), text))
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(self.store.approved(self.slug)[0].body, text.replace('\r\n', '\n'))
+
+    def test_unconfirmed_commit_can_be_retried_without_double_posting(self):
+        token = self.form(self.card)
+        submit = self.store.submit
+
+        def lost_ack(*args, **kwargs):
+            submit(*args, **kwargs)
+            raise sqlite3.OperationalError('connection closed')
+
+        with patch.object(self.store, 'submit', side_effect=lost_ack):
+            failed = self.client.post(self.card + '/comments', data=self.data(token))
+            self.assertEqual(failed.status_code, 503)
+        form = BeautifulSoup(failed.data, 'html.parser').select_one('#discussion form')
+        retried = self.client.post(form['action'], data=self.data(form.select_one('[name=csrf]')['value']))
+        self.assertEqual(retried.status_code, 303)
+        self.assertEqual(len(self.store.approved(self.slug)), 1)
 
     def test_outage_keeps_card_visible_and_preserves_unconfirmed_submission(self):
         token = self.form(self.card)
@@ -120,8 +179,10 @@ class RegionalDiscussionTests(unittest.TestCase):
             self.assertEqual(public.status_code, 200)
             self.assertIn(b'Bout Lineup', public.data)
             self.assertIn(b'board is temporarily unavailable', public.data)
+            self.assertNotIn(b'data-comment-result=', public.data)
             failed = self.client.post(self.card + '/comments', data=self.data(token))
             self.assertEqual(failed.status_code, 503)
+            self.assertIn(b'data-comment-result="unavailable"', failed.data)
             form = BeautifulSoup(failed.data, 'html.parser').select_one('#discussion form')
             self.assertEqual(form.select_one('textarea').text, 'Looking forward to this card.')
             self.assertEqual(form.select_one('[name=csrf]')['value'], token)
@@ -135,4 +196,26 @@ class RegionalDiscussionTests(unittest.TestCase):
             older = page.find('a', string='Older comments')['href']
             page = BeautifulSoup(self.client.get(older).data, 'html.parser')
             self.assertEqual([el.text for el in page.select('.discussion-byline strong')], ['One'])
-            self.assertEqual(page.find('a', string='Newer comments')['href'], self.card + '#discussion')
+            newer = self.client.get(page.find('a', string='Newer comments')['href'])
+            page = BeautifulSoup(newer.data, 'html.parser')
+            self.assertEqual([el.text for el in page.select('.discussion-byline strong')], ['Three', 'Two'])
+
+    def test_comment_pages_stay_contiguous_while_people_post_and_moderate(self):
+        with patch('regional_discussion.COMMENTS_PER_PAGE', 2):
+            for name in ['One', 'Two', 'Three', 'Four', 'Five']:
+                self.store.submit(self.slug, name, name, name, 'test')
+            first = BeautifulSoup(self.client.get(self.card).data, 'html.parser')
+            older = first.find('a', string='Older comments')['href']
+            self.store.submit(self.slug, 'Six', 'Six', 'Six', 'test')
+            second = BeautifulSoup(self.client.get(older).data, 'html.parser')
+            self.assertEqual([el.text for el in second.select('.discussion-byline strong')], ['Three', 'Two'])
+            newest = self.store.approved(self.slug)
+            for c in newest:
+                if c.display_name in ('Six', 'Five', 'Four'):
+                    self.store.remove(c.id)
+            third_url = second.find('a', string='Older comments')['href']
+            third = BeautifulSoup(self.client.get(third_url).data, 'html.parser')
+            self.assertEqual([el.text for el in third.select('.discussion-byline strong')], ['One'])
+            self.store.remove(newest[-1].id)
+            stale = self.client.get(third_url)
+            self.assertEqual(stale.location, self.card + '#discussion')

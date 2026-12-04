@@ -82,6 +82,46 @@
 .story-dateline { margin: 25px 0 28px; padding: 12px 0; border-block: 1px solid #cdceca; }
 .event-when-where { flex: 1 1 14rem; line-height: 1.55; }
 .event-when-where > :first-child { color: var(--ink); font-size: 1rem; }
+.event-page-content .story-dateline { margin-bottom: 0; border-bottom: 0; }
+.event-section-nav {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: stretch;
+    background: var(--ink);
+    border-bottom: 3px solid var(--mustard);
+}
+.event-section-nav a {
+    display: flex;
+    gap: .25em;
+    align-items: center;
+    justify-content: center;
+    padding: 0 clamp(6px, 2vw, 20px);
+    min-height: 44px;
+    color: white;
+    font: 700 clamp(.8rem, 2.8vw, .95rem)/1.2 Arial, sans-serif;
+    text-align: center;
+    text-decoration: none;
+}
+.event-section-nav a:hover { text-decoration: underline; }
+.event-section-nav a:focus-visible { outline: 2px solid var(--mustard); outline-offset: -4px; }
+.event-section-nav span { color: #ffcd59; }
+.event-page-content .event-discussion { margin-top: 0; border-top: 0; }
+.event-page-content .amateur-coverage-grid { margin-top: 32px; padding-top: 22px; border-top: 3px solid var(--ink); }
+.event-page-content :is([id], a, button, input, textarea, [tabindex]) { scroll-margin-top: 60px; }
+.lineup-scroll {
+    margin-top: 12px;
+    max-height: min(50vh, 25rem);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    border-block: 1px solid #bac3c8;
+}
+.lineup-scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lineup-scroll .amateur-bout-list { margin: 0; border-top: 0; }
+@media (max-width: 520px) {
+    .event-section-nav a { flex: 1 1 auto; }
+}
 .discussion-jump { display: inline-block; padding: 10px 0; color: var(--ink); text-underline-offset: 3px; }
 .discussion-jump span { color: var(--red); }
 @media (max-width: 520px) {

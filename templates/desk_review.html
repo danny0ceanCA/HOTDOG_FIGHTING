@@ -1,0 +1,51 @@
+<section class="desk-ed desk-editor" aria-labelledby="review-title">
+    <header class="desk-ed-header">
+        <p class="desk-ed-kicker">{{ event.title }}</p>
+        <h1 id="review-title">Review interview</h1>
+        <p class="desk-ed-subtitle"><strong>{{ item.fighter }}</strong> vs. {{ item.opponent }}</p>
+    </header>
+    <div class="desk-ed-grid">
+        <section class="desk-ed-panel" aria-labelledby="draft-title">
+            <header class="desk-ed-panel-heading">
+                <h2 id="draft-title">{{ 'Published interview' if item.status == 'Published' else 'Article draft' }}</h2>
+                <a class="desk-transcript-jump" href="#interview-transcript">View transcript ↓</a>
+            </header>
+            {% if error %}<p class="desk-ed-alert" role="alert">{{ error }}</p>{% endif %}
+            {% if conflict %}<a href="{{ url_for('desk_interview_edit',slug=slug,key=edit_key) }}">Reopen current version</a>{% endif %}
+            <form method="post" class="desk-ed-form"{% if edit_key %} action="{{ url_for('desk_interview_edit', slug=slug, key=edit_key) }}"{% endif %}>
+                {{ form_token() }}
+                {% if revision %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}
+                <label for="title">Headline</label>
+                <input id="title" name="title" value="{{ edit_title|default(item.title) }}" maxlength="240" required>
+                <label for="body">Article</label>
+                <textarea id="body" name="body" rows="13" maxlength="12000" required>{{ edit_body|default(item.body) }}</textarea>
+                {% if not conflict %}
+                <div class="desk-ed-actions">
+                    <button type="submit" name="action" value="save" class="desk-ed-button">{{ 'Update published interview' if item.status == 'Published' else 'Save draft' }}</button>
+                    {% if item.status == 'Published' %}
+                    <button type="submit" name="action" value="withdraw" class="desk-ed-button">Return to private draft</button>
+                    {% else %}
+                    <button type="submit" name="action" value="publish" class="desk-ed-button desk-ed-primary">{{ 'Publish locally' if config.LOCAL_INTERVIEW_SQLITE or not config.INTERVIEW_PERSISTENT else 'Publish article' }}</button>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </form>
+        </section>
+        <section class="desk-ed-panel desk-transcript" id="interview-transcript" aria-labelledby="transcript-title" tabindex="-1">
+            <header class="desk-ed-panel-heading">
+                <h2 id="transcript-title">Interview transcript</h2>
+                <span class="desk-ed-meta">{{ item.transcript|length }} {{ 'turn' if item.transcript|length == 1 else 'turns' }}</span>
+            </header>
+            {% if item.transcript %}
+            <ol class="desk-turns">
+                {% for speaker, line in item.transcript %}
+                <li>
+                    <span class="desk-turn-speaker{% if speaker == 'Fighter' %} desk-turn-fighter{% endif %}">{{ item.fighter if speaker == 'Fighter' else speaker }}</span>
+                    <p>{{ line }}</p>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}<p class="desk-ed-empty">No transcript was saved for this interview.</p>{% endif %}
+        </section>
+    </div>
+</section>

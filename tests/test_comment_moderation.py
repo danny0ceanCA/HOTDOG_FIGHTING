@@ -8,7 +8,7 @@ from unittest.mock import patch
 from bs4 import BeautifulSoup
 
 from amateur_coverage import COVERAGE
-from interview_preview import create_preview_app, DEMO_PASSCODE
+from interview_preview import create_preview_app, DEMO_PASSCODE, interview_article_key
 from interview_storage import Interview, InterviewStore
 from regional_discussion import interview_thread_key
 
@@ -97,7 +97,7 @@ class CommentModerationTests(unittest.TestCase):
         self.store.submit(slug, 'Fan', 'Interview comment', 'two', 'two', thread_key=interview_thread_key(item))
         self.sign_in()
         first = BeautifulSoup(self.owner.get(self.queue).data, 'html.parser')
-        self.assertIsNotNone(first.find('a', href=f'/regional/events/{slug}/preview-interviews/0#discussion'))
+        self.assertIsNotNone(first.find('a', href=f'/regional/events/{slug}/interviews/{interview_article_key(item)}#discussion'))
         second_path = first.select_one('a[rel=next]')['href']
         second = BeautifulSoup(self.owner.get(second_path).data, 'html.parser')
         self.assertIsNotNone(second.select_one('a[rel=prev]'))

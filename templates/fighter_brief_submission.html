@@ -17,7 +17,6 @@
 {% endblock %}
 {% block content %}
 <main class="brief-submission">
-    <p><a href="{{ url_for('amateur') }}">← California Regional Fights</a></p>
     <h1>Fighter Briefs</h1>
     {% if error %}<p role="alert">{{ error }}</p>{% endif %}
     {% if not signed_in %}

@@ -1,0 +1,70 @@
+<section class="desk-ed desk-editorial" aria-labelledby="desk-articles-title">
+    <header class="desk-ed-header">
+        <p class="desk-ed-kicker">{{ event.title }}</p>
+        <h1 id="desk-articles-title">{{ 'Regional articles' if view == 'articles' else 'Edit article' if story_slug else 'Write an article' }}</h1>
+        <p class="desk-ed-subtitle"><a href="{{ url_for('interview_desk', event=slug, _anchor='coverage') }}">Card overview</a>
+            {% if view == 'article_edit' %} · <a href="{{ url_for('desk_articles', slug=slug) }}">All articles for this card</a>{% endif %}
+        </p>
+    </header>
+    {% for notice in get_flashed_messages() %}<p class="desk-ed-notice" role="status">{{ notice }}</p>{% endfor %}
+    {% if error %}<p class="desk-ed-alert" role="alert">{{ error }}
+        {% if conflict %}<a href="{{ url_for('desk_article_edit', slug=slug, story_slug=story_slug) }}" target="_blank" rel="noopener">Open latest version</a>{% endif %}
+    </p>{% endif %}
+    {% if view == 'articles' %}
+    <section class="desk-ed-panel" aria-labelledby="editorial-list-heading">
+        <header class="desk-ed-panel-heading"><h2 id="editorial-list-heading">Card articles</h2>
+            <a class="desk-ed-button desk-ed-primary" href="{{ url_for('desk_article_new', slug=slug) }}">Write an article</a>
+        </header>
+        {% if stories %}
+        <ul class="desk-comments-list">
+            {% for key, story in stories.items() %}
+            <li>
+                <p class="desk-ed-kicker">{{ story.draft.type }} · {{ 'Published · Unpublished changes' if story.live and story.draft != story.live else 'Published' if story.live else 'Withdrawn' if story.first_day else 'Draft' }}</p>
+                <h3><a href="{{ url_for('desk_article_edit', slug=slug, story_slug=key) }}">{{ story.draft.title }}</a></h3>
+                <div class="desk-ed-actions">
+                    <a href="{{ url_for('desk_article_edit', slug=slug, story_slug=key) }}">Edit article</a>
+                    {% if story.live %}<a href="{{ url_for('amateur_story', slug=slug, story_slug=key) }}">Open reader view</a>{% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="desk-ed-empty">No articles have been written for this card yet.</p>{% endif %}
+    </section>
+    {% else %}
+    <section class="desk-ed-panel" aria-labelledby="article-fields">
+        <header class="desk-ed-panel-heading"><h2 id="article-fields">Article draft</h2>
+            {% if record %}<a href="{{ url_for('desk_article_preview', slug=slug, story_slug=story_slug) }}">Preview saved draft</a>{% endif %}
+        </header>
+        <form method="post" class="desk-ed-form desk-article-form">
+            {{ form_token() }}<input type="hidden" name="version" value="{{ version }}">
+            <label for="article-title">Headline</label>
+            <input id="article-title" name="title" required maxlength="240" value="{{ fields.title }}">
+            <div class="desk-article-meta">
+                <div><label for="article-type">Article type</label>
+                    <select id="article-type" name="type">{% for kind in article_types %}<option{% if fields.type == kind %} selected{% endif %}>{{ kind }}</option>{% endfor %}</select>
+                </div>
+                {% if not story_slug %}
+                <div><label for="article-slug">Link name <span class="desk-ed-meta">(optional)</span></label>
+                    <input id="article-slug" name="story_slug" maxlength="96" value="{{ url_key }}" placeholder="Defaults to the headline">
+                </div>{% endif %}
+            </div>
+            <label for="article-summary">Summary</label>
+            <textarea id="article-summary" name="summary" rows="2" maxlength="1000">{{ fields.summary }}</textarea>
+            <label for="article-body">Article</label>
+            <textarea id="article-body" name="body" rows="12" maxlength="16000">{{ fields.body }}</textarea>
+            {% if record and record.first_day %}<p class="desk-ed-meta">First published <time datetime="{{ record.first_day }}">{{ record.first_day|publication_label }}</time>
+                {% if record.live %} · <a href="{{ url_for('amateur_story', slug=slug, story_slug=story_slug) }}">Open published article</a>{% endif %}</p>{% endif %}
+            <div class="desk-ed-actions">
+                <button class="desk-ed-button" type="submit" name="action" value="save">Save private draft</button>
+                <button class="desk-ed-button desk-ed-primary" type="submit" name="action" value="publish">{{ 'Publish changes locally' if record and record.live else 'Publish locally' }}</button>
+            </div>
+        </form>
+        {% if record and record.live %}
+        <form method="post" class="desk-article-withdraw">
+            {{ form_token() }}<input type="hidden" name="version" value="{{ record.version }}">
+            <button class="desk-ed-button desk-ed-remove" type="submit" name="action" value="withdraw">Withdraw from local publication</button>
+        </form>
+        {% endif %}
+    </section>
+    {% endif %}
+</section>

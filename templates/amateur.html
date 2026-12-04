@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% from 'coverage_layout.html' import assets, story_card %}
-{% block head %}{{ assets() }}{% endblock %}
+{% block head %}
+{{ assets() }}
+<script defer src="{{ url_for('static', filename='regional_calendar.js') }}"></script>
+{% endblock %}
 {% block title %}California Regional Fights | HOTDOG FIGHTING{% endblock %}
-{% macro event_list(cards) %}
-<ul>
+{% macro event_list(cards, section) %}
+<ul data-regional-section="{{ section }}">
     {% for card in cards %}
-    <li class="story-card regional-card">
+    <li class="story-card regional-card" data-event-slug="{{ card.slug }}">
         <h3 class="story-title">
-            <a class="story-title regional-card-link" href="{{ url_for('amateur_event_page', slug=card.slug) }}">{{ card.name }}</a>
+            <a class="story-title regional-card-link" href="{{ url_for('amateur_event_page', slug=card.slug) }}" data-regional-action="open_event">{{ card.name }}</a>
         </h3>
         <p class="story-meta">
             <time datetime="{{ card.date.isoformat() }}">{{ card.date.strftime('%a, %b %d, %Y') }}</time>
@@ -15,58 +18,53 @@
             · {{ card.venue }}
         </p>
         {% if card.details %}<p class="story-meta">{{ card.details }}</p>{% endif %}
-        <a class="regional-card-source" href="{{ card.url }}">{{ card.source }}</a>
+        <a class="regional-card-source" href="{{ card.url }}" data-regional-action="official_card">{{ card.source }}</a>
     </li>
     {% endfor %}
 </ul>
 {% endmacro %}
 {% block content %}
-<main class="news-section amateur-calendar">
-    <p><a href="{{ url_for('home') }}">← Fight news</a></p>
+<main class="news-section amateur-calendar" data-regional-page="calendar" data-sport="{{ sport }}">
     <h1>California Regional Fights</h1>
     {% if config.INTERVIEW_PREVIEW %}<p><a href="{{ url_for('interview_desk') }}">Open the local interview desk</a></p>{% endif %}
-    <fieldset class="section-tabs sport-selector">
-        <legend>Choose a sport</legend>
-        <label>
-            <input type="radio" name="amateur-sport" id="amateur-mma-toggle" aria-controls="amateur-mma"{% if sport == 'mma' %} checked{% endif %}>
-            <span class="section-tab">MMA</span>
-        </label>
-        <label>
-            <input type="radio" name="amateur-sport" id="amateur-boxing-toggle" aria-controls="amateur-boxing"{% if sport == 'boxing' %} checked{% endif %}>
-            <span class="section-tab">Boxing</span>
-        </label>
-    </fieldset>
+    <nav class="section-tabs sport-selector" aria-label="Choose a Regional sport">
+        {% for key, label in [('mma', 'MMA'), ('boxing', 'Boxing')] %}
+        <a class="section-tab" href="{{ url_for('amateur', sport=key) }}" data-calendar-sport="{{ key }}"
+           aria-controls="amateur-{{ key }}"{% if sport == key %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
     {% for name, calendar in calendars.items() %}
-    <section id="amateur-{{ name }}">
+    <section id="amateur-{{ name }}"{% if name != sport %} hidden{% endif %}>
         <nav class="amateur-section-links" aria-label="Amateur {{ 'MMA' if name == 'mma' else 'boxing' }} sections">
-            <a href="#{{ name }}-interviews">Interviews &amp; Articles</a>
-            <a href="#{{ name }}-upcoming">Upcoming events</a>
+            <a href="{{ url_for('amateur', sport=name, _anchor=name ~ '-interviews') }}" data-regional-action="jump_section" data-regional-section="interviews">Interviews &amp; Articles</a>
+            <a href="{{ url_for('amateur', sport=name, _anchor=name ~ '-upcoming') }}" data-regional-action="jump_section" data-regional-section="upcoming">Upcoming events</a>
         </nav>
         <div class="amateur-calendar-columns">
-            <section aria-labelledby="{{ name }}-interviews">
+            <section aria-labelledby="{{ name }}-interviews" data-regional-section="interviews">
                 <h2 id="{{ name }}-interviews" tabindex="-1">Interviews &amp; Articles</h2>
                 {% set desk_interviews = published_by_sport(name) if config.INTERVIEW_DESK_ENABLED else [] %}
-                {% for event_slug, event_title, number, item in desk_interviews %}
+                {% for event_slug, event_title, item in desk_interviews %}
+                {% set key = interview_article_key(item) %}
                 {{ story_card(item.title, 'Interview', item.published_on,
-                              url_for('preview_interview_article', slug=event_slug, number=number),
-                              event_title=event_title, event_slug=event_slug) }}
+                              url_for('preview_interview_article', slug=event_slug, key=key),
+                              event_slug, key.rsplit('-', 1)[-1], event_title=event_title, interview=true) }}
                 {% endfor %}
                 {% for event_slug, event_title, story_slug, article in calendar.articles %}
                 {{ story_card(article.title, article.type, article.published_on,
                               url_for('amateur_story', slug=event_slug, story_slug=story_slug),
-                              summary=article.summary, event_title=event_title, event_slug=event_slug) }}
+                              event_slug, story_slug, summary=article.summary, event_title=event_title) }}
                 {% else %}
                 {% if not desk_interviews %}<p>No interviews or articles published yet.</p>{% endif %}
                 {% endfor %}
             </section>
             <section aria-labelledby="{{ name }}-upcoming">
                 <h2 id="{{ name }}-upcoming" tabindex="-1">Upcoming events</h2>
-                {% if calendar.upcoming %}{{ event_list(calendar.upcoming) }}{% else %}<p>No upcoming events listed.</p>{% endif %}
+                {% if calendar.upcoming %}{{ event_list(calendar.upcoming, 'upcoming') }}{% else %}<p>No upcoming events listed.</p>{% endif %}
             </section>
         </div>
         {% if calendar.past %}
         <h2>Past events</h2>
-        {{ event_list(calendar.past) }}
+        {{ event_list(calendar.past, 'past') }}
         {% endif %}
     </section>
     {% endfor %}

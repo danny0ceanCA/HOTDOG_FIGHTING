@@ -3,7 +3,6 @@
 {% block title %}{{ event_label }} coverage | HOTDOG FIGHTING{% endblock %}
 {% block content %}
 <main class="news-section event-coverage">
-    <a href="{{ url_for('home', _anchor='mma-news') }}">&larr; Back to MMA news</a>
     <header>
         <h1>{{ event_label }}</h1>
         {% if event.title not in event_label %}<p>{{ event.title }}</p>{% endif %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ navigation_error.name }} | HOTDOG FIGHTING{% endblock %}
+{% block content %}
+<main class="event-coverage">
+    <h1>{{ navigation_error.code }} · {{ navigation_error.name }}</h1>
+    <p>{{ navigation_error.description }}</p>
+</main>
+{% endblock %}

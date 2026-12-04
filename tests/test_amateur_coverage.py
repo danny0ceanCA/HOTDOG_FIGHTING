@@ -33,15 +33,17 @@ class AmateurCoverageTests(unittest.TestCase):
                 self.assertEqual([heading.get_text(strip=True) for heading in headings],
                                  ['Interviews & Articles', 'Upcoming events'])
                 self.assertEqual([link['href'] for link in panel.select('.amateur-section-links a')],
-                                 [f'#{sport}-interviews', f'#{sport}-upcoming'])
+                                 [f'/regional/{sport}#{sport}-interviews', f'/regional/{sport}#{sport}-upcoming'])
         self.assertIsNotNone(amateur.select_one('#amateur-mma .amateur-feature').find(
             'a', href=EVENT_PATH + '/stories/first-time-fan'))
         self.assertIn('No interviews or articles published yet.',
                       amateur.find(id='amateur-boxing').get_text(' ', strip=True))
 
     def test_regional_navigation_and_legacy_urls(self):
-        self.assertEqual([link.get_text(strip=True) for link in self.page('/').find_all('a', href='/regional')],
-                         ['Regional', 'Regional'])
+        home_nav = self.page('/').select_one('nav[aria-label="Main navigation"]')
+        self.assertEqual([link.get_text(strip=True) for link in home_nav.select('a:not([hidden])')],
+                         ['Home', 'MMA', 'Boxing', 'Regional'])
+        self.assertEqual(home_nav.find('a', string='Regional')['href'], '/regional')
         event = self.page('/amateur/events/battle-at-the-hive-5')
         self.assertEqual(event.select_one('[data-share-path]')['data-share-path'], EVENT_PATH)
         story = self.page('/amateur/events/battle-at-the-hive-5/stories/first-time-fan')
@@ -86,3 +88,21 @@ class AmateurCoverageTests(unittest.TestCase):
         for path in [EVENT_PATH + '/stories/unknown', '/amateur/events/missing/stories/before-the-bell']:
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_event_sections_keep_the_board_ahead_of_long_lineups(self):
+        for path in (EVENT_PATH, '/regional/events/boxing-692278'):
+            with self.subTest(path=path):
+                page = self.page(path)
+                links = page.select('.event-section-nav a')
+                ids = [link['href'][1:] for link in links]
+                self.assertEqual(ids, ['discussion', 'coverage-heading', 'bout-card-heading'])
+                self.assertEqual([target['id'] for target in page.find_all(id=ids)], ids)
+                self.assertIsNotNone(page.select_one('#discussion form'))
+                lineup = page.select('.amateur-bout-list li')
+                region = page.select_one('.lineup-scroll[tabindex="0"]')
+                if path == EVENT_PATH:
+                    self.assertGreater(len(lineup), 4)
+                    self.assertEqual(region['aria-label'], f'All {len(lineup)} bouts')
+                    self.assertIsNotNone(region.find(id=lineup[-1]['id']))
+                else:
+                    self.assertIsNone(region)

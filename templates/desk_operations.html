@@ -1,0 +1,35 @@
+<section class="desk-ed desk-editor" aria-labelledby="operations-title">
+    <header class="desk-ed-header"><p class="desk-ed-kicker">{{ event.title }}</p><h1 id="operations-title">Desk operations</h1></header>
+    {% for message in get_flashed_messages() %}<p class="desk-ed-notice" role="status">{{ message }}</p>{% endfor %}
+    {% if error %}<p class="desk-ed-alert" role="alert">{{ error }}</p>{% endif %}
+    <div class="desk-ed-grid">
+        <section class="desk-ed-panel"><header class="desk-ed-panel-heading"><h2>Interview limits</h2></header>
+            <form method="post" class="desk-ed-form">{{ form_token() }}
+                <label for="slots">Interview spots for this card</label>
+                <input type="number" name="slots" id="slots" required min="1" max="{{ max_slots }}" value="{{ limits.slots }}">
+                <label for="minutes">Minutes per interview</label>
+                <input type="number" name="minutes" id="minutes" required min="1" max="{{ max_minutes }}" value="{{ limits.minutes }}">
+                <label class="ld-check"><input type="checkbox" name="paused" value="yes"{% if limits.paused %} checked{% endif %}> Pause new voice connections on this card</label>
+                <p class="ld-help">Up to {{ max_slots }} spots and {{ max_minutes }} minutes per fighter. Changes apply to future connections. A call already underway keeps its original cutoff.</p>
+                <button class="desk-ed-button desk-ed-primary" name="action" value="limits">Save interview settings</button>
+            </form>
+        </section>
+        <section id="source-calendars" class="desk-ed-panel"><header class="desk-ed-panel-heading"><h2>Regional calendar imports</h2></header>
+            <p class="ld-help">Refresh the California MMA and boxing listings and the available CAMO bout lineups for all cards.</p>
+            <dl class="ld-settings">
+                {% for sport, label in [('mma','CAMO'),('boxing','USA Boxing')] %}
+                <dt>{{ label }}</dt><dd>{{ cached[sport] ~ ' cached events' if sport in cached else 'Starter calendar' }}</dd>
+                {% endfor %}
+            </dl>
+            {% if refresh.running %}<p role="status">Refresh started {{ refresh.started }}.</p>
+            <a class="desk-ed-button" href="{{ url_for('desk_operations', slug=slug, _anchor='source-calendars') }}">Check refresh status</a>
+            {% else %}
+            {% if refresh.finished %}<p class="ld-help">Last desk refresh {{ refresh.finished }}.</p>
+                {% if refresh.error %}<p role="alert">{{ refresh.error }}</p>{% endif %}
+                {% for sport,count in refresh.counts.items() %}<p class="ld-help">{{ 'MMA' if sport == 'mma' else 'Boxing' }} · {{ 'Source unavailable, cached calendar kept' if count is none else count|string ~ ' listings saved' }}</p>{% endfor %}
+            {% endif %}
+            <form method="post">{{ form_token() }}<button class="desk-ed-button" name="action" value="refresh">Refresh Regional calendars</button></form>
+            {% endif %}
+        </section>
+    </div>
+</section>

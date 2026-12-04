@@ -95,10 +95,10 @@ class DiscussionStore:
                              ('hotdog-discussion-author:' + author_key,))
             else:
                 conn.execute('BEGIN IMMEDIATE')
-            duplicate = conn.execute(self._sql('''SELECT 1 FROM regional_comments
+            previous = conn.execute(self._sql('''SELECT event_slug, thread_key, display_name, body FROM regional_comments
                 WHERE author_key = ? AND submission_key = ?'''), (author_key, submission_key)).fetchone()
-            if duplicate:
-                return 'duplicate'
+            if previous:
+                return 'duplicate' if previous == (slug, thread_key, display_name, body) else 'form_reused'
             now = int(time())
             recent = conn.execute(self._sql('''SELECT COUNT(*) FROM regional_comments
                 WHERE author_key = ? AND created_at > ?'''), (author_key, now - WINDOW_SECONDS)).fetchone()[0]
@@ -118,13 +118,33 @@ class DiscussionStore:
         return [Comment(row_id, slug, name, body, datetime.fromtimestamp(created_at, timezone.utc), key, title)
                 for row_id, slug, name, body, created_at, key, title in rows]
 
-    def approved(self, slug, limit=50, offset=0, *, thread_key=''):
-        return self._comments("""WHERE event_slug = ? AND thread_key = ? AND status = 'approved'
-            ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?""", (slug, thread_key, limit, offset))
+    def approved(self, slug, limit=50, offset=0, *, thread_key='', before=None, after=None):
+        clause = "WHERE event_slug = ? AND thread_key = ? AND status = 'approved'"
+        args = [slug, thread_key]
+        if before:
+            clause += ' AND (created_at, id) < (?, ?)'
+            args.extend(before)
+        if after:
+            clause += ' AND (created_at, id) > (?, ?)'
+            args.extend(after)
+        order = 'created_at, id' if after else 'created_at DESC, id DESC'
+        return self._comments(f'{clause} ORDER BY {order} LIMIT ? OFFSET ?', (*args, limit, offset))
 
-    def recent(self, limit=50, offset=0):
-        return self._comments("""WHERE status = 'approved'
-            ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?""", (limit, offset))
+    def recent(self, limit=50, offset=0, *, slug=None):
+        scope = ' AND event_slug = ?' if slug else ''
+        args = (slug, limit, offset) if slug else (limit, offset)
+        return self._comments("WHERE status = 'approved'" + scope +
+                              " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?", args)
+
+    def card_summary(self, slug, recent_limit=5):
+        """Counts cover the event board and all article threads for this card."""
+        self._ensure_schema()
+        with self._connect() as conn:
+            counts = dict(conn.execute(self._sql("""SELECT status, COUNT(*) FROM regional_comments
+                WHERE event_slug = ? AND status IN ('pending', 'approved') GROUP BY status"""), (slug,)))
+        recent = self._comments("""WHERE event_slug = ? AND status = 'approved'
+            ORDER BY created_at DESC, id DESC LIMIT ?""", (slug, recent_limit))
+        return counts.get('approved', 0), counts.get('pending', 0), recent
 
     def remove(self, comment_id):
         self._ensure_schema()
@@ -133,9 +153,10 @@ class DiscussionStore:
                 WHERE id = ? AND status = 'approved'"""), (comment_id,))
             return result.rowcount == 1
 
-    def pending(self, limit=50, offset=0):
-        return self._comments("""WHERE status = 'pending'
-            ORDER BY created_at, id LIMIT ? OFFSET ?""", (limit, offset))
+    def pending(self, limit=50, offset=0, *, slug=None):
+        scope = ' AND event_slug = ?' if slug else ''
+        args = (slug, limit, offset) if slug else (limit, offset)
+        return self._comments("WHERE status = 'pending'" + scope + " ORDER BY created_at, id LIMIT ? OFFSET ?", args)
 
     def moderate(self, comment_id, action):
         status = {'approve': 'approved', 'dismiss': 'dismissed'}[action]

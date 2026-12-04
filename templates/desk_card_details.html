@@ -1,0 +1,42 @@
+<section class="desk-ed" aria-labelledby="event-form-title">
+    <header class="desk-ed-header">
+        <p class="desk-ed-kicker">California Regional</p>
+        <h1 id="event-form-title">{{ 'Edit event' if slug else 'Add an event' }}</h1>
+        <p class="desk-ed-subtitle">These details appear on the local Regional calendar and event page.</p>
+    </header>
+    <section class="desk-ed-panel">
+        {% if error %}<p class="desk-ed-alert" role="alert">{{ error }}</p>{% endif %}
+        <form method="post" class="desk-ed-form">
+            {{ form_token() }}<input type="hidden" name="revision" value="{{ revision }}">
+            {% if not slug %}<input type="hidden" name="new_id" value="{{ new_id }}">
+            <label for="event-sport">Sport</label><select id="event-sport" name="sport">
+                <option value="mma"{% if sport == 'mma' %} selected{% endif %}>Amateur MMA</option>
+                <option value="boxing"{% if sport == 'boxing' %} selected{% endif %}>Amateur boxing</option>
+            </select>{% endif %}
+            <label for="event-name">Event name</label>
+            <input id="event-name" name="name" value="{{ fields.name }}" maxlength="180" required>
+            <label for="event-venue">California venue and city</label>
+            <input id="event-venue" name="venue" value="{{ fields.venue }}" maxlength="240" required>
+            <label for="event-date">First day</label>
+            <input id="event-date" name="date" type="date" value="{{ fields.date }}" required>
+            <label for="event-end">Last day (multi-day events)</label>
+            <input id="event-end" name="end_date" type="date" value="{{ fields.end_date }}">
+            <label for="event-source">Source name</label>
+            <input id="event-source" name="source" value="{{ fields.source }}" placeholder="Promoter or sanctioning body" maxlength="100" required>
+            <label for="event-url">Official event link</label>
+            <input id="event-url" type="url" name="url" value="{{ fields.url }}" maxlength="2048" required>
+            <label for="event-details">Event notes (optional)</label>
+            <input id="event-details" name="details" value="{{ fields.details }}" maxlength="500">
+            <label for="event-visibility">Calendar visibility</label>
+            <select id="event-visibility" name="visibility">
+                <option value="listed"{% if fields.visibility != 'unlisted' %} selected{% endif %}>Listed on Regional</option>
+                <option value="unlisted"{% if fields.visibility == 'unlisted' %} selected{% endif %}>Unlisted (direct links still open)</option>
+            </select>
+            <div class="desk-ed-actions">
+                <button type="submit" class="desk-ed-button desk-ed-primary" name="action" value="save">{{ 'Save event details' if slug else 'Create local event' }}</button>
+                {% if overridden %}<button type="submit" class="desk-ed-button" name="action" value="source" formnovalidate>Use source details</button>{% endif %}
+                <a href="{{ url_for('interview_desk', event=slug) }}">Back to desk</a>
+            </div>
+        </form>
+    </section>
+</section>

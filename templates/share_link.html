@@ -1,5 +1,12 @@
+{% set public_url = public_share_url(share_path) %}
+{% if public_url %}
+{% if config.INTERVIEW_PREVIEW and public_url == request.url_root.rstrip('/') ~ share_path %}{% set share_label = 'Copy local preview link' %}{% endif %}
 <div class="share-link" data-share-path="{{ share_path }}">
+    <a href="{{ public_url }}">{{ share_label.removeprefix('Copy ')|capitalize }}</a>
     <button type="button" class="section-tab" hidden>{{ share_label }}</button>
     <input type="url" aria-label="Link to share" readonly hidden>
     <div class="story-meta" role="status"></div>
 </div>
+{% else %}
+<span class="story-meta">Local interview preview</span>
+{% endif %}

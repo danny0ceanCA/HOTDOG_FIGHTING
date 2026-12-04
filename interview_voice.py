@@ -34,7 +34,7 @@ def create_voice_session(key, sdp, fighter, opponent, event):
         'Use listed cities as billing, and never treat a 0–0 record as proof of no competition experience. '
         'Never invent quotes, rumors, or bad blood, pass off allegations as facts, or goad the fighter into '
         'threats or personal attacks. Do not request private contact information or promise publication. '
-        f'This interview can run up to {VOICE_LIMIT_SECONDS // 60} minutes. Keep asking useful follow-ups '
+        f'This interview can run up to {event.get("voice_minutes", VOICE_LIMIT_SECONDS // 60)} minutes. Keep asking useful follow-ups '
         'while there is time and the fighter wants to continue. When the app shares the remaining time, '
         'let the fighter finish, ask one short final question if there is room, and thank them by name. '
         'Wrap earlier if the fighter wants to stop or has already told the story they came to tell. '
@@ -78,6 +78,7 @@ def hang_up(key, session_id):
     req = Request(url, data=b'', method='POST', headers={'Authorization': f'Bearer {key}'})
     try:
         with urlopen(req, timeout=8):
-            pass
+            return True
     except OSError:
         log.info('Live interview hangup was not confirmed; the browser also closes its connection.')
+        return False

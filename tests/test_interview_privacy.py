@@ -11,7 +11,7 @@ from bs4 import BeautifulSoup
 
 from app import create_app
 from amateur_coverage import COVERAGE
-from interview_preview import enable_production_interview_desk
+from interview_preview import enable_production_interview_desk, interview_article_key
 from interview_storage import Interview, InterviewStore
 
 
@@ -112,7 +112,7 @@ class InterviewPrivacyTests(unittest.TestCase):
                 entries[pair] = Interview(*pair, status='Published', title='Boxing interview',
                                           body='Opening paragraph.\n\n“A quote.”', published_at='2026-12-03T18:00:00+00:00')
             with patch('interview_preview.InterviewStore', return_value=store):
-                path = f'/regional/events/{slug}/interviews/0'
+                path = f'/regional/events/{slug}/interviews/{interview_article_key(Interview(*pair))}'
                 page = BeautifulSoup(self.other.get(path, base_url=self.base).data, 'html.parser')
                 self.assertEqual(page.select_one('.story-event-name').get_text(strip=True), 'War in the Bay 2')
                 self.assertIsNotNone(page.select_one('.story-masthead a[href="/regional/boxing"]'))

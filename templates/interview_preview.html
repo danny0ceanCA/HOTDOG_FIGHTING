@@ -28,17 +28,16 @@
 {% macro form_token() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
 {% block content %}
 <main class="interview-preview">
+    {% if session.interview_owner and view in ('desk', 'review', 'comments') %}
     <div class="preview-bar">
-        <a href="{{ url_for('amateur') }}">← California Regional Fights</a>
-        {% if session.interview_owner and view in ('desk', 'review', 'comments') %}
         <form method="post" action="{{ url_for('interview_logout') }}">
             {{ form_token() }}
             <button type="submit" class="button-secondary">Sign out</button>
         </form>
-        {% endif %}
     </div>
+    {% endif %}
     {% if config.INTERVIEW_PREVIEW and view != 'comments' %}
-    <p class="story-meta">Local preview · {% if config.INTERVIEW_PERSISTENT %}Saved to PostgreSQL{% else %}Changes reset when the preview restarts{% endif %}</p>
+    <p class="story-meta">Local preview · {% if config.LOCAL_INTERVIEW_SQLITE %}Saved to local SQLite{% elif config.INTERVIEW_PERSISTENT %}Saved to PostgreSQL{% else %}Changes reset when the preview restarts{% endif %}</p>
     {% endif %}
     {% if view == 'login' %}
     <h1>Interview desk</h1>
@@ -109,7 +108,7 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
                 {% if item and item.status == 'Draft ready' %}
                 <a class="section-tab" href="{{ url_for('interview_review', slug=slug, number=number) }}">Review draft</a>
                 {% elif item and item.status == 'Published' %}
-                <a class="section-tab" href="{{ url_for('preview_interview_article', slug=slug, number=number) }}">Read article</a>
+                <a class="section-tab" href="{{ url_for('preview_interview_article', slug=slug, key=interview_article_key(item)) }}">Read article</a>
                 {% endif %}
             </div>
             {% if item and item.status == 'Invited' and not item.expired %}
@@ -166,7 +165,6 @@ Private interview link: {{ invite }}</textarea>
         });
     </script>
     {% elif view == 'comments' %}
-    <p><a href="{{ url_for('interview_desk') }}">← Interview desk</a></p>
     <h1>{{ 'Comments awaiting review' if pending else 'Regional comments' }}</h1>
     {% if pending %}<p><a href="{{ url_for('event_comment_queue') }}">View published comments</a></p>
     {% elif has_pending %}<p><a href="{{ url_for('event_comment_queue', status='pending') }}">Review previously submitted comments</a></p>{% endif %}
@@ -207,7 +205,7 @@ Private interview link: {{ invite }}</textarea>
     <div class="story-card narrow-panel">
         <h2>{{ item.fighter }}</h2>
         <p>vs. {{ item.opponent }} · {{ event.title }}</p>
-        <p>Speak with Hotdog, the AI interviewer from Hotdog Fighting, for up to five minutes. Your conversation will be transcribed for editorial review.</p>
+        <p>Speak with Hotdog, the AI interviewer from Hotdog Fighting, for up to {{ voice_minutes|default(5) }} {{ 'minute' if voice_minutes == 1 else 'minutes' }}. Your conversation will be transcribed for editorial review.</p>
         <form method="post">
             {{ form_token() }}
             <label><input type="checkbox" name="consent" value="yes" required> I agree to share microphone audio with OpenAI for this interview and have Hotdog Fighting keep the transcript for editorial review.</label>
@@ -241,6 +239,7 @@ Private interview link: {{ invite }}</textarea>
             <button type="submit">Submit interview</button>
         </form>
         <script src="{{ url_for('static', filename='interview_voice.js') }}" type="module"></script>
+        {% elif voice_paused %}<p>The owner paused new voice interviews for this card. Return here once interviews reopen.</p>
         {% elif voice_configured %}
         <p>This invite has already requested a voice interview.</p>
         {% else %}

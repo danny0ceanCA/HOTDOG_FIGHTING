@@ -3,19 +3,35 @@
 {% block title %}{{ article.title }} | HOTDOG FIGHTING{% endblock %}
 {% block head %}
 {{ assets() }}
+{% if not draft_editor %}
+{% set canonical = public_share_url(share_path) %}
+{% if canonical %}
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:url" content="{{ canonical }}">
+{% endif %}
 <meta property="og:type" content="article">
 <meta property="og:title" content="{{ article.title }}">
 {% if article.summary %}<meta property="og:description" content="{{ article.summary }}">{% endif %}
+{% endif %}
 {% endblock %}
 {% block content %}
-<main class="regional-story">
+{% set ids = request.view_args or {} %}
+{% set interview_key = ids.get('key') %}
+<main class="regional-story" data-regional-page="{{ 'interview' if interview_key else 'article' }}"
+      data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}"
+      data-story-slug="{{ interview_key.rsplit('-', 1)[-1] if interview_key else ids.get('story_slug', '') }}">
     {{ masthead(event) }}
     <article class="regional-page-content">
         {{ hero(event, article.type, article.title) }}
         <div class="story-tools story-dateline article-dateline">
+            {% if draft_editor %}
+            <strong>Private draft preview</strong>
+            <a href="{{ draft_editor }}">Return to article editor</a>
+            {% else %}
             <span>{{ publication_date(article.published_on) }}</span>
-            <a class="discussion-jump" href="#discussion">Article discussion <span aria-hidden="true">&darr;</span></a>
+            <a class="discussion-jump" href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Article discussion <span aria-hidden="true">&darr;</span></a>
             {% with share_label = 'Copy article link' %}{% include 'share_link.html' %}{% endwith %}
+            {% endif %}
         </div>
         <div class="story-columns">
             <div class="story-prose">
@@ -32,19 +48,19 @@
                 <ol>{% for question in article.prompts %}<li>{{ question }}</li>{% endfor %}</ol>
                 {% endif %}
             </div>
-            <aside class="story-event" aria-label="Event details">
+            <aside class="story-event" aria-label="Event details" data-regional-section="event_details">
                 <h2>On the card</h2>
-                <a class="story-event-name" href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event.title }}</a>
+                <a class="story-event-name" href="{{ url_for('amateur_event_page', slug=event_slug) }}" data-regional-action="open_event">{{ event.title }}</a>
                 <p>{{ event_dates(event) }}<br>{{ event.venue }}</p>
                 {% if article.bout_anchor %}
-                <a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor=article.bout_anchor) }}">View {{ article.matchup }} on the bout card &rarr;</a>
+                <a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor=article.bout_anchor) }}" data-regional-action="open_event" data-regional-section="lineup">View {{ article.matchup }} on the bout card &rarr;</a>
                 {% else %}
-                <a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor='bout-card-heading') }}">View bout lineup &rarr;</a>
+                <a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor='bout-card-heading') }}" data-regional-action="open_event" data-regional-section="lineup">View bout lineup &rarr;</a>
                 {% endif %}
-                <p><a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor='discussion') }}">Join the event discussion &rarr;</a></p>
+                <p><a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor='discussion') }}" data-regional-action="open_event" data-regional-section="discussion">Join the event discussion &rarr;</a></p>
             </aside>
         </div>
-        {% include 'event_discussion.html' %}
+        {% if not draft_editor %}{% include 'event_discussion.html' %}{% endif %}
     </article>
 </main>
 {% endblock %}

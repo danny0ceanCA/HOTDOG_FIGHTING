@@ -18,6 +18,19 @@ COMMENTS_PER_PAGE = 20
 STORAGE_ERRORS = (sqlite3.Error, PostgresError)
 
 
+def comment_boundary(parameter):
+    value = request.args.get(parameter)
+    if value is None:
+        return None
+    pieces = value.split('.')
+    if len(pieces) != 2 or not all(p.isascii() and p.isdigit() and len(p) <= 19 for p in pieces):
+        abort(404)
+    boundary = tuple(map(int, pieces))
+    if max(boundary) > 2**63 - 1:
+        abort(404)
+    return boundary
+
+
 def interview_thread_key(item):
     # Roster positions can change. The interview store identifies a fighter by this pair within a card.
     identity = json.dumps([item.fighter, item.opponent], ensure_ascii=False).encode()
@@ -54,28 +67,39 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
     signer = URLSafeTimedSerializer(current_app.secret_key, salt='regional-event-comment')
     visitor = session.setdefault('discussion_visitor', token_urlsafe(24))
 
-    def discussion_url(page=1):
-        return url_for(page_endpoint, **route_values, comments_page=page if page > 1 else None,
-                       _anchor='discussion')
+    def discussion_url(boundary=None, comment=None):
+        params = {boundary: f'{int(comment.created_at.timestamp())}.{comment.id}'} if comment else {}
+        return url_for(page_endpoint, **route_values, **params, _anchor='discussion')
 
-    def render_page(*, name='', body='', error='', status=200, retry_token=None):
+    def render_page(*, name='', body='', error='', status=200, retry_token=None, result=None):
         page = request.args.get('comments_page', 1, type=int)
-        if not 1 <= page <= 1_000_000:
+        before = comment_boundary('comments_before')
+        after = comment_boundary('comments_after')
+        if not 1 <= page <= 1_000_000 or (before and after) or (page > 1 and (before or after)):
             abort(404)
         unavailable = False
         try:
-            comments = store.approved(slug, limit=COMMENTS_PER_PAGE + 1,
-                                      offset=(page - 1) * COMMENTS_PER_PAGE, thread_key=thread_key)
+            comments = store.approved(slug, limit=COMMENTS_PER_PAGE + 1, offset=(page - 1) * COMMENTS_PER_PAGE,
+                                      thread_key=thread_key, before=before, after=after)
+            if not comments and (page > 1 or before or after) and request.method == 'GET':
+                return redirect(discussion_url())
         except STORAGE_ERRORS as exc:
             current_app.logger.warning('Discussion unavailable (%s)', type(exc).__name__)
             comments = []
             unavailable = True
 
+        more = len(comments) > COMMENTS_PER_PAGE
+        comments = comments[:COMMENTS_PER_PAGE]
+        if after:
+            comments.reverse()
+        has_newer = more if after else before or page > 1
+        has_older = after or more
         token = retry_token or signer.dumps([identity, visitor, token_urlsafe(18)])
         notice = ''
         receipt = session.get('discussion_receipt')
-        if receipt and receipt['thread'] == identity:
+        if request.method == 'GET' and receipt and receipt['thread'] == identity:
             notice = receipt['message']
+            result = receipt.get('result')
             session.pop('discussion_receipt')
         response = make_response(render_template(
             'amateur_story.html' if article is not None else 'amateur_event.html',
@@ -83,11 +107,11 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
             share_path=url_for(page_endpoint, **route_values),
             discussion_is_article=article is not None,
             discussion_action=url_for(comment_endpoint, **route_values, _anchor='discussion'),
-            discussion_comments=comments[:COMMENTS_PER_PAGE], discussion_csrf=token,
+            discussion_comments=comments, discussion_csrf=token,
             discussion_notice=notice, discussion_name=name, discussion_body=body,
-            discussion_error=error, discussion_unavailable=unavailable,
-            discussion_newer_url=discussion_url(page - 1) if page > 1 else None,
-            discussion_older_url=discussion_url(page + 1) if len(comments) > COMMENTS_PER_PAGE else None,
+            discussion_error=error, discussion_unavailable=unavailable, discussion_result=result,
+            discussion_newer_url=discussion_url('comments_after', comments[0]) if comments and has_newer else None,
+            discussion_older_url=discussion_url('comments_before', comments[-1]) if comments and has_older else None,
         ), status)
         response.cache_control.no_store = True
         return response
@@ -98,32 +122,38 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
     request.max_content_length = 24576
     request.max_form_parts = 6
     name = request.form.get('display_name', '').strip()
-    body = request.form.get('body', '').strip()
+    body = request.form.get('body', '').replace('\r\n', '\n').replace('\r', '\n').strip()
     token = request.form.get('csrf', '')
     try:
         claim = signer.loads(token, max_age=24 * 3600)
     except BadData:
         claim = None
     if not isinstance(claim, list) or len(claim) != 3 or claim[:2] != [identity, visitor]:
-        return render_page(name=name, body=body, status=400,
+        return render_page(name=name, body=body, status=400, result='expired',
                            error='Your comment form expired. Review your comment and submit again.')
     if not name or len(name) > 60 or not name.isprintable():
-        return render_page(name=name, body=body, status=422,
+        return render_page(name=name, body=body, status=422, result='invalid',
                            error='Enter a display name of up to 60 characters on one line.')
     if not body or len(body) > 1200 or '\x00' in body:
-        return render_page(name=name, body=body, status=422, error='Enter a comment of up to 1,200 characters.')
+        return render_page(name=name, body=body, status=422, result='invalid',
+                           error='Enter a comment of up to 1,200 characters.')
     try:
         result = store.submit(slug, name, body, sha256(visitor.encode()).hexdigest(), claim[2],
                               thread_key=thread_key, thread_title=article['title'] if article else '')
     except STORAGE_ERRORS as exc:
         current_app.logger.warning('Comment submission unavailable (%s)', type(exc).__name__)
-        return render_page(name=name, body=body, status=503, retry_token=token,
+        return render_page(name=name, body=body, status=503, retry_token=token, result='unavailable',
                            error='We couldn’t confirm your submission. Please try again in a moment.')
     if result == 'rate_limited':
-        response = render_page(name=name, body=body, status=429,
+        response = render_page(name=name, body=body, status=429, result='rate_limited',
                                error='You’ve reached the comment limit. Try again in 10 minutes.')
         response.headers['Retry-After'] = '600'
         return response
+    if result == 'form_reused':
+        return render_page(name=name, body=body, status=409, result='form_reused',
+                           error='This form was already used. Submit again to post your new comment.')
     message = 'Your comment is posted.' if result == 'submitted' else 'You already submitted this comment.'
-    session['discussion_receipt'] = {'thread': identity, 'message': message}
+    session['discussion_receipt'] = {
+        'thread': identity, 'message': message, 'result': 'posted' if result == 'submitted' else 'duplicate'
+    }
     return redirect(discussion_url(), code=303)

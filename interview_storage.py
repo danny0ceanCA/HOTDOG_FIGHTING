@@ -33,6 +33,24 @@ class FighterBrief:
     verified_on: date | None = None
 
 
+def california_publication_day(timestamp):
+    if timestamp:
+        return datetime.fromisoformat(timestamp).astimezone(ZoneInfo('America/Los_Angeles')).date()
+
+
+@dataclass(frozen=True)
+class PublishedInterview:
+    fighter: str
+    opponent: str
+    title: str
+    body: str
+    published_at: str | None
+
+    @property
+    def published_on(self):
+        return california_publication_day(self.published_at)
+
+
 @dataclass
 class Interview:
     fighter: str
@@ -47,16 +65,17 @@ class Interview:
     title: str = ''
     body: str = ''
     published_at: str | None = None
+    invited_at: str | None = None
+    drafted_at: str | None = None
+    revoked_at: str | None = None
 
     @property
     def published_on(self) -> date | None:
-        if not self.published_at:
-            return None
-        return datetime.fromisoformat(self.published_at).astimezone(ZoneInfo('America/Los_Angeles')).date()
+        return california_publication_day(self.published_at)
 
     @property
     def expired(self):
-        return self.status == 'Invited' and datetime.now(timezone.utc) >= self.expires
+        return self.revoked_at is not None or (self.status == 'Invited' and datetime.now(timezone.utc) >= self.expires)
 
 
 class InterviewStore:
@@ -107,7 +126,25 @@ class InterviewStore:
     def _connect(self):
         return psycopg.connect(self.database_url, connect_timeout=8)
 
-    def briefs(self, slug):
+    def publications(self, slug=None):
+        """Return public article fields even after the original bout leaves the roster."""
+        if self.database_url:
+            query = """SELECT event_slug, fighter, opponent, details->>'title', details->>'body',
+                              details->>'published_at' FROM amateur_interviews
+                       WHERE details->>'status' = 'Published'"""
+            with self._connect() as conn:
+                rows = conn.execute(query + (' AND event_slug = %s' if slug else ''),
+                                    (slug,) if slug else ()).fetchall()
+            items = [(event_slug, PublishedInterview(*fields)) for event_slug, *fields in rows]
+        else:
+            with self._lock:
+                items = [(event_slug, PublishedInterview(item.fighter, item.opponent, item.title, item.body,
+                                                        item.published_at))
+                         for event_slug, entries in self._previews.items() if slug is None or event_slug == slug
+                         for item in entries.values() if item.status == 'Published']
+        return sorted(items, key=lambda row: (row[1].published_at or '', row[0], row[1].fighter), reverse=True)
+
+    def brief_records(self, slug, opponents=None):
         if self.database_url:
             with self._connect() as conn:
                 rows = conn.execute('''SELECT fighter, brief, opponent, verified_on FROM amateur_fighter_briefs
@@ -115,15 +152,20 @@ class InterviewStore:
             briefs = {fighter: FighterBrief(opponent, text, day) for fighter, text, opponent, day in rows}
         else:
             with self._lock:
-                briefs = self._briefs[slug].copy()
-        return {fighter: brief.text for fighter, brief in briefs.items()
-                if brief.opponent == self._opponents[slug].get(fighter)}
+                briefs = self._briefs.get(slug, {}).copy()
+        if opponents is None:
+            opponents = self._opponents.get(slug, {})
+        return {fighter: brief for fighter, brief in briefs.items()
+                if brief.opponent == opponents.get(fighter)}
+
+    def briefs(self, slug, opponents=None):
+        return {fighter: brief.text for fighter, brief in self.brief_records(slug, opponents).items()}
 
     def submit_briefs(self, slug, updates):
         """Upsert matched briefs and ignore stale or unchanged submissions."""
         if not self.database_url:
             with self._lock:
-                previous = self._briefs[slug]
+                previous = self._briefs.setdefault(slug, {})
                 changed = {fighter: brief for fighter, brief in updates.items()
                            if fighter not in previous or not previous[fighter].verified_on
                            or (brief != previous[fighter] and brief.verified_on >= previous[fighter].verified_on)}
@@ -141,12 +183,41 @@ class InterviewStore:
                 [(slug, fighter, brief.opponent, brief.text, brief.verified_on) for fighter, brief in updates.items()])
             return cur.rowcount
 
+    def replace_brief(self, slug, fighter, previous, replacement):
+        """Save an owner's correction only if the displayed fighter brief is still current."""
+        if not self.database_url:
+            with self._lock:
+                briefs = self._briefs.setdefault(slug, {})
+                current = briefs.get(fighter)
+                if current and current.opponent != replacement.opponent:
+                    current = None
+                if current != previous:
+                    return False
+                briefs[fighter] = replacement
+                return True
+        with self._connect() as conn:
+            if previous is None:
+                # A row for an older opponent is not a brief for this matchup.
+                result = conn.execute('''INSERT INTO amateur_fighter_briefs
+                    (event_slug, fighter, opponent, brief, verified_on) VALUES (%s, %s, %s, %s, %s)
+                    ON CONFLICT (event_slug, fighter) DO UPDATE SET opponent=EXCLUDED.opponent,
+                    brief=EXCLUDED.brief, verified_on=EXCLUDED.verified_on
+                    WHERE amateur_fighter_briefs.opponent <> EXCLUDED.opponent''',
+                    (slug, fighter, replacement.opponent, replacement.text, replacement.verified_on))
+            else:
+                result = conn.execute('''UPDATE amateur_fighter_briefs SET brief=%s, verified_on=%s
+                    WHERE event_slug=%s AND fighter=%s AND opponent=%s AND brief=%s
+                    AND verified_on IS NOT DISTINCT FROM %s''',
+                    (replacement.text, replacement.verified_on, slug, fighter, previous.opponent,
+                     previous.text, previous.verified_on))
+            return result.rowcount == 1
+
     @contextmanager
     def card(self, slug, write=False):
         """Read the event or atomically commit its changed interviews."""
         if not self.database_url:
             with self._lock:
-                items = deepcopy(self._previews[slug])
+                items = deepcopy(self._previews.get(slug, {}))
                 yield items
                 if write:
                     self._previews[slug] = items

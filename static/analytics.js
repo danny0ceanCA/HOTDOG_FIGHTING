@@ -42,14 +42,32 @@
   });
   if (excluded) return;
 
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function () { window.dataLayer.push(arguments); };
-  window.gtag('js', new Date());
-  window.gtag('config', measurementId);
-  var tag = document.createElement('script');
-  tag.async = true;
-  tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
-  document.head.appendChild(tag);
+  function startTag(settings) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    if (settings) window.gtag('config', measurementId, settings);
+    else window.gtag('config', measurementId);
+    var tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+    document.head.appendChild(tag);
+  }
+
+  function referrerOrigin() {
+    try {
+      var url = new URL(document.referrer);
+      if (['https:', 'http:'].includes(url.protocol)) return url.origin + '/';
+    } catch { /* No referrer on direct visits. */ }
+    return '';
+  }
+
+  if (/^\/(regional|amateur)(\/|$)/.test(pageUrl.pathname)) {
+    // The server identifies public content. Never infer IDs from private URLs or form data.
+    document.addEventListener('DOMContentLoaded', trackRegionalPage);
+    return;
+  }
+  startTag();
 
   function trackArticle(event) {
     if (event.type === 'auxclick' && event.button !== 1) return;
@@ -83,4 +101,173 @@
   }
   document.addEventListener('click', trackArticle);
   document.addEventListener('auxclick', trackArticle);
+
+  function trackRegionalPage() {
+    const main = document.querySelector('main[data-regional-page]');
+    if (!main) return;
+    const page = main.dataset.regionalPage;
+    let sport = main.dataset.sport;
+    if (page === 'calendar') {
+      const selected = main.querySelector('[data-calendar-sport][aria-current="page"]');
+      if (selected) sport = selected.dataset.calendarSport;
+    }
+    const sports = ['mma', 'boxing'];
+    if (!['calendar', 'event', 'article', 'interview'].includes(page) || !sports.includes(sport)) return;
+
+    function publicSlug(value) {
+      return typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/i.test(value);
+    }
+    const eventSlug = main.dataset.eventSlug;
+    const storySlug = main.dataset.storySlug;
+    if (page !== 'calendar' && !publicSlug(eventSlug)) return;
+    if (page === 'article' && !publicSlug(storySlug)) return;
+    if (page === 'interview' && !/^[a-f0-9]{24}$/.test(storySlug || '')) return;
+
+    function context() {
+      const fields = {regional_page: page, regional_sport: sport};
+      let path = '/regional/' + sport;
+      if (page !== 'calendar') {
+        fields.event_slug = eventSlug.slice(0, 100);
+        path = '/regional/events/' + eventSlug;
+      }
+      if (page === 'article' || page === 'interview') {
+        fields.story_slug = storySlug.slice(0, 100);
+        path += (page === 'article' ? '/stories/' : '/interviews/id/') + storySlug;
+      }
+      fields.page_location = pageUrl.origin + path;
+      fields.page_title = 'California Regional ' + sport.toUpperCase() + ' ' + page;
+      return fields;
+    }
+    function send(name, fields) {
+      window.gtag('event', name, Object.assign({send_to: measurementId}, context(), fields));
+    }
+    // Keep only the referring site. Paths can include private desk or invite credentials.
+    startTag(Object.assign({page_referrer: referrerOrigin()}, context()));
+    send('regional_view', {view_method: 'load'});
+
+    document.addEventListener('hotdog:regional-sport', event => {
+      const detail = event.detail;
+      if (page !== 'calendar' || !detail || !sports.includes(detail.sport) ||
+          !['click', 'history'].includes(detail.method) || detail.sport === sport) return;
+      const previous = sport;
+      sport = detail.sport;
+      // GA's enhanced measurement may already send a history page_view. Count
+      // Regional calendar views explicitly under our own event, independent of that setting.
+      window.gtag('config', measurementId, Object.assign({update: true, send_page_view: false}, context()));
+      send('regional_sport_switch', {previous_sport: previous, switch_method: detail.method});
+      send('regional_view', {view_method: detail.method});
+    });
+
+    function targetFields(element, includeStory) {
+      const fields = {};
+      const eventCard = element.closest('[data-event-slug]');
+      const storyCard = element.closest('[data-story-slug]');
+      if (eventCard && publicSlug(eventCard.dataset.eventSlug)) {
+        fields.target_event_slug = eventCard.dataset.eventSlug.slice(0, 100);
+      }
+      if (includeStory && storyCard && publicSlug(storyCard.dataset.storySlug)) {
+        fields.target_story_slug = storyCard.dataset.storySlug.slice(0, 100);
+      }
+      return fields;
+    }
+    const actions = ['open_event', 'open_article', 'open_interview', 'official_card', 'jump_section',
+      'site_navigation', 'comment_page'];
+    const sections = ['navigation', 'masthead', 'interviews', 'upcoming', 'past', 'discussion',
+      'coverage', 'lineup', 'event_details'];
+    function trackLink(event) {
+      if (event.button !== (event.type === 'auxclick' ? 1 : 0)) return;
+      const link = event.target.closest('a[data-regional-action]');
+      if (!link || !actions.includes(link.dataset.regionalAction)) return;
+      const action = link.dataset.regionalAction;
+      const fields = ['open_event', 'open_article', 'open_interview', 'official_card'].includes(action)
+        ? targetFields(link, action === 'open_article' || action === 'open_interview') : {};
+      const section = link.closest('[data-regional-section]')?.dataset.regionalSection;
+      if (sections.includes(section)) fields.regional_section = section;
+      if (['newer', 'older'].includes(link.dataset.direction)) fields.direction = link.dataset.direction;
+      if (['home', 'mma', 'boxing', 'regional', 'back'].includes(link.dataset.destination)) {
+        fields.destination = link.dataset.destination;
+      }
+      send('regional_' + action, fields);
+    }
+    document.addEventListener('click', trackLink);
+    document.addEventListener('auxclick', trackLink);
+    document.addEventListener('hotdog:regional-share', event => {
+      const control = event.target.closest('[data-share-path]');
+      const result = event.detail?.result;
+      if (control && ['copied', 'fallback'].includes(result)) {
+        send('regional_share', Object.assign(targetFields(control, true), {share_result: result}));
+      }
+    });
+
+    const form = main.querySelector('.discussion-form');
+    if (form) {
+      form.addEventListener('input', () => send('regional_comment_start'), {once: true});
+      form.addEventListener('submit', () => send('regional_comment_submit'));
+    }
+    const result = main.querySelector('[data-comment-result]')?.dataset.commentResult;
+    if (['posted', 'duplicate', 'expired', 'invalid', 'rate_limited', 'unavailable', 'form_reused'].includes(result)) {
+      send('regional_comment_result', {comment_result: result});
+    }
+    const board = main.querySelector('#discussion');
+    if (board && window.IntersectionObserver) {
+      let intersecting = false;
+      let seen = false;
+      function recordBoardView() {
+        if (!seen && !document.hidden && intersecting) {
+          seen = true;
+          send('regional_board_view');
+          observer.disconnect();
+          document.removeEventListener('visibilitychange', recordBoardView);
+        }
+      }
+      const observer = new window.IntersectionObserver(entries => {
+        const entry = entries[entries.length - 1];
+        intersecting = entry.isIntersecting && entry.intersectionRect.height > 0;
+        recordBoardView();
+      });
+      document.addEventListener('visibilitychange', recordBoardView);
+      observer.observe(board);
+    }
+
+    function milestones(name) {
+      let next = 0;
+      const thresholds = [50, 90];
+      return percent => {
+        while (next < thresholds.length && percent >= thresholds[next]) {
+          send(name, {percent_scrolled: thresholds[next++]});
+        }
+      };
+    }
+    const lineup = main.querySelector('.lineup-scroll');
+    if (lineup) {
+      const reached = milestones('regional_lineup_scroll');
+      lineup.addEventListener('scroll', () => {
+        const range = lineup.scrollHeight - lineup.clientHeight;
+        if (range > 0) reached(100 * lineup.scrollTop / range);
+      }, {passive: true});
+    }
+    const prose = main.querySelector('.story-prose');
+    if (prose) {
+      const reached = milestones('regional_read_depth');
+      let pending = false;
+      function measure() {
+        pending = false;
+        if (document.hidden) return;
+        const rect = prose.getBoundingClientRect();
+        if (rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight) {
+          reached(100 * (window.innerHeight - rect.top) / rect.height);
+        }
+      }
+      function schedule() {
+        if (!pending) {
+          pending = true;
+          window.requestAnimationFrame(measure);
+        }
+      }
+      window.addEventListener('scroll', schedule, {passive: true});
+      window.addEventListener('resize', schedule);
+      document.addEventListener('visibilitychange', schedule);
+      measure();
+    }
+  }
 }());

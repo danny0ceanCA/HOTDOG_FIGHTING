@@ -1,0 +1,51 @@
+<section class="desk-ed desk-moderation" aria-labelledby="moderation-title">
+    <header class="desk-ed-header">
+        <h1 id="moderation-title">{{ 'Comments awaiting review' if pending else 'Regional comments' }}</h1>
+        {% if slug %}<p class="desk-ed-kicker">{{ event.title }} · <a href="{{ url_for('event_comment_queue', status='pending' if pending else none) }}">All Regional events</a></p>{% endif %}
+        <p class="desk-ed-subtitle">{{ 'Review earlier submissions before they appear on the board.' if pending else 'Reader discussions from event cards, articles and fighter interviews.' }}</p>
+    </header>
+    {% for message in get_flashed_messages() %}<p role="status" class="desk-ed-notice">{{ message }}</p>{% endfor %}
+    <section class="desk-ed-panel" aria-labelledby="comment-list-title">
+        <header class="desk-ed-panel-heading">
+            <h2 id="comment-list-title">{{ 'Awaiting review' if pending else 'Published comments' }}</h2>
+            {% if pending %}<a class="desk-ed-switch" href="{{ url_for('event_comment_queue', event=slug) }}">View published comments</a>
+            {% elif has_pending %}<a class="desk-ed-switch" href="{{ url_for('event_comment_queue', event=slug, status='pending') }}">Review previously submitted comments</a>{% endif %}
+        </header>
+        {% if comments %}
+        <ol class="desk-comments-list">
+            {% for comment in comments %}
+            {% set thread = links.get((comment.event_slug, comment.thread_key)) %}
+            {% set event = links.get((comment.event_slug, '')) %}
+            <li>
+                <div>
+                    <p class="desk-ed-kicker">{{ 'Interview' if comment.thread_key.startswith('interview:') else 'Article' if comment.thread_key.startswith('story:') else 'Event' }}{% if comment.thread_key and event %} · {{ event[0] }}{% endif %}</p>
+                    <h3>{% if thread %}<a href="{{ thread[1] }}">{{ thread[0] }}</a>{% else %}{{ comment.thread_title or comment.event_slug }}{% endif %}</h3>
+                </div>
+                <p class="desk-comment-body">{{ comment.body }}</p>
+                <div class="desk-comment-footer">
+                    <p><strong>{{ comment.display_name }}</strong><time datetime="{{ comment.created_at.isoformat() }}">{{ comment.created_at|comment_date }}</time></p>
+                    <form method="post" action="{{ url_for('review_event_comment', comment_id=comment.id, event=slug, page=page if page > 1 else none) }}">
+                        {{ form_token() }}
+                        {% if pending %}
+                        <button type="submit" name="action" value="approve" class="desk-ed-button desk-ed-primary">Approve</button>
+                        <button type="submit" name="action" value="dismiss" class="desk-ed-button">Dismiss</button>
+                        {% else %}
+                        <button type="submit" name="action" value="remove" class="desk-ed-button desk-ed-remove">Remove comment</button>
+                        {% endif %}
+                    </form>
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
+        {% if page > 1 or has_next %}
+        <nav class="desk-ed-pagination" aria-label="Comment pages">
+            {% if page > 1 %}<a rel="prev" href="{{ url_for('event_comment_queue', event=slug, status='pending' if pending else none, page=page - 1) }}">Previous page</a>{% endif %}
+            <span class="desk-ed-meta" aria-current="page">Page {{ page }}</span>
+            {% if has_next %}<a rel="next" href="{{ url_for('event_comment_queue', event=slug, status='pending' if pending else none, page=page + 1) }}">Next page</a>{% endif %}
+        </nav>
+        {% endif %}
+        {% else %}
+        <p class="desk-ed-empty">{{ 'No comments are awaiting review.' if pending else 'No published comments on this card yet.' if slug else 'No Regional comments have been published yet.' }}</p>
+        {% endif %}
+    </section>
+</section>

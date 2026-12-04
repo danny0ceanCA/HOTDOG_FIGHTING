@@ -4,7 +4,8 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../static/analytics.js'), 'utf8');
 
-function browser({query = '', stored = false, cookie = '', blocked = false} = {}) {
+function browser({query = '', stored = false, cookie = '', blocked = false, main = null,
+                  referrer = '', windowOverrides = {}} = {}) {
   const values = new Map(stored ? [['hotdog_analytics_opt_out', '1']] : []);
   const listeners = {}, scripts = [], timers = [], navigations = [];
   const status = {hidden: true, textContent: ''};
@@ -12,7 +13,13 @@ function browser({query = '', stored = false, cookie = '', blocked = false} = {}
   const document = {
     head: {appendChild: script => scripts.push(script)},
     createElement: () => ({}),
-    addEventListener: (name, fn) => {listeners[name] = fn;},
+    addEventListener(name, fn) {
+      const previous = listeners[name];
+      listeners[name] = previous ? event => {previous(event); fn(event);} : fn;
+    },
+    removeEventListener(name, fn) {if (listeners[name] === fn) delete listeners[name];},
+    querySelector: () => main,
+    referrer,
     getElementById: () => status,
     get cookie() {return cookieText;},
     set cookie(value) {cookieText = value.includes('Max-Age=0') ? '' : value.split(';')[0];}
@@ -20,7 +27,7 @@ function browser({query = '', stored = false, cookie = '', blocked = false} = {}
   const window = {
     location: {href: 'https://hotdogfighting.com/' + query, assign: url => navigations.push(url)},
     history: {replaceState: (_, __, url) => {window.cleanedUrl = url;}},
-    setTimeout: fn => timers.push(fn)
+    setTimeout: fn => timers.push(fn), ...windowOverrides
   };
   const localStorage = {
     getItem(key) {if (blocked) throw Error('blocked'); return values.get(key) || null;},
@@ -89,4 +96,127 @@ test('modified and middle clicks preserve browser behavior; unrelated clicks are
   b.listeners.click(articleEvent({target: {closest: () => null}}));
   b.listeners.auxclick(articleEvent({type: 'auxclick', button: 2}));
   assert.equal(b.window.dataLayer.length, count);
+});
+
+function regional(dataset, elements = {}, options = {}) {
+  const main = {dataset, querySelector: selector => elements[selector] ?? null};
+  const b = browser({query: 'regional/events/example?private=secret#discussion', main, ...options});
+  b.events = name => Array.from(b.window.dataLayer || [])
+    .filter(call => call[0] === 'event' && call[1] === name).map(call => call[2]);
+  return b;
+}
+
+test('Regional views normalize metadata and exclude opt-outs and unknown pages', () => {
+  const id = '0123456789abcdef01234567';
+  const data = {regionalPage: 'interview', sport: 'boxing', eventSlug: 'boxing-123', storySlug: id};
+  const b = regional(data, {}, {
+    query: 'amateur/events/boxing-123/interviews/athlete-name-' + id + '?confirmation=secret#discussion',
+    referrer: 'https://hotdogfighting.com/interview-invite/private-token/9?owner=private'
+  });
+  const config = b.window.dataLayer.find(call => call[0] === 'config')[2];
+  assert.equal(config.page_referrer, 'https://hotdogfighting.com/');
+  assert.equal(config.page_location, 'https://hotdogfighting.com/regional/events/boxing-123/interviews/id/' + id);
+  assert.deepEqual(b.events('regional_view').map(e => [e.regional_page, e.regional_sport, e.story_slug]), [
+    ['interview', 'boxing', id]
+  ]);
+  assert.doesNotMatch(JSON.stringify(b.window.dataLayer), /private|athlete-name|confirmation|secret|#discussion/);
+  assert.equal(regional(data, {}, {stored: true}).scripts.length, 0);
+  assert.equal(regional({...data, storySlug: 'private-token'}).scripts.length, 0);
+  assert.equal(browser({query: 'regional/missing-page'}).scripts.length, 0);
+  const longSlug = 'mma-' + 'california-'.repeat(12) + '26';
+  const longCard = regional({regionalPage: 'event', sport: 'mma', eventSlug: longSlug});
+  const [view] = longCard.events('regional_view');
+  assert.equal(view.event_slug.length, 100);
+  assert.ok(view.page_location.endsWith('/' + longSlug));
+});
+
+test('restored calendar sport and each actual switch are measured once', () => {
+  const b = regional({regionalPage: 'calendar', sport: 'mma'}, {
+    '[data-calendar-sport][aria-current="page"]': {dataset: {calendarSport: 'boxing'}}
+  });
+  function select(sport, method) {b.listeners['hotdog:regional-sport']({detail: {sport, method}});}
+  select('boxing', 'click');
+  select('mma', 'click');
+  select('mma', 'history');
+  select('boxing', 'history');
+  select('unrecognized', 'history');
+  assert.deepEqual(b.events('regional_view').map(e => [e.regional_sport, e.view_method]),
+    [['boxing', 'load'], ['mma', 'click'], ['boxing', 'history']]);
+  assert.deepEqual(b.events('regional_sport_switch').map(e => e.previous_sport), ['boxing', 'mma']);
+  assert.deepEqual(b.events('page_view'), []);
+  assert.ok(b.window.dataLayer.filter(call => call[2]?.update).every(call => call[2].send_page_view === false));
+});
+
+test('link, share and comment actions emit only bounded metadata and preserve native navigation', () => {
+  const form = {addEventListener(type, fn, options) {this[type] = fn; this[type + 'Options'] = options;}};
+  const b = regional({regionalPage: 'event', sport: 'mma', eventSlug: 'hive-5'}, {
+    '.discussion-form': form, '[data-comment-result]': {dataset: {commentResult: 'posted'}}
+  });
+  const card = {dataset: {eventSlug: 'hive-5', storySlug: 'first-time-fan', regionalSection: 'coverage'}};
+  const link = {
+    dataset: {regionalAction: 'open_article'}, href: 'https://publisher.example/?leak=secret', textContent: 'private text',
+    closest: selector => ({
+      'a[data-regional-action]': link, '[data-event-slug]': card, '[data-story-slug]': card,
+      '[data-regional-section]': card, '[data-share-path]': link
+    }[selector])
+  };
+  b.listeners.auxclick({type: 'auxclick', button: 2, target: link});
+  b.listeners.auxclick({type: 'auxclick', button: 1, target: link});
+  assert.deepEqual(b.events('regional_open_article').map(e => [e.target_story_slug, e.regional_section]),
+    [['first-time-fan', 'coverage']]);
+  link.dataset.regionalAction = 'unknown';
+  b.listeners.click({type: 'click', button: 0, target: link});
+  assert.equal(b.events('regional_unknown').length, 0);
+  for (const result of ['copied', 'fallback', 'secret']) {
+    b.listeners['hotdog:regional-share']({target: link, detail: {result}});
+  }
+  assert.deepEqual(b.events('regional_share').map(e => e.share_result), ['copied', 'fallback']);
+  form.input({target: {value: 'private text'}});
+  assert.equal(form.inputOptions.once, true);
+  form.submit({target: {value: 'private text'}});
+  assert.equal(b.events('regional_comment_start').length, 1);
+  assert.equal(b.events('regional_comment_submit').length, 1);
+  assert.equal(b.events('regional_comment_result')[0].comment_result, 'posted');
+  assert.doesNotMatch(JSON.stringify(b.window.dataLayer), /private text|secret|publisher/);
+  const unknownResult = regional({regionalPage: 'event', sport: 'mma', eventSlug: 'hive-5'},
+    {'[data-comment-result]': {dataset: {commentResult: 'secret'}}});
+  assert.equal(unknownResult.events('regional_comment_result').length, 0);
+});
+
+test('reading and lineup depth are scoped to content, and board visibility is recorded once', () => {
+  const bounds = {top: 700, height: 1000, bottom: 1700};
+  const prose = {getBoundingClientRect: () => bounds};
+  const lineup = {scrollTop: 0, scrollHeight: 600, clientHeight: 300,
+    addEventListener(type, callback) {this[type] = callback;}};
+  const board = {};
+  let observed;
+  class Observer {
+    constructor(fn) {observed = this; this.update = fn;}
+    observe(target) {assert.equal(target, board);}
+    disconnect() {this.disconnected = true;}
+  }
+  const b = regional({regionalPage: 'article', sport: 'mma', eventSlug: 'hive', storySlug: 'preview'}, {
+    '.story-prose': prose, '.lineup-scroll': lineup, '#discussion': board
+  }, {windowOverrides: {innerHeight: 600, requestAnimationFrame: fn => fn(), IntersectionObserver: Observer,
+    addEventListener(type, fn) {this[type] = fn;}}});
+  assert.equal(b.events('regional_read_depth').length, 0);
+  Object.assign(bounds, {top: -1001, bottom: -1});
+  b.window.scroll();
+  assert.equal(b.events('regional_read_depth').length, 0);
+  Object.assign(bounds, {top: 50, bottom: 1050});
+  b.window.scroll();
+  Object.assign(bounds, {top: -400, bottom: 600});
+  b.window.scroll(); b.window.scroll();
+  assert.deepEqual(b.events('regional_read_depth').map(e => e.percent_scrolled), [50, 90]);
+  lineup.scrollTop = 290; lineup.scroll(); lineup.scroll();
+  assert.deepEqual(b.events('regional_lineup_scroll').map(e => e.percent_scrolled), [50, 90]);
+  b.document.hidden = true;
+  const intersecting = [{isIntersecting: true, intersectionRect: {height: 35}}];
+  observed.update(intersecting);
+  assert.equal(b.events('regional_board_view').length, 0);
+  b.document.hidden = false;
+  b.listeners.visibilitychange();
+  observed.update(intersecting);
+  assert.equal(b.events('regional_board_view').length, 1);
+  assert.equal(observed.disconnected, true);
 });

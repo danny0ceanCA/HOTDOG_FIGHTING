@@ -1,4 +1,4 @@
-<section class="event-discussion" id="discussion" tabindex="-1" aria-labelledby="discussion-heading">
+<section class="event-discussion" id="discussion" tabindex="-1" aria-labelledby="discussion-heading" data-regional-section="discussion"{% if discussion_result %} data-comment-result="{{ discussion_result }}"{% endif %}>
     <h2 id="discussion-heading">{{ 'Article discussion' if discussion_is_article else 'Community board' }}</h2>
     {% if discussion_notice %}<p class="discussion-notice" role="status">{{ discussion_notice }}</p>{% endif %}
     {% if discussion_error %}<p class="discussion-error" id="discussion-error" role="alert">{{ discussion_error }}</p>{% endif %}
@@ -37,8 +37,8 @@
             {% endif %}
             {% if discussion_older_url or discussion_newer_url %}
             <nav class="discussion-pagination" aria-label="Comment pages">
-                {% if discussion_newer_url %}<a href="{{ discussion_newer_url }}">Newer comments</a>{% endif %}
-                {% if discussion_older_url %}<a href="{{ discussion_older_url }}">Older comments</a>{% endif %}
+                {% if discussion_newer_url %}<a href="{{ discussion_newer_url }}" data-regional-action="comment_page" data-direction="newer">Newer comments</a>{% endif %}
+                {% if discussion_older_url %}<a href="{{ discussion_older_url }}" data-regional-action="comment_page" data-direction="older">Older comments</a>{% endif %}
             </nav>
             {% endif %}
         </div>

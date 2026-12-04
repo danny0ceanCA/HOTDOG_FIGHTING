@@ -10,8 +10,10 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
+from flask import current_app, has_app_context
 
-from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, COVERAGE_BY_CARD_URL
+from amateur_coverage import COVERAGE, COVERAGE_BY_CARD_URL
+from regional_editorial import public_articles
 from ufc_events import fetch_html
 
 log = logging.getLogger(__name__)
@@ -193,7 +195,8 @@ def cached_amateur_event(db_file, slug):
 
 
 def regional_event(db_file, slug):
-    saved = cached_amateur_event(db_file, slug) or STARTER_CARDS.get(slug)
+    local = current_app.extensions.get('local_regional_cards') if has_app_context() else None
+    saved = (local.saved_event(slug) if local else None) or cached_amateur_event(db_file, slug) or STARTER_CARDS.get(slug)
     curated = COVERAGE.get(slug, {})
     if saved is None and curated:
         sport = curated['sport'].casefold().removeprefix('amateur ')
@@ -211,13 +214,18 @@ def regional_event(db_file, slug):
         curated, category=sport, sport=AMATEUR_SPORTS[sport],
         title=card['name'], date=day.isoformat(), date_label=day.strftime('%A, %B %d, %Y'),
         end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
-        venue=curated.get('venue', card['venue']), official_url=card['url'],
-        source=card['source'], details=card.get('details'),
-        articles=ARTICLES_BY_EVENT.get(slug, {}),
+        venue=card['venue'], official_url=card['url'],
+        source=card['source'], details=card.get('details'), calendar_visible=card.get('calendar_visible', True),
+        articles=public_articles(slug),
     )
 
 
 def cached_amateur_lineup(db_file, slug):
+    local = current_app.extensions.get('local_regional_cards') if has_app_context() else None
+    if local:
+        override = local.lineup(slug)
+        if override is not None:
+            return override
     with closing(sqlite3.connect(db_file, timeout=30)) as conn:
         row = conn.execute('SELECT bouts_json FROM amateur_bout_lineups WHERE slug=?', (slug,)).fetchone()
     return json.loads(row[0]) if row else None

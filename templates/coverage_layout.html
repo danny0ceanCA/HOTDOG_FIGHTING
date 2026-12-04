@@ -4,9 +4,9 @@
 {% endmacro %}
 
 {% macro masthead(event) %}
-<nav class="story-masthead" aria-label="Site navigation">
-    <a class="story-wordmark" href="{{ url_for('home') }}">Hotdog <strong>Fighting</strong></a>
-    <a href="{{ url_for('amateur', sport=event.category) }}">California Regional</a>
+<nav class="story-masthead" aria-label="Publication" data-regional-section="masthead">
+    <a class="story-wordmark" href="{{ url_for('home') }}" data-regional-action="site_navigation" data-destination="home">Hotdog <strong>Fighting</strong></a>
+    <a href="{{ url_for('amateur', sport=event.category) }}" data-regional-action="site_navigation" data-destination="regional">California Regional</a>
 </nav>
 {% endmacro %}
 
@@ -28,11 +28,11 @@
 <time datetime="{{ event.date }}">{{ event.date_label }}</time>{% if event.end_date != event.date %} – <time datetime="{{ event.end_date }}">{{ event.end_date_label }}</time>{% endif %}
 {%- endmacro %}
 
-{% macro story_card(title, kind, day, path, summary=none, matchup=none, story_id=none, event_title=none, event_slug=none) %}
-<article class="amateur-feature regional-story-card"{% if story_id %} id="{{ story_id }}"{% endif %}>
+{% macro story_card(title, kind, day, path, event_slug, story_slug, summary=none, matchup=none, anchor=none, event_title=none, interview=false) %}
+<article class="amateur-feature regional-story-card" data-event-slug="{{ event_slug }}" data-story-slug="{{ story_slug }}"{% if anchor %} id="{{ anchor }}"{% endif %}>
     <p class="story-kicker">{{ kind }}</p>
-    <h3><a class="story-title" href="{{ path }}">{{ title }}</a></h3>
-    {% if event_title %}<p class="story-card-event"><a href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event_title }}</a></p>{% endif %}
+    <h3><a class="story-title" href="{{ path }}" data-regional-action="{{ 'open_interview' if interview else 'open_article' }}">{{ title }}</a></h3>
+    {% if event_title %}<p class="story-card-event"><a href="{{ url_for('amateur_event_page', slug=event_slug) }}" data-regional-action="open_event">{{ event_title }}</a></p>{% endif %}
     {% if matchup %}<p>{{ matchup }}</p>{% endif %}
     {% if summary %}<p class="story-excerpt">{{ summary }}</p>{% endif %}
     <footer class="story-tools">

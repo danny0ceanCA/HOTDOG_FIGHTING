@@ -18,6 +18,18 @@ The single-process launcher uses Waitress, refreshes RSS feeds every 90 minutes,
 
 ## Configuration
 
+To run the private Regional Interview Desk locally and keep its records across restarts, run
+
+```powershell
+.venv\Scripts\python.exe interview_preview.py --local-desk --port 8023
+```
+
+Open [the local Interview Desk](http://127.0.0.1:8023/interview-desk). The local passcode is `frank-preview`. The launcher binds to loopback. The ignored `.interview-desk.sqlite3` file beside the launcher holds fighter briefs, private invitations, transcripts, drafts and the signing key. The Regional calendar, card settings, editorial stories and discussions use the neighboring `news.db`. Back up both files together when the local desk is stopped. Launch it again on the same port to keep using previously copied local links.
+
+Choose an MMA or boxing card from **Event**, then click **Open card**. Use **Edit event details** to update its listing or calendar visibility, **Edit bout lineup** to correct the matchups, and **Manage briefs** to copy the roster for Dot and import its research. The fighter roster handles invitations and interview drafts. **Article desk** handles other coverage, including previews, publication and withdrawal. The card’s comments link opens its moderation queue. **Interview limits & feeds** sets the card’s interview allowance, pauses new calls and shows calendar import results.
+
+Publishing in this workspace updates the local Regional pages. Local invite and publication links open on this computer. The older memory preview keeps its own session data.
+
 - `DB_FILE`: SQLite path; defaults to `news.db` beside `app.py`. Use an absolute path on persistent production storage.
 - `PORT`: HTTP port, default 8000.
 - `REFRESH_MINUTES`: RSS interval, default 90 minutes.
@@ -38,7 +50,7 @@ python app.py --refresh-amateur
 python app.py --match-events
 python app.py --events-status
 python -m unittest discover -s tests -v
-node --test tests/analytics.test.cjs
+node --test tests/*.test.cjs
 ```
 
 RSS ingestion has transient retries, download time/size limits, per-entry validation, and up to four concurrent feeds. Failures retain previous articles. Links are unique and dates are normalized to UTC.
@@ -60,6 +72,24 @@ Each card has a page under `/regional/events/` keyed by its source identifier, w
 The calendar refresh also imports public CAMO bout lineups. Each event keeps its last successful lineup if its page is temporarily unreachable. USA Boxing's public calendar supplies event details, and event pages show when a public lineup is unavailable.
 
 Every Regional event, article and published interview has a separate discussion at its URL followed by `#discussion`. Readers post with a display name and their comments appear immediately. The owner can remove published comments in the Interview Desk at `/interview-desk/comments`. Any comments submitted under the earlier review policy stay private until reviewed. Comments are stored in the PostgreSQL database configured by `INTERVIEW_DATABASE_URL`, or in `DB_FILE` locally without PostgreSQL. The public site and the desk must use the same database.
+
+## Regional audience analytics
+
+Public Regional calendars, event pages, editorial articles and published interviews use the site's existing Google Analytics 4 property. To see recent activity after deployment, open **Reports → Realtime** and look for event names beginning with `regional_`. For a date range, use **Explore → Free form**, add **Event name** and **Page path** as rows and **Event count** and **Total users** as values, then filter **Event name** to “begins with” `regional_`. [Google's guide to Realtime](https://support.google.com/analytics/answer/9333790?hl=en)
+
+| Reader activity | GA4 events | How to interpret it |
+| --- | --- | --- |
+| Browse calendars and cards | `regional_view`, `regional_sport_switch` | A Regional view includes a page load or an actual in-place change of sport. Use this event alone to count Regional views. |
+| Discover coverage | `regional_open_event`, `regional_open_article`, `regional_open_interview` | Compare clicks from the calendar and event pages. A shared link opened directly registers a view on the destination. |
+| Navigate the card | `regional_official_card`, `regional_jump_section`, `regional_site_navigation`, `regional_lineup_scroll` | See which controls people use and how far they scroll in a long bout lineup. |
+| Read or copy a story | `regional_read_depth`, `regional_share` | The 50% and 90% milestones mark how much of the story reached the viewport. Copy outcomes distinguish a successful clipboard write from displaying a link for manual copying. |
+| Use the community board | `regional_board_view`, `regional_comment_start`, `regional_comment_submit`, `regional_comment_result`, `regional_comment_page` | Compare people who see the board, begin a comment, submit it and receive a confirmed `posted` result. Duplicate and failed submissions have separate outcomes. |
+
+For a sport-by-sport report, register `regional_sport` as an **event-scoped custom dimension** under **Admin → Custom definitions**. Useful additional dimensions are `regional_page`, `regional_section`, `share_result` and `comment_result`. Use the built-in page path or the public `event_slug` to compare cards. For example, filter to `regional_share` and break it down by page path and `share_result` to see which cards fans copied. GA4 can take 24–48 hours to make new custom dimensions available in reports. [Google's guide to custom dimensions](https://support.google.com/analytics/answer/14240153?hl=en)
+
+To find which card or story attracted a click from a listing, use `target_event_slug` or `target_story_slug`. Published interview paths in the reports use a short ID. Opening that path takes you to the published interview. The Regional tag uses the referring site's origin and omits query strings and fragments from its page location.
+
+Regional interaction events use public content identifiers and predefined actions and outcomes. Comment text, display names, private interview links, transcripts and drafts stay out of those events. The Interview Desk and its local preview exclude analytics. The existing `?analytics=off` preference also applies across Regional, and visits from browsers that block analytics will be absent from the reports.
 
 ## Database maintenance
 

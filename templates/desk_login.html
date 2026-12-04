@@ -1,0 +1,25 @@
+<section class="desk-ed desk-login" aria-labelledby="login-title">
+    <div class="desk-login-cover">
+        <div class="desk-login-art" aria-hidden="true">
+            <img src="{{ url_for('static', filename='flying-frank.png') }}" width="486" height="486" alt="">
+        </div>
+        <div class="desk-login-title">
+            <h1 id="login-title">Interview<br><em>desk.</em></h1>
+        </div>
+    </div>
+    <div class="desk-login-controls">
+        <div>
+            <h2>Sign in</h2>
+            <p>Open the fighter roster, send invites and review interviews.</p>
+        </div>
+        <form method="post">
+            {{ form_token() }}
+            <label for="passcode">Desk passcode</label>
+            <input id="passcode" name="passcode" type="password" autocomplete="current-password" required
+                   aria-describedby="{% if error %}login-error {% endif %}demo-code"{% if error %} aria-invalid="true"{% endif %}>
+            {% if error %}<p class="desk-ed-alert" id="login-error" role="alert">{{ error }}</p>{% endif %}
+            <p class="desk-demo-code" id="demo-code">Local demo passcode <code>frank-preview</code></p>
+            <button type="submit" class="desk-ed-button desk-ed-primary">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+    </div>
+</section>

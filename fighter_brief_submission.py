@@ -7,13 +7,15 @@ from secrets import compare_digest, token_urlsafe
 from urllib.parse import urlsplit
 
 from flask import abort, make_response, redirect, render_template, request, session, url_for
-from psycopg import Error as PostgresError
 
 from interview_storage import FighterBrief
+from regional_discussion import STORAGE_ERRORS
 
 
-def brief_payload(raw, opponents):
+def brief_payload(raw, opponents, *, event_slug=None):
     payload = json.loads(raw)
+    if event_slug is not None and (not isinstance(payload, dict) or payload.get('event') != event_slug):
+        raise ValueError(f'This card requires the event field "{event_slug}". Check the event on the research batch.')
     rows = payload.get('briefs') if isinstance(payload, dict) else None
     if not isinstance(rows, list) or not 1 <= len(rows) <= 40:
         raise ValueError('Submit a JSON object with 1 to 40 entries in briefs.')
@@ -63,26 +65,28 @@ def brief_payload(raw, opponents):
     return updates, mismatches
 
 
-def register_brief_submission(app, events, get_store, upload_key_hash):
+def register_brief_submission(app, events, get_store, upload_key_hash, get_event=None):
     scope = hashlib.sha256(upload_key_hash.encode()).hexdigest()
 
     @app.route('/fighter-briefs', methods=['GET', 'POST'])
     def fighter_briefs_submission():
+        catalog = events() if callable(events) else events
         request.max_content_length = 65536
         signed_in = session.get('brief_upload_scope') == scope
         slug = request.form.get('event') if request.method == 'POST' else request.args.get('event')
-        slug = slug or next(iter(events))
-        if slug not in events:
+        slug = slug or next(iter(catalog))
+        if slug not in catalog:
             abort(404)
         csrf = session.setdefault('csrf', token_urlsafe(24))
         changed = None
         mismatches = []
-        selected_roster = [(fighter, opponent) for red, blue, _, _ in events[slug]['bouts']
+        card = get_event(slug) if get_event else catalog[slug]
+        selected_roster = [(fighter, opponent) for red, blue, _, _ in card['bouts']
                            for fighter, opponent in ((red, blue), (blue, red))]
 
         def render(error='', status=200):
             response = make_response(render_template('fighter_brief_submission.html', signed_in=signed_in,
-                                                    events=events, slug=slug, csrf=csrf, error=error,
+                                                    events=catalog, slug=slug, csrf=csrf, error=error,
                                                     roster=selected_roster, changed=changed, mismatches=mismatches), status)
             response.headers['Cache-Control'] = 'no-store'
             response.headers['Referrer-Policy'] = 'no-referrer'
@@ -116,6 +120,6 @@ def register_brief_submission(app, events, get_store, upload_key_hash):
             return render(str(error), 400)
         try:
             changed = get_store().submit_briefs(slug, updates) if updates else 0
-        except PostgresError:
+        except STORAGE_ERRORS:
             return render('Brief storage is unavailable. Keep the batch and retry later.', 503)
         return render()

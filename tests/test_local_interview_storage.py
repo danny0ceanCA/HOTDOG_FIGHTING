@@ -1,0 +1,109 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import time
+import unittest
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+from bs4 import BeautifulSoup
+
+from amateur_coverage import COVERAGE
+from interview_preview import create_preview_app, interview_article_key
+from interview_storage import FighterBrief, Interview
+from local_interview_store import LocalInterviewStore
+
+
+class DurableLocalDeskTests(unittest.TestCase):
+    slug = 'battle-at-the-hive-5'
+    pair = ('Jayden Allanach', 'Ryan Harwell')
+
+    def setUp(self):
+        path = Path(self.enterContext(TemporaryDirectory()))
+        self.private = path / 'private.sqlite3'
+        self.news = path / 'news.db'
+        self.enterContext(patch('interview_preview.settings', return_value=('', '')))
+        self.enterContext(patch('interview_preview.preview_storage_settings',
+                                side_effect=AssertionError('durable local desk opened remote settings')))
+
+    def launch(self):
+        return create_preview_app(self.news, local_interview_db=self.private)
+
+    def test_invite_session_transcript_draft_and_publication_survive_restarts(self):
+        app = self.launch()
+        owner = app.test_client()
+        with owner.session_transaction() as auth:
+            auth.update(interview_owner=int(time()) + 300, csrf='owner-csrf')
+        desk = '/interview-desk'
+        response = owner.post(f'{desk}/{self.slug}/invites', data={'csrf':'owner-csrf','fighters':'0'},
+                              follow_redirects=True)
+        page = BeautifulSoup(response.data, 'html.parser')
+        self.assertIn('Local SQLite', page.get_text())
+        invite = urlsplit(page.find('a', string='Open fighter view')['href']).path
+        cookie_name = app.config['SESSION_COOKIE_NAME']
+        owner_cookie = owner.get_cookie(cookie_name).value
+
+        restarted = self.launch()
+        self.assertEqual(app.secret_key, restarted.secret_key)
+        owner = restarted.test_client()
+        owner.set_cookie(cookie_name, owner_cookie)
+        self.assertEqual(owner.get(desk).status_code, 200)
+        visitor = restarted.test_client()
+        invite_page = BeautifulSoup(visitor.get(invite).data, 'html.parser')
+        csrf = invite_page.select_one('[name=csrf]')['value']
+        self.assertEqual(visitor.post(invite, data={'csrf':csrf, 'consent':'yes'}).status_code, 302)
+        self.assertEqual(visitor.get(invite).status_code, 410)
+        store = LocalInterviewStore(self.private, COVERAGE)
+        with store.card(self.slug, write=True) as records:
+            records[self.pair].voice_session_id = 'test-connection'
+        turns = [['Interviewer', 'What changed?'], ['Fighter', 'I have a new coach.']]
+        self.assertEqual(visitor.post('/interview', data={'csrf':csrf, 'transcript':json.dumps(turns)}).status_code, 302)
+
+        final = self.launch()
+        owner = final.test_client()
+        owner.set_cookie(cookie_name, owner_cookie)
+        self.assertIn(b'Draft ready', owner.get(desk).data)
+        with store.card(self.slug, write=True) as records:
+            item = records[self.pair]
+            self.assertEqual(item.transcript, turns)
+            self.assertIn(turns[1][1], item.body)
+            self.assertEqual(item.status, 'Draft ready')
+            key = interview_article_key(item)
+            item.status, item.published_at = 'Published', '2026-12-01T18:00:00+00:00'
+        article_path = f'/regional/events/{self.slug}/interviews/{key}'
+        shared = BeautifulSoup(final.test_client().get(article_path).data, 'html.parser')
+        link = shared.select_one('[data-share-path] a')
+        self.assertEqual(urlsplit(link['href']).netloc, 'localhost')
+        self.assertEqual(urlsplit(link['href']).path, article_path)
+        self.assertIn('Local preview link', link.get_text())
+
+    def test_stale_brief_and_concurrent_invite_checks_work_across_store_instances(self):
+        store = LocalInterviewStore(self.private, COVERAGE)
+        other = LocalInterviewStore(self.private, COVERAGE)
+        name, opponent = self.pair
+        initial = store.brief_records(self.slug)[name]
+        replacement = FighterBrief(opponent, 'Checked brief', date(2026, 12, 1))
+        self.assertTrue(other.replace_brief(self.slug, name, initial, replacement))
+        self.assertFalse(store.replace_brief(self.slug, name, initial, initial))
+        self.assertEqual(store.submit_briefs(self.slug, {name:replacement}), 0)
+        self.assertEqual(store.submit_briefs(self.slug, {name:FighterBrief(opponent, 'Older', date(2026, 11, 1))}), 0)
+        self.assertEqual(store.brief_records(self.slug)[name], replacement)
+        self.assertEqual(other.briefs(self.slug, {name:'Changed opponent'}), {})
+
+        def claim_slot(number):
+            with (store if number % 2 else other).card(self.slug, write=True) as entries:
+                if len(entries) >= 2:
+                    return False
+                pair = ('Fighter ' + str(number), 'Opponent')
+                entries[pair] = Interview(*pair)
+                return True
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            self.assertEqual(sum(workers.map(claim_slot, range(8))), 2)
+        with self.assertRaises(ValueError):
+            with store.card(self.slug, write=True) as entries:
+                entries[self.pair] = Interview(*self.pair)
+                raise ValueError('cancel transaction')
+        with other.card(self.slug) as entries:
+            self.assertEqual(len(entries), 2)

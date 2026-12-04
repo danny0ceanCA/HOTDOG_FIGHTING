@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='flying-frank.png') }}">
+    {% set page_labels = {'desk':'Overview','review':'Review interview','comments':'Regional comments','login':'Sign in',
+        'lineup':'Bout lineup','card_details':'Event details','articles':'Article desk','article_edit':'Article editor',
+        'research':'Fighter research','brief':'Edit fighter brief','operations':'Desk operations'} %}
+    <title>{{ 'Interview desk' if view == 'desk' else page_labels[view] }} | Hotdog Fighting</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='local_desk.css') }}">
+    {% if view == 'desk' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='desk_roster.css') }}">
+    <script defer src="{{ url_for('static', filename='desk_roster.js') }}"></script>
+    {% else %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='desk_secondary.css') }}">
+    {% endif %}
+    {% if view in ('research','brief') %}
+    <link rel="stylesheet" href="{{ url_for('static',filename='owner_research.css') }}">
+    <script defer src="{{ url_for('static',filename='owner_research.js') }}"></script>
+    {% endif %}
+    <script defer src="{{ url_for('static', filename='local_desk.js') }}"></script>
+</head>
+{% macro form_token() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
+{% macro wordmark() %}<span class="ld-wordmark">Hotdog <b>Fighting</b></span>{% endmacro %}
+{% macro icon(name) %}<i class="ld-icon ld-icon-{{ name }}" aria-hidden="true"></i>{% endmacro %}
+{% set card_slug = slug|default(request.view_args.get('slug'), true) %}
+{% macro desk_href(anchor) %}{{ '#' ~ anchor if view == 'desk' else url_for('interview_desk', event=card_slug, _anchor=anchor) }}{% endmacro %}
+<body class="ld-body ld-view-{{ view }}">
+<a href="#desk-main" class="ld-skip">Skip to content</a>
+{% if view == 'login' %}
+<header class="ld-login-bar">
+    <a class="ld-brand" aria-label="Hotdog Fighting home" href="{{ url_for('home') }}">{{ wordmark() }}</a>
+    <a href="{{ url_for('amateur') }}">California Regional <span aria-hidden="true">↗</span></a>
+</header>
+<main id="desk-main">{% include 'desk_login.html' %}</main>
+{% else %}
+<div class="ld-layout">
+    <aside class="ld-sidebar">
+        <div class="ld-brandrow">
+            <a class="ld-brand" href="{{ desk_href('overview') }}" aria-label="Hotdog Fighting Interview desk">{{ wordmark() }}</a>
+            <button class="ld-menu" type="button" aria-expanded="false" aria-controls="desk-nav" hidden>Desk menu <span aria-hidden="true">☰</span></button>
+        </div>
+        <div id="desk-nav">
+            <nav class="ld-workspace-nav" aria-label="Interview desk">
+                <p class="ld-nav-label">Workspace</p>
+                {% for anchor, label, symbol in [('overview','Overview','grid'),('fighters','Fighter roster','roster'),('briefs','Research briefs','file'),('drafts','Draft queue','edit'),('coverage','Coverage','print'),('activity','Activity','pulse')] %}
+                <a class="ld-nav-link" href="{{ desk_href(anchor) }}" data-desk-section="{{ anchor }}"{% if (view == 'desk' and anchor == 'overview') or (view == 'review' and anchor == 'drafts') %} aria-current="location"{% endif %}>
+                    {{ icon(symbol) }}<span>{{ label }}</span>{% if anchor == 'drafts' and view == 'desk' and desk.stats.drafts %}<small>{{ desk.stats.drafts }}</small>{% endif %}
+                </a>
+                {% endfor %}
+                {% if config.REGIONAL_CONTROLS and card_slug %}
+                <p class="ld-nav-label ld-second-group">Card controls</p>
+                {% for endpoint, label, symbol, views in [
+                    ('desk_card_lineup','Bout lineup','roster',('lineup','card_details')),
+                    ('desk_research','Research tools','file',('research','brief')),
+                    ('desk_articles','Article desk','edit',('articles','article_edit')),
+                    ('desk_operations','Desk operations','grid',('operations',))
+                ] %}
+                <a class="ld-nav-link" href="{{ url_for(endpoint,slug=card_slug) }}"{% if view in views %} aria-current="page"{% endif %}>{{ icon(symbol) }}<span>{{ label }}</span></a>
+                {% endfor %}
+                {% endif %}
+                <p class="ld-nav-label ld-second-group">Community</p>
+                <a class="ld-nav-link" href="{{ url_for('event_comment_queue') }}"{% if view == 'comments' %} aria-current="page"{% endif %}>{{ icon('bubble') }}<span>Comments</span></a>
+                <a class="ld-nav-link" href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener noreferrer">{{ icon('chart') }}<span>Audience analytics</span><span class="ld-away" aria-hidden="true">↗</span></a>
+            </nav>
+            <div class="ld-side-footer">
+                <p class="ld-nav-label">Local workspace</p>
+                <a href="{{ url_for('home') }}">Hotdog Fighting home <span aria-hidden="true">↗</span></a>
+                <a href="{{ url_for('amateur') }}">Regional calendar <span aria-hidden="true">↗</span></a>
+                <form method="post" action="{{ url_for('interview_logout') }}">{{ form_token() }}<button type="submit">Sign out <span aria-hidden="true">→</span></button></form>
+            </div>
+        </div>
+    </aside>
+    <main id="desk-main" class="ld-main">
+        <div class="ld-topbar">
+            <div class="ld-crumb"><a href="{{ desk_href('overview') }}">Interview desk</a><span aria-hidden="true">/</span><strong>{{ page_labels[view] }}</strong></div>
+            <span class="ld-local"><i aria-hidden="true"></i>Local preview</span>
+        </div>
+        {% if view == 'desk' %}
+        <div id="overview" class="ld-overview">
+            <header class="ld-title-row">
+                <h1>Interview desk<span aria-hidden="true">.</span></h1>
+                <div class="ld-event-picker">
+                {% if events|length > 1 %}
+                <form method="get" class="ld-switch-card">
+                    <label for="event">Event</label><select name="event" id="event">{% for key, card in events.items() %}<option value="{{ key }}"{% if key == slug %} selected{% endif %}>{{ card.title }}{% if config.REGIONAL_CONTROLS %} · {{ card.date }} · {{ card.sport }}{% endif %}</option>{% endfor %}</select><button>Open card</button>
+                </form>
+                {% endif %}
+                {% if config.REGIONAL_CONTROLS %}<a class="ld-control-link" href="{{ url_for('desk_card_new') }}">+ Add event</a>{% endif %}
+                </div>
+            </header>
+            {% for message in get_flashed_messages() %}<p class="ld-notice" role="status">{{ message }}</p>{% endfor %}
+            <section class="ld-poster" aria-labelledby="desk-event-title">
+                <div class="ld-poster-text">
+                    <p class="ld-kicker"><i aria-hidden="true"></i>{{ event.sport|default('Regional', true) }} <span> / </span> Fight card</p>
+                    <h2 id="desk-event-title">{{ event.title }}</h2>
+                    <div class="ld-event-meta">
+                        {% if event.date_label %}<span>{{ icon('calendar') }}<time datetime="{{ event.date }}">{{ event.date_label }}</time></span>{% endif %}
+                        {% if event.venue %}<span>{{ icon('pin') }}{{ event.venue }}</span>{% endif %}
+                        {% if event.calendar_visible is sameas false %}<span>Unlisted on Regional</span>{% endif %}
+                    </div>
+                    <a class="ld-public-link" href="{{ url_for('amateur_event_page',slug=slug) }}">View event page <span aria-hidden="true">↗</span></a>
+                </div>
+                <div class="ld-poster-art" aria-hidden="true"><div class="ld-sun"></div><img src="{{ url_for('static',filename='flying-frank.png') }}" alt="" width="190" height="190"></div>
+            </section>
+            {% if config.REGIONAL_CONTROLS %}
+            <nav class="ld-controls" aria-label="Manage this card">
+                <a href="{{ url_for('desk_card_details',slug=slug) }}">Edit event details</a>
+                <a href="{{ url_for('desk_card_lineup',slug=slug) }}">Edit bout lineup</a>
+                <a href="{{ url_for('desk_research',slug=slug) }}">Manage briefs</a>
+                <a href="{{ url_for('desk_article_new',slug=slug) }}">Write an article</a>
+                <a href="{{ url_for('desk_operations',slug=slug) }}">Interview limits &amp; feeds</a>
+            </nav>
+            {% endif %}
+            <div class="ld-stats" aria-label="Selected event totals">
+                {% for anchor,label,value,caption,mark in [
+                    ('fighters','Fighters',desk.stats.fighters,desk.stats.bouts ~ (' bout' if desk.stats.bouts == 1 else ' bouts'),'roster'),
+                    ('briefs','Research briefs',desk.stats.briefs,'of ' ~ desk.stats.fighters ~ ' fighters','file'),
+                    ('fighters','Interview spots',desk.stats.reserved,'of ' ~ desk.stats.limit ~ ' reserved','mic'),
+                    ('drafts','Drafts ready',desk.stats.drafts,desk.stats.published ~ ' published','edit')
+                ] %}
+                <a class="ld-stat" href="#{{ anchor }}"><span class="ld-stat-label">{{ icon(mark) }}{{ label }}</span><strong>{{ value }}</strong><span class="ld-stat-note">{{ caption }}</span></a>
+                {% endfor %}
+            </div>
+            <div class="ld-dashboard">
+                <div class="ld-roster-column">
+                    {% include 'desk_roster.html' %}
+                    {% if desk.archived %}
+                    <details id="previous-matchups" class="ld-panel ld-archived"><summary>Previous matchups ({{ desk.archived|length }})</summary>
+                        {% for item in desk.archived %}
+                        <details><summary>{{ item.fighter }} vs. {{ item.opponent }} · {{ 'Invite revoked' if item.revoked_at else 'Invite expired' if item.expired else item.status }}</summary>
+                            {% include 'desk_voice_control.html' %}
+                            {% if config.REGIONAL_RESEARCH_CONTROLS and item.status == 'Invited' and not item.expired %}
+                            {% with allow_replace=false %}{% include 'desk_invite_actions.html' %}{% endwith %}
+                            {% endif %}
+                            {% if config.REGIONAL_CONTROLS and item.status in ('Published','Draft ready') %}
+                            <a href="{{ url_for('desk_interview_edit',slug=slug,key=interview_article_key(item)) }}">Edit interview</a>{% endif %}
+                            {% if item.title %}<h3>{{ item.title }}</h3>{% endif %}
+                            {% if item.body %}<p>{{ item.body }}</p>{% endif %}
+                            {% if item.status == 'Published' %}<a href="{{ url_for('preview_interview_article',slug=slug,key=interview_article_key(item)) }}">Read article</a>{% endif %}
+                            {% if item.transcript %}<details><summary>Private transcript ({{ item.transcript|length }} turns)</summary>
+                                {% for speaker,line in item.transcript %}<p><strong>{{ speaker }}</strong><br>{{ line }}</p>{% endfor %}</details>{% endif %}
+                        </details>{% endfor %}
+                    </details>
+                    {% endif %}
+                </div>
+                <aside class="ld-rail" aria-label="Card activity and coverage">
+                    <section class="ld-panel ld-pipeline">
+                        <h2><span class="ld-rule" aria-hidden="true"></span>Interview pipeline</h2>
+                        {% for anchor, label, count in [('invites','Awaiting fighter',desk.stats.invited),('in-progress','In progress',desk.stats.in_progress),('drafts','Ready to review',desk.stats.drafts),('published','Published',desk.stats.published)] %}
+                        <a href="#{{ anchor }}"><span class="ld-stage ld-stage-{{ loop.index }}"></span>{{ label }}<b>{{ count }}</b></a>
+                        {% endfor %}
+                        {% if desk.archived %}<a href="#previous-matchups">Includes previous matchups <b>{{ desk.archived|length }}</b></a>{% endif %}
+                    </section>
+                    <section id="activity" class="ld-panel ld-activity">
+                        <h2><span class="ld-rule" aria-hidden="true"></span>Recent activity</h2>
+                        {% if desk.activity %}
+                        <ol>{% for action in desk.activity[:5] %}<li>
+                            <time datetime="{{ action.day }}">{{ action.when }}</time>
+                            <strong>{{ action.title }}</strong>
+                            {% if action.href %}<a href="{{ action.href }}">{{ action.detail }}</a>{% elif action.detail %}<span>{{ action.detail }}</span>{% endif %}
+                        </li>{% endfor %}</ol>
+                        {% if desk.activity|length > 5 %}
+                        <details class="ld-more"><summary>Earlier activity ({{ desk.activity|length - 5 }})</summary>
+                        <ol>{% for action in desk.activity[5:] %}<li><time datetime="{{ action.day }}">{{ action.when }}</time><strong>{{ action.title }}</strong>{% if action.href %}<a href="{{ action.href }}">{{ action.detail }}</a>{% else %}<span>{{ action.detail }}</span>{% endif %}</li>{% endfor %}</ol></details>
+                        {% endif %}
+                        {% else %}<p class="ld-muted">No recorded activity for this card yet.</p>{% endif %}
+                    </section>
+                    <section id="coverage" class="ld-panel ld-coverage">
+                        <h2><span class="ld-rule" aria-hidden="true"></span>Published coverage</h2>
+                        {% for story in desk.stories %}
+                        <article><span class="ld-story-type">{{ story.kind }}</span><h3><a href="{{ story.href }}">{{ story.title }}</a></h3>{% if story.day %}<time datetime="{{ story.day }}">{{ story.day|publication_label }}</time>{% endif %}</article>
+                        {% else %}<p class="ld-muted">No published coverage for this card yet.</p>{% endfor %}
+                        {% if config.REGIONAL_CONTROLS %}<a class="ld-text-link" href="{{ url_for('desk_articles',slug=slug) }}">Manage articles</a>{% endif %}
+                    </section>
+                    <section class="ld-panel">
+                        <h2><span class="ld-rule" aria-hidden="true"></span>Community board</h2>
+                        {% if desk.stats.comments is not none %}
+                        <p class="ld-community-count"><strong>{{ desk.stats.comments }}</strong> published {{ 'comment' if desk.stats.comments == 1 else 'comments' }}</p>
+                        {% if desk.stats.pending_comments %}<p>{{ desk.stats.pending_comments }} awaiting review</p>{% endif %}
+                        {% for comment in desk.recent_comments[:3] %}
+                        <div class="ld-comment"><strong>{{ comment.display_name }}</strong>
+                            <p>{{ comment.body|truncate(145) }}</p>
+                            <time datetime="{{ comment.created_at.isoformat() }}">{{ comment.created_at|comment_date }}</time>
+                        </div>
+                        {% endfor %}
+                        {% else %}<p class="ld-muted">Comment totals are temporarily unavailable.</p>{% endif %}
+                        <a class="ld-text-link" href="{{ url_for('event_comment_queue') }}">Manage Regional comments</a>
+                        {% if config.REGIONAL_CONTROLS %}<a class="ld-text-link" href="{{ url_for('event_comment_queue',event=slug) }}">Comments on this event</a>{% endif %}
+                    </section>
+                    <section class="ld-panel">
+                        <h2><span class="ld-rule" aria-hidden="true"></span>Desk setup</h2>
+                        <dl class="ld-settings">
+                            <dt>Voice</dt><dd>{{ 'Connections paused' if desk.voice_paused else 'API key configured' if desk.voice_configured else 'API key required' }}</dd>
+                            <dt>Interview limit</dt><dd>{{ desk.voice_minutes }} min per fighter</dd>
+                            <dt>Interview storage</dt><dd>{{ 'Local SQLite' if config.LOCAL_INTERVIEW_SQLITE else 'PostgreSQL' if config.INTERVIEW_PERSISTENT else 'Preview memory' }}</dd>
+                        </dl>
+                        {% if not config.INTERVIEW_PERSISTENT %}<p class="ld-muted">Local interviews and invites reset when this preview restarts.</p>{% endif %}
+                        {% if desk.brief_upload_enabled %}<a class="ld-text-link" href="{{ url_for('fighter_briefs_submission',event=slug) }}">Dot submission portal</a>{% endif %}
+                    </section>
+                </aside>
+            </div>
+        </div>
+        {% elif view == 'review' %}{% include 'desk_review.html' %}
+        {% elif view == 'lineup' %}{% include 'desk_lineup.html' %}
+        {% elif view == 'card_details' %}{% include 'desk_card_details.html' %}
+        {% elif view in ('articles','article_edit') %}{% include 'desk_articles.html' %}
+        {% elif view in ('research','brief') %}{% include 'desk_research.html' %}
+        {% elif view == 'operations' %}{% include 'desk_operations.html' %}
+        {% elif view == 'comments' %}{% include 'desk_comments.html' %}{% endif %}
+    </main>
+</div>
+{% endif %}
+</body>
+</html>
