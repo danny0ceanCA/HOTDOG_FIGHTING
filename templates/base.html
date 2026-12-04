@@ -4,10 +4,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta charset="utf-8">
     <title>{% block title %}HOTDOG FIGHTING{% endblock %}</title>
+    {% if not config.INTERVIEW_PREVIEW and not g.private_interview_page %}
     <!-- Google Analytics -->
     <script src="{{ url_for('static', filename='analytics.js') }}"></script>
     <!-- Google Ads -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2588231783119866" crossorigin="anonymous"></script>
+    {% endif %}
+    {% block head %}{% endblock %}
     <style>
         body { font-family: Arial, sans-serif; margin: 0 auto; padding: 24px; max-width: 1400px; background: #f5f6f8; color: #20232a; }
         h1 { text-align: center; font-size: 3em; }

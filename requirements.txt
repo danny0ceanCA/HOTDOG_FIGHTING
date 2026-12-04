@@ -5,3 +5,4 @@ python-dateutil==2.9.0.post0
 waitress==3.0.2
 beautifulsoup4==4.15.0
 truststore==0.10.5
+psycopg[binary]==3.3.9

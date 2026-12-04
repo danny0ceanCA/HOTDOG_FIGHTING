@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Fighter Briefs | HOTDOG FIGHTING{% endblock %}
+{% block head %}
+<style>
+    .brief-submission { max-width: 760px; margin: 0 auto; }
+    .brief-submission h1 { text-align: left; }
+    .brief-submission label { display: block; font-weight: 600; margin: 12px 0 6px; }
+    .brief-submission input, .brief-submission select, .brief-submission textarea {
+        box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #b7c0cc; border-radius: 6px; font: inherit;
+    }
+    .brief-submission textarea { font-family: monospace; resize: vertical; }
+    .brief-submission button {
+        padding: 10px 14px; background: #173b6c; color: white; border: 1px solid #173b6c;
+        border-radius: 6px; font: inherit; cursor: pointer;
+    }
+</style>
+{% endblock %}
+{% block content %}
+<main class="brief-submission">
+    <p><a href="{{ url_for('amateur') }}">← California Amateur Fights</a></p>
+    <h1>Fighter Briefs</h1>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    {% if not signed_in %}
+    <form method="post" class="story-card">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="sign-in">
+        <label for="upload-key">Brief submission passcode</label>
+        <input id="upload-key" name="upload_key" type="password" autocomplete="current-password" required>
+        <p><button type="submit">Sign in</button></p>
+    </form>
+    {% else %}
+    {% if changed is not none %}
+    <div class="story-card" role="status">
+        <p>{{ changed }} {{ 'brief saved' if changed == 1 else 'briefs saved' }}. Older or unchanged briefs were skipped.</p>
+        {% if mismatches %}<p>Roster did not match for {{ mismatches|join(', ') }}.</p>{% endif %}
+    </div>
+    {% endif %}
+    <form method="post" class="story-card">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="action" value="submit">
+        <label for="brief-event">Event</label>
+        <select id="brief-event" name="event" required>
+            {% for key, event in events.items() %}<option value="{{ key }}"{% if slug == key %} selected{% endif %}>{{ event.title }}</option>{% endfor %}
+        </select>
+        <label for="briefs">Briefs JSON</label>
+        <textarea id="briefs" name="briefs" rows="12" maxlength="58000" required aria-describedby="brief-format"></textarea>
+        <p class="story-meta" id="brief-format">Use a briefs array with fighter, opponent, verified_on, background, questions, and sources.</p>
+        <p><button type="submit">Save fighter briefs</button></p>
+    </form>
+    <details class="story-card">
+        <summary>Roster for {{ events[slug].title }}</summary>
+        <ul>{% for fighter, opponent in roster %}<li>{{ fighter }} vs. {{ opponent }}</li>{% endfor %}</ul>
+    </details>
+    <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit" name="action" value="sign-out">Sign out</button>
+    </form>
+    {% endif %}
+</main>
+{% endblock %}

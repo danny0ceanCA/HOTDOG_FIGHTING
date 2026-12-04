@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}Interview preview | HOTDOG FIGHTING{% endblock %}
+{% block head %}
+<style>
+    .interview-preview { max-width: 1000px; margin: 0 auto; }
+    .interview-preview h1 { text-align: left; margin: 18px 0 10px; }
+    .interview-preview form { margin: 0; }
+    .interview-preview label { display: block; font-weight: 600; margin: 14px 0 5px; }
+    .interview-preview input:not([type=hidden], [type=checkbox]), .interview-preview textarea,
+    .interview-preview select { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #b7c0cc; border-radius: 6px; font: inherit; }
+    .interview-preview textarea { resize: vertical; }
+    .interview-preview button { padding: 10px 14px; border: 1px solid #173b6c; border-radius: 6px; background: #173b6c; color: white; font: inherit; cursor: pointer; }
+    .interview-preview button:disabled { opacity: .5; cursor: default; }
+    .interview-preview .button-secondary { background: white; color: #173b6c; }
+    .interview-preview a { color: #173b6c; }
+    .interview-preview .preview-bar, .interview-preview .fighter-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .interview-preview .fighter-row h3 { margin: 0; }
+    .interview-preview .fighter-details { display: flex; align-items: center; gap: 12px; }
+    .interview-preview .fighter-details input { width: 19px; height: 19px; accent-color: #173b6c; }
+    .interview-preview .fighter-list { list-style: none; padding: 0; }
+    .interview-preview .review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .interview-preview .narrow-panel { max-width: 640px; }
+    .interview-preview .preserve-breaks { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .interview-preview .voice-log { max-height: 14rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 680px) { .interview-preview .review-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+{% macro form_token() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
+{% block content %}
+<main class="interview-preview">
+    <div class="preview-bar">
+        <a href="{{ url_for('amateur') }}">← California Amateur Fights</a>
+        {% if session.interview_owner and view in ('desk', 'review', 'article') %}
+        <form method="post" action="{{ url_for('interview_logout') }}">
+            {{ form_token() }}
+            <button type="submit" class="button-secondary">Sign out</button>
+        </form>
+        {% endif %}
+    </div>
+    {% if config.INTERVIEW_PREVIEW %}
+    <p class="story-meta">Local preview · {% if config.INTERVIEW_PERSISTENT %}Saved to PostgreSQL{% else %}Changes reset when the preview restarts{% endif %}</p>
+    {% endif %}
+    {% if view == 'login' %}
+    <h1>Interview desk</h1>
+    <div class="story-card narrow-panel">
+        <p>Sign in to invite fighters and review their interviews.</p>
+        {% if config.INTERVIEW_PREVIEW %}<p>Demo passcode <strong>frank-preview</strong></p>{% endif %}
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        <form method="post">
+            {{ form_token() }}
+            <label for="passcode">Passcode</label>
+            <input id="passcode" name="passcode" type="password" required>
+            <p><button type="submit">Sign in</button></p>
+        </form>
+    </div>
+    {% elif view == 'desk' %}
+    <h1>Interview desk</h1>
+    <form method="get" class="narrow-panel">
+        <label for="event">Event</label>
+        <select name="event" id="event">
+            {% for key, card in events.items() %}<option value="{{ key }}"{% if key == slug %} selected{% endif %}>{{ card.title }}</option>{% endfor %}
+        </select>
+        {% if events|length > 1 %}<p><button type="submit">Open card</button></p>{% endif %}
+    </form>
+    <p>{{ event.sport }} · {{ event.date_label }} · {{ used }} of {{ limit }} interview spots reserved</p>
+    <p class="story-meta">Fighters speak with GPT-Live 1.1 for up to five minutes. Voice usage starts when they connect. Copy and send invites yourself.</p>
+    {% for message in get_flashed_messages() %}<p role="alert">{{ message }}</p>{% endfor %}
+    {% if batch %}
+    <section class="story-card narrow-panel" aria-labelledby="promoter-email-heading">
+        <h2 id="promoter-email-heading">Promoter email</h2>
+        <label for="promoter-message">{{ batch|length }} private {{ 'invite' if batch|length == 1 else 'invites' }}</label>
+        <textarea id="promoter-message" rows="{{ [7, batch|length * 3 + 2]|max }}" readonly>Hi, could you forward each private Hotdog Fighting interview link only to the fighter named directly above it? These invites are for {{ event.title }}.
+{% for number, item in batch %}
+For {{ item.fighter }} only
+Private interview link: {{ interview_invite_url(slug, number, item) }}
+{% endfor %}</textarea>
+        <p><button type="button" data-copy="promoter-message">Copy promoter email</button></p>
+    </section>
+    {% endif %}
+    <h2>Fighters</h2>
+    <form id="bulk-invites" method="post" action="{{ url_for('interview_invites', slug=slug) }}" data-available="{{ limit - used }}">
+        {{ form_token() }}
+        <div class="preview-bar">
+            <div>
+                <button type="button" class="button-secondary" id="select-all"{% if used >= limit %} disabled{% endif %}>Select all</button>
+                <button type="submit"{% if used >= limit %} disabled{% endif %}>Create invites</button>
+            </div>
+            <span id="selection-count" role="status">{{ limit - used }} spots left</span>
+        </div>
+    </form>
+    <ul class="fighter-list">
+        {% for fighter, opponent in fighters %}
+        {% set number = loop.index0 %}
+        {% set item = entries.get(number) %}
+        <li class="story-card">
+            <div class="fighter-row">
+                <div class="fighter-details">
+                    {% if not item or item.expired %}
+                    <input type="checkbox" name="fighters" value="{{ number }}" form="bulk-invites" aria-label="Select {{ fighter }}"{% if used >= limit %} disabled{% endif %}>
+                    {% endif %}
+                    <div>
+                        <h3>{{ fighter }}</h3>
+                        <p class="story-meta">vs. {{ opponent }}{% if fighter in event.club_title_bout|default(()) %} · 170 lb club title{% endif %}
+                            · {{ 'Invite expired' if item and item.expired else item.status if item else 'No invite yet' }}
+                            {% if fighter in brief_names %} · Brief loaded{% endif %}</p>
+                    </div>
+                </div>
+                {% if item and item.status == 'Draft ready' %}
+                <a class="section-tab" href="{{ url_for('interview_review', slug=slug, number=number) }}">Review draft</a>
+                {% elif item and item.status == 'Published' %}
+                <a class="section-tab" href="{{ url_for('preview_interview_article', slug=slug, number=number) }}">Read article</a>
+                {% endif %}
+            </div>
+            {% if item and item.status == 'Invited' and not item.expired %}
+            {% set invite = interview_invite_url(slug, number, item) %}
+            <p class="story-meta">Expires {{ item.expires.strftime('%b %d, %Y') }}</p>
+            <label for="invite-{{ number }}">Message for the promoter</label>
+            <textarea id="invite-{{ number }}" rows="5" readonly>Hi, could you forward this private Hotdog Fighting interview invite for {{ event.title }} to the fighter named below?
+
+For {{ fighter }} only
+Private interview link: {{ invite }}</textarea>
+            <p><button type="button" class="button-secondary" data-copy="invite-{{ number }}">Copy link and message</button>
+                <a href="{{ invite }}" target="_blank" rel="noopener">Open fighter view</a></p>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    <p role="status" id="copy-status"></p>
+    <script>
+        const inviteForm = document.getElementById('bulk-invites');
+        const fighterChoices = [...inviteForm.elements].filter(field => field.name === 'fighters');
+        const available = Number(inviteForm.dataset.available);
+        const selectionCount = document.getElementById('selection-count');
+        const selectAll = document.getElementById('select-all');
+        const updateSelection = () => {
+            const selected = fighterChoices.filter(choice => choice.checked).length;
+            const remaining = available - selected;
+            selectionCount.textContent = `${selected} selected · ${remaining} ${remaining === 1 ? 'spot' : 'spots'} left`;
+            inviteForm.querySelector('[type="submit"]').disabled = selected === 0 || remaining < 0;
+            selectAll.disabled = remaining <= 0 || selected === fighterChoices.length;
+            fighterChoices.forEach(choice => { choice.disabled = !choice.checked && remaining <= 0; });
+        };
+        selectAll.addEventListener('click', () => {
+            const selected = fighterChoices.filter(choice => choice.checked).length;
+            const unchecked = fighterChoices.filter(choice => !choice.checked);
+            unchecked.slice(0, available - selected).forEach(choice => { choice.checked = true; });
+            updateSelection();
+        });
+        fighterChoices.forEach(choice => choice.addEventListener('change', updateSelection));
+        updateSelection();
+
+        document.querySelectorAll('[data-copy]').forEach(button => {
+            button.addEventListener('click', async () => {
+                const message = document.getElementById(button.dataset.copy);
+                try {
+                    await navigator.clipboard.writeText(message.value);
+                    button.textContent = 'Copied';
+                    document.getElementById('copy-status').textContent = 'Invite message copied.';
+                } catch {
+                    message.focus();
+                    message.select();
+                    document.getElementById('copy-status').textContent = 'Message selected. Use your device’s copy command.';
+                }
+            });
+        });
+    </script>
+    {% elif view == 'invite' %}
+    <h1>Fighter interview</h1>
+    <div class="story-card narrow-panel">
+        <h2>{{ item.fighter }}</h2>
+        <p>vs. {{ item.opponent }} · {{ event.title }}</p>
+        <p>Speak with Hotdog, the AI interviewer from Hotdog Fighting, for up to five minutes. Your conversation will be transcribed for editorial review.</p>
+        <form method="post">
+            {{ form_token() }}
+            <label><input type="checkbox" name="consent" value="yes" required> I agree to share microphone audio with OpenAI for this interview and have Hotdog Fighting keep the transcript for editorial review.</label>
+            <p><button type="submit">Continue to interview</button></p>
+        </form>
+    </div>
+    {% elif view == 'voice' %}
+    <h1>Interview with {{ item.fighter }}</h1>
+    <section class="story-card narrow-panel" id="voice-interview" data-connect="{{ url_for('interview_voice_session') }}">
+        <p>{{ event.title }} · GPT-Live 1.1</p>
+        {% if voice_available %}
+        <p>Allow microphone access. Hotdog will greet you and ask the first question.</p>
+        <button type="button" id="start-voice">Start voice interview</button>
+        <button type="button" class="button-secondary" id="end-voice" disabled>End interview</button>
+        <audio id="interviewer-audio" controls hidden></audio>
+        <p id="voice-status" role="status"></p>
+        <p id="voice-time"></p>
+        <details id="voice-diagnostics">
+            <summary>Troubleshoot audio</summary>
+            <p><button type="button" class="button-secondary" id="voice-test-tone">Test speakers</button>
+                <button type="button" class="button-secondary" id="voice-direct" disabled>Use boosted playback</button></p>
+            <p id="voice-media-stats">Waiting for a connection.</p>
+            <pre class="voice-log" id="voice-log">Ready to start.</pre>
+            <p><button type="button" class="button-secondary" id="voice-copy-log">Copy diagnostics</button></p>
+            <p id="voice-copy-status" role="status"></p>
+        </details>
+        <form method="post" id="voice-submission" hidden>
+            {{ form_token() }}
+            <input type="hidden" name="transcript" id="voice-transcript">
+            <p>The call has ended. Send the transcript to the Interview Desk.</p>
+            <button type="submit">Submit interview</button>
+        </form>
+        <script src="{{ url_for('static', filename='interview_voice.js') }}" type="module"></script>
+        {% elif voice_configured %}
+        <p>This invite has already requested a voice interview.</p>
+        {% else %}
+        <p>The owner needs to configure OpenAI Live API access before you can start.</p>
+        {% endif %}
+    </section>
+    {% elif view == 'thanks' %}
+    <h1>Interview submitted</h1>
+    <p>The answers are in the Interview desk for review.</p>
+    {% if session.interview_owner %}<p><a href="{{ url_for('interview_desk') }}">Back to the interview desk</a></p>{% endif %}
+    {% elif view == 'review' %}
+    <h1>Review interview</h1>
+    <p>{{ item.fighter }} vs. {{ item.opponent }} · {{ event.title }}</p>
+    <div class="review-grid">
+        <section class="story-card">
+            <h2>Article draft</h2>
+            <form method="post">
+                {{ form_token() }}
+                <label for="title">Headline</label>
+                <input id="title" name="title" value="{{ item.title }}" maxlength="240" required>
+                <label for="body">Article</label>
+                <textarea id="body" name="body" rows="14" maxlength="12000" required>{{ item.body }}</textarea>
+                <p><button type="submit" name="action" value="save" class="button-secondary">Save draft</button>
+                    <button type="submit" name="action" value="publish">{{ 'Publish locally' if config.INTERVIEW_PREVIEW else 'Publish article' }}</button></p>
+            </form>
+        </section>
+        <section class="story-card">
+            <h2>Interview transcript</h2>
+            {% for speaker, line in item.transcript %}
+            <h3>{{ speaker }}</h3>
+            <p class="preserve-breaks">{{ line }}</p>
+            {% endfor %}
+        </section>
+    </div>
+    {% elif view == 'article' %}
+    <article class="narrow-panel">
+        <h1>{{ item.title }}</h1>
+        <p>Interview</p>
+        <p class="preserve-breaks">{{ item.body }}</p>
+        <p><a href="{{ url_for('amateur_event_page', slug=slug, _anchor=bout_anchor) }}">View {{ item.fighter }} vs. {{ item.opponent }} on the bout card</a></p>
+    </article>
+    {% endif %}
+</main>
+{% endblock %}

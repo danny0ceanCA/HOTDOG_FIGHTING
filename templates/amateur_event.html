@@ -13,6 +13,14 @@
     <div class="amateur-coverage-grid">
         <section aria-labelledby="coverage-heading">
             <h2 id="coverage-heading">Interviews &amp; articles</h2>
+            {% if config.INTERVIEW_DESK_ENABLED %}
+            {% for number, item in published_interviews(event_slug) %}
+            <article class="story-card">
+                <p class="story-meta">Interview</p>
+                <h3 class="story-title"><a class="story-title" href="{{ url_for('preview_interview_article', slug=event_slug, number=number) }}">{{ item.title }}</a></h3>
+            </article>
+            {% endfor %}
+            {% endif %}
             {% for story_slug, article in event.articles.items() %}
             <article class="story-card" id="{{ story_slug }}">
                 <p class="story-meta">{{ article.type }} · Sample</p>
@@ -36,9 +44,9 @@
             <h2 id="bout-card-heading">Bout card</h2>
             <ul class="amateur-bout-list">
                 {% for red, blue, weight, story_slug in event.bouts %}
-                <li{% if story_slug %} id="{{ event.articles[story_slug].bout_anchor }}"{% endif %}>
+                <li{% if story_slug %} id="{{ event.articles[story_slug].bout_anchor }}"{% elif config.INTERVIEW_DESK_ENABLED %} id="bout-{{ loop.index }}"{% endif %}>
                     <span>{{ red }} vs. {{ blue }}</span>
-                    <span class="story-meta">{{ weight }} lb</span>
+                    <span class="story-meta">{{ weight }} lb{% if (red, blue) == event.club_title_bout %} · Club title{% endif %}</span>
                     {% if story_slug %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=story_slug) }}">Related interview preview</a>{% endif %}
                 </li>
                 {% endfor %}

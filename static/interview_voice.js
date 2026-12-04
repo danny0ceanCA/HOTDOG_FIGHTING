@@ -1,0 +1,363 @@
+const panel = document.getElementById('voice-interview');
+const start = document.getElementById('start-voice');
+const end = document.getElementById('end-voice');
+const audio = document.getElementById('interviewer-audio');
+const status = document.getElementById('voice-status');
+const time = document.getElementById('voice-time');
+const submission = document.getElementById('voice-submission');
+const transcriptField = document.getElementById('voice-transcript');
+const diagnostics = document.getElementById('voice-diagnostics');
+const diagnosticLog = document.getElementById('voice-log');
+const mediaStats = document.getElementById('voice-media-stats');
+const playbackButton = document.getElementById('voice-direct');
+const entries = [];
+const fragments = [];
+let peer;
+let channel;
+let microphone;
+let playbackContext;
+let remoteTrack;
+let boosted = false;
+let speechReceived = false;
+let reportedSilence = false;
+let modelReady = false;
+let wrapCueSent = false;
+let greetingTimer;
+let replyTimer;
+let sessionTimer;
+let deadline;
+let clock;
+let mediaClock;
+let forceClose;
+let closing = false;
+let finished = false;
+
+function log(message, show = false) {
+    entries.push(`${new Date().toLocaleTimeString()}  ${message}`);
+    if (entries.length > 40) entries.shift();
+    diagnosticLog.textContent = entries.join('\n');
+    diagnosticLog.scrollTop = diagnosticLog.scrollHeight;
+    if (show) diagnostics.open = true;
+}
+
+function safeCode(value) {
+    return typeof value === 'string' && /^[\w.\[\]-]{1,80}$/.test(value) ? value : '';
+}
+
+function noteResponse() {
+    speechReceived = true;
+    clearTimeout(greetingTimer);
+    clearTimeout(replyTimer);
+    if (reportedSilence) {
+        reportedSilence = false;
+        status.textContent = 'Hotdog responded. Press play on the audio control if you still can’t hear him.';
+    }
+}
+
+function stopConnection() {
+    clearInterval(clock);
+    clearInterval(mediaClock);
+    clearTimeout(forceClose);
+    clearTimeout(greetingTimer);
+    clearTimeout(replyTimer);
+    clearTimeout(sessionTimer);
+    microphone?.getTracks().forEach(track => track.stop());
+    channel?.close();
+    peer?.close();
+    audio.srcObject = null;
+    playbackContext?.close().catch(() => {});
+    playbackContext = null;
+    audio.hidden = true;
+    playbackButton.disabled = true;
+    time.textContent = '';
+    end.disabled = true;
+}
+
+function interviewerStream(track) {
+    const stream = new MediaStream([track]);
+    if (playbackContext?.state !== 'running') return stream;
+
+    const voice = playbackContext.createMediaStreamSource(stream);
+    const boost = playbackContext.createGain();
+    const compressor = playbackContext.createDynamicsCompressor();
+    const output = playbackContext.createMediaStreamDestination();
+    boost.gain.value = 1.45;
+    compressor.threshold.value = -4;
+    compressor.knee.value = 3;
+    compressor.ratio.value = 16;
+    compressor.attack.value = 0.003;
+    voice.connect(boost).connect(compressor).connect(output);
+    return output.stream;
+}
+
+function playRemote() {
+    audio.srcObject = boosted ? interviewerStream(remoteTrack) : new MediaStream([remoteTrack]);
+    audio.hidden = false;
+    log(boosted ? 'Using boosted playback.' : 'Using direct playback.');
+    audio.play().catch(error => {
+        log(`Playback blocked (${safeCode(error.name) || 'unknown error'}). Press play on the audio control.`, true);
+        status.textContent = 'Press play on the audio control to hear Hotdog.';
+    });
+}
+
+async function reportMedia(connection) {
+    try {
+        let packets = 0;
+        let incomingEnergy;
+        let micEnergy;
+        for (const stat of (await connection.getStats()).values()) {
+            if ((stat.kind || stat.mediaType) !== 'audio') continue;
+            if (stat.type === 'inbound-rtp') {
+                packets += stat.packetsReceived || 0;
+                incomingEnergy = stat.totalAudioEnergy;
+            } else if (stat.type === 'media-source') {
+                micEnergy = stat.totalAudioEnergy;
+            }
+        }
+        if (finished) return;
+        const energy = value => value == null ? 'unknown' : value > 0 ? 'detected' : 'none yet';
+        mediaStats.textContent = `Incoming audio packets: ${packets} · Hotdog audio: ${energy(incomingEnergy)} · Microphone signal: ${energy(micEnergy)}`;
+        if (incomingEnergy > 0 && !speechReceived) {
+            noteResponse();
+            log('First incoming audio signal detected.');
+        }
+    } catch {
+        if (!finished) mediaStats.textContent = 'Media statistics are unavailable in this browser.';
+    }
+}
+
+function finish() {
+    if (finished) return;
+    finished = true;
+    stopConnection();
+    const turns = [];
+    let previousEnd = 0;
+    for (const fragment of fragments.sort((a, b) => a.start - b.start)) {
+        const previous = turns.at(-1);
+        if (previous && previous[0] === fragment.speaker && fragment.start - previousEnd < 1400) {
+            previous[1] += fragment.text;
+        } else {
+            turns.push([fragment.speaker, fragment.text]);
+        }
+        previousEnd = fragment.end;
+    }
+    const transcript = turns.filter(([, text]) => text.trim());
+    if (!transcript.some(([speaker]) => speaker === 'Fighter')) {
+        status.textContent = 'The interview ended before any fighter speech was transcribed.';
+        return;
+    }
+    transcriptField.value = JSON.stringify(transcript);
+    status.textContent = 'Voice interview ended.';
+    submission.hidden = false;
+}
+
+function endInterview() {
+    if (closing || finished) return;
+    closing = true;
+    end.disabled = true;
+    clearTimeout(greetingTimer);
+    clearTimeout(replyTimer);
+    log('Ending the interview.');
+    microphone?.getTracks().forEach(track => track.stop());
+    status.textContent = 'Finishing the transcript…';
+    if (channel?.readyState !== 'open') {
+        finish();
+        return;
+    }
+    forceClose = setTimeout(finish, 4000);
+    channel.send(JSON.stringify({ type: 'session.close' }));
+}
+
+function updateInterviewClock() {
+    const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+    time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} remaining`;
+    if (seconds === 0) {
+        endInterview();
+        return;
+    }
+    if (seconds > 45 || wrapCueSent || closing || finished || !modelReady || channel?.readyState !== 'open') return;
+    channel.send(JSON.stringify({ type: 'session.thinking.append', event_id: 'hotdog-wrap-cue', delegation_id: null,
+        content: `The interview has about ${seconds} seconds left before the scheduled cutoff.` }));
+    wrapCueSent = true;
+    log('Closing cue sent to Hotdog.');
+}
+
+function waitForIce(connection) {
+    if (connection.iceGatheringState === 'complete') return Promise.resolve();
+    return new Promise((resolve, reject) => {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => {
+            controller.abort();
+            reject(new Error('The browser could not prepare the voice connection.'));
+        }, 10000);
+        connection.addEventListener('icegatheringstatechange', () => {
+            if (connection.iceGatheringState !== 'complete') return;
+            clearTimeout(timeout);
+            controller.abort();
+            resolve();
+        }, { signal: controller.signal });
+    });
+}
+
+start.addEventListener('click', async () => {
+    start.disabled = true;
+    finished = false;
+    let attempted = false;
+    let stage = 'microphone';
+    log('Requesting microphone access.');
+    status.textContent = 'Waiting for microphone access…';
+    try {
+        if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+            throw new Error('Open the interview in a browser that supports microphone access.');
+        }
+        microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+        log('Microphone access granted.');
+        stage = 'WebRTC setup';
+        peer = new RTCPeerConnection();
+        peer.addEventListener('connectionstatechange', () => {
+            if (finished) return;
+            log(`WebRTC connection: ${peer.connectionState}.`, peer.connectionState === 'failed');
+            if (peer.connectionState === 'failed') {
+                finish();
+                if (!speechReceived) status.textContent = 'The browser could not establish the voice connection.';
+            }
+        });
+        peer.addEventListener('track', ({ track }) => {
+            remoteTrack = track;
+            playbackButton.disabled = false;
+            log('Hotdog’s audio track arrived.');
+            playRemote();
+        });
+        microphone.getAudioTracks().forEach(track => peer.addTrack(track, microphone));
+        channel = peer.createDataChannel('oai-events');
+        channel.addEventListener('open', () => log('Interview event channel opened.'));
+        channel.addEventListener('message', ({ data }) => {
+            let event;
+            try { event = JSON.parse(data); } catch { return; }
+            if (event.type === 'session.started') {
+                modelReady = true;
+                clearTimeout(sessionTimer);
+                log('GPT-Live session started. Waiting for Hotdog’s greeting.');
+                status.textContent = 'Connected. Speak naturally with the AI interviewer.';
+                end.disabled = false;
+                greetingTimer = setTimeout(() => {
+                    if (closing || finished || speechReceived || channel.readyState !== 'open') return;
+                    log('No greeting detected after 8 seconds. Asking Hotdog to speak once.', true);
+                    channel.send(JSON.stringify({ type: 'session.instructions.append', event_id: 'hotdog-greeting-retry',
+                        delegation_id: null,
+                        content: 'Greet the fighter aloud now as Hotdog from Hotdog Fighting, and ask the first question.' }));
+                    replyTimer = setTimeout(() => {
+                        if (closing || finished || speechReceived) return;
+                        reportedSilence = true;
+                        status.textContent = 'Hotdog has not responded. See Troubleshoot audio or end the interview.';
+                        log('No Hotdog audio or transcript arrived after the greeting retry.', true);
+                    }, 10000);
+                }, 8000);
+            } else if (event.type === 'session.closed') {
+                log(`GPT-Live ended the session (${safeCode(event.reason) || 'reason unavailable'}).`);
+                finish();
+            } else if (event.type === 'error') {
+                log(`GPT-Live reported an error (${safeCode(event.error?.code) || 'code unavailable'}).`, true);
+            } else if (event.type === 'session.input_transcript.delta' || event.type === 'session.output_transcript.delta') {
+                const speaker = event.type === 'session.input_transcript.delta' ? 'Fighter' : 'Interviewer';
+                if (!fragments.some(fragment => fragment.speaker === speaker)) {
+                    log(`First ${speaker === 'Fighter' ? 'microphone' : 'Hotdog'} transcript received.`);
+                }
+                if (speaker === 'Interviewer' && !speechReceived) noteResponse();
+                fragments.push({ speaker, text: event.delta, start: event.start_ms, end: event.end_ms });
+            }
+        });
+        channel.addEventListener('close', () => {
+            if (!finished) log('Interview event channel disconnected.', !closing);
+            finish();
+        });
+        status.textContent = 'Connecting to the AI interviewer…';
+        await peer.setLocalDescription(await peer.createOffer());
+        await waitForIce(peer);
+        log('Browser prepared its voice connection.');
+        const form = new FormData();
+        form.set('csrf', submission.elements.csrf.value);
+        form.set('sdp', peer.localDescription.sdp);
+        attempted = true;
+        stage = 'OpenAI session creation';
+        const response = await fetch(panel.dataset.connect, { method: 'POST', body: form });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || `The preview server returned HTTP ${response.status}.`);
+        log('OpenAI accepted the session request.');
+        stage = 'WebRTC negotiation';
+        deadline = performance.now() + result.seconds_remaining * 1000;
+        clock = setInterval(updateInterviewClock, 250);
+        sessionTimer = setTimeout(() => {
+            if (modelReady || finished) return;
+            log('OpenAI accepted the request, but the browser never received a session-start event.', true);
+            status.textContent = 'The voice connection did not finish starting.';
+            end.disabled = false;
+        }, 15000);
+        await peer.setRemoteDescription({ type: 'answer', sdp: result.sdp });
+        if (finished) return;
+        void reportMedia(peer);
+        mediaClock = setInterval(() => void reportMedia(peer), 2000);
+    } catch (error) {
+        finished = true;
+        stopConnection();
+        const message = error.name === 'NotAllowedError' ? 'Microphone access was declined.'
+            : stage === 'OpenAI session creation' && error.name === 'Error' ? error.message
+                : `Could not complete ${stage} (${safeCode(error.name) || 'unknown error'}).`;
+        log(message, true);
+        status.textContent = message;
+        start.disabled = attempted;
+    }
+});
+
+end.addEventListener('click', endInterview);
+audio.addEventListener('playing', () => log('The audio player started.'));
+audio.addEventListener('error', () => log(`The audio player reported a problem (media error ${audio.error?.code || 'unknown'}).`, true));
+playbackButton.addEventListener('click', async () => {
+    try {
+        if (!boosted) {
+            playbackContext ??= new window.AudioContext();
+            await playbackContext.resume();
+        }
+        if (finished) return;
+        boosted = !boosted;
+        playbackButton.textContent = boosted ? 'Use direct playback' : 'Use boosted playback';
+        playRemote();
+    } catch {
+        log('Boosted playback is unavailable. Direct playback remains active.', true);
+    }
+});
+document.getElementById('voice-test-tone').addEventListener('click', async () => {
+    let testContext;
+    try {
+        testContext = new window.AudioContext();
+        await testContext.resume();
+        const tone = testContext.createOscillator();
+        const volume = testContext.createGain();
+        tone.frequency.value = 520;
+        const now = testContext.currentTime;
+        volume.gain.setValueAtTime(0, now);
+        volume.gain.linearRampToValueAtTime(0.12, now + 0.05);
+        volume.gain.linearRampToValueAtTime(0, now + 0.3);
+        tone.connect(volume).connect(testContext.destination);
+        tone.addEventListener('ended', () => { void testContext.close(); }, { once: true });
+        tone.start(now);
+        tone.stop(now + 0.31);
+        log('Played a short local test tone. If it was silent, check the browser or system audio output.');
+    } catch {
+        if (testContext) void testContext.close();
+        log('The browser could not play the local test tone.', true);
+    }
+});
+document.getElementById('voice-copy-log').addEventListener('click', async () => {
+    const copyStatus = document.getElementById('voice-copy-status');
+    try {
+        await navigator.clipboard.writeText(`${mediaStats.textContent}\n${diagnosticLog.textContent}`);
+        copyStatus.textContent = 'Diagnostics copied.';
+    } catch {
+        copyStatus.textContent = 'Clipboard unavailable. Select and copy the diagnostic text.';
+    }
+});
+window.addEventListener('pagehide', () => {
+    finished = true;
+    stopConnection();
+});

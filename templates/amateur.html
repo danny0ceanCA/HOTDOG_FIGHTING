@@ -24,6 +24,7 @@
 <main class="news-section amateur-calendar">
     <p><a href="{{ url_for('home') }}">← Fight news</a></p>
     <h1>California Amateur Fights</h1>
+    {% if config.INTERVIEW_PREVIEW %}<p><a href="{{ url_for('interview_desk') }}">Open the local interview desk</a></p>{% endif %}
     <fieldset class="section-tabs sport-selector">
         <legend>Choose a sport</legend>
         <label>
@@ -44,6 +45,13 @@
         <div class="amateur-calendar-columns">
             <section aria-labelledby="{{ name }}-interviews">
                 <h2 id="{{ name }}-interviews" tabindex="-1">Interviews</h2>
+                {% set desk_interviews = published_by_sport(name) if config.INTERVIEW_DESK_ENABLED else [] %}
+                {% for event_slug, event_title, number, item in desk_interviews %}
+                <article class="story-card amateur-feature">
+                    <p class="story-meta">{{ event_title }}</p>
+                    <h3><a class="story-title" href="{{ url_for('preview_interview_article', slug=event_slug, number=number) }}">{{ item.title }}</a></h3>
+                </article>
+                {% endfor %}
                 {% for event_slug, event_title, story_slug, article in calendar.interviews %}
                 <article class="story-card amateur-feature">
                     <p class="story-meta">{{ event_title }}</p>
@@ -51,7 +59,7 @@
                     <p>{{ article.summary }}</p>
                 </article>
                 {% else %}
-                <p>No interviews published yet.</p>
+                {% if not desk_interviews %}<p>No interviews published yet.</p>{% endif %}
                 {% endfor %}
             </section>
             <section aria-labelledby="{{ name }}-upcoming">

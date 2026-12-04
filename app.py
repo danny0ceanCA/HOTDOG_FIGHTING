@@ -155,7 +155,9 @@ def main():
     if args.refresh:
         aggregate_news(app.config['DB_FILE'])
         return
+    from interview_preview import enable_production_interview_desk
     from waitress import serve
+    enable_production_interview_desk(app)
     scheduler = BackgroundScheduler(timezone='UTC')
     scheduler.add_job(refresh_event_data, 'interval', hours=6, args=[app.config['DB_FILE']],
                       next_run_time=datetime.now(timezone.utc), max_instances=1, coalesce=True)
