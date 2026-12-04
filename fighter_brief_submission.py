@@ -74,13 +74,13 @@ def register_brief_submission(app, events, get_store, upload_key_hash, get_event
         request.max_content_length = 65536
         signed_in = session.get('brief_upload_scope') == scope
         slug = request.form.get('event') if request.method == 'POST' else request.args.get('event')
-        slug = slug or next(iter(catalog))
-        if slug not in catalog:
+        slug = slug or next(iter(catalog), None)
+        if slug is not None and slug not in catalog:
             abort(404)
         csrf = session.setdefault('csrf', token_urlsafe(24))
         changed = None
         mismatches = []
-        card = get_event(slug) if get_event else catalog[slug]
+        card = (get_event(slug) if get_event else catalog[slug]) if slug else {'bouts': []}
         selected_roster = [(fighter, opponent) for red, blue, _, _ in card['bouts']
                            for fighter, opponent in ((red, blue), (blue, red))]
 
@@ -112,8 +112,13 @@ def register_brief_submission(app, events, get_store, upload_key_hash, get_event
             return redirect(url_for('fighter_briefs_submission'))
         if action != 'submit':
             abort(400)
+        if not selected_roster:
+            return render('This event has no confirmed matchups to import.', 422)
+        raw = request.form.get('briefs', '')
         try:
-            updates, mismatches = brief_payload(request.form.get('briefs', ''), dict(selected_roster))
+            payload = json.loads(raw)
+            has_event = isinstance(payload, dict) and 'event' in payload
+            updates, mismatches = brief_payload(raw, dict(selected_roster), event_slug=slug if has_event else None)
         except json.JSONDecodeError:
             return render('Paste a valid JSON batch.', 400)
         except ValueError as error:

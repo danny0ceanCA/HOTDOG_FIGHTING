@@ -1,5 +1,8 @@
 import hashlib
+import json
 import os
+import sqlite3
+from contextlib import closing
 from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -28,6 +31,7 @@ class InterviewPrivacyTests(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         app = create_app(Path(folder.name) / 'news.db')
+        self.db_file = app.config['DB_FILE']
         self.store = InterviewStore('', COVERAGE)
         self.enterContext(patch('interview_preview.InterviewStore', return_value=self.store))
         with patch.dict(os.environ, {
@@ -69,6 +73,38 @@ class InterviewPrivacyTests(unittest.TestCase):
         }).status_code, 403)
         self.assertEqual(self.other.get('/interview-desk/battle-at-the-hive-5/0/review',
                                         base_url=self.base).status_code, 403)
+
+    def test_dot_imports_only_into_the_current_confirmed_regional_roster(self):
+        mma, boxing, unpaired = 'mma-test', 'boxing-123', 'boxing-456'
+        event = json.dumps(dict(name='Regional Test', date='2026-12-12'))
+        with closing(sqlite3.connect(self.db_file)) as conn, conn:
+            conn.executemany('INSERT INTO amateur_event_pages VALUES (?,?,?)',
+                             [(mma, 'mma', event), (boxing, 'boxing', event), (unpaired, 'boxing', event)])
+            conn.executemany('INSERT INTO amateur_bout_lineups VALUES (?,?)',
+                             [(slug, json.dumps([dict(red='Red Corner', blue=opponent)]))
+                              for slug, opponent in [(mma, 'Blue MMA'), (boxing, 'Blue Boxing')]])
+
+        path = self.submission + '?event=' + boxing
+        fields = {'csrf': self.csrf(self.other, path), 'action': 'sign-in',
+                  'upload_key': self.submission_key, 'event': boxing}
+        self.assertEqual(self.other.post(path, base_url=self.base, data=fields).location, path)
+        page = BeautifulSoup(self.other.get(path, base_url=self.base).data, 'html.parser')
+        self.assertIn(mma, [option['value'] for option in page.select('option')])
+        self.assertIsNone(page.select_one(f'option[value="{unpaired}"]'))
+        self.assertIn('Red Corner vs. Blue Boxing', page.get_text())
+        batch = {'event': mma, 'briefs': [dict(fighter='Red Corner', opponent='Blue Boxing',
+                 verified_on='2026-01-01', background='Confirmed on the card.',
+                 questions=['How was camp?'], sources=['https://example.org/card'])]}
+        fields = {'action': 'submit', 'event': boxing, 'csrf': self.csrf(self.other, path)}
+        for event_slug, expected in [(mma, 400), (boxing, 200), (boxing, 200)]:
+            batch['event'] = event_slug
+            reply = self.other.post(path, base_url=self.base, data=dict(fields, briefs=json.dumps(batch)))
+            self.assertEqual(reply.status_code, expected)
+        self.assertIn(b'0 briefs saved', reply.data)
+        self.assertIn('Red Corner', self.store.brief_records(boxing, {'Red Corner': 'Blue Boxing'}))
+        self.assertFalse(self.store.brief_records(mma, {'Red Corner': 'Blue MMA'}))
+        self.assertEqual(self.other.post(path, base_url=self.base,
+                         data=dict(fields, event=unpaired, briefs=json.dumps(batch))).status_code, 404)
 
     def test_publication_records_first_publish_time_and_california_day(self):
         slug = 'battle-at-the-hive-5'

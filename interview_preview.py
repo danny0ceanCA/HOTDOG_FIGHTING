@@ -21,7 +21,7 @@ from waitress import serve
 
 from ai_grouping import settings
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, LEGACY_INTERVIEW_PAIRS, event_bout_lineup
-from amateur_events import cached_amateur_lineup, regional_event
+from amateur_events import brief_submission_cards, cached_amateur_lineup, regional_event
 from fighter_brief_submission import register_brief_submission
 from interview_desk import card_dashboard
 from interview_storage import Interview, InterviewStore, preview_storage_settings
@@ -119,7 +119,10 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     if preview and len(upload_key) >= 24:
         upload_hash = hashlib.sha256(upload_key.encode()).hexdigest()
     if re.fullmatch('[a-f0-9]{64}', upload_hash) and upload_hash != owner_hash:
-        register_brief_submission(app, local_cards.catalog if preview else COVERAGE, store, upload_hash, desk_event)
+        if preview:
+            register_brief_submission(app, local_cards.catalog, store, upload_hash, desk_event)
+        else:
+            register_brief_submission(app, lambda: brief_submission_cards(app.config['DB_FILE']), store, upload_hash)
 
     @app.before_request
     def protect_interview_requests():

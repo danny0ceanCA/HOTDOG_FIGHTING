@@ -23,6 +23,7 @@
     <form method="post" class="story-card">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="action" value="sign-in">
+        {% if slug %}<input type="hidden" name="event" value="{{ slug }}">{% endif %}
         <label for="upload-key">Brief submission passcode</label>
         <input id="upload-key" name="upload_key" type="password" autocomplete="current-password" required>
         <p><button type="submit">Sign in</button></p>
@@ -34,13 +35,18 @@
         {% if mismatches %}<p>Roster did not match for {{ mismatches|join(', ') }}.</p>{% endif %}
     </div>
     {% endif %}
+    {% if slug %}
+    <form method="get" class="story-card">
+        <label for="brief-event">Event</label>
+        <select id="brief-event" name="event" required>
+            {% for key, event in events.items() %}<option value="{{ key }}"{% if slug == key %} selected{% endif %}>{{ event.title }}{% if event.date %} · {{ event.date }} · {{ event.sport }}{% endif %}</option>{% endfor %}
+        </select>
+        <p><button type="submit">Open event</button></p>
+    </form>
     <form method="post" class="story-card">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="action" value="submit">
-        <label for="brief-event">Event</label>
-        <select id="brief-event" name="event" required>
-            {% for key, event in events.items() %}<option value="{{ key }}"{% if slug == key %} selected{% endif %}>{{ event.title }}</option>{% endfor %}
-        </select>
+        <input type="hidden" name="event" value="{{ slug }}">
         <label for="briefs">Briefs JSON</label>
         <textarea id="briefs" name="briefs" rows="12" maxlength="58000" required aria-describedby="brief-format"></textarea>
         <p class="story-meta" id="brief-format">Use a briefs array with fighter, opponent, verified_on, background, questions, and sources.</p>
@@ -50,6 +56,9 @@
         <summary>Roster for {{ events[slug].title }}</summary>
         <ul>{% for fighter, opponent in roster %}<li>{{ fighter }} vs. {{ opponent }}</li>{% endfor %}</ul>
     </details>
+    {% else %}
+    <p>No Regional cards with confirmed matchups are available for import yet.</p>
+    {% endif %}
     <form method="post">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <button type="submit" name="action" value="sign-out">Sign out</button>

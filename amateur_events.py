@@ -231,6 +231,29 @@ def cached_amateur_lineup(db_file, slug):
     return json.loads(row[0]) if row else None
 
 
+def brief_submission_cards(db_file):
+    """Offer indexed Regional cards whose public lineup contains a named matchup."""
+    cards = {slug: dict(title=event['title'], date=str(event['date']),
+                        sport=event['sport'], bouts=event['bouts'])
+             for slug, event in COVERAGE.items() if event.get('bouts')}
+    with closing(sqlite3.connect(db_file, timeout=30)) as conn:
+        rows = conn.execute('''SELECT pages.slug, sport, event_json, bouts_json
+            FROM amateur_event_pages AS pages
+            LEFT JOIN amateur_bout_lineups AS lineups ON pages.slug = lineups.slug''').fetchall()
+    for slug, sport, raw_event, raw_lineup in rows:
+        event = json.loads(raw_event)
+        if raw_lineup is None:
+            bouts = cards.get(slug, {}).get('bouts', [])
+        else:
+            bouts = [(bout['red'], bout['blue'], None, None) for bout in json.loads(raw_lineup)
+                     if bout.get('red') and bout.get('blue') and bout['red'] != bout['blue']]
+        if bouts:
+            cards[slug] = dict(title=event['name'], date=event['date'], sport=AMATEUR_SPORTS[sport], bouts=bouts)
+        else:
+            cards.pop(slug, None)
+    return dict(sorted(cards.items(), key=lambda row: (row[1]['date'], row[1]['title']), reverse=True))
+
+
 def fetch_camo_lineup(event):
     url = event['url']
     slug = card_slug('mma', url)
