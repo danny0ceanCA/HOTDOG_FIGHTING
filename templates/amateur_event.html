@@ -1,63 +1,69 @@
 {% extends "base.html" %}
-{% from 'coverage_layout.html' import assets, story_card %}
-{% block head %}{{ assets() }}{% endblock %}
+{% from 'coverage_layout.html' import assets, story_card, event_dates, masthead, hero %}
+{% block head %}
+{{ assets() }}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hotdog Fighting">
+<meta property="og:title" content="{{ event.title }}">
+<meta property="og:description" content="{{ event.sport }} · {{ event.date_label }}{% if event.end_date != event.date %} – {{ event.end_date_label }}{% endif %} · {{ event.venue }}">
+{% endblock %}
 {% block title %}{{ event.title }} | HOTDOG FIGHTING{% endblock %}
 {% block content %}
-<main class="news-section amateur-calendar amateur-coverage">
-    <a href="{{ url_for('amateur', sport=event.category) }}">&larr; California Regional Fights</a>
-    <header>
-        <p>{{ event.sport }}</p>
-        <h1>{{ event.title }}</h1>
-        <p>
-            <time datetime="{{ event.date }}">{{ event.date_label }}</time>
-            {% if event.end_date != event.date %}– <time datetime="{{ event.end_date }}">{{ event.end_date_label }}</time>{% endif %}
-            · {{ event.venue }}
-        </p>
-        {% if event.details %}<p class="story-meta">{{ event.details }}</p>{% endif %}
-        <div class="regional-actions">
-            <a class="section-tab" href="{{ event.official_url }}">{{ event.source }}</a>
+<main class="regional-story">
+    {{ masthead(event) }}
+    <div class="regional-page-content">
+        {{ hero(event, 'Event', event.title) }}
+        <div class="story-tools story-dateline">
+            <div class="event-when-where">
+                <div>{{ event_dates(event) }}</div>
+                <div>{{ event.venue }}</div>
+                {% if event.details %}<div>{{ event.details }}</div>{% endif %}
+            </div>
+            <a class="discussion-jump" href="#discussion">Community board <span aria-hidden="true">&darr;</span></a>
             {% with share_path = url_for('amateur_event_page', slug=event_slug), share_label = 'Copy event link' %}
                 {% include 'share_link.html' %}
             {% endwith %}
         </div>
-    </header>
 
-    <div class="amateur-coverage-grid">
-        <section aria-labelledby="coverage-heading">
-            <h2 id="coverage-heading">Interviews &amp; Articles</h2>
-            {% set interviews = published_interviews(event_slug) if config.INTERVIEW_DESK_ENABLED and event.bouts else [] %}
-            {% for number, item in interviews %}
-            {{ story_card(item.title, 'Interview', item.published_on,
-                          url_for('preview_interview_article', slug=event_slug, number=number),
-                          matchup=item.fighter ~ ' vs. ' ~ item.opponent) }}
-            {% endfor %}
-            {% for story_slug, article in event.articles.items() %}
-            {{ story_card(article.title, article.type, article.published_on,
-                          url_for('amateur_story', slug=event_slug, story_slug=story_slug),
-                          summary=article.summary, matchup=article.matchup, story_id=story_slug) }}
-            {% endfor %}
-            {% if not event.articles and not interviews %}<p>No interviews or articles have been published for this card yet.</p>{% endif %}
-        </section>
-        <section aria-labelledby="bout-card-heading">
-            <h2 id="bout-card-heading">Bout Lineup</h2>
-            {% if lineup %}
-            <ul class="amateur-bout-list">
-                {% for bout in lineup %}
-                {% set related = event.articles.get(bout.story_slug) %}
-                <li id="{{ related.bout_anchor if related and related.bout_anchor else bout.anchor }}">
-                    <div>
-                        <div class="story-meta">Bout {{ bout.number }}</div>
-                        <span>{{ bout.red }} vs. {{ bout.blue }}</span>
-                    </div>
-                    {% if bout.details %}<span class="story-meta">{{ bout.details }}</span>{% endif %}
-                    {% if related %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=bout.story_slug) }}">Related article</a>{% endif %}
-                </li>
+        <div class="amateur-coverage-grid">
+            <section aria-labelledby="coverage-heading">
+                <h2 id="coverage-heading">Interviews &amp; Articles</h2>
+                {% set interviews = published_interviews(event_slug) if config.INTERVIEW_DESK_ENABLED and event.bouts else [] %}
+                {% for number, item in interviews %}
+                {{ story_card(item.title, 'Interview', item.published_on,
+                              url_for('preview_interview_article', slug=event_slug, number=number),
+                              matchup=item.fighter ~ ' vs. ' ~ item.opponent) }}
                 {% endfor %}
-            </ul>
-            {% else %}
-            <p>No public bout lineup is available for this event.</p>
-            {% endif %}
-        </section>
+                {% for story_slug, article in event.articles.items() %}
+                {{ story_card(article.title, article.type, article.published_on,
+                              url_for('amateur_story', slug=event_slug, story_slug=story_slug),
+                              summary=article.summary, matchup=article.matchup, story_id=story_slug) }}
+                {% endfor %}
+                {% if not event.articles and not interviews %}<p>No interviews or articles have been published for this card yet.</p>{% endif %}
+            </section>
+            <section aria-labelledby="bout-card-heading">
+                <h2 id="bout-card-heading">Bout Lineup</h2>
+                <a class="lineup-source" href="{{ event.official_url }}">{{ event.source }} &rarr;</a>
+                {% if lineup %}
+                <ul class="amateur-bout-list">
+                    {% for bout in lineup %}
+                    {% set related = event.articles.get(bout.story_slug) %}
+                    <li id="{{ related.bout_anchor if related and related.bout_anchor else bout.anchor }}">
+                        <div>
+                            <div class="story-meta">Bout {{ bout.number }}</div>
+                            <span>{{ bout.red }} vs. {{ bout.blue }}</span>
+                        </div>
+                        {% if bout.details %}<span class="story-meta">{{ bout.details }}</span>{% endif %}
+                        {% if related %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=bout.story_slug) }}">Related article</a>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p>No public bout lineup is available for this event.</p>
+                {% endif %}
+            </section>
+        </div>
+        {% include 'event_discussion.html' %}
     </div>
 </main>
 {% endblock %}

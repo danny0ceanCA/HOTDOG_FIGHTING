@@ -1,9 +1,11 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from bs4 import BeautifulSoup
 
+from amateur_coverage import ARTICLES_BY_EVENT
 from app import create_app
 
 
@@ -45,6 +47,22 @@ class AmateurCoverageTests(unittest.TestCase):
         story = self.page('/amateur/events/battle-at-the-hive-5/stories/first-time-fan')
         self.assertEqual(story.select_one('[data-share-path]')['data-share-path'],
                          EVENT_PATH + '/stories/first-time-fan')
+
+    def test_event_and_article_pages_share_branding_for_both_sports(self):
+        boxing = 'boxing-692278'
+        test_story = dict(title='Boxing preview', type='Card preview', body='Preview text.')
+        cards = [('mma', 'battle-at-the-hive-5', 'first-time-fan'), ('boxing', boxing, 'preview')]
+        with patch.dict(ARTICLES_BY_EVENT, {boxing: {'preview': test_story}}):
+            for sport, slug, story in cards:
+                card_path = f'/regional/events/{slug}'
+                for path in (card_path, f'{card_path}/stories/{story}'):
+                    with self.subTest(path=path):
+                        page = self.page(path)
+                        self.assertIsNotNone(page.select_one('link[href="/static/regional-articles.css"]'))
+                        self.assertIsNotNone(page.select_one('.story-masthead a[href="/"]'))
+                        self.assertIsNotNone(page.select_one(f'.story-masthead a[href="/regional/{sport}"]'))
+                        self.assertIsNotNone(page.select_one('.story-hero h1'))
+                        self.assertIsNotNone(page.select_one('.story-hero .story-frank img[src="/static/flying-frank.png"]'))
 
     def test_guide_uses_its_publication_date_on_story_and_card(self):
         story = self.page(EVENT_PATH + '/stories/first-time-fan')

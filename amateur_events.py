@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
 
-from amateur_coverage import COVERAGE_BY_CARD_URL
+from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, COVERAGE_BY_CARD_URL
 from ufc_events import fetch_html
 
 log = logging.getLogger(__name__)
@@ -29,6 +29,33 @@ def card_slug(sport, url):
     if sport == 'boxing':
         return f"boxing-{parse_qs(source.query)['EventID'][0]}"
     return f"mma-{source.path.rsplit('/', 1)[-1]}"
+
+
+AMATEUR_EVENTS = {
+    'mma': [
+        {
+            'name': 'Battle at the Hive 5',
+            'date': date(2026, 12, 11),
+            'venue': 'The Hornets Nest at Sacramento State, Sacramento',
+            'details': 'First bout at 7 p.m. Pacific · 10 bouts listed',
+            'source': 'CAMO bout card',
+            'url': 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr',
+        },
+    ],
+    'boxing': [
+        {
+            'name': 'War in the Bay 2',
+            'date': date(2026, 12, 12),
+            'venue': 'Stone Boxing, San Jose',
+            'details': '',
+            'source': 'USA Boxing event listing',
+            'url': 'https://usab.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=692278',
+        },
+    ],
+}
+AMATEUR_SPORTS = {'mma': 'Amateur MMA', 'boxing': 'Amateur Boxing'}
+STARTER_CARDS = {card_slug(sport, card['url']): (sport, card)
+                 for sport, cards in AMATEUR_EVENTS.items() for card in cards}
 
 
 def parse_camo(html):
@@ -163,6 +190,31 @@ def cached_amateur_event(db_file, slug):
         row = conn.execute('SELECT sport, event_json FROM amateur_event_pages WHERE slug=?',
                            (slug,)).fetchone()
     return (row[0], json.loads(row[1])) if row else None
+
+
+def regional_event(db_file, slug):
+    saved = cached_amateur_event(db_file, slug) or STARTER_CARDS.get(slug)
+    curated = COVERAGE.get(slug, {})
+    if saved is None and curated:
+        sport = curated['sport'].casefold().removeprefix('amateur ')
+        if sport not in AMATEUR_SPORTS:
+            return None
+        saved = sport, dict(name=curated['title'], date=curated['date'], venue=curated['venue'],
+                            end_date=curated.get('end_date', curated['date']), url=curated['official_url'],
+                            source='Official event listing')
+    if saved is None:
+        return None
+    sport, card = saved
+    day = date.fromisoformat(str(card['date']))
+    end = date.fromisoformat(str(card.get('end_date', card['date'])))
+    return dict(
+        curated, category=sport, sport=AMATEUR_SPORTS[sport],
+        title=card['name'], date=day.isoformat(), date_label=day.strftime('%A, %B %d, %Y'),
+        end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
+        venue=curated.get('venue', card['venue']), official_url=card['url'],
+        source=card['source'], details=card.get('details'),
+        articles=ARTICLES_BY_EVENT.get(slug, {}),
+    )
 
 
 def cached_amateur_lineup(db_file, slug):

@@ -53,6 +53,49 @@ CAMO_LINEUP = '''
 
 
 class AmateurCalendarTests(unittest.TestCase):
+    def test_regional_stories_keep_their_layout_and_sport_after_calendar_refresh(self):
+        cases = (
+            ('mma', 'mma-california-card', 'California Card'),
+            ('boxing', 'boxing-101', 'California Boxing'),
+        )
+        stories = {slug: {'preview': dict(type='Card preview', title=f'Inside {name}',
+                                          summary='The preview.', body='The full story.',
+                                          published_on='2026-12-03')}
+                   for _, slug, name in cases}
+        with tempfile.TemporaryDirectory() as directory, patch.dict(ARTICLES_BY_EVENT, stories):
+            db_file = Path(directory) / 'test.db'
+            create_app(db_file)
+            with patch('amateur_events.fetch_html', side_effect=[CAMO.replace('2099', '2000'), BOXING]):
+                refresh_amateur_events(db_file)
+            with patch('amateur_events.fetch_html', side_effect=[CAMO.replace('california-card', 'next-card'), BOXING]):
+                refresh_amateur_events(db_file)
+            self.assertFalse(any(card['url'].endswith('/california-card')
+                                 for card in cached_amateur_events(db_file)['mma']))
+            client = create_app(db_file).test_client()
+            for sport, slug, name in cases:
+                with self.subTest(sport=sport):
+                    event_path = f'/regional/events/{slug}'
+                    story_path = event_path + '/stories/preview'
+                    index_path = f'/regional/{sport}'
+                    index = BeautifulSoup(client.get(index_path).data, 'html.parser')
+                    event = BeautifulSoup(client.get(event_path).data, 'html.parser')
+                    for panel in (index.find(id=f'amateur-{sport}'), event.select_one('[aria-labelledby="coverage-heading"]')):
+                        heading_link = panel.find('a', href=story_path)
+                        self.assertIsNotNone(heading_link)
+                        card = heading_link.find_parent('article', class_='regional-story-card')
+                        self.assertIsNotNone(card.find('time', datetime='2026-12-03'))
+                        self.assertEqual(card.select_one('[data-share-path]')['data-share-path'], story_path)
+                    story = BeautifulSoup(client.get(story_path).data, 'html.parser')
+                    self.assertIsNotNone(story.find('link', href='/static/regional-articles.css'))
+                    self.assertEqual(story.select_one('.story-hero h1').get_text(strip=True), f'Inside {name}')
+                    self.assertIsNotNone(story.select_one('.story-masthead').find('a', href=index_path))
+                    self.assertIsNotNone(story.select_one('.story-dateline').find('time', datetime='2026-12-03'))
+                    self.assertEqual(story.select_one('[data-share-path]')['data-share-path'], story_path)
+                    self.assertEqual(story.select_one('.story-event-name').get_text(strip=True), name)
+                    if sport == 'boxing':
+                        self.assertIsNotNone(story.select_one('.story-event time[datetime="2099-12-13"]'))
+                    self.assertIsNotNone(story.find('a', href=event_path + '#bout-card-heading'))
+
     def test_parsers_keep_california_events_and_pro_am_label(self):
         mma = parse_camo(CAMO + CAMO.replace('Wheatland, CA', 'Reno, NV'))
         self.assertEqual(len(mma), 1)

@@ -6,45 +6,21 @@ import sqlite3
 from contextlib import closing
 from datetime import date, datetime, timezone
 from pathlib import Path
+from secrets import token_urlsafe
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from flask import Flask, abort, render_template, url_for
+from flask import Flask, abort, render_template
 
 from news import aggregate_news, init_db
 from amateur_events import (
-    PACIFIC, cached_amateur_event, cached_amateur_events, cached_amateur_lineup, card_slug, init_amateur_events,
-    refresh_amateur_events, refresh_amateur_lineups,
+    AMATEUR_EVENTS, PACIFIC, cached_amateur_events, card_slug, init_amateur_events,
+    refresh_amateur_events, refresh_amateur_lineups, regional_event,
 )
-from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, event_bout_lineup
+from amateur_coverage import ARTICLES_BY_EVENT
+from regional_discussion import discussion_page, register_event_discussions
 from ai_grouping import init_schema
 from ufc_events import init_events, refresh_events, cached_events
 from event_coverage import article_feed, event_article_feed, init_coverage, update_event_coverage
-
-AMATEUR_EVENTS = {
-    'mma': [
-        {
-            'name': 'Battle at the Hive 5',
-            'date': date(2026, 12, 11),
-            'venue': 'The Hornets Nest at Sacramento State, Sacramento',
-            'details': 'First bout at 7 p.m. Pacific · 10 bouts listed',
-            'source': 'CAMO bout card',
-            'url': 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr',
-        },
-    ],
-    'boxing': [
-        {
-            'name': 'War in the Bay 2',
-            'date': date(2026, 12, 12),
-            'venue': 'Stone Boxing, San Jose',
-            'details': '',
-            'source': 'USA Boxing event listing',
-            'url': 'https://usab.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=692278',
-        },
-    ],
-}
-AMATEUR_SPORTS = {'mma': 'Amateur MMA', 'boxing': 'Amateur Boxing'}
-STARTER_CARDS = {card_slug(sport, card['url']): (sport, card)
-                 for sport, cards in AMATEUR_EVENTS.items() for card in cards}
 
 
 def refresh_event_data(db_file, force=False):
@@ -59,8 +35,10 @@ def refresh_amateur_data(db_file):
     return counts
 
 
-def create_app(db_file=None):
+def create_app(db_file=None, discussion_database_url=None):
     app = Flask(__name__)
+    app.secret_key = os.getenv('INTERVIEW_SESSION_KEY') or token_urlsafe(32)
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
     @app.template_filter('publication_label')
     def publication_label(value):
@@ -73,6 +51,8 @@ def create_app(db_file=None):
     init_events(app.config['DB_FILE'])
     init_coverage(app.config['DB_FILE'])
     init_amateur_events(app.config['DB_FILE'])
+    register_event_discussions(app, os.getenv('INTERVIEW_DATABASE_URL', '')
+                               if discussion_database_url is None else discussion_database_url)
 
     @app.route('/api/events')
     def events():
@@ -109,47 +89,21 @@ def create_app(db_file=None):
                 'articles': [],
             }
         for slug, articles in ARTICLES_BY_EVENT.items():
-            event = regional_event(slug)
+            event = regional_event(app.config['DB_FILE'], slug)
             if event:
                 calendars[event['category']]['articles'].extend(
                     (slug, event['title'], story_slug, article) for story_slug, article in articles.items())
         return render_template('amateur.html', sport=sport, calendars=calendars)
 
-    def regional_event(slug):
-        saved = cached_amateur_event(app.config['DB_FILE'], slug) or STARTER_CARDS.get(slug)
-        if saved is None:
-            return None
-        sport, card = saved
-        day = date.fromisoformat(str(card['date']))
-        end = date.fromisoformat(str(card.get('end_date', card['date'])))
-        curated = COVERAGE.get(slug, {})
-        return dict(
-            curated, category=sport, sport=AMATEUR_SPORTS[sport],
-            title=card['name'], date=day.isoformat(), date_label=day.strftime('%A, %B %d, %Y'),
-            end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
-            venue=curated.get('venue', card['venue']), official_url=card['url'],
-            source=card['source'], details=card.get('details'),
-            articles=ARTICLES_BY_EVENT.get(slug, {}),
-        )
-
-    @app.get('/amateur/events/<slug>')
-    @app.get('/regional/events/<slug>')
-    def amateur_event_page(slug):
-        event = regional_event(slug)
-        if event is None:
-            abort(404)
-        lineup = event_bout_lineup(event, cached_amateur_lineup(app.config['DB_FILE'], slug))
-        return render_template('amateur_event.html', event=event, event_slug=slug, lineup=lineup)
-
     @app.get('/amateur/events/<slug>/stories/<story_slug>')
     @app.get('/regional/events/<slug>/stories/<story_slug>')
+    @app.post('/regional/events/<slug>/stories/<story_slug>/comments', endpoint='submit_story_comment')
     def amateur_story(slug, story_slug):
-        event = regional_event(slug)
+        event = regional_event(app.config['DB_FILE'], slug)
         if event is None or story_slug not in event['articles']:
             abort(404)
-        return render_template('amateur_story.html', event=event, event_slug=slug,
-                               share_path=url_for('amateur_story', slug=slug, story_slug=story_slug),
-                               article=event['articles'][story_slug])
+        return discussion_page(event, 'amateur_story', 'submit_story_comment',
+                               thread_key=f'story:{story_slug}', article=event['articles'][story_slug])
 
     @app.get('/events/<slug>')
     def event_page(slug):

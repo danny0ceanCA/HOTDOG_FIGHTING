@@ -18,16 +18,20 @@ from waitress import serve
 
 from ai_grouping import settings
 from amateur_coverage import COVERAGE
+from amateur_events import regional_event
 from fighter_brief_submission import register_brief_submission
 from interview_storage import Interview, InterviewStore, preview_storage_settings
 from interview_voice import VOICE_LIMIT_SECONDS, create_voice_session, hang_up
+from regional_discussion import discussion_page, interview_thread_key
 
 DEMO_PASSCODE = 'frank-preview'
 INVITES_PER_CARD = 6
+MODERATION_PAGE_SIZE = 50
 PRIVATE_ENDPOINTS = {
     'interview_login', 'interview_logout', 'interview_desk', 'interview_invites',
     'interview_accept', 'interview_questions', 'interview_voice_session',
     'interview_thanks', 'interview_review', 'fighter_briefs_submission',
+    'event_comment_queue', 'review_event_comment',
 }
 
 
@@ -38,7 +42,7 @@ def create_preview_app(db_file=None, database_url=None):
     database_url = configured_url if database_url is None else database_url
     if database_url and not session_key:
         raise RuntimeError('INTERVIEW_SESSION_KEY is required for the Postgres Interview Desk.')
-    app = create_app(db_file)
+    app = create_app(db_file, discussion_database_url=database_url)
     app.config.update(INTERVIEW_PREVIEW=True, TEMPLATES_AUTO_RELOAD=True,
                       INTERVIEW_PERSISTENT=bool(database_url), SESSION_COOKIE_NAME='hotdog_interview_session',
                       SESSION_COOKIE_SAMESITE='Lax', MAX_CONTENT_LENGTH=65536)
@@ -115,14 +119,18 @@ def register_interview_desk(app, database_url, owner_hash, preview=False):
                 return [(number, entries[bout]) for number, bout in enumerate(roster(slug))
                         if bout in entries and entries[bout].status == 'Published']
         except PostgresError as error:
-            if request.endpoint in ('amateur', 'amateur_event_page'):
+            if request.endpoint in ('amateur', 'amateur_event_page', 'submit_event_comment'):
                 app.logger.warning('Published interviews unavailable (%s)', type(error).__name__)
                 return []
             raise
 
     def published_by_sport(sport):
-        return [(slug, event['title'], number, item) for slug, event in COVERAGE.items()
-                if event['sport'].lower() == f'amateur {sport}' for number, item in published(slug)]
+        stories = []
+        for slug in COVERAGE:
+            event = regional_event(app.config['DB_FILE'], slug)
+            if event and event['category'] == sport:
+                stories.extend((slug, event['title'], number, item) for number, item in published(slug))
+        return stories
 
     def desk_redirect(slug):
         return redirect(url_for('interview_desk', event=slug))
@@ -176,6 +184,64 @@ def register_interview_desk(app, database_url, owner_hash, preview=False):
     def interview_logout():
         session.pop('interview_owner', None)
         return redirect(url_for('interview_login'))
+
+    def comment_thread_links(comments):
+        links = {}
+        interview_slugs = {item.event_slug for item in comments if item.thread_key.startswith('interview:')}
+        for slug in {item.event_slug for item in comments}:
+            card = regional_event(app.config['DB_FILE'], slug)
+            if not card:
+                continue
+            links[slug, ''] = (card['title'], url_for('amateur_event_page', slug=slug, _anchor='discussion'))
+            for story_slug, article in card['articles'].items():
+                links[slug, 'story:' + story_slug] = (
+                    article['title'], url_for('amateur_story', slug=slug, story_slug=story_slug, _anchor='discussion'))
+            if slug in interview_slugs and slug in COVERAGE:
+                for number, item in published(slug):
+                    links[slug, interview_thread_key(item)] = (
+                        item.title, url_for('preview_interview_article', slug=slug, number=number, _anchor='discussion'))
+        return links
+
+    def comment_review_page():
+        page = request.args.get('page', 1, type=int)
+        if not 1 <= page <= 1_000_000:
+            abort(404)
+        return page
+
+    @app.get('/interview-desk/comments')
+    def event_comment_queue():
+        if not owner_signed_in():
+            return redirect(url_for('interview_login'))
+        store = app.extensions['regional_discussions']
+        page = comment_review_page()
+        pending = request.args.get('status') == 'pending'
+        load = store.pending if pending else store.recent
+        rows = load(limit=MODERATION_PAGE_SIZE + 1, offset=(page - 1) * MODERATION_PAGE_SIZE)
+        if not rows and page > 1:
+            return redirect(url_for('event_comment_queue', status='pending' if pending else None))
+        comments = rows[:MODERATION_PAGE_SIZE]
+        return render_template('interview_preview.html', view='comments',
+                               comments=comments, links=comment_thread_links(comments), page=page,
+                               has_next=len(rows) > MODERATION_PAGE_SIZE, pending=pending,
+                               has_pending=pending or bool(store.pending(limit=1)))
+
+    @app.post('/interview-desk/comments/<int:comment_id>')
+    def review_event_comment(comment_id):
+        require_owner()
+        action = request.form.get('action')
+        page = comment_review_page()
+        store = app.extensions['regional_discussions']
+        if action == 'remove':
+            flash('Comment removed.' if store.remove(comment_id) else 'This comment is no longer published.')
+        elif action in ('approve', 'dismiss'):
+            if store.moderate(comment_id, action):
+                flash('Comment published.' if action == 'approve' else 'Comment dismissed.')
+            else:
+                flash('That comment is no longer awaiting review.')
+        else:
+            abort(400)
+        return redirect(url_for('event_comment_queue', page=page if page > 1 else None,
+                                status='pending' if action != 'remove' else None), code=303)
 
     @app.get('/interview-desk')
     def interview_desk():
@@ -355,14 +421,18 @@ def register_interview_desk(app, database_url, owner_hash, preview=False):
 
     @app.get('/amateur' + interview_path)
     @app.get('/regional' + interview_path)
+    @app.post('/regional' + interview_path + '/comments', endpoint='submit_interview_comment')
     def preview_interview_article(slug, number):
         item = dict(published(slug)).get(number) if slug in COVERAGE else None
         if item is None:
             abort(404)
         article = dict(title=item.title, type='Interview', body=item.body, published_on=item.published_on,
                        matchup=f'{item.fighter} vs. {item.opponent}', bout_anchor=f'bout-{number // 2 + 1}')
-        return render_template('amateur_story.html', event=COVERAGE[slug], event_slug=slug, article=article,
-                               share_path=url_for('preview_interview_article', slug=slug, number=number))
+        event = regional_event(app.config['DB_FILE'], slug)
+        if event is None:
+            abort(404)
+        return discussion_page(event, 'preview_interview_article', 'submit_interview_comment',
+                               thread_key=interview_thread_key(item), article=article)
 
 if __name__ == '__main__':
     serve(create_preview_app(), host='127.0.0.1', port=8012)

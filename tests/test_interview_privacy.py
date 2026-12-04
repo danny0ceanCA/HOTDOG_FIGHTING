@@ -102,6 +102,27 @@ class InterviewPrivacyTests(unittest.TestCase):
         # Rows written before publication tracking have no publication field in details.
         self.assertIsNone(Interview(*bout, status='Published').published_on)
 
+    def test_boxing_interview_uses_the_same_public_card_as_editorial_coverage(self):
+        slug = 'boxing-692278'
+        pair = ('Red Corner', 'Blue Corner')
+        roster = dict(title='Original roster title', sport='Amateur Boxing', bouts=[(*pair, 140, None)])
+        with patch.dict(COVERAGE, {slug: roster}):
+            store = InterviewStore('', COVERAGE)
+            with store.card(slug, write=True) as entries:
+                entries[pair] = Interview(*pair, status='Published', title='Boxing interview',
+                                          body='Opening paragraph.\n\n“A quote.”', published_at='2026-12-03T18:00:00+00:00')
+            with patch('interview_preview.InterviewStore', return_value=store):
+                path = f'/regional/events/{slug}/interviews/0'
+                page = BeautifulSoup(self.other.get(path, base_url=self.base).data, 'html.parser')
+                self.assertEqual(page.select_one('.story-event-name').get_text(strip=True), 'War in the Bay 2')
+                self.assertIsNotNone(page.select_one('.story-masthead a[href="/regional/boxing"]'))
+                self.assertEqual(page.select_one('.story-prose blockquote').get_text(strip=True), '“A quote.”')
+                self.assertEqual(page.select_one('.story-dateline time')['datetime'], '2026-12-03')
+                self.assertEqual(page.select_one('[data-share-path]')['data-share-path'], path)
+                listing = BeautifulSoup(self.other.get('/regional/boxing', base_url=self.base).data, 'html.parser')
+                card = listing.select_one('#amateur-boxing .regional-story-card')
+                self.assertEqual(card.select_one('.story-card-event a').get_text(strip=True), 'War in the Bay 2')
+
     def test_fighter_link_is_single_use_and_confers_only_interview_access(self):
         self.login_owner(self.owner_key)
         response = self.owner.post(self.invite_action, base_url=self.base, follow_redirects=True,

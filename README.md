@@ -59,6 +59,8 @@ Each card has a page under `/regional/events/` keyed by its source identifier, w
 
 The calendar refresh also imports public CAMO bout lineups. Each event keeps its last successful lineup if its page is temporarily unreachable. USA Boxing's public calendar supplies event details, and event pages show when a public lineup is unavailable.
 
+Every Regional event, article and published interview has a separate discussion at its URL followed by `#discussion`. Readers post with a display name and their comments appear immediately. The owner can remove published comments in the Interview Desk at `/interview-desk/comments`. Any comments submitted under the earlier review policy stay private until reviewed. Comments are stored in the PostgreSQL database configured by `INTERVIEW_DATABASE_URL`, or in `DB_FILE` locally without PostgreSQL. The public site and the desk must use the same database.
+
 ## Database maintenance
 
 The first initialization of a legacy database writes a timestamped `news.db.pre-migration-*.bak`, then deduplicates in one transaction, keeping the most recently scraped row per trimmed link (highest ID breaks ties) and enforcing unique links. Empty links are omitted. Naive legacy dates are interpreted as UTC; invalid publication dates fall back to scraped time. Invalid legacy scraped dates use the Unix epoch. The unused legacy headline column remains in the backup.

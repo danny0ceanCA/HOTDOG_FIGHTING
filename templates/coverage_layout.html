@@ -3,8 +3,29 @@
 <script defer src="{{ url_for('static', filename='share_link.js') }}"></script>
 {% endmacro %}
 
+{% macro masthead(event) %}
+<nav class="story-masthead" aria-label="Site navigation">
+    <a class="story-wordmark" href="{{ url_for('home') }}">Hotdog <strong>Fighting</strong></a>
+    <a href="{{ url_for('amateur', sport=event.category) }}">California Regional</a>
+</nav>
+{% endmacro %}
+
+{% macro hero(event, kind, title) %}
+<header class="story-hero">
+    <div>
+        <p class="story-kicker">{{ event.sport }} <span>/</span> {{ kind }}</p>
+        <h1>{{ title }}</h1>
+    </div>
+    <div class="story-frank"><img src="{{ url_for('static', filename='flying-frank.png') }}" alt="" width="162" height="162"></div>
+</header>
+{% endmacro %}
+
 {% macro publication_date(day) -%}
 {% if day %}Published <time datetime="{{ day }}">{{ day|publication_label }}</time>{% else %}Publication date unavailable{% endif %}
+{%- endmacro %}
+
+{% macro event_dates(event) -%}
+<time datetime="{{ event.date }}">{{ event.date_label }}</time>{% if event.end_date != event.date %} – <time datetime="{{ event.end_date }}">{{ event.end_date_label }}</time>{% endif %}
 {%- endmacro %}
 
 {% macro story_card(title, kind, day, path, summary=none, matchup=none, story_id=none, event_title=none, event_slug=none) %}

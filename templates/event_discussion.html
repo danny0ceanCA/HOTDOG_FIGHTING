@@ -1,0 +1,48 @@
+<section class="event-discussion" id="discussion" tabindex="-1" aria-labelledby="discussion-heading">
+    <h2 id="discussion-heading">{{ 'Article discussion' if discussion_is_article else 'Community board' }}</h2>
+    {% if discussion_notice %}<p class="discussion-notice" role="status">{{ discussion_notice }}</p>{% endif %}
+    {% if discussion_error %}<p class="discussion-error" id="discussion-error" role="alert">{{ discussion_error }}</p>{% endif %}
+    {% if discussion_unavailable %}
+    <p>{{ 'Article comments are temporarily unavailable.' if discussion_is_article else 'The board is temporarily unavailable.' }} Please try again later.</p>
+    {% endif %}
+    {% if not discussion_unavailable or discussion_body or discussion_name %}
+    <div class="discussion-columns">
+        <form class="discussion-form" action="{{ discussion_action }}" method="post" aria-labelledby="comment-form-heading"{% if discussion_error %} aria-describedby="discussion-error"{% endif %}>
+            <h3 id="comment-form-heading">Leave a comment</h3>
+            <input type="hidden" name="csrf" value="{{ discussion_csrf }}">
+            <label for="comment-name">Display name</label>
+            <input id="comment-name" name="display_name" type="text" maxlength="60" autocomplete="nickname" value="{{ discussion_name }}" required>
+            <label for="comment-body">Your comment</label>
+            <textarea id="comment-body" name="body" rows="3" maxlength="1200" required>{{ discussion_body }}</textarea>
+            <p id="comment-public-note">Your display name and comment appear publicly as soon as you post.</p>
+            <button type="submit" aria-describedby="comment-public-note">Post comment</button>
+        </form>
+        {% if not discussion_unavailable %}
+        <div class="discussion-thread">
+            <h3>{{ 'Earlier comments' if discussion_newer_url else 'Latest comments' }}</h3>
+            {% if discussion_comments %}
+            <ul class="discussion-posts">
+                {% for comment in discussion_comments %}
+                <li>
+                    <div class="discussion-byline">
+                        <strong>{{ comment.display_name }}</strong>
+                        <time datetime="{{ comment.created_at.isoformat() }}">{{ comment.created_at|comment_date }}</time>
+                    </div>
+                    <p>{{ comment.body }}</p>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="discussion-empty">{{ 'Be the first to comment on this story.' if discussion_is_article else 'No comments yet. Which matchup are you watching?' }}</p>
+            {% endif %}
+            {% if discussion_older_url or discussion_newer_url %}
+            <nav class="discussion-pagination" aria-label="Comment pages">
+                {% if discussion_newer_url %}<a href="{{ discussion_newer_url }}">Newer comments</a>{% endif %}
+                {% if discussion_older_url %}<a href="{{ discussion_older_url }}">Older comments</a>{% endif %}
+            </nav>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Interview preview | HOTDOG FIGHTING{% endblock %}
+{% block title %}{{ 'Regional comments' if view == 'comments' else 'Interview desk' }} | HOTDOG FIGHTING{% endblock %}
 {% block head %}
 <style>
     .interview-preview { max-width: 1000px; margin: 0 auto; }
@@ -30,14 +30,14 @@
 <main class="interview-preview">
     <div class="preview-bar">
         <a href="{{ url_for('amateur') }}">← California Regional Fights</a>
-        {% if session.interview_owner and view in ('desk', 'review') %}
+        {% if session.interview_owner and view in ('desk', 'review', 'comments') %}
         <form method="post" action="{{ url_for('interview_logout') }}">
             {{ form_token() }}
             <button type="submit" class="button-secondary">Sign out</button>
         </form>
         {% endif %}
     </div>
-    {% if config.INTERVIEW_PREVIEW %}
+    {% if config.INTERVIEW_PREVIEW and view != 'comments' %}
     <p class="story-meta">Local preview · {% if config.INTERVIEW_PERSISTENT %}Saved to PostgreSQL{% else %}Changes reset when the preview restarts{% endif %}</p>
     {% endif %}
     {% if view == 'login' %}
@@ -55,6 +55,7 @@
     </div>
     {% elif view == 'desk' %}
     <h1>Interview desk</h1>
+    <p><a href="{{ url_for('event_comment_queue') }}">Manage Regional comments</a></p>
     <form method="get" class="narrow-panel">
         <label for="event">Event</label>
         <select name="event" id="event">
@@ -164,6 +165,43 @@ Private interview link: {{ invite }}</textarea>
             });
         });
     </script>
+    {% elif view == 'comments' %}
+    <p><a href="{{ url_for('interview_desk') }}">← Interview desk</a></p>
+    <h1>{{ 'Comments awaiting review' if pending else 'Regional comments' }}</h1>
+    {% if pending %}<p><a href="{{ url_for('event_comment_queue') }}">View published comments</a></p>
+    {% elif has_pending %}<p><a href="{{ url_for('event_comment_queue', status='pending') }}">Review previously submitted comments</a></p>{% endif %}
+    {% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+    {% if comments %}
+    <ul class="fighter-list">
+        {% for comment in comments %}
+        {% set thread = links.get((comment.event_slug, comment.thread_key)) %}
+        {% set event = links.get((comment.event_slug, '')) %}
+        <li class="story-card">
+            <p class="story-meta">{{ 'Interview' if comment.thread_key.startswith('interview:') else 'Article' if comment.thread_key.startswith('story:') else 'Event' }}{% if comment.thread_key and event %} · {{ event[0] }}{% endif %}</p>
+            <h2>{% if thread %}<a href="{{ thread[1] }}">{{ thread[0] }}</a>{% else %}{{ comment.thread_title or comment.event_slug }}{% endif %}</h2>
+            <p class="story-meta preserve-breaks">{{ comment.display_name }} · <time datetime="{{ comment.created_at.isoformat() }}">{{ comment.created_at|comment_date }}</time></p>
+            <p class="preserve-breaks">{{ comment.body }}</p>
+            <form method="post" action="{{ url_for('review_event_comment', comment_id=comment.id, page=page if page > 1 else none) }}">
+                {{ form_token() }}
+                {% if pending %}
+                <button name="action" value="approve">Approve</button>
+                <button name="action" value="dismiss" class="button-secondary">Dismiss</button>
+                {% else %}
+                <button name="action" value="remove" class="button-secondary">Remove comment</button>
+                {% endif %}
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    {% if page > 1 or has_next %}
+    <nav class="preview-bar" aria-label="Comment pages">
+        {% if page > 1 %}<a rel="prev" href="{{ url_for('event_comment_queue', status='pending' if pending else none, page=page - 1) }}">Previous page</a>{% endif %}
+        {% if has_next %}<a rel="next" href="{{ url_for('event_comment_queue', status='pending' if pending else none, page=page + 1) }}">Next page</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <p>{{ 'No comments are awaiting review.' if pending else 'No Regional comments have been published yet.' }}</p>
+    {% endif %}
     {% elif view == 'invite' %}
     <h1>Fighter interview</h1>
     <div class="story-card narrow-panel">

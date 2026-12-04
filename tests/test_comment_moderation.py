@@ -1,0 +1,109 @@
+from pathlib import Path
+from contextlib import closing
+import sqlite3
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from bs4 import BeautifulSoup
+
+from amateur_coverage import COVERAGE
+from interview_preview import create_preview_app, DEMO_PASSCODE
+from interview_storage import Interview, InterviewStore
+from regional_discussion import interview_thread_key
+
+
+class CommentModerationTests(unittest.TestCase):
+    queue = '/interview-desk/comments'
+    login = '/interview-desk/login'
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        app = create_preview_app(Path(folder.name) / 'news.db', database_url='')
+        self.store = app.extensions['regional_discussions']
+        self.owner = app.test_client()
+        self.guest = app.test_client()
+
+    def csrf(self, client, path):
+        page = BeautifulSoup(client.get(path).data, 'html.parser')
+        return page.select_one('input[name=csrf]')['value']
+
+    def sign_in(self):
+        return self.owner.post(self.login, follow_redirects=True,
+                               data={'csrf': self.csrf(self.owner, self.login), 'passcode': DEMO_PASSCODE})
+
+    def test_new_desk_links_to_empty_moderation_page(self):
+        desk = BeautifulSoup(self.sign_in().data, 'html.parser')
+        path = desk.find('a', string='Manage Regional comments')['href']
+        page = self.owner.get(path)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b'No Regional comments have been published yet.', page.data)
+        self.assertNotIn(b'Review previously submitted comments', page.data)
+
+    def test_only_owner_can_remove_a_published_comment(self):
+        mma, boxing = 'battle-at-the-hive-5', 'boxing-692278'
+        self.store.submit(mma, 'MMA fan', '<b>Excited</b>', 'one', 'form-one')
+        self.store.submit(boxing, 'Boxing fan', 'New event', 'two', 'form-two')
+        mma_id = self.store.approved(mma)[0].id
+        action = f'{self.queue}/{mma_id}'
+        self.assertEqual(self.guest.get(self.queue).location, self.login)
+        guest_csrf = self.csrf(self.guest, self.login)
+        self.assertEqual(self.guest.post(action, data={'csrf': guest_csrf, 'action': 'remove'}).status_code, 403)
+
+        self.sign_in()
+        queue = self.owner.get(self.queue)
+        self.assertEqual(queue.headers['Cache-Control'], 'no-store')
+        self.assertEqual(queue.headers['X-Robots-Tag'], 'noindex')
+        self.assertIn(b'&lt;b&gt;Excited&lt;/b&gt;', queue.data)
+        self.assertIn(f'/regional/events/{mma}#discussion'.encode(), queue.data)
+        self.assertIn(f'/regional/events/{boxing}#discussion'.encode(), queue.data)
+        self.assertNotIn(b'>Approve<', queue.data)
+
+        csrf = self.csrf(self.owner, self.queue)
+        self.assertEqual(self.owner.post(action, data={'action': 'remove'}).status_code, 400)
+        self.assertEqual(self.owner.post(action, data={'csrf': csrf, 'action': 'other'}).status_code, 400)
+        self.assertEqual(self.owner.post(action, data={'csrf': csrf, 'action': 'remove'}).status_code, 303)
+        stale = self.owner.post(action, data={'csrf': csrf, 'action': 'remove'}, follow_redirects=True)
+        self.assertIn(b'no longer published', stale.data)
+        self.assertEqual(self.store.approved(mma), [])
+        self.assertEqual(len(self.store.approved(boxing)), 1)
+
+    def test_older_private_submissions_still_require_owner_approval(self):
+        slug = 'battle-at-the-hive-5'
+        self.store.submit(slug, 'Fan', 'Legacy submission', 'older', 'one')
+        comment_id = self.store.recent()[0].id
+        with closing(sqlite3.connect(self.store.db_file)) as conn, conn:
+            conn.execute("UPDATE regional_comments SET status = 'pending' WHERE id = ?", (comment_id,))
+        self.sign_in()
+        queue = BeautifulSoup(self.owner.get(self.queue).data, 'html.parser')
+        self.assertNotIn('Legacy submission', queue.get_text())
+        path = queue.find('a', string='Review previously submitted comments')['href']
+        pending = BeautifulSoup(self.owner.get(path).data, 'html.parser')
+        form = pending.select_one('form:has(button[value=approve])')
+        self.owner.post(form['action'], data={'action': 'approve', 'csrf': form.select_one('[name=csrf]')['value']})
+        self.assertEqual(self.store.approved(slug)[0].id, comment_id)
+
+    def test_thread_links_and_pagination(self):
+        slug = 'battle-at-the-hive-5'
+        interviews = InterviewStore('', COVERAGE)
+        self.enterContext(patch('interview_preview.InterviewStore', return_value=interviews))
+        self.enterContext(patch('interview_preview.MODERATION_PAGE_SIZE', 1))
+        bout = ('Jayden Allanach', 'Ryan Harwell')
+        item = Interview(*bout, status='Published', title='Gym talk')
+        with interviews.card(slug, write=True) as entries:
+            entries[bout] = item
+        self.store.submit(slug, 'Fan', 'Story comment', 'one', 'one', thread_key='story:first-time-fan')
+        self.store.submit(slug, 'Fan', 'Interview comment', 'two', 'two', thread_key=interview_thread_key(item))
+        self.sign_in()
+        first = BeautifulSoup(self.owner.get(self.queue).data, 'html.parser')
+        self.assertIsNotNone(first.find('a', href=f'/regional/events/{slug}/preview-interviews/0#discussion'))
+        second_path = first.select_one('a[rel=next]')['href']
+        second = BeautifulSoup(self.owner.get(second_path).data, 'html.parser')
+        self.assertIsNotNone(second.select_one('a[rel=prev]'))
+        self.assertIsNotNone(second.find('a', href=f'/regional/events/{slug}/stories/first-time-fan#discussion'))
+        form = second.select_one('form:has(button[value=remove])')
+        after = self.owner.post(form['action'], data={'action': 'remove', 'csrf': form.select_one('[name=csrf]')['value']},
+                                follow_redirects=True)
+        self.assertIn(b'Interview comment', after.data)
+        self.assertNotIn(b'Story comment', after.data)
