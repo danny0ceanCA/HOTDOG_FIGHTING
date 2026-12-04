@@ -1,14 +1,18 @@
 from pathlib import Path
 from contextlib import closing
+import hashlib
+import os
 import sqlite3
 from tempfile import TemporaryDirectory
+from time import time
 import unittest
 from unittest.mock import patch
 
 from bs4 import BeautifulSoup
 
 from amateur_coverage import COVERAGE
-from interview_preview import create_preview_app, DEMO_PASSCODE, interview_article_key
+from app import create_app
+from interview_preview import create_preview_app, DEMO_PASSCODE, enable_production_interview_desk, interview_article_key
 from interview_storage import Interview, InterviewStore
 from regional_discussion import interview_thread_key
 
@@ -107,3 +111,54 @@ class CommentModerationTests(unittest.TestCase):
                                 follow_redirects=True)
         self.assertIn(b'Interview comment', after.data)
         self.assertNotIn(b'Story comment', after.data)
+
+    def test_moderation_navigation_preserves_unseen_comments_when_earlier_rows_are_removed(self):
+        self.enterContext(patch('interview_preview.MODERATION_PAGE_SIZE', 2))
+        self.sign_in()
+        for pending, slug in ((False, 'battle-at-the-hive-5'), (True, 'boxing-692278')):
+            with self.subTest(pending=pending):
+                with patch('regional_discussion_store.time', return_value=1700000000):
+                    for n in range(5):
+                        self.store.submit(slug, 'Reader', f'Comment {n}', f'{slug}-{n}', 'form',
+                                          thread_key='story:preview', thread_title='Card preview')
+                if pending:
+                    with closing(sqlite3.connect(self.store.db_file)) as conn, conn:
+                        conn.execute("UPDATE regional_comments SET status='pending' WHERE event_slug=?", (slug,))
+                path = self.queue + '?event=' + slug + ('&status=pending' if pending else '')
+                shown = BeautifulSoup(self.owner.get(path).data, 'html.parser')
+                next_page = shown.select_one('a[rel=next]')['href']
+                comments = self.store.pending(slug=slug) if pending else self.store.recent(slug=slug)
+                # Another moderator acts on the page boundary after the first editor has read it.
+                if pending:
+                    self.store.moderate(comments[1].id, 'approve')
+                else:
+                    self.store.remove(comments[1].id)
+                second = BeautifulSoup(self.owner.get(next_page).data, 'html.parser')
+                self.assertEqual([p.text for p in second.select('.desk-comment-body')],
+                                 [comment.body for comment in comments[2:4]])
+                back = BeautifulSoup(self.owner.get(second.select_one('a[rel=prev]')['href']).data, 'html.parser')
+                self.assertEqual([p.text for p in back.select('.desk-comment-body')], [comments[0].body])
+
+    def test_production_desk_can_continue_a_legacy_bookmark_as_new_posts_arrive(self):
+        self.enterContext(patch('interview_preview.MODERATION_PAGE_SIZE', 1))
+        app = create_app(self.store.db_file, discussion_database_url='')
+        with patch.dict(os.environ, INTERVIEW_DATABASE_URL='unused', INTERVIEW_SESSION_KEY='session-' * 6,
+                        INTERVIEW_OWNER_KEY_HASH=hashlib.sha256(b'owner').hexdigest()), patch(
+                'interview_preview.settings', return_value=('', '')):
+            enable_production_interview_desk(app)
+        owner = app.test_client()
+        base = 'https://hotdogfighting.com'
+        with owner.session_transaction(base_url=base) as auth:
+            auth['interview_owner'] = int(time()) + 300
+        slug = 'battle-at-the-hive-5'
+        for n in range(3):
+            self.store.submit(slug, 'Reader', f'Original comment {n}', str(n), 'form', thread_key='story:first-time-fan')
+        bookmarked = BeautifulSoup(owner.get(self.queue + '?page=2', base_url=base).data, 'html.parser')
+        self.assertIn('Original comment 1', bookmarked.get_text())
+        next_url = bookmarked.select_one('a[rel=next]')['href']
+        self.store.submit(slug, 'Another reader', 'Newer comment', 'new', 'form')
+        following = BeautifulSoup(owner.get(next_url, base_url=base).data, 'html.parser')
+        self.assertIn('Original comment 0', following.get_text())
+        self.assertNotIn('Original comment 1', following.get_text())
+        self.assertIsNone(following.select_one('a[rel=next]'))
+        self.assertEqual(owner.get(self.queue + '?following=0.1&preceding=0.1', base_url=base).status_code, 404)

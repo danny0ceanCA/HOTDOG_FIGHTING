@@ -199,7 +199,7 @@ Private interview link: {{ invite }}</textarea>
             <h2>{% if thread %}<a href="{{ thread[1] }}">{{ thread[0] }}</a>{% else %}{{ comment.thread_title or comment.event_slug }}{% endif %}</h2>
             <p class="story-meta preserve-breaks">{{ comment.display_name }} · <time datetime="{{ comment.created_at.isoformat() }}">{{ comment.created_at|comment_date }}</time></p>
             <p class="preserve-breaks">{{ comment.body }}</p>
-            <form method="post" action="{{ url_for('review_event_comment', comment_id=comment.id, page=page if page > 1 else none) }}">
+            <form method="post" action="{{ url_for('review_event_comment', comment_id=comment.id, **position) }}">
                 {{ form_token() }}
                 {% if pending %}
                 <button name="action" value="approve">Approve</button>
@@ -211,10 +211,10 @@ Private interview link: {{ invite }}</textarea>
         </li>
         {% endfor %}
     </ul>
-    {% if page > 1 or has_next %}
+    {% if previous_url or next_url %}
     <nav class="preview-bar" aria-label="Comment pages">
-        {% if page > 1 %}<a rel="prev" href="{{ url_for('event_comment_queue', status='pending' if pending else none, page=page - 1) }}">Previous page</a>{% endif %}
-        {% if has_next %}<a rel="next" href="{{ url_for('event_comment_queue', status='pending' if pending else none, page=page + 1) }}">Next page</a>{% endif %}
+        {% if previous_url %}<a rel="prev" href="{{ previous_url }}">Previous page</a>{% endif %}
+        {% if next_url %}<a rel="next" href="{{ next_url }}">Next page</a>{% endif %}
     </nav>
     {% endif %}
     {% else %}

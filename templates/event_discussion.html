@@ -1,4 +1,5 @@
-<section class="event-discussion" id="discussion" tabindex="-1" aria-labelledby="discussion-heading" data-regional-section="discussion"{% if discussion_result %} data-comment-result="{{ discussion_result }}"{% endif %}>
+<section class="event-discussion" id="discussion" tabindex="-1" aria-labelledby="discussion-heading" data-regional-section="discussion"
+         data-draft-path="{{ share_path }}"{% if discussion_result %} data-comment-result="{{ discussion_result }}"{% endif %}{% if discussion_acknowledged_form %} data-acknowledged-form="{{ discussion_acknowledged_form }}" data-acknowledged-revision="{{ discussion_acknowledged_revision|default('', true) }}"{% endif %}>
     <h2 id="discussion-heading">{{ 'Article discussion' if discussion_is_article else 'Community board' }}</h2>
     {% if discussion_notice %}<p class="discussion-notice" role="status">{{ discussion_notice }}</p>{% endif %}
     {% if discussion_error %}<p class="discussion-error" id="discussion-error" role="alert">{{ discussion_error }}</p>{% endif %}
@@ -7,9 +8,10 @@
     {% endif %}
     {% if not discussion_unavailable or discussion_body or discussion_name %}
     <div class="discussion-columns">
-        <form class="discussion-form" action="{{ discussion_action }}" method="post" aria-labelledby="comment-form-heading"{% if discussion_error %} aria-describedby="discussion-error"{% endif %}>
+        <form class="discussion-form" action="{{ discussion_action }}" method="post" data-form-id="{{ discussion_form_id }}" aria-labelledby="comment-form-heading"{% if discussion_error %} aria-describedby="discussion-error"{% endif %}>
             <h3 id="comment-form-heading">Leave a comment</h3>
             <input type="hidden" name="csrf" value="{{ discussion_csrf }}">
+            <input type="hidden" name="draft_revision" value="">
             <label for="comment-name">Display name</label>
             <input id="comment-name" name="display_name" type="text" maxlength="60" autocomplete="nickname" value="{{ discussion_name }}" required>
             <label for="comment-body">Your comment</label>
@@ -46,3 +48,4 @@
     </div>
     {% endif %}
 </section>
+<script defer src="{{ url_for('static', filename='comment_draft.js') }}"></script>

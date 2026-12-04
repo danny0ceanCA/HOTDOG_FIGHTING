@@ -31,7 +31,7 @@ from interview_desk import card_dashboard
 from interview_storage import Interview, InterviewStore, preview_storage_settings, reserved_fighter_spots
 from local_interview_store import LocalInterviewStore
 from interview_voice import VOICE_LIMIT_SECONDS, build_promoter_briefing, create_voice_session, hang_up
-from regional_discussion import STORAGE_ERRORS, discussion_page, interview_thread_key
+from regional_discussion import STORAGE_ERRORS, comment_boundary, discussion_page, interview_thread_key
 from regional_operations import register_operations
 from desk_research import register_owner_research
 from regional_editorial import public_articles, register_local_editorial
@@ -388,36 +388,58 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                             _anchor='discussion'))
         return links
 
-    def comment_review_page():
+    def comment_review_position():
         page = request.args.get('page', 1, type=int)
-        if not 1 <= page <= 1_000_000:
+        following = comment_boundary('following')
+        preceding = comment_boundary('preceding')
+        if not 1 <= page <= 1_000_000 or (following and preceding) or (page > 1 and (following or preceding)):
             abort(404)
-        return page
+        return page, following, preceding
+
+    def moderation_params(page=1, following=None, preceding=None):
+        def encode(boundary):
+            return f'{boundary[0]}.{boundary[1]}' if boundary else None
+        return dict(event=request.args.get('event') if preview else None, page=page if page > 1 else None,
+                    following=encode(following), preceding=encode(preceding))
 
     @app.get('/interview-desk/comments')
     def event_comment_queue():
         if not owner_signed_in():
             return redirect(url_for('interview_login'))
         store = app.extensions['regional_discussions']
-        page = comment_review_page()
+        page, following, preceding = comment_review_position()
         pending = request.args.get('status') == 'pending'
         scope = request.args.get('event') if preview else None
         card = desk_event(scope) if scope else None
-        load = store.pending if pending else store.recent
-        rows = load(limit=MODERATION_PAGE_SIZE + 1, offset=(page - 1) * MODERATION_PAGE_SIZE, slug=scope)
-        if not rows and page > 1:
+        rows = store.moderation_rows('pending' if pending else 'approved', MODERATION_PAGE_SIZE + 1,
+                                     offset=(page - 1) * MODERATION_PAGE_SIZE, slug=scope,
+                                     following=following, preceding=preceding)
+        if not rows and (page > 1 or following or preceding):
             return redirect(url_for('event_comment_queue', event=scope, status='pending' if pending else None))
         comments = rows[:MODERATION_PAGE_SIZE]
+        more = len(rows) > MODERATION_PAGE_SIZE
+        if preceding:
+            comments.reverse()
+        has_previous = more if preceding else bool(following or page > 1)
+        has_next = bool(preceding) or more
+
+        def navigation_url(direction, comment):
+            boundary = (int(comment.created_at.timestamp()), comment.id)
+            return url_for('event_comment_queue', status='pending' if pending else None,
+                           **moderation_params(**{direction: boundary}))
+
         return render_template(owner_template, view='comments',
-                               comments=comments, links=comment_thread_links(comments), page=page,
-                               has_next=len(rows) > MODERATION_PAGE_SIZE, pending=pending, slug=scope, event=card,
+                               comments=comments, links=comment_thread_links(comments), pending=pending,
+                               slug=scope, event=card, position=moderation_params(page, following, preceding),
+                               previous_url=navigation_url('preceding', comments[0]) if has_previous else None,
+                               next_url=navigation_url('following', comments[-1]) if has_next else None,
                                has_pending=pending or bool(store.pending(limit=1, slug=scope)))
 
     @app.post('/interview-desk/comments/<int:comment_id>')
     def review_event_comment(comment_id):
         require_owner()
         action = request.form.get('action')
-        page = comment_review_page()
+        position = moderation_params(*comment_review_position())
         store = app.extensions['regional_discussions']
         if action == 'remove':
             flash('Comment removed.' if store.remove(comment_id) else 'This comment is no longer published.')
@@ -428,9 +450,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 flash('That comment is no longer awaiting review.')
         else:
             abort(400)
-        return redirect(url_for('event_comment_queue', page=page if page > 1 else None,
-                                event=request.args.get('event') if preview else None,
-                                status='pending' if action != 'remove' else None), code=303)
+        return redirect(url_for('event_comment_queue', status='pending' if action != 'remove' else None,
+                                **position), code=303)
 
     @app.get('/interview-desk')
     def interview_desk():

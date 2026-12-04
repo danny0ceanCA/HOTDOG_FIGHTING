@@ -131,10 +131,23 @@ class DiscussionStore:
         return self._comments(f'{clause} ORDER BY {order} LIMIT ? OFFSET ?', (*args, limit, offset))
 
     def recent(self, limit=50, offset=0, *, slug=None):
-        scope = ' AND event_slug = ?' if slug else ''
-        args = (slug, limit, offset) if slug else (limit, offset)
-        return self._comments("WHERE status = 'approved'" + scope +
-                              " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?", args)
+        return self.moderation_rows('approved', limit, offset, slug=slug)
+
+    def moderation_rows(self, status, limit, offset=0, *, slug=None, following=None, preceding=None):
+        clause = 'WHERE status = ?'
+        args = [status]
+        if slug:
+            clause += ' AND event_slug = ?'
+            args.append(slug)
+        # Pending submissions are reviewed oldest first; published discussions newest first.
+        ascending = (status == 'pending') != bool(preceding)
+        boundary = following or preceding
+        if boundary:
+            comparison = '>' if ascending else '<'
+            clause += f' AND (created_at, id) {comparison} (?, ?)'
+            args.extend(boundary)
+        order = 'created_at, id' if ascending else 'created_at DESC, id DESC'
+        return self._comments(f'{clause} ORDER BY {order} LIMIT ? OFFSET ?', (*args, limit, offset))
 
     def card_summary(self, slug, recent_limit=5):
         """Counts cover the event board and all article threads for this card."""
@@ -154,9 +167,7 @@ class DiscussionStore:
             return result.rowcount == 1
 
     def pending(self, limit=50, offset=0, *, slug=None):
-        scope = ' AND event_slug = ?' if slug else ''
-        args = (slug, limit, offset) if slug else (limit, offset)
-        return self._comments("WHERE status = 'pending'" + scope + " ORDER BY created_at, id LIMIT ? OFFSET ?", args)
+        return self.moderation_rows('pending', limit, offset, slug=slug)
 
     def moderate(self, comment_id, action):
         status = {'approve': 'approved', 'dismiss': 'dismissed'}[action]

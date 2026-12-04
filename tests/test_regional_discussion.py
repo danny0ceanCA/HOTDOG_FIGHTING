@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 
@@ -32,14 +33,21 @@ class RegionalDiscussionTests(unittest.TestCase):
     def data(self, token, text='Looking forward to this card.'):
         return {'csrf': token, 'display_name': 'Fan', 'body': text}
 
+    def assert_confirmation_redirect(self, response, path):
+        self.assertEqual(response.status_code, 303)
+        location = urlsplit(response.location)
+        self.assertEqual((location.path, location.fragment), (path, 'discussion'))
+        query = parse_qs(location.query)
+        self.assertEqual(set(query), {'comment_receipt'})
+        self.assertRegex(query['comment_receipt'][0], r'^[A-Za-z0-9_-]{16}$')
+
     def test_submit_receipt_retry_and_publication_only_on_the_matching_board(self):
         token = self.form('/amateur/events/' + self.slug)
         text = '<b>Good luck!</b>'
         for outcome, message in [('posted', b'Your comment is posted.'),
                                  ('duplicate', b'You already submitted this comment.')]:
             response = self.client.post(self.card + '/comments', data=self.data(token, text))
-            self.assertEqual(response.status_code, 303)
-            self.assertEqual(response.location, self.card + '#discussion')
+            self.assert_confirmation_redirect(response, self.card)
             self.assertNotIn(b'data-comment-result=', self.client.get(self.boxing).data)
             receipt = self.client.get(response.location)
             self.assertIn(message, receipt.data)
@@ -64,7 +72,7 @@ class RegionalDiscussionTests(unittest.TestCase):
             missing = self.card + '/stories/missing/comments'
             self.assertEqual(self.client.post(missing, data=self.data(token)).status_code, 404)
             post = self.client.post(path + '/comments', data=self.data(token, note))
-            self.assertEqual(post.location, path + '#discussion')
+            self.assert_confirmation_redirect(post, path)
             reader = self.app.test_client()
             self.assertIn(note.encode(), reader.get(path).data)
             for other in (self.card, other_story):
@@ -85,7 +93,7 @@ class RegionalDiscussionTests(unittest.TestCase):
         token = self.form(path)
         text = 'Loved hearing about this training camp.'
         post = self.client.post(path + '/comments', data=self.data(token, text))
-        self.assertEqual(post.location, path + '#discussion')
+        self.assert_confirmation_redirect(post, path)
         reader = self.app.test_client()
         self.assertIn(text.encode(), reader.get(path).data)
         self.assertNotIn(text.encode(), reader.get(self.card).data)
@@ -125,14 +133,37 @@ class RegionalDiscussionTests(unittest.TestCase):
         self.assertEqual(self.store.pending(), [])
         self.assertEqual(self.store.recent(), [])
 
+    def test_two_tabs_receive_only_their_own_one_time_confirmations(self):
+        path = self.card + '/stories/first-time-fan'
+        posted = []
+        for text, revision in [('The opener was great.', 'a' * 32), ('The whole card delivered.', 'b' * 32)]:
+            page = BeautifulSoup(self.client.get(path).data, 'html.parser')
+            form = page.select_one('#discussion form')
+            data = self.data(form.select_one('[name=csrf]')['value'], text)
+            response = self.client.post(path + '/comments', data=dict(data, draft_revision=revision))
+            posted.append((response.location, form['data-form-id'], revision))
+        self.assertNotEqual(posted[0][0], posted[1][0])
+        self.assertNotIn(b'data-comment-result=', self.client.get(path).data)
+        other = self.app.test_client()
+        for location, form_id, revision in reversed(posted):
+            self.assertNotIn(b'data-comment-result=', other.get(location).data)
+            own = BeautifulSoup(self.client.get(location).data, 'html.parser').select_one('#discussion')
+            self.assertEqual(own.get('data-acknowledged-form'), form_id)
+            self.assertEqual(own.get('data-acknowledged-revision'), revision)
+            self.assertEqual(own.get('data-comment-result'), 'posted')
+            self.assertNotIn(b'data-comment-result=', self.client.get(location).data)
+
     def test_spam_limit_and_retry_after(self):
         for _ in range(3):
             response = self.client.post(self.card + '/comments', data=self.data(self.form(self.card)))
             self.assertEqual(response.status_code, 303)
-        capped = self.client.post(self.boxing + '/comments', data=self.data(self.form(self.boxing)))
+        token = self.form(self.boxing)
+        capped = self.client.post(self.boxing + '/comments', data=self.data(token))
         self.assertEqual(capped.status_code, 429)
         self.assertIn(b'data-comment-result="rate_limited"', capped.data)
         self.assertEqual(capped.headers['Retry-After'], '600')
+        form = BeautifulSoup(capped.data, 'html.parser').select_one('#discussion form')
+        self.assertEqual(form.select_one('[name=csrf]')['value'], token)
 
     def test_reusing_posted_form_with_new_text_preserves_the_new_draft(self):
         token = self.form(self.card)
@@ -170,6 +201,57 @@ class RegionalDiscussionTests(unittest.TestCase):
         retried = self.client.post(form['action'], data=self.data(form.select_one('[name=csrf]')['value']))
         self.assertEqual(retried.status_code, 303)
         self.assertEqual(len(self.store.approved(self.slug)), 1)
+
+    def test_retrying_an_unconfirmed_comment_after_form_expiry_does_not_post_twice(self):
+        clock = self.enterContext(patch('itsdangerous.timed.TimestampSigner.get_timestamp', return_value=1_800_000_000))
+        for path, thread in ((self.card, ''), (self.card + '/stories/first-time-fan', 'story:first-time-fan')):
+            with self.subTest(path=path):
+                self.client = self.app.test_client()
+                token = self.form(path)
+                submit = self.store.submit
+
+                def lose_response(*args, **kwargs):
+                    submit(*args, **kwargs)
+                    raise sqlite3.OperationalError('connection closed after commit')
+
+                with patch.object(self.store, 'submit', side_effect=lose_response):
+                    response = self.client.post(path + '/comments', data=self.data(token))
+                self.assertEqual(response.status_code, 503)
+                clock.return_value += 24 * 3600 + 1
+                expired = self.client.post(path + '/comments', data=self.data(token))
+                self.assertEqual(expired.status_code, 400)
+                form = BeautifulSoup(expired.data, 'html.parser').select_one('#discussion form')
+                refreshed = form.select_one('[name=csrf]')['value']
+                self.assertNotEqual(refreshed, token)
+                receipt = self.client.post(form['action'], data=self.data(refreshed), follow_redirects=True)
+                self.assertEqual(len(self.store.approved(self.slug, thread_key=thread)), 1)
+                self.assertIn(b'You already submitted this comment.', receipt.data)
+
+    def test_renewing_an_unused_expired_form_preserves_the_draft_until_confirmation(self):
+        with patch('itsdangerous.timed.TimestampSigner.get_timestamp', return_value=1_800_000_000) as clock:
+            token = self.form(self.card)
+            clock.return_value += 24 * 3600 + 1
+            response = self.client.post(self.card + '/comments', data=self.data(token, 'Good luck in the opener!'))
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(self.store.recent(), [])
+            form = BeautifulSoup(response.data, 'html.parser').select_one('#discussion form')
+            self.assertEqual(form.select_one('textarea').text, 'Good luck in the opener!')
+            receipt = self.client.post(form['action'], data=self.data(form.select_one('[name=csrf]')['value'],
+                                                                      'Good luck in the opener!'), follow_redirects=True)
+            self.assertEqual([c.body for c in self.store.approved(self.slug)], ['Good luck in the opener!'])
+            self.assertIn(b'Your comment is posted.', receipt.data)
+
+    def test_validation_after_lost_response_cannot_repost_a_corrected_draft(self):
+        path = self.card + '/comments'
+        original = self.data(self.form(self.card))
+        self.client.post(path, data=original)  # The browser missed this successful response.
+        for fields in (dict(display_name=''), dict(body='')):
+            invalid = self.client.post(path, data={**original, **fields})
+            self.assertEqual(invalid.status_code, 422)
+            form = BeautifulSoup(invalid.data, 'html.parser').select_one('#discussion form')
+            retry = self.client.post(path, data={**original, 'csrf': form.select_one('[name=csrf]')['value']})
+            self.assertEqual(retry.status_code, 303)
+            self.assertEqual(len(self.store.approved(self.slug)), 1)
 
     def test_outage_keeps_card_visible_and_preserves_unconfirmed_submission(self):
         token = self.form(self.card)

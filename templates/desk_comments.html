@@ -24,7 +24,7 @@
                 <p class="desk-comment-body">{{ comment.body }}</p>
                 <div class="desk-comment-footer">
                     <p><strong>{{ comment.display_name }}</strong><time datetime="{{ comment.created_at.isoformat() }}">{{ comment.created_at|comment_date }}</time></p>
-                    <form method="post" action="{{ url_for('review_event_comment', comment_id=comment.id, event=slug, page=page if page > 1 else none) }}">
+                    <form method="post" action="{{ url_for('review_event_comment', comment_id=comment.id, **position) }}">
                         {{ form_token() }}
                         {% if pending %}
                         <button type="submit" name="action" value="approve" class="desk-ed-button desk-ed-primary">Approve</button>
@@ -37,11 +37,10 @@
             </li>
             {% endfor %}
         </ol>
-        {% if page > 1 or has_next %}
+        {% if previous_url or next_url %}
         <nav class="desk-ed-pagination" aria-label="Comment pages">
-            {% if page > 1 %}<a rel="prev" href="{{ url_for('event_comment_queue', event=slug, status='pending' if pending else none, page=page - 1) }}">Previous page</a>{% endif %}
-            <span class="desk-ed-meta" aria-current="page">Page {{ page }}</span>
-            {% if has_next %}<a rel="next" href="{{ url_for('event_comment_queue', event=slug, status='pending' if pending else none, page=page + 1) }}">Next page</a>{% endif %}
+            {% if previous_url %}<a rel="prev" href="{{ previous_url }}">Previous page</a>{% endif %}
+            {% if next_url %}<a rel="next" href="{{ next_url }}">Next page</a>{% endif %}
         </nav>
         {% endif %}
         {% else %}

@@ -79,6 +79,8 @@ The calendar refresh also imports public CAMO bout lineups. Each event keeps its
 
 Every Regional event, article and published interview has a separate discussion at its URL followed by `#discussion`. Readers post with a display name and their comments appear immediately. The owner can remove published comments in the Interview Desk at `/interview-desk/comments`. Any comments submitted under the earlier review policy stay private until reviewed. Comments are stored in the PostgreSQL database configured by `INTERVIEW_DATABASE_URL`, or in `DB_FILE` locally without PostgreSQL. The public site and the desk must use the same database.
 
+When browser tab storage is available, an unfinished comment survives a refresh or a trip to older comments in that thread. If a post loses its confirmation, the reader can retry it from the same tab. The desk keeps the moderator’s place as new comments arrive or other moderators review them.
+
 ## Regional audience analytics
 
 Public Regional calendars, event pages, editorial articles and published interviews use the site's existing Google Analytics 4 property. To see recent activity after deployment, open **Reports → Realtime** and look for event names beginning with `regional_`. For a date range, use **Explore → Free form**, add **Event name** and **Page path** as rows and **Event count** and **Total users** as values, then filter **Event name** to “begins with” `regional_`. [Google's guide to Realtime](https://support.google.com/analytics/answer/9333790?hl=en)

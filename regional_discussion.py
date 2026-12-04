@@ -2,11 +2,12 @@
 
 from hashlib import sha256
 import json
+import re
 from secrets import token_urlsafe
 import sqlite3
 
 from flask import abort, current_app, make_response, redirect, render_template, request, session, url_for
-from itsdangerous import BadData, URLSafeTimedSerializer
+from itsdangerous import BadData, SignatureExpired, URLSafeTimedSerializer
 from psycopg import Error as PostgresError
 
 from amateur_coverage import event_bout_lineup
@@ -16,6 +17,25 @@ from regional_discussion_store import DiscussionStore
 
 COMMENTS_PER_PAGE = 20
 STORAGE_ERRORS = (sqlite3.Error, PostgresError)
+RECEIPT_SECONDS = 600
+RECEIPT_MESSAGES = {'posted': 'Your comment is posted.', 'duplicate': 'You already submitted this comment.'}
+
+
+def read_comment_receipt(signer, identity, visitor):
+    receipt_id = request.args.get('comment_receipt', '')
+    if request.method != 'GET' or not re.fullmatch(r'[\w-]{16}', receipt_id, re.ASCII):
+        return None
+    cookie = 'regional_ack_' + receipt_id
+    signed = request.cookies.get(cookie)
+    if signed:
+        try:
+            claim = signer.loads(signed, max_age=RECEIPT_SECONDS, salt='regional-comment-receipt')
+        except BadData:
+            return None
+        if (isinstance(claim, list) and len(claim) == 6 and claim[:3] == [identity, visitor, receipt_id]
+                and claim[4] in RECEIPT_MESSAGES):
+            return cookie, claim[3], claim[4], claim[5]
+    return None
 
 
 def comment_boundary(parameter):
@@ -66,6 +86,9 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
     store = current_app.extensions['regional_discussions']
     signer = URLSafeTimedSerializer(current_app.secret_key, salt='regional-event-comment')
     visitor = session.setdefault('discussion_visitor', token_urlsafe(24))
+    page_path = url_for(page_endpoint, **route_values)
+    cookie_options = dict(path=page_path, httponly=True, samesite='Lax',
+                          secure=request.is_secure or current_app.config['SESSION_COOKIE_SECURE'])
 
     def discussion_url(boundary=None, comment=None):
         params = {boundary: f'{int(comment.created_at.timestamp())}.{comment.id}'} if comment else {}
@@ -94,26 +117,38 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
             comments.reverse()
         has_newer = more if after else before or page > 1
         has_older = after or more
-        token = retry_token or signer.dumps([identity, visitor, token_urlsafe(18)])
+        form_id = signer.loads(retry_token)[2] if retry_token else token_urlsafe(18)
+        token = retry_token or signer.dumps([identity, visitor, form_id])
         notice = ''
-        receipt = session.get('discussion_receipt')
-        if request.method == 'GET' and receipt and receipt['thread'] == identity:
-            notice = receipt['message']
-            result = receipt.get('result')
+        acknowledged_form = None
+        acknowledged_revision = None
+        confirmation = read_comment_receipt(signer, identity, visitor)
+        legacy = session.get('discussion_receipt')
+        if confirmation:
+            _, acknowledged_form, result, acknowledged_revision = confirmation
+            notice = RECEIPT_MESSAGES[result]
+        elif request.method == 'GET' and not request.args.get('comment_receipt') and legacy and legacy['thread'] == identity:
+            notice = legacy['message']
+            result = legacy.get('result')
+            acknowledged_form = legacy.get('form_id')
             session.pop('discussion_receipt')
         response = make_response(render_template(
             'amateur_story.html' if article is not None else 'amateur_event.html',
             event=event, event_slug=slug, lineup=lineup, article=article,
-            share_path=url_for(page_endpoint, **route_values),
+            share_path=page_path,
             discussion_is_article=article is not None,
             discussion_action=url_for(comment_endpoint, **route_values, _anchor='discussion'),
             discussion_comments=comments, discussion_csrf=token,
+            discussion_form_id=form_id, discussion_acknowledged_form=acknowledged_form,
+            discussion_acknowledged_revision=acknowledged_revision,
             discussion_notice=notice, discussion_name=name, discussion_body=body,
             discussion_error=error, discussion_unavailable=unavailable, discussion_result=result,
             discussion_newer_url=discussion_url('comments_after', comments[0]) if comments and has_newer else None,
             discussion_older_url=discussion_url('comments_before', comments[-1]) if comments and has_older else None,
         ), status)
         response.cache_control.no_store = True
+        if confirmation:
+            response.delete_cookie(confirmation[0], **cookie_options)
         return response
 
     if request.method != 'POST':
@@ -124,18 +159,26 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
     name = request.form.get('display_name', '').strip()
     body = request.form.get('body', '').replace('\r\n', '\n').replace('\r', '\n').strip()
     token = request.form.get('csrf', '')
+    expired = False
     try:
         claim = signer.loads(token, max_age=24 * 3600)
+    except SignatureExpired:
+        # Renewal still requires a valid signature and the original browser and thread.
+        # Retain the submission key because the first POST may already have committed.
+        claim = signer.loads(token)
+        expired = True
     except BadData:
         claim = None
-    if not isinstance(claim, list) or len(claim) != 3 or claim[:2] != [identity, visitor]:
+    matches = isinstance(claim, list) and len(claim) == 3 and claim[:2] == [identity, visitor]
+    if expired or not matches:
         return render_page(name=name, body=body, status=400, result='expired',
+                           retry_token=signer.dumps(claim) if matches else None,
                            error='Your comment form expired. Review your comment and submit again.')
     if not name or len(name) > 60 or not name.isprintable():
-        return render_page(name=name, body=body, status=422, result='invalid',
+        return render_page(name=name, body=body, status=422, retry_token=token, result='invalid',
                            error='Enter a display name of up to 60 characters on one line.')
     if not body or len(body) > 1200 or '\x00' in body:
-        return render_page(name=name, body=body, status=422, result='invalid',
+        return render_page(name=name, body=body, status=422, retry_token=token, result='invalid',
                            error='Enter a comment of up to 1,200 characters.')
     try:
         result = store.submit(slug, name, body, sha256(visitor.encode()).hexdigest(), claim[2],
@@ -145,15 +188,21 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
         return render_page(name=name, body=body, status=503, retry_token=token, result='unavailable',
                            error='We couldn’t confirm your submission. Please try again in a moment.')
     if result == 'rate_limited':
-        response = render_page(name=name, body=body, status=429, result='rate_limited',
+        response = render_page(name=name, body=body, status=429, retry_token=token, result='rate_limited',
                                error='You’ve reached the comment limit. Try again in 10 minutes.')
         response.headers['Retry-After'] = '600'
         return response
     if result == 'form_reused':
         return render_page(name=name, body=body, status=409, result='form_reused',
                            error='This form was already used. Submit again to post your new comment.')
-    message = 'Your comment is posted.' if result == 'submitted' else 'You already submitted this comment.'
-    session['discussion_receipt'] = {
-        'thread': identity, 'message': message, 'result': 'posted' if result == 'submitted' else 'duplicate'
-    }
-    return redirect(discussion_url(), code=303)
+    # Each redirect consumes its own cookie even when other tabs post concurrently.
+    receipt_id = token_urlsafe(12)
+    outcome = 'posted' if result == 'submitted' else 'duplicate'
+    revision = request.form.get('draft_revision', '')
+    if not re.fullmatch(r'[0-9a-f]{32}', revision):
+        revision = ''
+    receipt = signer.dumps([identity, visitor, receipt_id, claim[2], outcome, revision], salt='regional-comment-receipt')
+    response = redirect(url_for(page_endpoint, **route_values, comment_receipt=receipt_id, _anchor='discussion'), code=303)
+    response.set_cookie('regional_ack_' + receipt_id, receipt, max_age=RECEIPT_SECONDS, **cookie_options)
+    response.cache_control.no_store = True
+    return response
