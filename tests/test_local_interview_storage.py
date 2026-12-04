@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+import hmac
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -107,3 +108,41 @@ class DurableLocalDeskTests(unittest.TestCase):
                 raise ValueError('cancel transaction')
         with other.card(self.slug) as entries:
             self.assertEqual(len(entries), 2)
+
+    def test_multiple_promoter_links_survive_concurrent_creation_and_restart(self):
+        app = self.launch()
+        store = LocalInterviewStore(self.private, COVERAGE)
+        with store.card(self.slug, write=True) as entries:
+            old = Interview('Original Promoter', '', interview_kind='promoter', interview_minutes=7)
+            entries[old.fighter, ''] = old
+        signature = hmac.new(app.secret_key.encode(), json.dumps([self.slug, old.fighter, '', old.nonce]).encode(),
+                             'sha256').hexdigest()
+        old_path = f'/interview-invite/{self.slug}/promoter/{signature}'
+
+        def invite(name):
+            owner = app.test_client()
+            with owner.session_transaction() as auth:
+                auth.update(interview_owner=int(time()) + 300, csrf='owner-csrf')
+            return owner.post(f'/interview-desk/{self.slug}/promoter-invite',
+                              data=dict(csrf='owner-csrf', name=name)).status_code
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(invite, ['Second Promoter', ' second  PROMOTER ', 'Another Person',
+                                             'original promoter']))
+        self.assertEqual(results, [302] * 4)
+        fresh = self.launch()
+        owner = fresh.test_client()
+        with owner.session_transaction() as auth:
+            auth.update(interview_owner=int(time()) + 300)
+        desk = BeautifulSoup(owner.get('/interview-desk', query_string={'event': self.slug}).data, 'html.parser')
+        rows = desk.select('#promoter-interview section')
+        self.assertEqual(len(rows), 3)
+        visitor = fresh.test_client()
+        for row in rows:
+            name = row.h3.get_text(strip=True)
+            path = urlsplit(row.a['href']).path
+            consent = BeautifulSoup(visitor.get(path).data, 'html.parser')
+            self.assertEqual(consent.h2.get_text(strip=True), name)
+            if name == old.fighter:
+                self.assertEqual(path, old_path)
+                self.assertIn('7 minutes', consent.get_text())

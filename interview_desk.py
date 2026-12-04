@@ -79,7 +79,7 @@ def card_dashboard(slug, event, fighters, interviews, briefs, articles, communit
         status = 'Invite revoked' if item.revoked_at else 'Invite expired' if item.expired else item.status
         promoter = item.interview_kind == 'promoter'
         if promoter:
-            fighter_link = '#promoter-interview'
+            fighter_link = '#promoter-' + article_key(item)
         else:
             tally[status] += 1
             if number is None:

@@ -11,11 +11,14 @@ from pathlib import Path
 import re
 import sqlite3
 from secrets import compare_digest, token_urlsafe
+from socket import gaierror
 from threading import Timer
 from time import monotonic, time
-from urllib.error import HTTPError
+from unicodedata import normalize
+from urllib.error import HTTPError, URLError
 
 from flask import abort, flash, g, redirect, render_template, request, session, url_for
+from itsdangerous import BadData, URLSafeSerializer
 from psycopg import Error as PostgresError
 from waitress import serve
 
@@ -41,9 +44,12 @@ MODERATION_PAGE_SIZE = 50
 PROMOTER_NUMBER = 1 << 130
 
 
-def card_promoter(entries):
-    return max((item for item in entries.values() if item.interview_kind == 'promoter'),
-               key=lambda item: item.invited_at or '', default=None)
+def card_promoters(entries):
+    return [item for item in entries.values() if item.interview_kind == 'promoter']
+
+
+def promoter_name_key(name):
+    return ' '.join(normalize('NFKC', name).split()).casefold()
 
 
 def interview_article_key(item):
@@ -155,6 +161,9 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             register_brief_submission(app, lambda: {slug: card for slug, card in live_cards().items() if card['bouts']},
                                       store, upload_hash)
 
+    def voice_form_signer(csrf):
+        return URLSafeSerializer(app.secret_key, salt='hotdog-voice-form:' + csrf)
+
     @app.before_request
     def protect_interview_requests():
         if preview and (request.remote_addr != '127.0.0.1'
@@ -165,7 +174,21 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             request.max_content_length = 65536
         if request.method == 'POST' and g.private_interview_page:
             csrf = session.get('csrf')
-            if not csrf or not compare_digest(csrf.encode(), request.form.get('csrf', '').encode()):
+            if not csrf:
+                abort(400)
+            supplied = request.form.get('csrf', '')
+            if request.endpoint in ('interview_questions', 'interview_voice_session'):
+                if not compare_digest(csrf.encode(), supplied.encode()):
+                    try:
+                        g.voice_form_claim = voice_form_signer(csrf).loads(supplied)
+                    except BadData:
+                        abort(400)
+                    return
+                # Forms opened before per-interview tokens may still finish their original interview.
+                claim = session.get('fighter_interview')
+                if claim and session.get('first_interview_nonce', claim[-1]) != claim[-1]:
+                    abort(409, 'This interview form is out of date. Open your current interview page.')
+            elif not compare_digest(csrf.encode(), supplied.encode()):
                 abort(400)
 
     @app.after_request
@@ -242,7 +265,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         register_card_controls(app, local_cards, require_owner)
 
     def claimed_bout():
-        claim = session.get('fighter_interview')
+        claim = g.get('voice_form_claim') or session.get('fighter_interview')
         if not claim or len(claim) != 4:
             abort(403)
         return claim
@@ -257,11 +280,16 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         identity = json.dumps([slug, item.fighter, item.opponent, item.nonce]).encode()
         return hmac.new(app.secret_key.encode(), identity, 'sha256').hexdigest()
 
-    def validate_invite(slug, item, token):
-        if item is None or not compare_digest(invite_token(slug, item).encode(), token.encode()):
+    def invite_recipient(slug, entries, pair, token):
+        # Existing promoter links carry a recipient-specific signature but no roster slot.
+        candidates = card_promoters(entries) if pair is None else [entries.get(pair)]
+        item = next((row for row in candidates if row and
+                     compare_digest(invite_token(slug, row).encode(), token.encode())), None)
+        if item is None:
             abort(404)
         if item.status != 'Invited' or item.expired:
             abort(410, 'This invite has been used or has expired.')
+        return item
 
     def interview_invite_url(slug, number, item):
         path = url_for('interview_accept', slug=slug, number=number, token=invite_token(slug, item), _external=preview)
@@ -384,7 +412,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         limits = regional_limits(slug)
         with store().card(slug) as interviews:
             entries = {number: interviews[bout] for number, bout in numbers.items() if bout in interviews}
-            promoter = card_promoter(interviews)
+            promoters = sorted(card_promoters(interviews), key=lambda row: row.invited_at or '', reverse=True)
             used = reserved_fighter_spots(interviews)
             batch = [(number, entries[number]) for number in session.get('invite_batch', {}).get(slug, [])
                      if number in entries and entries[number].status == 'Invited' and not entries[number].expired]
@@ -406,21 +434,27 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                event=event, slug=slug, fighters=fighters,
                                entries=entries, used=used, limit=limits['slots'], batch=batch,
                                matched_brief_count=len(briefs), brief_records=briefs, fighter_numbers=numbers,
-                               promoter_item=promoter, promoter_number=PROMOTER_NUMBER)
+                               promoters=promoters, promoter_number=PROMOTER_NUMBER)
 
     @app.post('/interview-desk/<slug>/promoter-invite')
     def promoter_invite(slug):
         require_owner()
         desk_event(slug)
-        name = request.form.get('name', '').strip()
+        name = normalize('NFC', request.form.get('name', '').strip())
         minutes = request.form.get('minutes', '6')
         if not name or not name.isprintable() or len(name) > 100 or minutes not in ('5', '6', '7'):
             abort(400, 'Enter the promoter’s name and choose a call length of 5, 6, or 7 minutes.')
+        name = ' '.join(name.split())
+        name_key = promoter_name_key(name)
         with store().card(slug, write=True) as entries:
-            previous = card_promoter(entries)
-            if previous is not None and not previous.expired:
-                flash('This card already has a promoter interview.')
+            matches = [row for row in card_promoters(entries) if promoter_name_key(row.fighter) == name_key]
+            existing = next((row for row in matches if not row.expired), None)
+            if existing:
+                flash(f'{existing.fighter} already has an interview on this card.')
             else:
+                if matches:
+                    # Renew the same stored identity, including names entered before normalization.
+                    name = max(matches, key=lambda row: row.invited_at or '').fighter
                 entries[name, ''] = Interview(name, '', interview_kind='promoter', interview_minutes=int(minutes),
                                               invited_at=datetime.now(timezone.utc).isoformat())
         return desk_redirect(slug)
@@ -474,7 +508,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         briefing = ''
         if accepting and is_promoter:
             with store().card(slug) as entries:
-                validate_invite(slug, card_promoter(entries), token)
+                invite_recipient(slug, entries, pair, token)
             # Read the research before taking the redemption lock. Only current matchups qualify.
             # A research-only outage still allows the interviewer to use the confirmed lineup.
             try:
@@ -484,13 +518,14 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 briefs = {}
             briefing = build_promoter_briefing(event, briefs)
         with store().card(slug, write=request.method == 'POST') as entries:
-            item = card_promoter(entries) if is_promoter else entries.get(pair)
-            validate_invite(slug, item, token)
+            item = invite_recipient(slug, entries, pair, token)
             if accepting:
                 item.promoter_briefing = briefing
                 item.status = 'In progress'
                 item.consented_at = datetime.now(timezone.utc).isoformat()
                 item.auto_publish_consent = auto_articles and request.form.get('publication_notice') == 'auto-v1'
+                last_claim = session.get('fighter_interview')
+                session.setdefault('first_interview_nonce', last_claim[-1] if last_claim else item.nonce)
                 session['fighter_interview'] = [slug, item.fighter, item.opponent, item.nonce]
                 return redirect(url_for('interview_questions'))
         return render_template('interview_preview.html', view='invite', item=item, event=event,
@@ -540,10 +575,12 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 item.drafted_at = now.isoformat()
                 if auto_articles and item.auto_publish_consent:
                     queue_article(item, now)
-                session.pop('fighter_interview')
+                if session.get('fighter_interview') == [slug, *claim]:
+                    session.pop('fighter_interview')
                 return redirect(url_for('interview_thanks'))
         paused = regional_limits(slug)['paused']
         return render_template('interview_preview.html', view='voice', item=item, event=event,
+                               csrf=lambda: voice_form_signer(session['csrf']).dumps([slug, *claim]),
                                auto_articles=auto_articles and item.auto_publish_consent,
                                voice_available=bool(api_key) and not item.voice_start_requested and not paused,
                                voice_configured=bool(api_key), voice_paused=paused)
@@ -590,13 +627,20 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                         details.append(f'{label} {value}')
             description = ' · '.join(details)
             app.logger.warning('%s', description)
-            if error.code == 429:
-                # A rejected handshake has no live session or timer. The same guest can try again.
+            if 400 <= error.code < 500 and error.code != 408:
+                # A definitive refusal created no session. Keep the one-call reservation for ambiguous outcomes.
                 with store().card(slug, write=True) as entries:
                     current_interview(entries, *claim).voice_start_requested = False
-                return {'error': 'The voice service is busy. Wait a moment and refresh this page to try again.'}, 429
+                if error.code == 429:
+                    return {'error': 'The voice service is busy. Wait a moment and refresh this page to try again.'}, 429
+                description += '. After the setup issue is resolved, refresh this page to try again.'
             return {'error': description}, 502
-        except OSError:
+        except OSError as error:
+            reason = error.reason if isinstance(error, URLError) else error
+            if isinstance(reason, (gaierror, ConnectionRefusedError)):
+                with store().card(slug, write=True) as entries:
+                    current_interview(entries, *claim).voice_start_requested = False
+                return {'error': 'The server could not connect to the voice service. Refresh this page to try again.'}, 502
             return {'error': 'The server could not reach the voice service.'}, 502
         except (ValueError, KeyError, TypeError):
             return {'error': 'The voice service returned an incomplete connection.'}, 502
@@ -614,19 +658,26 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
 
     @app.route('/interview-desk/<slug>/<int:number>/review', methods=['GET', 'POST'])
     @app.route('/interview-desk/<slug>/promoter/review', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])
-    def interview_review(slug, number):
+    @app.route('/interview-desk/<slug>/promoters/<key>/review', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])
+    def interview_review(slug, number, key=None):
         require_owner()
-        pair = None if number == PROMOTER_NUMBER else numbered_roster(slug).get(number)
+        if number == PROMOTER_NUMBER:
+            with store().card(slug) as entries:
+                promoters = card_promoters(entries)
+                if key is None and len(promoters) > 1:
+                    if request.method == 'POST':
+                        abort(409, 'Choose the promoter by name before saving this preview.')
+                    return redirect(url_for('interview_desk', event=slug, _anchor='promoter-interview'))
+                promoter = next((row for row in promoters if key is None or interview_article_key(row) == key), None)
+                pair = (promoter.fighter, promoter.opponent) if promoter else None
+        else:
+            pair = numbered_roster(slug).get(number)
+        if pair is None:
+            abort(404)
         if preview:
-            if number == PROMOTER_NUMBER:
-                with store().card(slug) as entries:
-                    promoter = card_promoter(entries)
-                    pair = (promoter.fighter, promoter.opponent) if promoter else None
-            if pair is None:
-                abort(404)
             return local_interview_review(slug, pair=pair, number=number)
         with store().card(slug, write=request.method == 'POST') as entries:
-            item = card_promoter(entries) if number == PROMOTER_NUMBER else entries.get(pair)
+            item = entries.get(pair)
             if item is None or item.status not in ('Draft ready', 'Published'):
                 abort(404)
             revision = hashlib.sha256(json.dumps([item.nonce, item.status, item.title, item.body,

@@ -128,7 +128,7 @@ async function reportMedia(connection) {
     }
 }
 
-function finish() {
+function finish(leavingPage = false) {
     if (finished) return;
     finished = true;
     stopConnection();
@@ -151,17 +151,18 @@ function finish() {
     transcriptField.value = JSON.stringify(transcript);
     status.textContent = 'Voice interview ended.';
     submission.hidden = false;
-    if (submission.dataset.thanks) void sendTranscript();
+    if (submission.dataset.thanks) void sendTranscript(leavingPage);
 }
 
-async function sendTranscript() {
+async function sendTranscript(leavingPage) {
     const button = submission.querySelector('button[type="submit"]');
     button.disabled = true;
     status.textContent = 'Sending the interview transcript…';
     try {
-        const response = await fetch(submission.action, {method: 'POST', body: new FormData(submission)});
+        const response = await fetch(submission.action, {method: 'POST', body: new FormData(submission), keepalive: true});
         if (response.ok && response.redirected && new URL(response.url).pathname === submission.dataset.thanks) {
-            window.location.assign(response.url);
+            if (leavingPage) status.textContent = 'Interview transcript sent.';
+            else window.location.assign(response.url);
             return;
         }
     } catch {
@@ -231,6 +232,10 @@ start.addEventListener('click', async () => {
             throw new Error('Open the interview in a browser that supports microphone access.');
         }
         microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (finished) {
+            microphone.getTracks().forEach(track => track.stop());
+            return;
+        }
         log('Microphone access granted.');
         stage = 'WebRTC setup';
         peer = new RTCPeerConnection();
@@ -254,6 +259,7 @@ start.addEventListener('click', async () => {
         channel.addEventListener('message', ({ data }) => {
             let event;
             try { event = JSON.parse(data); } catch { return; }
+            if (!event || typeof event.type !== 'string') return;
             if (event.type === 'session.started') {
                 modelReady = true;
                 clearTimeout(sessionTimer);
@@ -263,13 +269,14 @@ start.addEventListener('click', async () => {
                 greetingTimer = setTimeout(() => {
                     if (closing || finished || speechReceived || channel.readyState !== 'open') return;
                     log('No greeting detected after 8 seconds. Asking Hotdog to speak once.', true);
+                    reportedSilence = true;
+                    status.textContent = 'Waiting for Hotdog. Check that your microphone is on and say “Hey, Hotdog.”';
                     channel.send(JSON.stringify({ type: 'session.instructions.append', event_id: 'hotdog-greeting-retry',
                         delegation_id: null,
                         content: `Greet the ${guestSpeaker.toLowerCase()} aloud now as Hotdog from Hotdog Fighting, and ask the first question.` }));
                     replyTimer = setTimeout(() => {
                         if (closing || finished || speechReceived) return;
-                        reportedSilence = true;
-                        status.textContent = 'Hotdog has not responded. See Troubleshoot audio or end the interview.';
+                        status.textContent = 'Hotdog has not responded. Open Troubleshoot audio to check your microphone and speakers, or end the interview.';
                         log('No Hotdog audio or transcript arrived after the greeting retry.', true);
                     }, 10000);
                 }, 8000);
@@ -279,6 +286,7 @@ start.addEventListener('click', async () => {
             } else if (event.type === 'error') {
                 log(`Voice session error (${safeCode(event.error?.code) || 'code unavailable'}).`, true);
             } else if (event.type === 'session.input_transcript.delta' || event.type === 'session.output_transcript.delta') {
+                if (typeof event.delta !== 'string' || !event.delta) return;
                 const speaker = event.type === 'session.input_transcript.delta' ? guestSpeaker : 'Interviewer';
                 if (!fragments.some(fragment => fragment.speaker === speaker)) {
                     log(`First ${speaker === guestSpeaker ? 'microphone' : 'Hotdog'} transcript received.`);
@@ -294,14 +302,27 @@ start.addEventListener('click', async () => {
         status.textContent = 'Connecting to the AI interviewer…';
         await peer.setLocalDescription(await peer.createOffer());
         await waitForIce(peer);
+        if (finished) return;
         log('Browser prepared its voice connection.');
         const form = new FormData();
         form.set('csrf', submission.elements.csrf.value);
         form.set('sdp', peer.localDescription.sdp);
         attempted = true;
         stage = 'voice session setup';
-        const response = await fetch(panel.dataset.connect, { method: 'POST', body: form });
-        const result = await response.json().catch(() => ({}));
+        const setup = new AbortController();
+        const timeout = setTimeout(() => setup.abort(), 35000);
+        let response, result;
+        try {
+            response = await fetch(panel.dataset.connect, { method: 'POST', body: form, signal: setup.signal });
+            result = await response.json();
+        } catch (error) {
+            if (setup.signal.aborted) throw new Error('Voice setup timed out. The microphone has been disconnected.');
+            if (!response) throw error;
+            result = {};
+        } finally {
+            clearTimeout(timeout);
+        }
+        if (finished) return;
         if (!response.ok) {
             const message = typeof result?.error === 'string' && result.error && !providerBrand.test(result.error)
                 ? result.error : `The interview service returned HTTP ${response.status}.`;
@@ -382,6 +403,9 @@ document.getElementById('voice-copy-log').addEventListener('click', async () => 
     }
 });
 window.addEventListener('pagehide', () => {
-    finished = true;
-    stopConnection();
+    if (submission.dataset.thanks) finish(true);
+    else {
+        finished = true;
+        stopConnection();
+    }
 });

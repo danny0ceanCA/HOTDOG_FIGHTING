@@ -192,18 +192,94 @@ class LiveRegionalInviteTests(unittest.TestCase):
         self.assertEqual(self.post(self.dot, action, other, name='Morgan').status_code, 403)
         for minutes in ('4', '8', '5.5'):
             self.assertEqual(self.post(self.owner, action, form, name='Morgan', minutes=minutes).status_code, 400)
-        self.assertEqual(self.post(self.owner, action, form, name='Morgan').status_code, 302)
+        self.assertEqual(self.post(self.owner, action, form, name='Morgan Lee').status_code, 302)
         link = self.desk(self.mma).find('a', string='Open promoter view')['href']
         self.assertIn('6 minutes', self.page(self.fighter, urlsplit(link).path).get_text())
         self.post(self.owner, action, form, name='Someone Else', minutes='5')
+        self.post(self.owner, action, form, name='Third Promoter', minutes='7')
+        self.post(self.owner, action, form, name='  morgan   LEE', minutes='5')
         fresh = self.desk(self.mma)
-        self.assertEqual(link, fresh.find('a', string='Open promoter view')['href'])
+        rows = {row.h3.get_text(strip=True): row for row in fresh.select('#promoter-interview section')}
+        self.assertEqual(set(rows), {'Someone Else', 'Morgan Lee', 'Third Promoter'})
+        self.assertEqual(link, rows['Morgan Lee'].a['href'])
+        self.assertEqual(len({row.a['href'] for row in rows.values()}), 3)
+        self.assertEqual(len({row.textarea['id'] for row in rows.values()}), 3)
+        for name, row in rows.items():
+            path = urlsplit(row.a['href']).path
+            self.assertEqual(row.select_one('[data-copy]')['data-copy'], row.textarea['id'])
+            self.assertEqual(self.page(self.fighter, path).h2.get_text(strip=True), name)
+            self.assertEqual(self.fighter.get(path.replace(self.mma, self.boxing), base_url=self.base).status_code, 404)
         selected = [row['value'] for row in fresh.select('[name=fighters]')]
         self.assertEqual(len(selected), 6)
         self.post(self.owner, f'/interview-desk/{self.mma}/invites', fresh, fighters=selected)
         with self.store.card(self.mma) as entries:
-            self.assertEqual(len(entries), 7)
-            self.assertEqual(entries['Morgan', ''].interview_minutes, 6)
+            self.assertEqual(len(entries), 9)
+            self.assertEqual(entries['Morgan Lee', ''].interview_minutes, 6)
+
+    def test_legacy_promoter_links_survive_new_invites_and_review_is_recipient_specific(self):
+        slug = self.mma
+        # Existing rows and signatures have no version field or numeric promoter ID.
+        prior = Interview('Lee', '', interview_kind='promoter', interview_minutes=6,
+                          invited_at='2026-01-01T10:00:00+00:00')
+        with self.store.card(slug, write=True) as rows:
+            rows['Lee', ''] = prior
+        panel = self.desk(slug).select_one('#promoter-interview')
+        old = urlsplit(panel.find('a', string='Open promoter view')['href']).path
+        self.assertIn('/promoter/', old)
+        self.post(self.owner, panel.form['action'], panel.form, name='Avery')
+        otherdesk = self.desk(self.boxing).select_one('#promoter-interview form')
+        self.post(self.owner, otherdesk['action'], otherdesk, name='Lee', minutes='7')
+        other = self.app.test_client()
+        current = self.desk(slug).select_one('#promoter-interview')
+        new = urlsplit(next(row.a['href'] for row in current.select('section') if row.h3.text == 'Avery')).path
+        self.assertEqual(self.page(self.fighter, old).h2.text, 'Lee')
+        self.post(self.fighter, old, consent='yes')
+        self.assertEqual(self.page(other, new).h2.text, 'Avery')
+        self.post(other, new, consent='yes')
+        self.assertEqual(self.fighter.get(old, base_url=self.base).status_code, 410)
+        with self.store.card(slug, write=True) as entries:
+            for item in entries.values():
+                item.voice_session_id = 'test-' + item.fighter
+        for client, name in ((self.fighter, 'Lee'), (other, 'Avery')):
+            page = self.page(client, '/interview')
+            self.assertIn(name, page.h1.text)
+            self.post(client, '/interview', page, transcript=json.dumps([['Promoter', name + ' private answer']]))
+        reviews = {row.h3.text: row.find('a', string='Review Promoter Preview')['href']
+                   for row in self.desk(slug).select('#promoter-interview section')}
+        self.assertEqual(len(set(reviews.values())), 2)
+        for client, name, othername in ((self.fighter, 'Lee', 'Avery'), (other, 'Avery', 'Lee')):
+            response = self.page(self.owner, reviews[name])
+            self.assertIn(name + ' private answer', response.get_text())
+            self.assertNotIn(othername + ' private answer', response.get_text())
+            self.assertEqual(client.get(reviews[name], base_url=self.base).status_code, 403)
+        legacy_review = f'/interview-desk/{slug}/promoter/review'
+        self.assertEqual(self.owner.get(legacy_review, base_url=self.base).status_code, 302)
+        self.assertEqual(self.post(self.owner, legacy_review, response, action='publish',
+                                   title='ambiguous', body='ambiguous').status_code, 409)
+        self.assertEqual(self.post(self.owner, reviews['Lee'], self.page(self.owner, reviews['Lee']),
+                                   action='publish', title='Lee preview', body='Lee coverage.').status_code, 302)
+        public = self.page(other, '/regional/events/' + slug)
+        self.assertIn('Lee preview', public.get_text())
+        self.assertNotIn('Avery private answer', public.get_text())
+
+    def test_expired_promoter_can_renew_without_affecting_other_links(self):
+        form = self.desk(self.mma).select_one('#promoter-interview form')
+        for name in ('Avery', 'Café Lee'):
+            self.post(self.owner, form['action'], form, name=name)
+        def links():
+            return {row.h3.text: urlsplit(row.a['href']).path
+                    for row in self.desk(self.mma).select('#promoter-interview section') if row.a}
+        old = links()
+        with self.store.card(self.mma, write=True) as entries:
+            entries['Café Lee', ''].expires = datetime.now(timezone.utc) - timedelta(minutes=1)
+        self.assertEqual(self.fighter.get(old['Café Lee'], base_url=self.base).status_code, 410)
+        self.post(self.owner, form['action'], form, name='CAFE\u0301  lee', minutes='7')
+        new = links()
+        self.assertEqual(set(new), set(old))
+        self.assertEqual(new['Avery'], old['Avery'])
+        self.assertNotEqual(new['Café Lee'], old['Café Lee'])
+        self.assertEqual(self.fighter.get(old['Café Lee'], base_url=self.base).status_code, 404)
+        self.assertIn('7 minutes', self.page(self.fighter, new['Café Lee']).get_text())
 
     def test_unconfirmed_card_and_temporarily_unavailable_research_allow_promoter_call(self):
         self.set_lineup(self.boxing, [])
