@@ -43,6 +43,10 @@ def interview_article_key(item):
     return f"{name}-{interview_thread_key(item).split(':')[1][:24]}"
 
 
+def fighter_pair_guard(fighter, opponent):
+    return hashlib.sha256(json.dumps([fighter, opponent]).encode()).hexdigest()
+
+
 PRIVATE_ENDPOINTS = {
     'interview_login', 'interview_logout', 'interview_desk', 'interview_invites',
     'interview_accept', 'interview_questions', 'interview_voice_session',
@@ -104,11 +108,18 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     if local_cards:
         app.extensions['local_regional_cards'] = local_cards
 
+    def live_cards():
+        if 'interview_catalog' not in g:
+            g.interview_catalog = brief_submission_cards(app.config['DB_FILE'])
+        return g.interview_catalog
+
     def desk_event(slug):
-        event = local_cards.event(slug) if local_cards else COVERAGE.get(slug)
+        if local_cards:
+            return local_cards.event(slug)
+        event = regional_event(app.config['DB_FILE'], slug)
         if event is None:
             abort(404)
-        return event
+        return dict(event, bouts=live_cards().get(slug, {}).get('bouts', []))
 
     @lru_cache(maxsize=1)
     def store():
@@ -122,7 +133,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         if preview:
             register_brief_submission(app, local_cards.catalog, store, upload_hash, desk_event)
         else:
-            register_brief_submission(app, lambda: brief_submission_cards(app.config['DB_FILE']), store, upload_hash)
+            register_brief_submission(app, live_cards, store, upload_hash)
 
     @app.before_request
     def protect_interview_requests():
@@ -158,7 +169,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     def preview_context():
         return {'csrf': lambda: session.setdefault('csrf', token_urlsafe(24)),
                 'published_interviews': published, 'published_by_sport': published_by_sport,
-                'interview_invite_url': interview_invite_url, 'interview_article_key': interview_article_key}
+                'interview_invite_url': interview_invite_url, 'interview_article_key': interview_article_key,
+                'fighter_pair_guard': fighter_pair_guard}
 
     def publications(slug=None):
         try:
@@ -211,7 +223,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
 
     def claimed_bout():
         claim = session.get('fighter_interview')
-        if not claim or len(claim) != 4 or (not preview and claim[0] not in COVERAGE):
+        if not claim or len(claim) != 4:
             abort(403)
         return claim
 
@@ -236,7 +248,17 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
 
     def numbered_roster(slug, fighters=None):
         pairs = roster(slug) if fighters is None else fighters
-        return local_cards.numbered_roster(slug, pairs) if preview else dict(enumerate(pairs))
+        if preview:
+            return local_cards.numbered_roster(slug, pairs)
+        # Keep old numerical links. New slots follow the matchup through card reordering.
+        legacy = {pair: index for index, pair in enumerate(LEGACY_INTERVIEW_PAIRS.get(slug, ()))}
+        numbers = {}
+        for pair in pairs:
+            number = legacy.get(pair)
+            if number is None:
+                number = (1 << 128) + int(fighter_pair_guard(*pair)[:32], 16)
+            numbers[number] = pair
+        return numbers
 
     if preview:
         app.config['REGIONAL_CONTROLS'] = True
@@ -325,7 +347,11 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     def interview_desk():
         if not owner_signed_in():
             return redirect(url_for('interview_login'))
-        slug = request.args.get('event', next(iter(COVERAGE)))
+        events = local_cards.catalog() if preview else live_cards()
+        default_slug = next((slug for slug in COVERAGE if slug in events), next(iter(events), None))
+        slug = request.args.get('event') or default_slug
+        if not slug:
+            return render_template(owner_template, view='desk_empty')
         event = desk_event(slug)
         fighters = roster(slug, event)
         numbers = numbered_roster(slug, fighters)
@@ -336,8 +362,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             batch = [(number, entries[number]) for number in session.get('invite_batch', {}).get(slug, [])
                      if number in entries and entries[number].status == 'Invited' and not entries[number].expired]
         desk = None
+        briefs = store().brief_records(slug, opponents=dict(fighters))
         if preview:
-            briefs = store().brief_records(slug, opponents=dict(fighters))
             try:
                 community = app.extensions['regional_discussions'].card_summary(slug)
             except STORAGE_ERRORS as error:
@@ -349,13 +375,10 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                  brief_upload_enabled='fighter_briefs_submission' in app.view_functions,
                                  article_key=interview_article_key)
             desk['voice_paused'] = limits['paused']
-            brief_names = briefs
-        else:
-            brief_names = store().briefs(slug)
-        return render_template(owner_template, view='desk', events=local_cards.catalog() if preview else COVERAGE, desk=desk,
+        return render_template(owner_template, view='desk', events=events, desk=desk,
                                event=event, slug=slug, fighters=fighters,
                                entries=entries, used=used, limit=limits['slots'], batch=batch,
-                               brief_names=brief_names)
+                               matched_brief_count=len(briefs), brief_records=briefs, fighter_numbers=numbers)
 
     @app.post('/interview-desk/<slug>/invites')
     def interview_invites(slug):
@@ -366,10 +389,14 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         except ValueError:
             abort(400)
         if any(number not in fighters for number in selected):
-            if preview:
-                flash('The lineup changed. Check the current matchups before creating invites.')
-                return desk_redirect(slug)
-            abort(400)
+            flash('The lineup changed. Check the current matchups before creating invites.')
+            return desk_redirect(slug)
+        if not preview and any(
+            f'pair-{number}' in request.form and
+            request.form[f'pair-{number}'] != fighter_pair_guard(*fighters[number]) for number in selected
+        ):
+            flash('The lineup changed. Check the current matchups before creating invites.')
+            return desk_redirect(slug)
         if not selected:
             flash('Select at least one fighter to create invites.')
             return desk_redirect(slug)
@@ -510,8 +537,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             if pair is None:
                 abort(404)
             return local_interview_review(slug, pair=pair, number=number)
-        fighters = roster(slug)
-        if number >= len(fighters):
+        fighters = numbered_roster(slug)
+        if number not in fighters:
             abort(404)
         with store().card(slug, write=request.method == 'POST') as entries:
             item = entries.get(fighters[number])
@@ -529,7 +556,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                     item.published_at = datetime.now(timezone.utc).isoformat()
                     return redirect(url_for('preview_interview_article', slug=slug, key=interview_article_key(item)))
                 return desk_redirect(slug)
-        return render_template(owner_template, view='review', event=COVERAGE[slug], slug=slug, item=item)
+        return render_template(owner_template, view='review', event=desk_event(slug), slug=slug, item=item)
 
     def local_interview_review(slug, *, key=None, pair=None, number=None):
         event = desk_event(slug)

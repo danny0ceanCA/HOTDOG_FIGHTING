@@ -18,6 +18,8 @@
     .interview-preview .fighter-details { display: flex; align-items: center; gap: 12px; }
     .interview-preview .fighter-details input { width: 19px; height: 19px; accent-color: #173b6c; }
     .interview-preview .fighter-list { list-style: none; padding: 0; }
+    .interview-preview .fighter-brief { margin-top: 12px; border-top: 1px solid #d5dce4; }
+    .interview-preview .fighter-brief summary { padding: 10px 0; cursor: pointer; font-weight: 600; color: #173b6c; }
     .interview-preview .review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     .interview-preview .narrow-panel { max-width: 640px; }
     .interview-preview .preserve-breaks { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -28,7 +30,7 @@
 {% macro form_token() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
 {% block content %}
 <main class="interview-preview">
-    {% if session.interview_owner and view in ('desk', 'review', 'comments') %}
+    {% if session.interview_owner and view in ('desk', 'desk_empty', 'review', 'comments') %}
     <div class="preview-bar">
         <form method="post" action="{{ url_for('interview_logout') }}">
             {{ form_token() }}
@@ -52,13 +54,17 @@
             <p><button type="submit">Sign in</button></p>
         </form>
     </div>
+    {% elif view == 'desk_empty' %}
+    <h1>Interview desk</h1>
+    <p>No Regional cards have a confirmed bout lineup yet. Cards appear here when their matchups are available.</p>
+    <p><a href="{{ url_for('amateur') }}">View the Regional calendar</a></p>
     {% elif view == 'desk' %}
     <h1>Interview desk</h1>
     <p><a href="{{ url_for('event_comment_queue') }}">Manage Regional comments</a></p>
     <form method="get" class="narrow-panel">
         <label for="event">Event</label>
         <select name="event" id="event">
-            {% for key, card in events.items() %}<option value="{{ key }}"{% if key == slug %} selected{% endif %}>{{ card.title }}</option>{% endfor %}
+            {% for key, card in events.items() %}<option value="{{ key }}"{% if key == slug %} selected{% endif %}>{{ card.title }}{% if card.date %} · {{ card.date }}{% endif %}{% if card.sport %} · {{ card.sport }}{% endif %}</option>{% endfor %}
         </select>
         {% if events|length > 1 %}<p><button type="submit">Open card</button></p>{% endif %}
     </form>
@@ -78,6 +84,7 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
     </section>
     {% endif %}
     <h2>Fighters</h2>
+    <p><strong>{{ matched_brief_count }} of {{ fighters|length }} fighters have a brief.</strong> Hotdog uses the matching fighter’s brief when their voice interview starts.</p>
     <form id="bulk-invites" method="post" action="{{ url_for('interview_invites', slug=slug) }}" data-available="{{ limit - used }}">
         {{ form_token() }}
         <div class="preview-bar">
@@ -89,20 +96,22 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
         </div>
     </form>
     <ul class="fighter-list">
-        {% for fighter, opponent in fighters %}
-        {% set number = loop.index0 %}
+        {% for number, (fighter, opponent) in fighter_numbers.items() %}
         {% set item = entries.get(number) %}
+        {% set record = brief_records.get(fighter) %}
+        {% set brief = record if record and record.opponent == opponent else none %}
         <li class="story-card">
             <div class="fighter-row">
                 <div class="fighter-details">
                     {% if not item or item.expired %}
+                    <input type="hidden" name="pair-{{ number }}" value="{{ fighter_pair_guard(fighter, opponent) }}" form="bulk-invites">
                     <input type="checkbox" name="fighters" value="{{ number }}" form="bulk-invites" aria-label="Select {{ fighter }}"{% if used >= limit %} disabled{% endif %}>
                     {% endif %}
                     <div>
                         <h3>{{ fighter }}</h3>
                         <p class="story-meta">vs. {{ opponent }}{% if fighter in event.club_title_bout|default(()) %} · 170 lb club title{% endif %}
                             · {{ 'Invite expired' if item and item.expired else item.status if item else 'No invite yet' }}
-                            {% if fighter in brief_names %} · Brief loaded{% endif %}</p>
+                            · {{ 'Brief loaded' if brief else 'Awaiting fighter brief' }}</p>
                     </div>
                 </div>
                 {% if item and item.status == 'Draft ready' %}
@@ -111,6 +120,13 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
                 <a class="section-tab" href="{{ url_for('preview_interview_article', slug=slug, key=interview_article_key(item)) }}">Read article</a>
                 {% endif %}
             </div>
+            {% if brief %}
+            <details class="fighter-brief">
+                <summary aria-label="View fighter brief for {{ fighter }}">View fighter brief</summary>
+                {% if brief.verified_on %}<p class="story-meta">Verified <time datetime="{{ brief.verified_on.isoformat() }}">{{ brief.verified_on|publication_label }}</time></p>{% endif %}
+                <div class="preserve-breaks">{{ brief.text }}</div>
+            </details>
+            {% endif %}
             {% if item and item.status == 'Invited' and not item.expired %}
             {% set invite = interview_invite_url(slug, number, item) %}
             <p class="story-meta">Expires {{ item.expires.strftime('%b %d, %Y') }}</p>
