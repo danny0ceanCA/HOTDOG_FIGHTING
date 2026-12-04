@@ -259,23 +259,31 @@ Private interview link: {{ invite }}</textarea>
             <p><button type="button" class="button-secondary" id="voice-copy-log">Copy diagnostics</button></p>
             <p id="voice-copy-status" role="status"></p>
         </details>
-        <form method="post" id="voice-submission"{% if auto_articles %} data-thanks="{{ url_for('interview_thanks') }}"{% endif %} hidden>
-            {{ form_token() }}
-            <input type="hidden" name="transcript" id="voice-transcript">
-            <p>The call has ended. {% if auto_articles %}Use this button if the transcript doesn’t send automatically.{% else %}Send the transcript to the Interview Desk.{% endif %}</p>
-            <button type="submit">Submit interview</button>
-        </form>
-        <script src="{{ url_for('static', filename='interview_voice.js') }}" type="module"></script>
+        {% elif item.voice_session_id %}
+        <p id="voice-status" role="status">This interview has already connected. Any unsent answers saved in this tab can be submitted below.</p>
         {% elif voice_paused %}<p>The owner paused new voice interviews for this card. Return here once interviews reopen.</p>
         {% elif voice_configured %}
         <p>This invite has already requested a voice interview.</p>
         {% else %}
         <p>The organizer needs to enable voice interviews before you can start.</p>
         {% endif %}
+        {% if voice_available or item.voice_session_id %}
+        <form method="post" id="voice-submission" data-receipt-key="{{ item.nonce }}" data-receipt-url="{{ url_for('interview_thanks') }}"{% if auto_articles %} data-thanks="{{ url_for('interview_thanks') }}"{% endif %} hidden>
+            {{ form_token() }}
+            <input type="hidden" name="transcript" id="voice-transcript">
+            <p>The call has ended. {% if auto_articles %}Use this button if the transcript doesn’t send automatically.{% else %}Send the transcript to the Interview Desk.{% endif %}</p>
+            <button type="submit">Submit interview</button>
+        </form>
+        <script src="{{ url_for('static', filename='interview_voice.js') }}" type="module"></script>
+        {% endif %}
     </section>
     {% elif view == 'thanks' %}
     <h1>Interview submitted</h1>
     <p>Hotdog Fighting received your interview.</p>
+    {% if receipt_nonce %}
+    <span id="interview-receipt" data-receipt-key="{{ receipt_nonce }}" hidden></span>
+    <script src="{{ url_for('static', filename='interview_voice.js') }}" type="module"></script>
+    {% endif %}
     {% if session.interview_owner %}<p><a href="{{ url_for('interview_desk') }}">Back to the interview desk</a></p>{% endif %}
     {% elif view == 'review' %}
     <h1>Review interview</h1>

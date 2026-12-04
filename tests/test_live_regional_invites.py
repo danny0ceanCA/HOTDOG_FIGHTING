@@ -341,8 +341,8 @@ class LiveRegionalInviteTests(unittest.TestCase):
         remaining = connected.json['seconds_remaining']
         self.assertAlmostEqual(remaining, 7 * 60, delta=2)
         self.assertEqual(timer.call_args.args[0], remaining)
-        self.assertEqual(timer.call_args.args[1].__name__, 'hang_up')
-        self.assertEqual(timer.call_args.kwargs['args'], ('test-voice', 'promoter-call'))
+        self.assertEqual(timer.call_args.args[1].__name__, 'end_due_voice')
+        self.assertEqual(timer.call_args.kwargs['args'], (slug, 'Casey Smith', '', 'promoter-call'))
         timer.return_value.start.assert_called_once_with()
         self.assertIn(note, str(json.loads(provider.call_args.args[0].data)['session']['input']))
         wrong_role = self.post(self.fighter, '/interview', interview, transcript=json.dumps([['Fighter', 'Hello']]))

@@ -32,6 +32,31 @@ class DurableLocalDeskTests(unittest.TestCase):
     def launch(self):
         return create_preview_app(self.news, local_interview_db=self.private)
 
+    def test_submitted_call_is_closed_after_restart_without_touching_legacy_sessions(self):
+        with patch('interview_preview.settings', return_value=('test', '')):
+            app = self.launch()
+            store = LocalInterviewStore(self.private, COVERAGE)
+            current = Interview(*self.pair, status='In progress', voice_session_id='confirmed-session',
+                                voice_start_requested=True, voice_hangup_at=time() + 300)
+            with store.card(self.slug, write=True) as entries:
+                entries[self.pair] = current
+                entries[self.pair[::-1]] = Interview(*self.pair[::-1], status='In progress',
+                                                      voice_session_id='legacy-without-deadline')
+            guest = app.test_client()
+            with guest.session_transaction() as auth:
+                auth.update(fighter_interview=[self.slug, *self.pair, current.nonce], csrf='guest-token')
+            response = guest.post('/interview', data=dict(csrf='guest-token',
+                                  transcript=json.dumps([['Fighter', 'Thanks for having me.']])))
+            self.assertEqual(response.location, '/interview/thanks')
+            restarted = self.launch()
+            with patch('interview_preview.hang_up', return_value=True) as end:
+                restarted.extensions['end_overdue_voice_sessions']()
+                restarted.extensions['end_overdue_voice_sessions']()
+            end.assert_called_once_with('test', 'confirmed-session')
+            with store.card(self.slug) as entries:
+                self.assertIsNone(entries[self.pair].voice_hangup_at)
+                self.assertEqual(entries[self.pair].status, 'Draft ready')
+
     def test_invite_session_transcript_draft_and_publication_survive_restarts(self):
         app = self.launch()
         owner = app.test_client()

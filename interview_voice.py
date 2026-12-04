@@ -3,6 +3,7 @@
 import json
 import logging
 import re
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -195,6 +196,12 @@ def hang_up(key, session_id):
     try:
         with urlopen(req, timeout=8):
             return True
+    except HTTPError as error:
+        with error:
+            if error.code in (404, 410):
+                return True  # No live session remains under this identifier.
+        log.warning('Voice hangup returned HTTP %s.', error.code)
+        return False
     except OSError:
         log.info('Live interview hangup was not confirmed; the browser also closes its connection.')
         return False

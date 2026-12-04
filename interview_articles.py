@@ -84,6 +84,38 @@ and sections.
 """
 
 CONTACT = re.compile(r'\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b|\b(?:\d{3}[-. ()]+){2}\d{4}\b', re.I)
+DIRECT_QUOTE = re.compile(r'''“[^“”]+”|"[^"]+"|«[^«»]+»|‘.+?’(?!\w)|(?<!\w)'.+?'(?!\w)''')
+QUOTE_MARK = re.compile('["“”«»‘]')
+
+
+def guest_answers(item):
+    speaker = 'Promoter' if item.interview_kind == 'promoter' else 'Fighter'
+    return [' '.join(text.split()) for role, text in item.transcript if role == speaker]
+
+
+def quotes_match_guest(headline, body, answers):
+    def is_excerpt(text):
+        text = text.strip()
+        if not text:
+            return False
+        excerpt = re.compile(r'(?<!\w)' + re.escape(text) + r'(?!\w)')
+        return any(excerpt.search(answer) for answer in answers)
+
+    headings = [headline]
+    for block in body.split('\n\n'):
+        if block.startswith('## '):
+            headings.append(block[3:])
+        elif block.startswith('“') and block.endswith('”'):
+            if not is_excerpt(block[1:-1]):
+                return False
+        elif DIRECT_QUOTE.search(block) or QUOTE_MARK.search(block):
+            return False
+    for heading in headings:
+        if any(not is_excerpt(match.group()[1:-1]) for match in DIRECT_QUOTE.finditer(heading)):
+            return False
+        if QUOTE_MARK.search(DIRECT_QUOTE.sub('', heading)):
+            return False
+    return True
 
 
 def timestamp(when):
@@ -99,13 +131,13 @@ def queue_article(item, now):
 def write_feature(key, model, slug, event, item):
     data = dict(event=event['title'], event_slug=slug, transcript=item.transcript)
     if item.interview_kind == 'promoter':
-        speaker, prompt, schema = 'Promoter', PROMOTER_PROMPT, PROMOTER_SCHEMA
+        prompt, schema = PROMOTER_PROMPT, PROMOTER_SCHEMA
         data.update(promoter=item.fighter, sport=event.get('sport'), venue=event.get('venue'),
                     date=event.get('date'), confirmed_matchups=[
                         [red, blue] for red, blue, _, _ in event.get('bouts', ())
                     ])
     else:
-        speaker, prompt, schema = 'Fighter', ARTICLE_PROMPT, ARTICLE_SCHEMA
+        prompt, schema = ARTICLE_PROMPT, ARTICLE_SCHEMA
         data.update(fighter=item.fighter, opponent=item.opponent)
     feature = request_json(key, model, prompt, data, schema)
     if feature['decision'] == 'review':
@@ -114,7 +146,7 @@ def write_feature(key, model, slug, event, item):
         confirmed = {frozenset(pair) for pair in data['confirmed_matchups']}
         if any(len(pair) != 2 or frozenset(pair) not in confirmed for pair in feature['matchups_mentioned']):
             return None
-    answers = [' '.join(text.split()) for role, text in item.transcript if role == speaker]
+    answers = guest_answers(item)
     headline = ' '.join(feature['headline'].split())
     sections = []
     quotes = paragraphs = 0
@@ -124,8 +156,6 @@ def write_feature(key, model, slug, event, item):
         if not line or CONTACT.search(line):
             return None
         if kind == 'quote':
-            if not any(line in answer for answer in answers):
-                return None
             quotes += 1
             line = f'“{line}”'
         elif kind == 'heading':
@@ -142,7 +172,7 @@ def write_feature(key, model, slug, event, item):
     body = '\n\n'.join(sections)
     if not (0 < len(headline) <= 240 and 0 < len(body) <= 12000 and paragraphs >= 2 and quotes >= 1):
         return None
-    if CONTACT.search(headline) or len(' '.join(answers).split()) < 25:
+    if CONTACT.search(headline) or len(' '.join(answers).split()) < 25 or not quotes_match_guest(headline, body, answers):
         return None
     return headline, body
 
@@ -160,6 +190,10 @@ def process_articles(store, key, model, event_lookup, log, *, clock=lambda: date
                 continue
             if item.article_state == 'written':
                 if item.publish_after <= timestamp(now):
+                    # A draft saved by an earlier release can still be waiting for its publication time.
+                    if not quotes_match_guest(item.title, item.body, guest_answers(item)):
+                        item.article_state = 'review'
+                        continue
                     item.status = 'Published'
                     item.article_state = 'published'
                     item.published_at = timestamp(now)

@@ -6,10 +6,12 @@ const vm = require('node:vm');
 const script = fs.readFileSync(require.resolve('../static/interview_voice.js'), 'utf8');
 
 function element() {
-    return {dataset: {}, addEventListener(type, handler) { this[type] = handler; }};
+    return {dataset: {}, addEventListener(type, handler) { this[type] = handler; },
+        dispatchEvent(event) { this[event.type]?.(event); }};
 }
 
-function interview({auto = true, connect} = {}) {
+function interview({auto = true, connect, upload, storage = new Map(), nonce = 'first-call',
+                    recovery = false, receipt = false} = {}) {
     const elements = new Map();
     const document = {getElementById(id) {
         if (!elements.has(id)) elements.set(id, element());
@@ -20,6 +22,9 @@ function interview({auto = true, connect} = {}) {
     const panel = get('voice-interview');
     panel.dataset = {speaker: 'Promoter', connect: '/interview/voice-session'};
     const form = get('voice-submission');
+    form.dataset.receiptKey = nonce;
+    form.dataset.receiptUrl = '/interview/thanks';
+    form.hidden = true;
     form.elements = {csrf: {value: 'test'}};
     form.action = '/interview';
     form.querySelector = () => get('submit');
@@ -43,13 +48,24 @@ function interview({auto = true, connect} = {}) {
             return {ok: true, json: async () => ({seconds_remaining: 360, sdp: 'answer'})};
         }
         posts.push({options, transcript: JSON.parse(get('voice-transcript').value)});
+        if (upload) return upload();
         return {ok: true, redirected: true, url: 'https://example.test/interview/thanks'};
     };
     window.location = {assign(url) { this.assigned = url; }};
-    vm.runInNewContext(script, {document, window, URL, navigator: {mediaDevices: {getUserMedia: async () => stream}},
+    window.sessionStorage = {getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v),
+        removeItem: k => storage.delete(k)};
+    get('interview-receipt').dataset.receiptKey = nonce;
+    const rendered = {getElementById(id) {
+        if (id === 'interview-receipt') return receipt ? get(id) : null;
+        if (receipt || recovery && !['voice-interview', 'voice-submission', 'voice-transcript', 'voice-status'].includes(id)) return null;
+        return get(id);
+    }};
+    const environment = {document: rendered, window, URL, navigator: {mediaDevices: {getUserMedia: async () => stream}},
         RTCPeerConnection: window.RTCPeerConnection, fetch, AbortController,
+        CustomEvent: class { constructor(type, init) { this.type = type; Object.assign(this, init); } },
         FormData: class { set() {} }, performance: {now: () => now}, setTimeout: timer, setInterval: timer,
-        clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id)});
+        clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id)};
+    vm.runInNewContext(script, environment);
     return {get, peer, window, media, channel, posts, start: () => get('start-voice').click(),
         event: (type, details = {}) => channel.message({data: JSON.stringify({type, ...details})}),
         fire(delay, elapsed) {
@@ -59,6 +75,45 @@ function interview({auto = true, connect} = {}) {
             scheduled.handler();
         }};
 }
+
+test('a failed upload survives a reload in this tab only for the original interview', async () => {
+    const storage = new Map();
+    const call = interview({storage, upload: () => { throw Error('Offline'); }});
+    await call.start();
+    call.event('session.input_transcript.delta', {delta: 'Our camp raised the money.', start_ms: 0, end_ms: 1200});
+    call.event('session.closed');
+    await new Promise(setImmediate);
+    assert.equal(call.posts.length, 1);
+    const other = interview({storage, nonce: 'second-call', recovery: true});
+    assert.equal(other.posts.length, 0);
+    assert.equal(other.get('voice-submission').hidden, true);
+    const reloaded = interview({storage, recovery: true});
+    await new Promise(setImmediate);
+    assert.deepEqual(reloaded.posts.map(p => p.transcript), [[['Promoter', 'Our camp raised the money.']]]);
+    assert.equal(storage.size, 0);
+});
+
+test('manual recovery waits for an explicit submit and a receipt clears only its own saved answers', async () => {
+    const storage = new Map();
+    const auto = false;
+    for (const nonce of ['morgan', 'casey']) {
+        const call = interview({auto, nonce, storage});
+        await call.start();
+        call.event('session.input_transcript.delta', {delta: nonce + ' spoke.', start_ms: 20, end_ms: 260});
+        call.window.pagehide();
+        assert.equal(call.posts.length, 0);
+    }
+    interview({nonce: 'casey', storage, receipt: true});
+    assert.equal(storage.size, 1);
+    const reloaded = interview({auto, nonce: 'morgan', storage, recovery: true});
+    assert.equal(reloaded.get('voice-submission').hidden, false);
+    reloaded.window.online();
+    assert.equal(reloaded.posts.length, 0);
+    reloaded.get('voice-submission').submit({preventDefault() {}});
+    await new Promise(setImmediate);
+    assert.deepEqual(reloaded.posts[0].transcript, [['Promoter', 'morgan spoke.']]);
+    assert.equal(storage.size, 0);
+});
 
 test('a six-minute promoter call cues the wrap once, captures both speakers and submits once', async () => {
     const call = interview();

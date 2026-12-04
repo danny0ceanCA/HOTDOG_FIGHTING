@@ -42,6 +42,35 @@ class VoiceSessionTests(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         return BeautifulSoup(page.data, 'html.parser').select_one('#voice-submission [name=csrf]')['value']
 
+    def test_cutoff_survives_restart_and_retries_a_failed_hangup(self):
+        token = self.accept(0)
+        start = time()
+        with patch('interview_preview.time', return_value=start), patch('interview_preview.Timer') as timer, patch(
+                'interview_preview.create_voice_session', return_value=('live-budget-test', 'answer')):
+            voice = self.guest.post(self.connect, data=dict(csrf=token, sdp='v=0'))
+        self.assertEqual(voice.status_code, 200)
+        # The original server's daemon timer never ran. The new process sees only shared interview storage.
+        with patch('interview_preview.settings', return_value=('test', '')):
+            other_app = create_preview_app(self.app.config['DB_FILE'], database_url='')
+        sweep = other_app.extensions.get('end_overdue_voice_sessions')
+        self.assertIsNotNone(sweep, 'a replacement server must enforce previously scheduled cutoffs')
+        clock = self.enterContext(patch('interview_preview.time', return_value=start + 298))
+        end = self.enterContext(patch('interview_preview.hang_up', side_effect=[False, True]))
+        sweep()
+        end.assert_not_called()
+        clock.return_value = start + 301
+        sweep()
+        end.assert_called_once_with('test', 'live-budget-test')
+        # A delayed timer and another tick cannot immediately repeat the failed provider request.
+        callback = timer.call_args.args[1]
+        callback(*timer.call_args.kwargs['args'])
+        sweep()
+        self.assertEqual(end.call_count, 1)
+        clock.return_value += 60
+        sweep()
+        sweep()
+        self.assertEqual(end.call_count, 2)
+
     def test_definitively_rejected_setup_can_retry_but_ambiguous_timeout_cannot_create_a_duplicate_call(self):
         token = self.accept(0)
         data = dict(csrf=token, sdp='v=0')
@@ -76,4 +105,29 @@ class VoiceSessionTests(unittest.TestCase):
             self.assertEqual(outcome.location, '/interview/thanks')
             with self.store.card(self.slug) as entries:
                 self.assertEqual(next(row for row in entries.values() if row.fighter == person).transcript, transcript)
-            self.assertEqual(self.guest.post('/interview', data=dict(csrf=token, transcript=json.dumps(transcript))).status_code, 410)
+            retry = self.guest.post('/interview', data=dict(csrf=token, transcript=json.dumps(transcript)))
+            self.assertEqual(retry.location, '/interview/thanks')
+
+    def test_lost_submission_receipt_can_be_retried_without_rewriting_a_published_interview(self):
+        token = self.accept(0)
+        with patch('interview_preview.create_voice_session', return_value=('a', 'offer')), patch('interview_preview.Timer'):
+            self.assertEqual(self.guest.post(self.connect, data=dict(csrf=token, sdp='v=0')).status_code, 200)
+        reload_page = BeautifulSoup(self.guest.get('/interview').data, 'html.parser')
+        receipt_key = reload_page.select_one('#voice-submission')['data-receipt-key']
+        self.assertIsNone(reload_page.select_one('#start-voice'))
+        original = dict(csrf=token, transcript=json.dumps([['Fighter', 'I train at the local gym.']]))
+        self.assertEqual(self.guest.post('/interview', data=original).location, '/interview/thanks')
+        with self.store.card(self.slug, write=True) as entries:
+            item = next(row for row in entries.values() if row.voice_session_id == 'a')
+            item.status, item.article_state = 'Published', 'published'
+            item.body = 'Edited feature.'
+            item.published_at = '2026-12-04T00:00:00+00:00'
+        self.assertEqual(self.guest.get('/interview').location, '/interview/thanks')
+        self.assertEqual(self.guest.post('/interview', data=original).location, '/interview/thanks')
+        receipt = BeautifulSoup(self.guest.get('/interview/thanks').data, 'html.parser')
+        self.assertEqual(receipt.select_one('#interview-receipt')['data-receipt-key'], receipt_key)
+        changed = dict(csrf=token, transcript=json.dumps([['Fighter', 'Changed answer.']]))
+        self.assertEqual(self.guest.post('/interview', data=changed).status_code, 409)
+        self.assertEqual(self.guest.post(self.connect, data=dict(csrf=token, sdp='v=0')).status_code, 410)
+        with self.store.card(self.slug) as entries:
+            self.assertEqual(entries[item.fighter, item.opponent], item)

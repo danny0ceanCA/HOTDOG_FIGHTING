@@ -114,6 +114,12 @@ def enable_production_interview_desk(app):
     register_interview_desk(app, database_url, owner_hash)
 
 
+def schedule_voice_cutoffs(app, scheduler):
+    if cleanup := app.extensions.get('end_overdue_voice_sessions'):
+        scheduler.add_job(cleanup, 'interval', seconds=15, next_run_time=datetime.now(timezone.utc),
+                          max_instances=1, coalesce=True)
+
+
 def register_interview_desk(app, database_url, owner_hash, preview=False, local_store=None):
     app.config['INTERVIEW_DESK_ENABLED'] = True
     api_key, default_article_model = settings()
@@ -141,6 +147,34 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     @lru_cache(maxsize=1)
     def store():
         return local_store if local_store is not None else InterviewStore(database_url, COVERAGE)
+
+    def end_due_voice(slug, fighter, opponent, provider_id):
+        pair = fighter, opponent
+        try:
+            with store().card(slug, write=True) as entries:
+                item = entries.get(pair)
+                now = time()
+                if (not item or item.voice_session_id != provider_id or
+                        item.voice_hangup_at is None or item.voice_hangup_at > now):
+                    return
+                # The timer and replacement processes share this retry window. The provider call is outside the lock.
+                item.voice_hangup_at = now + 30
+        except STORAGE_ERRORS:
+            # The original timer still knows which call to end if storage goes offline at its deadline.
+            hang_up(api_key, provider_id)
+            raise
+        if hang_up(api_key, provider_id):
+            with store().card(slug, write=True) as entries:
+                item = entries.get(pair)
+                if item and item.voice_session_id == provider_id:
+                    item.voice_hangup_at = None
+
+    def end_overdue_voice_sessions():
+        for job in store().due_voice_sessions(time()):
+            end_due_voice(*job)
+
+    if api_key:
+        app.extensions['end_overdue_voice_sessions'] = end_overdue_voice_sessions
 
     if auto_articles:
         def publish_scheduled_interviews():
@@ -270,9 +304,10 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             abort(403)
         return claim
 
-    def current_interview(entries, fighter, opponent, nonce):
+    def current_interview(entries, fighter, opponent, nonce, *, allow_submitted=False):
         item = entries.get((fighter, opponent))
-        if item is None or item.nonce != nonce or item.expired or item.status != 'In progress':
+        statuses = ('In progress', 'Draft ready', 'Published') if allow_submitted else ('In progress',)
+        if item is None or item.nonce != nonce or item.expired or item.status not in statuses:
             abort(410)
         return item
 
@@ -537,7 +572,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         slug, *claim = claimed_bout()
         event = desk_event(slug)
         with store().card(slug, write=request.method == 'POST') as entries:
-            item = current_interview(entries, *claim)
+            item = current_interview(entries, *claim, allow_submitted=True)
             participant = 'Promoter' if item.interview_kind == 'promoter' else 'Fighter'
             if request.method == 'POST':
                 if not item.voice_session_id:
@@ -555,7 +590,13 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 answers = [line.strip() for speaker, line in transcript if speaker == participant]
                 if not answers or sum(len(line) for _, line in transcript) > 24000:
                     abort(400)
+                if item.status != 'In progress' and item.transcript != transcript:
+                    abort(409, 'This interview has already received a different transcript.')
+            if request.method == 'POST' and item.status == 'In progress':
                 item.transcript = transcript
+                if item.voice_hangup_at is not None:
+                    # The guest finished early. Close the server side even if the browser lost its final close event.
+                    item.voice_hangup_at = min(item.voice_hangup_at, time())
                 item.title = f'{item.fighter} ahead of {event["title"]}'
                 if participant == 'Promoter':
                     lead = f'{item.fighter} joined Hotdog Fighting to preview {event["title"]}.'
@@ -575,9 +616,11 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 item.drafted_at = now.isoformat()
                 if auto_articles and item.auto_publish_consent:
                     queue_article(item, now)
-                if session.get('fighter_interview') == [slug, *claim]:
-                    session.pop('fighter_interview')
-                return redirect(url_for('interview_thanks'))
+        # A lost redirect can be retried after the article has been edited or published.
+        # Acknowledge after the storage transaction commits, without touching editorial state.
+        if item.status in ('Draft ready', 'Published'):
+            session['interview_receipt'] = item.nonce
+            return redirect(url_for('interview_thanks'))
         paused = regional_limits(slug)['paused']
         return render_template('interview_preview.html', view='voice', item=item, event=event,
                                csrf=lambda: voice_form_signer(session['csrf']).dumps([slug, *claim]),
@@ -610,6 +653,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 return {'error': 'This invite has already requested a voice interview.'}, 409
             item.voice_start_requested = True
         started = monotonic()
+        cutoff = time() + event['voice_minutes'] * 60
         try:
             provider_id, answer = create_voice_session(api_key, sdp, item.fighter, item.opponent, event)
         except HTTPError as error:
@@ -644,17 +688,24 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             return {'error': 'The server could not reach the voice service.'}, 502
         except (ValueError, KeyError, TypeError):
             return {'error': 'The voice service returned an incomplete connection.'}, 502
+        try:
+            with store().card(slug, write=True) as entries:
+                current = current_interview(entries, *claim)
+                current.voice_session_id = provider_id
+                current.voice_hangup_at = cutoff
+        except Exception:
+            # No answer was delivered. An untracked provider session should be ended immediately.
+            hang_up(api_key, provider_id)
+            raise
         remaining = max(0, event['voice_minutes'] * 60 - (monotonic() - started))
-        timer = Timer(remaining, hang_up, args=(api_key, provider_id))
+        timer = Timer(remaining, end_due_voice, args=(slug, item.fighter, item.opponent, provider_id))
         timer.daemon = True
         timer.start()
-        with store().card(slug, write=True) as entries:
-            current_interview(entries, *claim).voice_session_id = provider_id
         return {'sdp': answer, 'seconds_remaining': remaining}
 
     @app.get('/interview/thanks')
     def interview_thanks():
-        return render_template('interview_preview.html', view='thanks')
+        return render_template('interview_preview.html', view='thanks', receipt_nonce=session.get('interview_receipt'))
 
     @app.route('/interview-desk/<slug>/<int:number>/review', methods=['GET', 'POST'])
     @app.route('/interview-desk/<slug>/promoter/review', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])
@@ -840,11 +891,19 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                thread_key=interview_thread_key(item), article=article)
 
 if __name__ == '__main__':
+    from apscheduler.schedulers.background import BackgroundScheduler
+
     parser = argparse.ArgumentParser(description='Run the loopback-only Interview Desk.')
     parser.add_argument('--local-desk', action='store_true', help='Save interviews locally across restarts.')
     parser.add_argument('--port', type=int, help='Listen port (durable local desk 8023, regular preview 8012).')
     args = parser.parse_args()
     private_db = Path(__file__).with_name('.interview-desk.sqlite3') if args.local_desk else None
     default_port = 8023 if args.local_desk else 8012
-    serve(create_preview_app(local_interview_db=private_db), host='127.0.0.1',
-          port=args.port if args.port is not None else default_port)
+    app = create_preview_app(local_interview_db=private_db)
+    scheduler = BackgroundScheduler(timezone='UTC')
+    schedule_voice_cutoffs(app, scheduler)
+    scheduler.start()
+    try:
+        serve(app, host='127.0.0.1', port=args.port if args.port is not None else default_port)
+    finally:
+        scheduler.shutdown(wait=True)

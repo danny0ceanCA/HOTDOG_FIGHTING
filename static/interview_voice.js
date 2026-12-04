@@ -1,5 +1,5 @@
 const panel = document.getElementById('voice-interview');
-const guestSpeaker = panel.dataset.speaker === 'Promoter' ? 'Promoter' : 'Fighter';
+const guestSpeaker = panel?.dataset.speaker === 'Promoter' ? 'Promoter' : 'Fighter';
 const start = document.getElementById('start-voice');
 const end = document.getElementById('end-voice');
 const audio = document.getElementById('interviewer-audio');
@@ -32,7 +32,28 @@ let mediaClock;
 let forceClose;
 let closing = false;
 let finished = false;
+let sendingTranscript = false;
+let transcriptDelivered = false;
+const receipt = document.getElementById('interview-receipt');
+const receiptKey = submission?.dataset.receiptKey || receipt?.dataset.receiptKey;
+const pendingKey = receiptKey && 'hotdog.pending-interview.' + receiptKey;
 const providerBrand = /open[\s._-]*ai|gpt/i;
+
+function clearPendingTranscript() {
+    if (!pendingKey) return;
+    try { window.sessionStorage.removeItem(pendingKey); } catch { /* Browser storage can be disabled. */ }
+}
+
+function restoreTranscript() {
+    if (!pendingKey) return;
+    let pending;
+    try { pending = window.sessionStorage.getItem(pendingKey); } catch { return; }
+    if (!pending) return;
+    transcriptField.value = pending;
+    submission.hidden = false;
+    status.textContent = 'This tab recovered your unsent interview.';
+    if (submission.dataset.thanks) void sendTranscript();
+}
 
 function log(message, show = false) {
     entries.push(`${new Date().toLocaleTimeString()}  ${message}`);
@@ -149,27 +170,55 @@ function finish(leavingPage = false) {
         return;
     }
     transcriptField.value = JSON.stringify(transcript);
+    if (pendingKey) {
+        try { window.sessionStorage.setItem(pendingKey, transcriptField.value); } catch { /* Keep the form usable. */ }
+    }
     status.textContent = 'Voice interview ended.';
     submission.hidden = false;
     if (submission.dataset.thanks) void sendTranscript(leavingPage);
 }
 
-async function sendTranscript(leavingPage) {
+async function sendTranscript(leavingPage = false) {
+    if (sendingTranscript || transcriptDelivered || !transcriptField.value) return;
+    sendingTranscript = true;
     const button = submission.querySelector('button[type="submit"]');
     button.disabled = true;
     status.textContent = 'Sending the interview transcript…';
+    const upload = new AbortController();
+    const timer = setTimeout(() => upload.abort(), 20000);
     try {
-        const response = await fetch(submission.action, {method: 'POST', body: new FormData(submission), keepalive: true});
-        if (response.ok && response.redirected && new URL(response.url).pathname === submission.dataset.thanks) {
+        const response = await fetch(submission.action, {
+            method: 'POST', body: new FormData(submission), keepalive: true, signal: upload.signal
+        });
+        const receiptUrl = submission.dataset.receiptUrl || submission.dataset.thanks;
+        if (response.ok && response.redirected && new URL(response.url).pathname === receiptUrl) {
+            transcriptDelivered = true;
+            clearPendingTranscript();
             if (leavingPage) status.textContent = 'Interview transcript sent.';
             else window.location.assign(response.url);
             return;
         }
     } catch {
         // The transcript remains in the form for a manual retry.
+    } finally {
+        clearTimeout(timer);
+        sendingTranscript = false;
     }
-    status.textContent = 'The transcript didn’t send automatically. Use Submit interview to try again.';
+    status.textContent = 'Your transcript has not been confirmed. Keep this tab open and use Submit interview to try again.';
     button.disabled = false;
+}
+
+if (submission?.dataset.receiptUrl) {
+    submission.addEventListener('submit', event => {
+        event.preventDefault();
+        void sendTranscript();
+    });
+    window.addEventListener('online', () => {
+        if (submission.dataset.thanks && transcriptField.value) void sendTranscript();
+    });
+    restoreTranscript();
+} else if (receipt?.dataset.receiptKey) {
+    clearPendingTranscript();
 }
 
 function endInterview() {
@@ -220,7 +269,7 @@ function waitForIce(connection) {
     });
 }
 
-start.addEventListener('click', async () => {
+start?.addEventListener('click', async () => {
     start.disabled = true;
     finished = false;
     let attempted = false;
@@ -354,10 +403,10 @@ start.addEventListener('click', async () => {
     }
 });
 
-end.addEventListener('click', endInterview);
-audio.addEventListener('playing', () => log('The audio player started.'));
-audio.addEventListener('error', () => log(`The audio player reported a problem (media error ${audio.error?.code || 'unknown'}).`, true));
-playbackButton.addEventListener('click', async () => {
+end?.addEventListener('click', endInterview);
+audio?.addEventListener('playing', () => log('The audio player started.'));
+audio?.addEventListener('error', () => log(`The audio player reported a problem (media error ${audio.error?.code || 'unknown'}).`, true));
+playbackButton?.addEventListener('click', async () => {
     try {
         if (!boosted) {
             playbackContext ??= new window.AudioContext();
@@ -371,7 +420,7 @@ playbackButton.addEventListener('click', async () => {
         log('Boosted playback is unavailable. Direct playback remains active.', true);
     }
 });
-document.getElementById('voice-test-tone').addEventListener('click', async () => {
+document.getElementById('voice-test-tone')?.addEventListener('click', async () => {
     let testContext;
     try {
         testContext = new window.AudioContext();
@@ -393,7 +442,7 @@ document.getElementById('voice-test-tone').addEventListener('click', async () =>
         log('The browser could not play the local test tone.', true);
     }
 });
-document.getElementById('voice-copy-log').addEventListener('click', async () => {
+document.getElementById('voice-copy-log')?.addEventListener('click', async () => {
     const copyStatus = document.getElementById('voice-copy-status');
     try {
         await navigator.clipboard.writeText(`${mediaStats.textContent}\n${diagnosticLog.textContent}`);
@@ -403,9 +452,5 @@ document.getElementById('voice-copy-log').addEventListener('click', async () => 
     }
 });
 window.addEventListener('pagehide', () => {
-    if (submission.dataset.thanks) finish(true);
-    else {
-        finished = true;
-        stopConnection();
-    }
+    if (start) finish(true);
 });

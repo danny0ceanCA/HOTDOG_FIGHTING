@@ -188,10 +188,11 @@ def main():
     if args.refresh:
         aggregate_news(app.config['DB_FILE'])
         return
-    from interview_preview import enable_production_interview_desk
+    from interview_preview import enable_production_interview_desk, schedule_voice_cutoffs
     from waitress import serve
     enable_production_interview_desk(app)
     scheduler = BackgroundScheduler(timezone='UTC')
+    schedule_voice_cutoffs(app, scheduler)
     scheduler.add_job(refresh_event_data, 'interval', hours=6, args=[app.config['DB_FILE']],
                       next_run_time=datetime.now(timezone.utc), max_instances=1, coalesce=True)
     scheduler.add_job(refresh_amateur_data, 'interval', hours=6, args=[app.config['DB_FILE']],

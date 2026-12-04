@@ -77,6 +77,7 @@ class Interview:
     interview_kind: str = 'fighter'
     interview_minutes: int = 5
     promoter_briefing: str = ''
+    voice_hangup_at: float | None = None
 
     @property
     def published_on(self) -> date | None:
@@ -127,6 +128,8 @@ class InterviewStore:
                 details jsonb NOT NULL,
                 PRIMARY KEY (event_slug, fighter, opponent)
             )''')
+            conn.execute("""CREATE INDEX IF NOT EXISTS interview_due_voice_cutoffs ON amateur_interviews
+                (((details->>'voice_hangup_at')::double precision)) WHERE details->>'voice_hangup_at' IS NOT NULL""")
             with conn.cursor() as cur:
                 cur.executemany('''INSERT INTO amateur_fighter_briefs (event_slug, fighter, brief, opponent)
                     VALUES (%s, %s, %s, %s) ON CONFLICT (event_slug, fighter) DO UPDATE
@@ -225,6 +228,20 @@ class InterviewStore:
                     (replacement.text, replacement.verified_on, slug, fighter, previous.opponent,
                      previous.text, previous.verified_on))
             return result.rowcount == 1
+
+    def due_voice_sessions(self, now, limit=24):
+        """Only new, confirmed sessions have a durable provider cutoff."""
+        if not self.database_url:
+            with self._lock:
+                due = [(item.voice_hangup_at, slug, *pair, item.voice_session_id)
+                       for slug, entries in self._previews.items() for pair, item in entries.items()
+                       if item.voice_hangup_at is not None and item.voice_hangup_at <= now]
+            return [row[1:] for row in sorted(due)[:limit]]
+        with self._connect() as conn:
+            return conn.execute("""SELECT event_slug, fighter, opponent, details->>'voice_session_id'
+                FROM amateur_interviews WHERE details->>'voice_hangup_at' IS NOT NULL
+                AND (details->>'voice_hangup_at')::double precision <= %s
+                ORDER BY (details->>'voice_hangup_at')::double precision LIMIT %s""", (now, limit)).fetchall()
 
     def article_jobs(self, now, limit=12):
         """Discover due jobs. Claim and finish each within the existing card transaction."""

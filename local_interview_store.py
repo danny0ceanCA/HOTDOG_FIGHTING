@@ -62,6 +62,12 @@ class LocalInterviewStore(InterviewStore):
                         ON CONFLICT(event, fighter, opponent) DO UPDATE SET expires=excluded.expires,
                         details=excluded.details''', (slug, *pair, item.expires.isoformat(), json.dumps(fields)))
 
+    def due_voice_sessions(self, now, limit=24):
+        with self.transaction() as conn:
+            return conn.execute("""SELECT event, fighter, opponent, json_extract(details,'$.voice_session_id')
+                FROM interviews WHERE json_extract(details,'$.voice_hangup_at') <= ?
+                ORDER BY json_extract(details,'$.voice_hangup_at') LIMIT ?""", (now, limit)).fetchall()
+
     def publications(self, slug=None):
         sql = """SELECT event, fighter, opponent, json_extract(details,'$.title'), json_extract(details,'$.body'),
                         json_extract(details,'$.published_at'), coalesce(json_extract(details,'$.interview_kind'),'fighter')
