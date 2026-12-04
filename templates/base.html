@@ -55,6 +55,16 @@
         .amateur-calendar h1 { margin-bottom: 20px; }
         .amateur-calendar .story-title { margin: 0; }
         .amateur-calendar .section-tabs { justify-content: flex-start; }
+        .regional-card { position: relative; }
+        .regional-card-link::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+        .regional-card-link:focus-visible::after { outline: 2px solid #173b6c; outline-offset: 2px; }
+        .regional-card:hover { border-color: #7890ad; }
+        .regional-card:hover .regional-card-link { text-decoration: underline; }
+        .regional-card-source { position: relative; z-index: 1; }
+        .regional-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+        .share-link button { cursor: pointer; font: inherit; font-weight: bold; }
+        .share-link button[hidden] { display: none; }
+        .share-link input { box-sizing: border-box; width: min(100%, 25rem); padding: 8px; }
         .amateur-calendar-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; }
         .amateur-section-links { display: none; }
         @media (max-width: 760px) {

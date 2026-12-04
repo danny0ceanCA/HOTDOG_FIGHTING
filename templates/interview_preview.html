@@ -29,7 +29,7 @@
 {% block content %}
 <main class="interview-preview">
     <div class="preview-bar">
-        <a href="{{ url_for('amateur') }}">← California Amateur Fights</a>
+        <a href="{{ url_for('amateur') }}">← California Regional Fights</a>
         {% if session.interview_owner and view in ('desk', 'review', 'article') %}
         <form method="post" action="{{ url_for('interview_logout') }}">
             {{ form_token() }}
@@ -242,6 +242,9 @@ Private interview link: {{ invite }}</textarea>
         <h1>{{ item.title }}</h1>
         <p>Interview</p>
         <p class="preserve-breaks">{{ item.body }}</p>
+        {% with share_path = url_for('preview_interview_article', slug=slug, number=number), share_label = 'Copy article link' %}
+            {% include 'share_link.html' %}
+        {% endwith %}
         <p><a href="{{ url_for('amateur_event_page', slug=slug, _anchor=bout_anchor) }}">View {{ item.fighter }} vs. {{ item.opponent }} on the bout card</a></p>
     </article>
     {% endif %}

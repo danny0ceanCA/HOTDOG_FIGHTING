@@ -53,7 +53,11 @@ Decisions are cached per article in `event_story_links`, validated against known
 
 ## California amateur calendar
 
-The Amateur page shows upcoming California MMA and boxing cards. The launcher refreshes the CAMO and USA Boxing listings at startup and every six hours. It caches each source independently and retains the last successful listings after a failed refresh. The page reads the cache and uses starter listings before the first successful refresh. Recent past listings are retained for 45 days. Run `python app.py --refresh-amateur` to refresh the calendars directly.
+The Regional page (`/regional`) shows California amateur MMA and boxing cards. The launcher refreshes the CAMO and USA Boxing listings at startup and every six hours. It caches each source independently and retains the last successful listings after a failed refresh. The page reads the cache and uses starter listings before the first successful refresh. Recent past listings that drop out of a source calendar are retained for 45 days.
+
+Each card has a page under `/regional/events/` keyed by its source identifier, with a link to the official card and a share button. The SQLite event page index retains these pages across calendar refreshes, including after cards leave the Regional calendar. Existing `/amateur` URLs still work. To add editorial coverage, add a story under the event slug in `ARTICLES_BY_EVENT` in `amateur_coverage.py`. Published Interview Desk interviews also appear on their event page. Run `python app.py --refresh-amateur` to refresh the calendars directly.
+
+The calendar refresh also imports public CAMO bout lineups. Each event keeps its last successful lineup if its page is temporarily unreachable. USA Boxing's public calendar supplies event details, and event pages show when a public lineup is unavailable.
 
 ## Database maintenance
 

@@ -7,7 +7,7 @@ from bs4 import BeautifulSoup
 from app import create_app
 
 
-EVENT_PATH = '/amateur/events/battle-at-the-hive-5'
+EVENT_PATH = '/regional/events/battle-at-the-hive-5'
 INTERVIEW_PATH = EVENT_PATH + '/stories/before-the-bell'
 
 
@@ -23,19 +23,31 @@ class AmateurCoverageTests(unittest.TestCase):
         return BeautifulSoup(response.data, 'html.parser')
 
     def test_both_sports_show_interviews_then_upcoming_events(self):
-        amateur = self.page('/amateur')
+        amateur = self.page('/regional')
         for sport in ('mma', 'boxing'):
             with self.subTest(sport=sport):
                 panel = amateur.find(id=f'amateur-{sport}')
                 headings = panel.select('.amateur-calendar-columns > section > h2')
                 self.assertEqual([heading.get_text(strip=True) for heading in headings],
-                                 ['Interviews', 'Upcoming events'])
+                                 ['Interviews & Articles', 'Upcoming events'])
                 self.assertEqual([link['href'] for link in panel.select('.amateur-section-links a')],
                                  [f'#{sport}-interviews', f'#{sport}-upcoming'])
-                self.assertIn('No interviews published yet.', panel.get_text(' ', strip=True))
+        self.assertIsNotNone(amateur.select_one('#amateur-mma .amateur-feature').find(
+            'a', href=EVENT_PATH + '/stories/first-time-fan'))
+        self.assertIn('No interviews or articles published yet.',
+                      amateur.find(id='amateur-boxing').get_text(' ', strip=True))
+
+    def test_regional_navigation_and_legacy_urls(self):
+        self.assertEqual([link.get_text(strip=True) for link in self.page('/').find_all('a', href='/regional')],
+                         ['Regional', 'Regional'])
+        event = self.page('/amateur/events/battle-at-the-hive-5')
+        self.assertEqual(event.select_one('[data-share-path]')['data-share-path'], EVENT_PATH)
+        story = self.page('/amateur/events/battle-at-the-hive-5/stories/first-time-fan')
+        self.assertEqual(story.select_one('[data-share-path]')['data-share-path'],
+                         EVENT_PATH + '/stories/first-time-fan')
 
     def test_sample_interview_is_removed_but_bout_card_remains(self):
-        self.assertIsNone(self.page('/amateur').find('a', href=INTERVIEW_PATH))
+        self.assertIsNone(self.page('/regional').find('a', href=INTERVIEW_PATH))
         event = self.page(EVENT_PATH)
         self.assertIsNone(event.find('a', href=INTERVIEW_PATH))
         self.assertEqual(self.client.get(INTERVIEW_PATH).status_code, 404)

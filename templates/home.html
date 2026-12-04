@@ -6,13 +6,13 @@
     <img src="{{ url_for('static', filename='flying-frank.png') }}" width="162" height="162" alt="Flying Frank karate-chops a mustard packet">
 </header>
 <nav class="desktop-topics" aria-label="Fight coverage">
-    <a class="section-tab" href="{{ url_for('amateur') }}">Amateur</a>
+    <a class="section-tab" href="{{ url_for('amateur') }}">Regional</a>
 </nav>
 <fieldset class="topic-selector">
     <legend>Choose your topic</legend>
     <label><input type="radio" name="topic" id="topic-mma" value="mma" aria-controls="mma-news" checked><span>MMA</span></label>
     <label><input type="radio" name="topic" id="topic-boxing" value="boxing" aria-controls="boxing-news"><span>Boxing</span></label>
-    <a class="section-tab" href="{{ url_for('amateur') }}">Amateur</a>
+    <a class="section-tab" href="{{ url_for('amateur') }}">Regional</a>
 </fieldset>
 <div class="news-container">
     <section class="news-section" id="mma-news" aria-labelledby="mma-heading">

@@ -1,0 +1,6 @@
+<div class="share-link" data-share-path="{{ share_path }}">
+    <button type="button" class="section-tab" hidden>{{ share_label }}</button>
+    <input type="url" aria-label="Link to share" readonly hidden>
+    <div class="story-meta" role="status"></div>
+</div>
+<script src="{{ url_for('static', filename='share_link.js') }}" defer></script>

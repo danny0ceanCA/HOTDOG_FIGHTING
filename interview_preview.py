@@ -350,13 +350,15 @@ def register_interview_desk(app, database_url, owner_hash, preview=False):
                 return desk_redirect(slug)
         return render_template('interview_preview.html', view='review', event=COVERAGE[slug], item=item)
 
-    @app.get('/amateur/events/<slug>/preview-interviews/<int:number>' if preview
-             else '/amateur/events/<slug>/interviews/<int:number>')
+    interview_path = '/events/<slug>/preview-interviews/<int:number>' if preview else '/events/<slug>/interviews/<int:number>'
+
+    @app.get('/amateur' + interview_path)
+    @app.get('/regional' + interview_path)
     def preview_interview_article(slug, number):
         item = dict(published(slug)).get(number) if slug in COVERAGE else None
         if item is None:
             abort(404)
-        return render_template('interview_preview.html', view='article', item=item, slug=slug,
+        return render_template('interview_preview.html', view='article', item=item, slug=slug, number=number,
                                bout_anchor=f'bout-{number // 2 + 1}')
 
 if __name__ == '__main__':

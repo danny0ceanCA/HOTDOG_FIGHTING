@@ -3,7 +3,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from amateur_events import cached_amateur_events, parse_camo, parse_usa_boxing, refresh_amateur_events
+from bs4 import BeautifulSoup
+
+from amateur_coverage import ARTICLES_BY_EVENT
+from amateur_events import (
+    cached_amateur_events, parse_camo, parse_usa_boxing, refresh_amateur_events, refresh_amateur_lineups,
+)
 from app import create_app
 
 
@@ -22,6 +27,27 @@ BOXING = '''
 <div class="card-body">
   <h6 class="card-title"><a href="/wp15/Events2/ViewEvt-wp.php?EventID=102">Nevada Boxing</a></h6>
   <p>12/12/2099<br>(Reno, NV)</p>
+</div>
+'''
+
+CAMO_LINEUP = '''
+<h1>California Card</h1>
+<h2>Bout Card</h2>
+<div data-slot="card">
+    <p title="Red Corner"><span>Red Fighter</span></p>
+    <p>Bout <!-- -->2</p>
+    <span data-slot="badge">Club Title</span>
+    <p>135 lbs · 3 × 2:00</p>
+    <template id="P:2"></template>
+</div>
+<div hidden id="S:2"><p title="Blue Corner">Blue Fighter</p></div>
+<script>$RS("S:2","P:2")</script>
+<div hidden id="S:3">
+    <div data-slot="card">
+        <p title="Red Corner">Another Fighter</p>
+        <p>Bout 5</p>
+        <div><p title="Blue Corner">Other Fighter</p></div>
+    </div>
 </div>
 '''
 
@@ -51,3 +77,65 @@ class AmateurCalendarTests(unittest.TestCase):
             self.assertIn(b'California Card', response.data)
             self.assertIn(b'California Boxing', response.data)
             self.assertNotIn(b'Nevada Boxing', response.data)
+
+    def test_streamed_camo_bouts_are_cached_and_rendered(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db_file = Path(directory) / 'test.db'
+            client = create_app(db_file).test_client()
+            with patch('amateur_events.fetch_html', side_effect=[CAMO, BOXING]):
+                refresh_amateur_events(db_file)
+            with patch('amateur_events.fetch_html', return_value=CAMO_LINEUP):
+                refresh_amateur_lineups(db_file)
+            path = '/regional/events/mma-california-card'
+            with patch('amateur_events.fetch_html', side_effect=OSError()):
+                refresh_amateur_lineups(db_file)
+                # Event pages only read the cached lineup.
+                response = client.get(path)
+            page = BeautifulSoup(response.data, 'html.parser')
+            self.assertEqual([item['id'] for item in page.select('.amateur-bout-list li')],
+                             ['bout-2', 'bout-5'])
+            first = page.select_one('#bout-2').get_text(' ', strip=True)
+            self.assertIn('Red Fighter vs. Blue Fighter', first)
+            self.assertIn('135 lbs · 3 × 2:00 · Club Title', first)
+            self.assertIn('Another Fighter vs. Other Fighter', page.select_one('#bout-5').get_text(' ', strip=True))
+
+    def test_imported_cards_have_separate_pages_and_coverage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db_file = Path(directory) / 'test.db'
+            client = create_app(db_file).test_client()
+            past_camo = CAMO.replace('2099', '2000')
+            with patch('amateur_events.fetch_html', side_effect=[past_camo, BOXING]):
+                refresh_amateur_events(db_file)
+            regional = BeautifulSoup(client.get('/regional').data, 'html.parser')
+            mma_path = '/regional/events/mma-california-card'
+            boxing_path = '/regional/events/boxing-101'
+            links = regional.select('a.regional-card-link')
+            self.assertEqual({link['href'] for link in links}, {mma_path, boxing_path})
+
+            boxing = BeautifulSoup(client.get(boxing_path).data, 'html.parser')
+            self.assertEqual(boxing.h1.get_text(strip=True), 'California Boxing')
+            self.assertIsNotNone(boxing.find('time', datetime='2099-12-13'))
+            self.assertIsNotNone(boxing.find('a', href=parse_usa_boxing(BOXING)[0]['url']))
+            self.assertEqual(boxing.select_one('[data-share-path]')['data-share-path'], boxing_path)
+            self.assertIn('No interviews or articles have been published for this card yet.', boxing.get_text())
+            self.assertEqual(boxing.select_one('#bout-card-heading').get_text(strip=True), 'Bout Lineup')
+            self.assertIn('No public bout lineup is available for this event.', boxing.get_text())
+            self.assertEqual(client.get('/regional/events/boxing-102').status_code, 404)
+
+            article = dict(type='Match preview', title='A boxing card preview', summary='Preview summary.',
+                           body='Preview article.')
+            story_path = boxing_path + '/stories/match-preview'
+            with patch.dict(ARTICLES_BY_EVENT, {'boxing-101': {'match-preview': article}}):
+                self.assertIn(story_path.encode(), client.get('/regional/boxing').data)
+                self.assertIn(story_path.encode(), client.get(boxing_path).data)
+                self.assertNotIn(story_path.encode(), client.get(mma_path).data)
+                self.assertIn(b'Preview article.', client.get(story_path).data)
+                self.assertEqual(client.get(mma_path + '/stories/match-preview').status_code, 404)
+
+            replacement = CAMO.replace('california-card', 'replacement-card').replace(
+                'California Card', 'Replacement Card')
+            with patch('amateur_events.fetch_html', side_effect=[replacement, BOXING]):
+                refresh_amateur_events(db_file)
+            client = create_app(db_file).test_client()
+            self.assertNotIn(mma_path.encode(), client.get('/regional').data)
+            self.assertEqual(client.get(mma_path).status_code, 200)

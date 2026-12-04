@@ -3,13 +3,15 @@ import json
 import logging
 import re
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import date, datetime, timedelta
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
 
+from amateur_coverage import COVERAGE_BY_CARD_URL
 from ufc_events import fetch_html
 
 log = logging.getLogger(__name__)
@@ -17,6 +19,16 @@ CAMO_URL = 'https://camomma.org/events'
 BOXING_URL = ('https://usaboxing.webpoint.us/wp15/Events2/Events-wp.php'
               '?evtc_CategoryGroup=Sanctioned+Event&evt_State=CA&FRM=Y&RF=ST')
 PACIFIC = ZoneInfo('America/Los_Angeles')
+RECENT_PAST_DAYS = 45
+
+
+def card_slug(sport, url):
+    if url in COVERAGE_BY_CARD_URL:
+        return COVERAGE_BY_CARD_URL[url]
+    source = urlsplit(url)
+    if sport == 'boxing':
+        return f"boxing-{parse_qs(source.query)['EventID'][0]}"
+    return f"mma-{source.path.rsplit('/', 1)[-1]}"
 
 
 def parse_camo(html):
@@ -76,16 +88,108 @@ def parse_usa_boxing(html):
     return list(events.values())
 
 
+def parse_camo_lineup(html):
+    soup = BeautifulSoup(html, 'html.parser')
+    if not soup.select_one('h1'):
+        raise ValueError('Missing CAMO event heading')
+    if not any(heading.get_text(strip=True) == 'Bout Card' for heading in soup.select('h2')):
+        return []
+
+    # CAMO streams some corners separately from the bout row. Match the
+    # segment to its placeholder using the IDs in React's insertion call.
+    segments = {}
+    for script in soup.find_all('script'):
+        for segment, placeholder in re.findall(
+                r'\$RS\("(S:[a-z0-9]+)",\s*"(P:[a-z0-9]+)"\)', script.get_text()):
+            segments[placeholder] = soup.find(id=segment)
+
+    bouts = {}
+    found_bout = False
+    for row in soup.select('[data-slot="card"]'):
+        lines = [tag.get_text(' ', strip=True) for tag in row.select('p')]
+        number = next((line[5:] for line in lines if re.fullmatch(r'Bout \d+', line)), '')
+        if not number:
+            continue
+        found_bout = True
+        for placeholder in row.select('template[id]'):
+            segment = segments.get(placeholder['id'])
+            if segment is not None:
+                placeholder.replace_with(segment)
+        corners = [row.select_one(f'[title="{corner} Corner"]') for corner in ('Red', 'Blue')]
+        if any(corner is None for corner in corners):
+            raise ValueError('Incomplete CAMO bout row')
+        red, blue = [corner.get_text(' ', strip=True) for corner in corners]
+        if not red or not blue:
+            raise ValueError('Missing CAMO fighter name')
+        if {red.casefold(), blue.casefold()} & {'tba', 'tbd', 'to be announced', 'opponent tbd'}:
+            continue
+        details = [line for line in lines if re.match(r'^\d+(?:\.\d+)? lbs?\b', line)]
+        details.extend(badge.get_text(' ', strip=True) for badge in row.select('[data-slot="badge"]'))
+        number = int(number)
+        if number in bouts:
+            raise ValueError('Duplicate CAMO bout number')
+        bouts[number] = dict(number=number, red=red, blue=blue, details=' · '.join(details))
+    if not found_bout and soup.select('[title$=" Corner"]'):
+        raise ValueError('No CAMO bout rows found')
+    return [bouts[number] for number in sorted(bouts)]
+
+
 def init_amateur_events(db_file):
     with closing(sqlite3.connect(db_file, timeout=30)) as conn, conn:
+        conn.execute('BEGIN IMMEDIATE')
         conn.execute('''CREATE TABLE IF NOT EXISTS amateur_event_cache (
             sport TEXT PRIMARY KEY, events_json TEXT NOT NULL)''')
+        conn.execute('''CREATE TABLE IF NOT EXISTS amateur_event_pages (
+            slug TEXT PRIMARY KEY, sport TEXT NOT NULL, event_json TEXT NOT NULL)''')
+        conn.execute('''CREATE TABLE IF NOT EXISTS amateur_bout_lineups (
+            slug TEXT PRIMARY KEY, bouts_json TEXT NOT NULL)''')
+        for sport, events in conn.execute('SELECT sport, events_json FROM amateur_event_cache'):
+            conn.executemany('INSERT OR IGNORE INTO amateur_event_pages VALUES (?, ?, ?)',
+                             card_page_rows(sport, json.loads(events)))
+
+
+def card_page_rows(sport, events):
+    return [(card_slug(sport, card['url']), sport, json.dumps(card)) for card in events]
 
 
 def cached_amateur_events(db_file):
     with closing(sqlite3.connect(db_file, timeout=30)) as conn:
         return {sport: json.loads(events) for sport, events in conn.execute(
             'SELECT sport, events_json FROM amateur_event_cache')}
+
+
+def cached_amateur_event(db_file, slug):
+    with closing(sqlite3.connect(db_file, timeout=30)) as conn:
+        row = conn.execute('SELECT sport, event_json FROM amateur_event_pages WHERE slug=?',
+                           (slug,)).fetchone()
+    return (row[0], json.loads(row[1])) if row else None
+
+
+def cached_amateur_lineup(db_file, slug):
+    with closing(sqlite3.connect(db_file, timeout=30)) as conn:
+        row = conn.execute('SELECT bouts_json FROM amateur_bout_lineups WHERE slug=?', (slug,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def fetch_camo_lineup(event):
+    url = event['url']
+    slug = card_slug('mma', url)
+    try:
+        return slug, parse_camo_lineup(fetch_html(url))
+    except (OSError, ValueError) as exc:
+        log.warning('CAMO lineup refresh failed for %s (%s). Kept previous lineup.', slug, type(exc).__name__)
+        return slug, None
+
+
+def refresh_amateur_lineups(db_file):
+    mma_cards = cached_amateur_events(db_file).get('mma', [])
+    with ThreadPoolExecutor(max_workers=3) as workers:
+        results = list(workers.map(fetch_camo_lineup, mma_cards))
+    with closing(sqlite3.connect(db_file, timeout=30)) as conn, conn:
+        conn.executemany('''INSERT INTO amateur_bout_lineups(slug, bouts_json) VALUES(?, ?)
+            ON CONFLICT(slug) DO UPDATE SET bouts_json=excluded.bouts_json''',
+            ((slug, json.dumps(bouts)) for slug, bouts in results if bouts is not None))
+    log.info('Refreshed %d CAMO cards with published matchups', sum(bool(bouts) for _, bouts in results))
 
 
 def refresh_amateur_events(db_file):
@@ -97,15 +201,18 @@ def refresh_amateur_events(db_file):
         ('boxing', BOXING_URL, parse_usa_boxing),
     ):
         try:
-            events = {event['url']: event for event in parse(fetch_html(url))}
+            events = {card_slug(sport, event['url']): event for event in parse(fetch_html(url))}
             with closing(sqlite3.connect(db_file, timeout=30)) as conn, conn:
                 conn.execute('BEGIN IMMEDIATE')
                 previous = conn.execute('SELECT events_json FROM amateur_event_cache WHERE sport=?',
                                         (sport,)).fetchone()
                 for event in json.loads(previous[0]) if previous else ():
                     ended = date.fromisoformat(event.get('end_date', event['date']))
-                    if today - timedelta(days=45) <= ended < today:
-                        events.setdefault(event['url'], event)
+                    if today - timedelta(days=RECENT_PAST_DAYS) <= ended < today:
+                        events.setdefault(card_slug(sport, event['url']), event)
+                conn.executemany('''INSERT INTO amateur_event_pages(slug, sport, event_json) VALUES(?, ?, ?)
+                    ON CONFLICT(slug) DO UPDATE SET event_json=excluded.event_json''',
+                    card_page_rows(sport, events.values()))
                 conn.execute('''INSERT INTO amateur_event_cache(sport, events_json) VALUES(?, ?)
                     ON CONFLICT(sport) DO UPDATE SET events_json=excluded.events_json''',
                     (sport, json.dumps(list(events.values()))))

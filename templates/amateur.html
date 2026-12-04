@@ -1,13 +1,11 @@
 {% extends "base.html" %}
-{% block title %}California Amateur Fights | HOTDOG FIGHTING{% endblock %}
-{% macro event_list(cards, coverage_by_card_url) %}
+{% block title %}California Regional Fights | HOTDOG FIGHTING{% endblock %}
+{% macro event_list(cards) %}
 <ul>
     {% for card in cards %}
-    <li class="story-card">
-        {% set coverage_slug = coverage_by_card_url.get(card.url) %}
+    <li class="story-card regional-card">
         <h3 class="story-title">
-            {% if coverage_slug %}<a class="story-title" href="{{ url_for('amateur_event_page', slug=coverage_slug) }}">{{ card.name }}</a>
-            {% else %}{{ card.name }}{% endif %}
+            <a class="story-title regional-card-link" href="{{ url_for('amateur_event_page', slug=card.slug) }}">{{ card.name }}</a>
         </h3>
         <p class="story-meta">
             <time datetime="{{ card.date.isoformat() }}">{{ card.date.strftime('%a, %b %d, %Y') }}</time>
@@ -15,7 +13,7 @@
             · {{ card.venue }}
         </p>
         {% if card.details %}<p class="story-meta">{{ card.details }}</p>{% endif %}
-        <a href="{{ card.url }}">{{ card.source }}</a>
+        <a class="regional-card-source" href="{{ card.url }}">{{ card.source }}</a>
     </li>
     {% endfor %}
 </ul>
@@ -23,7 +21,7 @@
 {% block content %}
 <main class="news-section amateur-calendar">
     <p><a href="{{ url_for('home') }}">← Fight news</a></p>
-    <h1>California Amateur Fights</h1>
+    <h1>California Regional Fights</h1>
     {% if config.INTERVIEW_PREVIEW %}<p><a href="{{ url_for('interview_desk') }}">Open the local interview desk</a></p>{% endif %}
     <fieldset class="section-tabs sport-selector">
         <legend>Choose a sport</legend>
@@ -39,37 +37,37 @@
     {% for name, calendar in calendars.items() %}
     <section id="amateur-{{ name }}">
         <nav class="amateur-section-links" aria-label="Amateur {{ 'MMA' if name == 'mma' else 'boxing' }} sections">
-            <a href="#{{ name }}-interviews">Interviews</a>
+            <a href="#{{ name }}-interviews">Interviews &amp; Articles</a>
             <a href="#{{ name }}-upcoming">Upcoming events</a>
         </nav>
         <div class="amateur-calendar-columns">
             <section aria-labelledby="{{ name }}-interviews">
-                <h2 id="{{ name }}-interviews" tabindex="-1">Interviews</h2>
+                <h2 id="{{ name }}-interviews" tabindex="-1">Interviews &amp; Articles</h2>
                 {% set desk_interviews = published_by_sport(name) if config.INTERVIEW_DESK_ENABLED else [] %}
                 {% for event_slug, event_title, number, item in desk_interviews %}
                 <article class="story-card amateur-feature">
-                    <p class="story-meta">{{ event_title }}</p>
+                    <p class="story-meta">Interview · <a href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event_title }}</a></p>
                     <h3><a class="story-title" href="{{ url_for('preview_interview_article', slug=event_slug, number=number) }}">{{ item.title }}</a></h3>
                 </article>
                 {% endfor %}
-                {% for event_slug, event_title, story_slug, article in calendar.interviews %}
+                {% for event_slug, event_title, story_slug, article in calendar.articles %}
                 <article class="story-card amateur-feature">
-                    <p class="story-meta">{{ event_title }}</p>
+                    <p class="story-meta">{{ article.type }} · <a href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event_title }}</a></p>
                     <h3><a class="story-title" href="{{ url_for('amateur_story', slug=event_slug, story_slug=story_slug) }}">{{ article.title }}</a></h3>
                     <p>{{ article.summary }}</p>
                 </article>
                 {% else %}
-                {% if not desk_interviews %}<p>No interviews published yet.</p>{% endif %}
+                {% if not desk_interviews %}<p>No interviews or articles published yet.</p>{% endif %}
                 {% endfor %}
             </section>
             <section aria-labelledby="{{ name }}-upcoming">
                 <h2 id="{{ name }}-upcoming" tabindex="-1">Upcoming events</h2>
-                {% if calendar.upcoming %}{{ event_list(calendar.upcoming, coverage_by_card_url) }}{% else %}<p>No upcoming events listed.</p>{% endif %}
+                {% if calendar.upcoming %}{{ event_list(calendar.upcoming) }}{% else %}<p>No upcoming events listed.</p>{% endif %}
             </section>
         </div>
         {% if calendar.past %}
         <h2>Past events</h2>
-        {{ event_list(calendar.past, coverage_by_card_url) }}
+        {{ event_list(calendar.past) }}
         {% endif %}
     </section>
     {% endfor %}

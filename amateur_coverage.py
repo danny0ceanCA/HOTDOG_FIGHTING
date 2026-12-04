@@ -24,15 +24,39 @@ COVERAGE = {
             ('Josiah Sandoval', 'Jared Hunter', 135, None),
             ('John Parreira', 'Daniel Stonefield', 170, None),
         ],
-        'articles': {
-            'first-time-fan': {
-                'type': 'Card preview',
-                'title': 'A First-Time Fan’s Guide to Battle at the Hive 5',
-                'summary': 'The Sacramento State card opens with Jayden Allanach vs. Ryan Harwell at 135 lb. It has ten listed matchups, with five different listed bout weights.',
-                'body': 'Start with the bout list to find the matchups you want to follow. CAMO’s official card also lists round lengths and links to available fighter profiles.',
-            },
-        },
     },
 }
 
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
+
+ARTICLES_BY_EVENT = {
+    'battle-at-the-hive-5': {
+        'first-time-fan': {
+            'type': 'Card preview',
+            'title': 'A First-Time Fan’s Guide to Battle at the Hive 5',
+            'summary': 'The Sacramento State card opens with Jayden Allanach vs. Ryan Harwell at 135 lb. It has ten listed matchups, with five different listed bout weights.',
+            'body': 'Start with the bout list to find the matchups you want to follow. CAMO’s official card also lists round lengths and links to available fighter profiles.',
+        },
+    },
+}
+
+
+def event_bout_lineup(event, official):
+    curated = []
+    for number, (red, blue, weight, story_slug) in enumerate(event.get('bouts', ()), 1):
+        details = f'{weight} lb'
+        if (red, blue) == event.get('club_title_bout'):
+            details += ' · Club title'
+        curated.append(dict(number=number, red=red, blue=blue, details=details,
+                            anchor=f'bout-{number}', story_slug=story_slug))
+    if official is None:
+        return curated
+
+    # Keep published interview links tied to the same pairing if the card is reordered.
+    links = {frozenset((bout['red'], bout['blue'])): (bout['anchor'], bout['story_slug']) for bout in curated}
+    lineup = []
+    for bout in official:
+        prefix = 'lineup-bout' if curated else 'bout'
+        anchor, story = links.get(frozenset((bout['red'], bout['blue'])), (f"{prefix}-{bout['number']}", None))
+        lineup.append(dict(bout, anchor=anchor, story_slug=story))
+    return lineup

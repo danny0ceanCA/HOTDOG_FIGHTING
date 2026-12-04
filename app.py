@@ -11,8 +11,11 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from flask import Flask, abort, render_template
 
 from news import aggregate_news, init_db
-from amateur_events import PACIFIC, cached_amateur_events, init_amateur_events, refresh_amateur_events
-from amateur_coverage import COVERAGE, COVERAGE_BY_CARD_URL
+from amateur_events import (
+    PACIFIC, cached_amateur_event, cached_amateur_events, cached_amateur_lineup, card_slug, init_amateur_events,
+    refresh_amateur_events, refresh_amateur_lineups,
+)
+from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, event_bout_lineup
 from ai_grouping import init_schema
 from ufc_events import init_events, refresh_events, cached_events
 from event_coverage import article_feed, event_article_feed, init_coverage, update_event_coverage
@@ -39,12 +42,21 @@ AMATEUR_EVENTS = {
         },
     ],
 }
+AMATEUR_SPORTS = {'mma': 'Amateur MMA', 'boxing': 'Amateur Boxing'}
+STARTER_CARDS = {card_slug(sport, card['url']): (sport, card)
+                 for sport, cards in AMATEUR_EVENTS.items() for card in cards}
 
 
 def refresh_event_data(db_file, force=False):
     result = refresh_events(db_file, force=force)
     update_event_coverage(db_file)
     return result
+
+
+def refresh_amateur_data(db_file):
+    counts = refresh_amateur_events(db_file)
+    refresh_amateur_lineups(db_file)
+    return counts
 
 
 def create_app(db_file=None):
@@ -69,6 +81,8 @@ def create_app(db_file=None):
 
     @app.get('/amateur')
     @app.get('/amateur/<sport>')
+    @app.get('/regional')
+    @app.get('/regional/<sport>')
     def amateur(sport='mma'):
         if sport not in AMATEUR_EVENTS:
             abort(404)
@@ -81,34 +95,53 @@ def create_app(db_file=None):
                 cards = [dict(card, date=date.fromisoformat(card['date']),
                               end_date=date.fromisoformat(card.get('end_date', card['date'])))
                          for card in imported[name]]
-            cards = sorted(cards, key=lambda card: (card['date'], card['name']))
+            cards = sorted((dict(card, slug=card_slug(name, card['url'])) for card in cards),
+                           key=lambda card: (card['date'], card['name']))
             calendars[name] = {
                 'upcoming': [card for card in cards if card.get('end_date', card['date']) >= today],
                 'past': [card for card in reversed(cards) if card.get('end_date', card['date']) < today],
-                'interviews': [
-                    (event_slug, event['title'], story_slug, article)
-                    for event_slug, event in COVERAGE.items()
-                    if event['sport'].lower() == f'amateur {name}'
-                    for story_slug, article in event['articles'].items()
-                    if article['type'] == 'Interview'
-                ],
+                'articles': [],
             }
-        return render_template('amateur.html', sport=sport, calendars=calendars,
-                               coverage_by_card_url=COVERAGE_BY_CARD_URL)
+        for slug, articles in ARTICLES_BY_EVENT.items():
+            event = regional_event(slug)
+            if event:
+                calendars[event['category']]['articles'].extend(
+                    (slug, event['title'], story_slug, article) for story_slug, article in articles.items())
+        return render_template('amateur.html', sport=sport, calendars=calendars)
+
+    def regional_event(slug):
+        saved = cached_amateur_event(app.config['DB_FILE'], slug) or STARTER_CARDS.get(slug)
+        if saved is None:
+            return None
+        sport, card = saved
+        day = date.fromisoformat(str(card['date']))
+        end = date.fromisoformat(str(card.get('end_date', card['date'])))
+        curated = COVERAGE.get(slug, {})
+        return dict(
+            curated, category=sport, sport=AMATEUR_SPORTS[sport],
+            title=card['name'], date=day.isoformat(), date_label=day.strftime('%A, %B %d, %Y'),
+            end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
+            venue=curated.get('venue', card['venue']), official_url=card['url'],
+            source=card['source'], details=card.get('details'),
+            articles=ARTICLES_BY_EVENT.get(slug, {}),
+        )
 
     @app.get('/amateur/events/<slug>')
+    @app.get('/regional/events/<slug>')
     def amateur_event_page(slug):
-        event = COVERAGE.get(slug)
+        event = regional_event(slug)
         if event is None:
             abort(404)
-        return render_template('amateur_event.html', event=event, event_slug=slug)
+        lineup = event_bout_lineup(event, cached_amateur_lineup(app.config['DB_FILE'], slug))
+        return render_template('amateur_event.html', event=event, event_slug=slug, lineup=lineup)
 
     @app.get('/amateur/events/<slug>/stories/<story_slug>')
+    @app.get('/regional/events/<slug>/stories/<story_slug>')
     def amateur_story(slug, story_slug):
-        event = COVERAGE.get(slug)
+        event = regional_event(slug)
         if event is None or story_slug not in event['articles']:
             abort(404)
-        return render_template('amateur_story.html', event=event, event_slug=slug,
+        return render_template('amateur_story.html', event=event, event_slug=slug, story_slug=story_slug,
                                article=event['articles'][story_slug])
 
     @app.get('/events/<slug>')
@@ -140,7 +173,7 @@ def main():
         print(update_event_coverage(app.config['DB_FILE']))
         return
     if args.refresh_amateur:
-        counts = refresh_amateur_events(app.config['DB_FILE'])
+        counts = refresh_amateur_data(app.config['DB_FILE'])
         print(counts)
         if any(count is None for count in counts.values()):
             raise SystemExit(1)
@@ -161,7 +194,7 @@ def main():
     scheduler = BackgroundScheduler(timezone='UTC')
     scheduler.add_job(refresh_event_data, 'interval', hours=6, args=[app.config['DB_FILE']],
                       next_run_time=datetime.now(timezone.utc), max_instances=1, coalesce=True)
-    scheduler.add_job(refresh_amateur_events, 'interval', hours=6, args=[app.config['DB_FILE']],
+    scheduler.add_job(refresh_amateur_data, 'interval', hours=6, args=[app.config['DB_FILE']],
                       next_run_time=datetime.now(timezone.utc), max_instances=1, coalesce=True)
     scheduler.add_job(aggregate_news, 'interval', minutes=int(os.getenv('REFRESH_MINUTES', '90')),
                       args=[app.config['DB_FILE']], next_run_time=datetime.now(timezone.utc),

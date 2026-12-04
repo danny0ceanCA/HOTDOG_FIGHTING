@@ -2,55 +2,63 @@
 {% block title %}{{ event.title }} | HOTDOG FIGHTING{% endblock %}
 {% block content %}
 <main class="news-section amateur-calendar amateur-coverage">
-    <a href="{{ url_for('amateur') }}">&larr; California amateur fights</a>
+    <a href="{{ url_for('amateur', sport=event.category) }}">&larr; California Regional Fights</a>
     <header>
         <p>{{ event.sport }}</p>
         <h1>{{ event.title }}</h1>
-        <p><time datetime="{{ event.date }}">{{ event.date_label }}</time> · {{ event.venue }}</p>
-        <a href="{{ event.official_url }}">Official CAMO bout card</a>
+        <p>
+            <time datetime="{{ event.date }}">{{ event.date_label }}</time>
+            {% if event.end_date != event.date %}– <time datetime="{{ event.end_date }}">{{ event.end_date_label }}</time>{% endif %}
+            · {{ event.venue }}
+        </p>
+        {% if event.details %}<p class="story-meta">{{ event.details }}</p>{% endif %}
+        <div class="regional-actions">
+            <a class="section-tab" href="{{ event.official_url }}">{{ event.source }}</a>
+            {% with share_path = url_for('amateur_event_page', slug=event_slug), share_label = 'Copy event link' %}
+                {% include 'share_link.html' %}
+            {% endwith %}
+        </div>
     </header>
 
     <div class="amateur-coverage-grid">
         <section aria-labelledby="coverage-heading">
-            <h2 id="coverage-heading">Interviews &amp; articles</h2>
-            {% if config.INTERVIEW_DESK_ENABLED %}
-            {% for number, item in published_interviews(event_slug) %}
+            <h2 id="coverage-heading">Interviews &amp; Articles</h2>
+            {% set interviews = published_interviews(event_slug) if config.INTERVIEW_DESK_ENABLED and event.bouts else [] %}
+            {% for number, item in interviews %}
             <article class="story-card">
                 <p class="story-meta">Interview</p>
                 <h3 class="story-title"><a class="story-title" href="{{ url_for('preview_interview_article', slug=event_slug, number=number) }}">{{ item.title }}</a></h3>
             </article>
             {% endfor %}
-            {% endif %}
             {% for story_slug, article in event.articles.items() %}
             <article class="story-card" id="{{ story_slug }}">
-                <p class="story-meta">{{ article.type }} · Sample</p>
+                <p class="story-meta">{{ article.type }}</p>
                 <h3 class="story-title"><a class="story-title" href="{{ url_for('amateur_story', slug=event_slug, story_slug=story_slug) }}">{{ article.title }}</a></h3>
                 {% if article.matchup %}<p class="story-meta">{{ article.matchup }}</p>{% endif %}
                 <p>{{ article.summary }}</p>
-                {% if article.prompts %}
-                <details>
-                    <summary>Preview the questions</summary>
-                    <ol>
-                        {% for question in article.prompts %}<li>{{ question }}</li>{% endfor %}
-                    </ol>
-                </details>
-                {% else %}
-                <p>{{ article.body }}</p>
-                {% endif %}
             </article>
             {% endfor %}
+            {% if not event.articles and not interviews %}<p>No interviews or articles have been published for this card yet.</p>{% endif %}
         </section>
         <section aria-labelledby="bout-card-heading">
-            <h2 id="bout-card-heading">Bout card</h2>
+            <h2 id="bout-card-heading">Bout Lineup</h2>
+            {% if lineup %}
             <ul class="amateur-bout-list">
-                {% for red, blue, weight, story_slug in event.bouts %}
-                <li{% if story_slug %} id="{{ event.articles[story_slug].bout_anchor }}"{% elif config.INTERVIEW_DESK_ENABLED %} id="bout-{{ loop.index }}"{% endif %}>
-                    <span>{{ red }} vs. {{ blue }}</span>
-                    <span class="story-meta">{{ weight }} lb{% if (red, blue) == event.club_title_bout %} · Club title{% endif %}</span>
-                    {% if story_slug %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=story_slug) }}">Related interview preview</a>{% endif %}
+                {% for bout in lineup %}
+                {% set related = event.articles.get(bout.story_slug) %}
+                <li id="{{ related.bout_anchor if related and related.bout_anchor else bout.anchor }}">
+                    <div>
+                        <div class="story-meta">Bout {{ bout.number }}</div>
+                        <span>{{ bout.red }} vs. {{ bout.blue }}</span>
+                    </div>
+                    {% if bout.details %}<span class="story-meta">{{ bout.details }}</span>{% endif %}
+                    {% if related %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=bout.story_slug) }}">Related article</a>{% endif %}
                 </li>
                 {% endfor %}
             </ul>
+            {% else %}
+            <p>No public bout lineup is available for this event.</p>
+            {% endif %}
         </section>
     </div>
 </main>
