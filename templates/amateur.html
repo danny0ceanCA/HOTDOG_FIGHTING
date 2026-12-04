@@ -45,7 +45,7 @@
                 {% set desk_interviews = published_by_sport(name) if config.INTERVIEW_DESK_ENABLED else [] %}
                 {% for event_slug, event_title, item in desk_interviews %}
                 {% set key = interview_article_key(item) %}
-                {{ story_card(item.title, 'Interview', item.published_on,
+                {{ story_card(item.title, 'Promoter Preview' if item.interview_kind == 'promoter' else 'Interview', item.published_on,
                               url_for('preview_interview_article', slug=event_slug, key=key),
                               event_slug, key.rsplit('-', 1)[-1], event_title=event_title, interview=true) }}
                 {% endfor %}

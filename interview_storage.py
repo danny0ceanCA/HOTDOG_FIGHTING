@@ -45,6 +45,7 @@ class PublishedInterview:
     title: str
     body: str
     published_at: str | None
+    interview_kind: str = 'fighter'
 
     @property
     def published_on(self):
@@ -73,6 +74,9 @@ class Interview:
     article_state: str = ''
     article_run_after: str | None = None
     article_attempts: int = 0
+    interview_kind: str = 'fighter'
+    interview_minutes: int = 5
+    promoter_briefing: str = ''
 
     @property
     def published_on(self) -> date | None:
@@ -81,6 +85,10 @@ class Interview:
     @property
     def expired(self):
         return self.revoked_at is not None or (self.status == 'Invited' and datetime.now(timezone.utc) >= self.expires)
+
+
+def reserved_fighter_spots(entries):
+    return sum(item.interview_kind == 'fighter' and not item.expired for item in entries.values())
 
 
 class InterviewStore:
@@ -135,7 +143,8 @@ class InterviewStore:
         """Return public article fields even after the original bout leaves the roster."""
         if self.database_url:
             query = """SELECT event_slug, fighter, opponent, details->>'title', details->>'body',
-                              details->>'published_at' FROM amateur_interviews
+                              details->>'published_at', COALESCE(details->>'interview_kind','fighter')
+                       FROM amateur_interviews
                        WHERE details->>'status' = 'Published'"""
             with self._connect() as conn:
                 rows = conn.execute(query + (' AND event_slug = %s' if slug else ''),
@@ -144,7 +153,7 @@ class InterviewStore:
         else:
             with self._lock:
                 items = [(event_slug, PublishedInterview(item.fighter, item.opponent, item.title, item.body,
-                                                        item.published_at))
+                                                        item.published_at, item.interview_kind))
                          for event_slug, entries in self._previews.items() if slug is None or event_slug == slug
                          for item in entries.values() if item.status == 'Published']
         return sorted(items, key=lambda row: (row[1].published_at or '', row[0], row[1].fighter), reverse=True)

@@ -1,4 +1,5 @@
 const panel = document.getElementById('voice-interview');
+const guestSpeaker = panel.dataset.speaker === 'Promoter' ? 'Promoter' : 'Fighter';
 const start = document.getElementById('start-voice');
 const end = document.getElementById('end-voice');
 const audio = document.getElementById('interviewer-audio');
@@ -143,8 +144,8 @@ function finish() {
         previousEnd = fragment.end;
     }
     const transcript = turns.filter(([, text]) => text.trim());
-    if (!transcript.some(([speaker]) => speaker === 'Fighter')) {
-        status.textContent = 'The interview ended before any fighter speech was transcribed.';
+    if (!transcript.some(([speaker]) => speaker === guestSpeaker)) {
+        status.textContent = 'The interview ended before any of your answers were transcribed.';
         return;
     }
     transcriptField.value = JSON.stringify(transcript);
@@ -264,7 +265,7 @@ start.addEventListener('click', async () => {
                     log('No greeting detected after 8 seconds. Asking Hotdog to speak once.', true);
                     channel.send(JSON.stringify({ type: 'session.instructions.append', event_id: 'hotdog-greeting-retry',
                         delegation_id: null,
-                        content: 'Greet the fighter aloud now as Hotdog from Hotdog Fighting, and ask the first question.' }));
+                        content: `Greet the ${guestSpeaker.toLowerCase()} aloud now as Hotdog from Hotdog Fighting, and ask the first question.` }));
                     replyTimer = setTimeout(() => {
                         if (closing || finished || speechReceived) return;
                         reportedSilence = true;
@@ -278,9 +279,9 @@ start.addEventListener('click', async () => {
             } else if (event.type === 'error') {
                 log(`Voice session error (${safeCode(event.error?.code) || 'code unavailable'}).`, true);
             } else if (event.type === 'session.input_transcript.delta' || event.type === 'session.output_transcript.delta') {
-                const speaker = event.type === 'session.input_transcript.delta' ? 'Fighter' : 'Interviewer';
+                const speaker = event.type === 'session.input_transcript.delta' ? guestSpeaker : 'Interviewer';
                 if (!fragments.some(fragment => fragment.speaker === speaker)) {
-                    log(`First ${speaker === 'Fighter' ? 'microphone' : 'Hotdog'} transcript received.`);
+                    log(`First ${speaker === guestSpeaker ? 'microphone' : 'Hotdog'} transcript received.`);
                 }
                 if (speaker === 'Interviewer' && !speechReceived) noteResponse();
                 fragments.push({ speaker, text: event.delta, start: event.start_ms, end: event.end_ms });

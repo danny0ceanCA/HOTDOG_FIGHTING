@@ -1,0 +1,43 @@
+<section class="dr-batch story-card narrow-panel" id="promoter-interview" aria-labelledby="promoter-heading">
+    <h2 id="promoter-heading">Promoter interview</h2>
+    {% if promoter_item %}
+    <p><strong>{{ promoter_item.fighter }}</strong> · {{ promoter_item.interview_minutes }} minutes ·
+        {{ 'Invite revoked' if promoter_item.revoked_at else 'Invite expired' if promoter_item.expired else promoter_item.status }}</p>
+    {% if promoter_item.status == 'Invited' and not promoter_item.expired %}
+    {% set invite = interview_invite_url(slug, promoter_number, promoter_item) %}
+    <div class="dr-invite">
+        <label for="promoter-private-link">Private interview link for {{ promoter_item.fighter }} only</label>
+        <textarea id="promoter-private-link" rows="2" readonly>{{ invite }}</textarea>
+        <p class="dr-actions"><button type="button" class="dr-button" data-copy="promoter-private-link">Copy promoter link</button>
+            <a href="{{ invite }}" target="_blank" rel="noopener noreferrer">Open promoter view</a></p>
+    </div>
+    {% elif promoter_item.status in ('Draft ready', 'Published') %}
+    {% if promoter_item.article_state == 'queued' %}<p>The Promoter Preview is queued for writing.</p>
+    {% elif promoter_item.article_state == 'written' %}<p>The Promoter Preview is scheduled for publication.</p>
+    {% elif promoter_item.article_state == 'review' %}<p>The Promoter Preview needs editorial review.</p>{% endif %}
+    <a href="{{ url_for('interview_review', slug=slug, number=promoter_number) }}">Review Promoter Preview</a>
+    {% if promoter_item.status == 'Published' %}
+    <a href="{{ url_for('preview_interview_article', slug=slug, key=interview_article_key(promoter_item)) }}">Read published preview</a>
+    {% endif %}
+    {% endif %}
+    {% endif %}
+    {% if not promoter_item or promoter_item.expired %}
+    <p>{% if matched_brief_count %}Hotdog can draw on {{ matched_brief_count }} matched fighter {{ 'brief' if matched_brief_count == 1 else 'briefs' }} to ask the promoter about this card.{% elif fighters %}Hotdog will use the confirmed lineup to ask the promoter about this card.{% else %}Hotdog will ask the promoter which matchups they can confirm for this card.{% endif %}</p>
+    <form method="post" action="{{ url_for('promoter_invite', slug=slug) }}">
+        {{ form_token() }}
+        <div class="dr-filters">
+            <label for="promoter-name">Promoter name
+                <input id="promoter-name" name="name" type="text" maxlength="100" required>
+            </label>
+            <label for="promoter-minutes">Interview length
+                <select id="promoter-minutes" name="minutes">
+                    {% for minutes in (5, 6, 7) %}
+                    <option value="{{ minutes }}"{% if minutes == 6 %} selected{% endif %}>{{ minutes }} minutes</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+        <p><button type="submit" class="dr-button dr-primary">Create promoter invite</button></p>
+    </form>
+    {% endif %}
+</section>

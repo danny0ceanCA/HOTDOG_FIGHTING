@@ -30,6 +30,8 @@ Choose an MMA or boxing card from **Event**, then click **Open card**. Use **Edi
 
 Publishing in this workspace updates the local Regional pages. Local invite and publication links open on this computer. The older memory preview keeps its own session data.
 
+Every Regional card has a **Create promoter invite** button in the private desk. Enter the promoter’s name, choose 5, 6 or 7 minutes (default 6), then copy their private link. Each card has one promoter spot in addition to its fighter allowance. When the promoter accepts, Hotdog prepares a compact briefing from the current lineup and the available research for both corners. Cards awaiting a lineup can still host a promoter interview. After a consenting live interview, the writer uses the transcript and the current public card to produce a **Promoter Preview** on the same publication schedule as fighter features.
+
 On the live Interview Desk, fighters who agree to automatic publication have their transcript submitted when the call ends. The app stores the transcript privately in PostgreSQL and queues an AI-written feature for publication ten minutes after submission. The existing app scheduler checks the durable queue every 15 seconds. A transcript that cannot produce a usable, sourced feature stays in **Review draft**. Saving edits stops automatic publication for that draft. Published interviews can be edited or taken down from **Edit article**. Set `INTERVIEW_AUTO_PUBLISH=0` to pause automatic writing and publishing or set `INTERVIEW_ARTICLE_MODEL` to choose a writing model. Without an override, the writer uses the configured text model.
 
 - `DB_FILE`: SQLite path; defaults to `news.db` beside `app.py`. Use an absolute path on persistent production storage.

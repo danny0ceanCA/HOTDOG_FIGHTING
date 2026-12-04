@@ -4,6 +4,7 @@
     <span id="drafts" class="dr-anchor"></span><span id="invites" class="dr-anchor"></span>
     <span id="in-progress" class="dr-anchor"></span><span id="needs-invite" class="dr-anchor"></span>
     <span id="published" class="dr-anchor"></span><span id="expired" class="dr-anchor"></span>
+    {% include 'desk_promoter_invite.html' %}
     <header class="dr-heading">
         <h2 id="roster-heading">Fighter roster</h2>
         {% if config.REGIONAL_RESEARCH_CONTROLS %}<a class="dr-record-link" href="{{ url_for('desk_research',slug=slug) }}">Research tools</a>{% endif %}

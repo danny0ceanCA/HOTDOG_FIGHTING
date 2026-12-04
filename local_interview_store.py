@@ -64,7 +64,7 @@ class LocalInterviewStore(InterviewStore):
 
     def publications(self, slug=None):
         sql = """SELECT event, fighter, opponent, json_extract(details,'$.title'), json_extract(details,'$.body'),
-                        json_extract(details,'$.published_at')
+                        json_extract(details,'$.published_at'), coalesce(json_extract(details,'$.interview_kind'),'fighter')
                  FROM interviews WHERE json_extract(details,'$.status')='Published'"""
         with self.transaction() as conn:
             rows = conn.execute(sql + (' AND event=?' if slug is not None else '') +

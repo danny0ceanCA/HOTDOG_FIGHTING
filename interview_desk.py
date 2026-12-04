@@ -6,6 +6,7 @@ from datetime import date, datetime, timezone
 from flask import url_for
 
 from amateur_events import PACIFIC
+from interview_storage import reserved_fighter_spots
 from regional_discussion import interview_thread_key
 
 
@@ -76,10 +77,14 @@ def card_dashboard(slug, event, fighters, interviews, briefs, articles, communit
     for pair, item in interviews.items():
         number = pair_numbers.get(pair)
         status = 'Invite revoked' if item.revoked_at else 'Invite expired' if item.expired else item.status
-        tally[status] += 1
-        if number is None:
-            archived.append(item)
-        fighter_link = f'#fighter-{number}' if number is not None else None
+        promoter = item.interview_kind == 'promoter'
+        if promoter:
+            fighter_link = '#promoter-interview'
+        else:
+            tally[status] += 1
+            if number is None:
+                archived.append(item)
+            fighter_link = f'#fighter-{number}' if number is not None else None
         record('invite', 'Invite created', item.fighter, item.invited_at, fighter_link)
         if item.revoked_at:
             record('invite', 'Invite revoked', item.fighter, item.revoked_at, fighter_link)
@@ -93,7 +98,8 @@ def card_dashboard(slug, event, fighters, interviews, briefs, articles, communit
             href = url_for('preview_interview_article', slug=slug, key=article_key(item))
             stamp = recorded_time(item.published_at)
             day = stamp.date() if isinstance(stamp, datetime) else stamp
-            stories.append(dict(title=item.title, kind='Interview', day=day.isoformat() if day else None, href=href))
+            stories.append(dict(title=item.title, kind='Promoter Preview' if promoter else 'Interview',
+                                day=day.isoformat() if day else None, href=href))
             story_urls[interview_thread_key(item)] = href
             record('published', 'Interview published', item.title, stamp, href)
 
@@ -114,7 +120,7 @@ def card_dashboard(slug, event, fighters, interviews, briefs, articles, communit
     activity.sort(key=lambda entry: (entry['day'], datetime.fromisoformat(entry['at']).timestamp()
                                     if 'T' in entry['at'] else 0), reverse=True)
     stories.sort(key=lambda entry: entry['day'] or '', reverse=True)
-    reserved = len(interviews) - tally['Invite expired'] - tally['Invite revoked']
+    reserved = reserved_fighter_spots(interviews)
     stats = dict(fighters=len(fighters), bouts=len(event['bouts']), briefs=sum(bool(row['brief']) for row in rows),
                  reserved=reserved, remaining=max(0, limit - reserved), limit=limit, invited=tally['Invited'],
                  in_progress=tally['In progress'], drafts=tally['Draft ready'], published=tally['Published'],

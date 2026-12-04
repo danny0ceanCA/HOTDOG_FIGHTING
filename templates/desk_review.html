@@ -2,7 +2,7 @@
     <header class="desk-ed-header">
         <p class="desk-ed-kicker">{{ event.title }}</p>
         <h1 id="review-title">Review interview</h1>
-        <p class="desk-ed-subtitle"><strong>{{ item.fighter }}</strong> vs. {{ item.opponent }}</p>
+        <p class="desk-ed-subtitle"><strong>{{ item.fighter }}</strong>{% if item.interview_kind == 'promoter' %} · Promoter Preview{% else %} vs. {{ item.opponent }}{% endif %}</p>
     </header>
     <div class="desk-ed-grid">
         <section class="desk-ed-panel" aria-labelledby="draft-title">
@@ -40,7 +40,7 @@
             <ol class="desk-turns">
                 {% for speaker, line in item.transcript %}
                 <li>
-                    <span class="desk-turn-speaker{% if speaker == 'Fighter' %} desk-turn-fighter{% endif %}">{{ item.fighter if speaker == 'Fighter' else speaker }}</span>
+                    <span class="desk-turn-speaker{% if speaker in ('Fighter', 'Promoter') %} desk-turn-fighter{% endif %}">{{ item.fighter if speaker in ('Fighter', 'Promoter') else speaker }}</span>
                     <p>{{ line }}</p>
                 </li>
                 {% endfor %}

@@ -7,6 +7,7 @@ from threading import Lock, Thread
 from flask import abort, flash, redirect, render_template, request, url_for
 
 from amateur_events import PACIFIC, cached_amateur_events, refresh_amateur_events, refresh_amateur_lineups
+from interview_storage import reserved_fighter_spots
 
 
 def register_operations(app, require_owner, desk_event, get_store, max_slots, max_minutes):
@@ -66,7 +67,7 @@ def register_operations(app, require_owner, desk_event, get_store, max_slots, ma
             else:
                 # Serialize the settings change with reservations and voice starts for this card.
                 with get_store().card(slug, write=True) as entries:
-                    reserved = sum(not item.expired for item in entries.values())
+                    reserved = reserved_fighter_spots(entries)
                     if slots < reserved:
                         error, status = f'{reserved} spots are already reserved. Release unused invites first.', 409
                     else:

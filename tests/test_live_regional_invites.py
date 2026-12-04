@@ -9,6 +9,7 @@ import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
@@ -180,6 +181,141 @@ class LiveRegionalInviteTests(unittest.TestCase):
         self.assertIn(self.invite(self.mma, self.desk(self.mma)).status_code, (302, 303))
         with self.store.card(self.mma) as entries:
             self.assertEqual(set(entries), {('First Fighter', 'New Opponent')})
+
+    def test_promoter_reservation_is_owner_only_and_separate_from_fighter_capacity(self):
+        bouts = self.bouts + [('Fifth Fighter', 'Sixth Fighter')]
+        self.set_lineup(self.mma, bouts)
+        desk = self.desk(self.mma)
+        form = desk.select_one('#promoter-interview form')
+        action = form['action']
+        other = self.page(self.dot, '/fighter-briefs')
+        self.assertEqual(self.post(self.dot, action, other, name='Morgan').status_code, 403)
+        for minutes in ('4', '8', '5.5'):
+            self.assertEqual(self.post(self.owner, action, form, name='Morgan', minutes=minutes).status_code, 400)
+        self.assertEqual(self.post(self.owner, action, form, name='Morgan').status_code, 302)
+        link = self.desk(self.mma).find('a', string='Open promoter view')['href']
+        self.assertIn('6 minutes', self.page(self.fighter, urlsplit(link).path).get_text())
+        self.post(self.owner, action, form, name='Someone Else', minutes='5')
+        fresh = self.desk(self.mma)
+        self.assertEqual(link, fresh.find('a', string='Open promoter view')['href'])
+        selected = [row['value'] for row in fresh.select('[name=fighters]')]
+        self.assertEqual(len(selected), 6)
+        self.post(self.owner, f'/interview-desk/{self.mma}/invites', fresh, fighters=selected)
+        with self.store.card(self.mma) as entries:
+            self.assertEqual(len(entries), 7)
+            self.assertEqual(entries['Morgan', ''].interview_minutes, 6)
+
+    def test_unconfirmed_card_and_temporarily_unavailable_research_allow_promoter_call(self):
+        self.set_lineup(self.boxing, [])
+        desk = self.desk(self.boxing)
+        self.assertIn(self.boxing, [option['value'] for option in desk.select('#event option')])
+        form = desk.select_one('#promoter-interview form')
+        self.post(self.owner, form['action'], form, name='Morgan', minutes='5')
+        path = urlsplit(self.desk(self.boxing).find('a', string='Open promoter view')['href']).path
+        consent = self.page(self.fighter, path)
+        with patch.object(self.store, 'brief_records', side_effect=sqlite3.OperationalError()), self.assertLogs(
+                self.app.logger, 'WARNING'):
+            self.assertEqual(self.post(self.fighter, path, consent, consent='yes').location, '/interview')
+        voice = self.page(self.fighter, '/interview')
+        busy = HTTPError('https://example.org', 429, 'busy', {}, BytesIO(b'{}'))
+        with patch('interview_preview.create_voice_session', side_effect=busy), self.assertLogs(self.app.logger, 'WARNING'):
+            self.assertEqual(self.post(self.fighter, '/interview/voice-session', voice, sdp='v=0').status_code, 429)
+        self.assertIsNotNone(self.page(self.fighter, '/interview').select_one('#start-voice'))
+        with patch.object(self.store, 'brief_records', side_effect=AssertionError('research fetched during call')), patch(
+                'interview_preview.create_voice_session', return_value=('session', 'answer')) as connect, patch(
+                'interview_preview.Timer'):
+            result = self.post(self.fighter, '/interview/voice-session', voice, sdp='v=0')
+            self.assertAlmostEqual(result.json['seconds_remaining'], 300, delta=2)
+            self.assertIn('No confirmed bouts', connect.call_args.args[-1]['promoter_briefing'])
+            self.assertEqual(self.post(self.fighter, '/interview/voice-session', voice, sdp='v=0').status_code, 409)
+            connect.assert_called_once()
+
+    def test_promoter_completes_a_timed_call_and_preview_appears_on_the_public_card(self):
+        slug = self.boxing
+        card = '/regional/events/' + slug
+        desk = self.desk(slug)
+        form = desk.select_one('#promoter-interview form')
+        self.assertEqual(form.select_one('option[selected]')['value'], '6')
+        self.assertEqual(form.button.get_text(strip=True), 'Create promoter invite')
+        created = self.post(self.owner, form['action'], form, name='Casey Smith', minutes='7')
+        self.assertIn(created.status_code, (302, 303))
+        path = urlsplit(self.desk(slug).find('a', string='Open promoter view')['href']).path
+        visitor = self.app.test_client()
+        self.assertNotIn(path, str(self.page(visitor, card)))
+        note = 'Both gyms trained in the school auditorium.'
+        research = dict(fighter='First Fighter', opponent='Second Fighter', background=note,
+                        verified_on='2026-01-01', questions=['Who else came from that gym?'],
+                        sources=['https://example.org/source'])
+        self.post(self.dot, '/fighter-briefs', action='submit', event=slug,
+                  briefs=json.dumps(dict(event=slug, briefs=[research])))
+        invite = self.page(self.fighter, path)
+        self.assertIn('7 minutes', invite.get_text())
+        self.assertIn('Promoter Preview', invite.get_text())
+        notice = invite.select_one('[name=publication_notice]')['value']
+        self.assertEqual(self.post(self.fighter, path, invite, consent='yes', publication_notice=notice).location,
+                         '/interview')
+        self.assertEqual(visitor.get(path, base_url=self.base).status_code, 410)
+        interview = self.page(self.fighter, '/interview')
+        self.assertEqual(interview.select_one('#voice-interview')['data-speaker'], 'Promoter')
+        self.assertNotIn(note, str(interview))
+        answer = BytesIO(b'{"session":{"id":"promoter-call"},"transport":{"sdp":"answer"}}')
+        with patch('interview_voice.urlopen', return_value=answer) as provider, patch('interview_preview.Timer') as timer:
+            connected = self.post(self.fighter, '/interview/voice-session', interview, sdp='v=0')
+        self.assertEqual(connected.status_code, 200)
+        remaining = connected.json['seconds_remaining']
+        self.assertAlmostEqual(remaining, 7 * 60, delta=2)
+        self.assertEqual(timer.call_args.args[0], remaining)
+        self.assertEqual(timer.call_args.args[1].__name__, 'hang_up')
+        self.assertEqual(timer.call_args.kwargs['args'], ('test-voice', 'promoter-call'))
+        timer.return_value.start.assert_called_once_with()
+        self.assertIn(note, str(json.loads(provider.call_args.args[0].data)['session']['input']))
+        wrong_role = self.post(self.fighter, '/interview', interview, transcript=json.dumps([['Fighter', 'Hello']]))
+        self.assertEqual(wrong_role.status_code, 400)
+        question = 'What went into getting this event ready?'
+        quote = 'The teams brought chairs from both gyms.'
+        transcript = [['Interviewer', question], ['Promoter', quote + ' The volunteers took time off on Friday '
+                       'to bring them in. The families can sit right next to the ring and cheer together.']]
+        self.assertEqual(self.post(self.fighter, '/interview', interview, transcript=json.dumps(transcript)).status_code, 302)
+        review = self.desk(slug).find('a', string='Review Promoter Preview')['href']
+        self.assertEqual(visitor.get(review, base_url=self.base).status_code, 403)
+        self.assertIn(question, self.page(self.owner, review).get_text())
+        with self.store.card(slug) as entries:
+            item = entries['Casey Smith', '']
+            self.assertEqual(item.transcript, transcript)
+            end = datetime.fromisoformat(item.drafted_at)
+            due = datetime.fromisoformat(item.publish_after)
+        self.assertEqual(due - end, timedelta(minutes=10))
+        path = card + '/interviews/' + interview_article_key(item)
+        current_bouts = [('First Fighter', 'Replacement Boxer'), self.bouts[1]]
+        self.set_lineup(slug, current_bouts)
+        feature = dict(decision='publish', headline='Two gyms make room at ringside',
+                       matchups_mentioned=[list(current_bouts[0])], sections=[
+                           dict(kind='paragraph', text='The teams pitched in to get the venue ready.'),
+                           dict(kind='quote', text=quote),
+                           dict(kind='paragraph', text='First Fighter meets Replacement Boxer on the card.')])
+        tick = self.app.extensions['publish_scheduled_interviews']
+        with patch('interview_articles.datetime', wraps=datetime) as clock, patch(
+                'interview_articles.request_json', return_value=feature) as writer:
+            clock.now.return_value = end + timedelta(seconds=2)
+            tick()
+            data = writer.call_args.args[3]
+            self.assertEqual(data['confirmed_matchups'], [list(pair) for pair in current_bouts])
+            self.assertNotIn(note, str(data))
+            clock.now.return_value = due - timedelta(seconds=1)
+            tick()
+            self.assertEqual(visitor.get(path, base_url=self.base).status_code, 404)
+            clock.now.return_value = due
+            tick()
+            writer.assert_called_once()
+        article = self.page(visitor, path)
+        self.assertEqual(article.h1.get_text(strip=True), feature['headline'])
+        self.assertIn('Promoter Preview', article.get_text())
+        self.assertIn(quote, article.get_text())
+        self.assertNotIn(note, str(article))
+        self.assertNotIn(question, str(article))
+        public_card = self.page(visitor, card)
+        self.assertIsNotNone(public_card.find('a', href=path))
+        self.assertIn('Promoter Preview', public_card.get_text())
 
     def test_worker_retries_private_draft_then_holds_invented_quote(self):
         slug, pair = self.mma, self.bouts[0]

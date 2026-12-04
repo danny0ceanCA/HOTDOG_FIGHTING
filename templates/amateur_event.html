@@ -41,9 +41,9 @@
                 {% set interviews = published_interviews(event_slug) if config.INTERVIEW_DESK_ENABLED else [] %}
                 {% for item in interviews %}
                 {% set key = interview_article_key(item) %}
-                {{ story_card(item.title, 'Interview', item.published_on,
+                {{ story_card(item.title, 'Promoter Preview' if item.interview_kind == 'promoter' else 'Interview', item.published_on,
                               url_for('preview_interview_article', slug=event_slug, key=key),
-                              event_slug, key.rsplit('-', 1)[-1], matchup=item.fighter ~ ' vs. ' ~ item.opponent, interview=true) }}
+                              event_slug, key.rsplit('-', 1)[-1], matchup=item.fighter if item.interview_kind == 'promoter' else item.fighter ~ ' vs. ' ~ item.opponent, interview=true) }}
                 {% endfor %}
                 {% for story_slug, article in event.articles.items() %}
                 {{ story_card(article.title, article.type, article.published_on,
