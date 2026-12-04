@@ -1,4 +1,5 @@
 from contextlib import closing
+from datetime import datetime, timedelta, timezone
 import hashlib
 from io import BytesIO
 import json
@@ -14,8 +15,9 @@ from bs4 import BeautifulSoup
 
 from amateur_coverage import COVERAGE
 from app import create_app
-from interview_preview import enable_production_interview_desk
-from interview_storage import InterviewStore
+from interview_articles import process_articles, queue_article
+from interview_preview import enable_production_interview_desk, interview_article_key
+from interview_storage import Interview, InterviewStore
 
 
 class LiveRegionalInviteTests(unittest.TestCase):
@@ -31,10 +33,11 @@ class LiveRegionalInviteTests(unittest.TestCase):
         self.enterContext(patch('interview_preview.InterviewStore', return_value=self.store))
         self.enterContext(patch('interview_preview.settings', return_value=('test-voice', '')))
         with patch.dict(os.environ, dict(INTERVIEW_DATABASE_URL='test', INTERVIEW_SESSION_KEY='test-key-' * 5,
-                INTERVIEW_OWNER_KEY_HASH=hashlib.sha256(b'owner').hexdigest(),
+                INTERVIEW_OWNER_KEY_HASH=hashlib.sha256(b'owner').hexdigest(), INTERVIEW_AUTO_PUBLISH='1',
                 DOT_BRIEF_UPLOAD_KEY_HASH=hashlib.sha256(b'dot').hexdigest())):
             enable_production_interview_desk(app)
         self.owner, self.dot, self.fighter = [app.test_client() for _ in range(3)]
+        self.app = app
         with closing(sqlite3.connect(self.db)) as conn, conn:
             for slug, sport in [(self.mma, 'mma'), (self.boxing, 'boxing')]:
                 card = dict(name='Test ' + sport, date='2026-12-12', venue='Sacramento, CA',
@@ -119,6 +122,55 @@ class LiveRegionalInviteTests(unittest.TestCase):
                 self.assertIn('Camp went well.', self.page(self.owner, review).get_text())
                 self.assertEqual(self.dot.get(review, base_url=self.base).status_code, 403)
 
+    def test_consented_interview_writes_a_feature_and_publishes_only_when_due(self):
+        slug, pair = self.mma, self.bouts[0]
+        self.invite(slug, self.desk(slug))
+        path = urlsplit(self.desk(slug).find('a', string='Open fighter view')['href']).path
+        consent = self.page(self.fighter, path)
+        self.assertIn('may publish automatically', consent.get_text())
+        notice = consent.select_one('[name=publication_notice]')['value']
+        self.post(self.fighter, path, consent, consent='yes', publication_notice=notice)
+        voice = self.page(self.fighter, '/interview')
+        self.assertEqual(voice.select_one('#voice-submission')['data-thanks'], '/interview/thanks')
+        with self.store.card(slug, write=True) as entries:
+            entries[pair].voice_session_id = 'fixture-call'
+        quote = 'My coach put me on the fence at the end of the round.'
+        transcript = [['Interviewer', 'Private interview question.'], ['Fighter', quote + ' I had to get out before the bell and then repeat it with a fresh partner. We did that all week.']]
+        self.assertEqual(self.post(self.fighter, '/interview', voice, transcript=json.dumps(transcript)).status_code, 302)
+        with self.store.card(slug) as entries:
+            item = entries[pair]
+            due = datetime.fromisoformat(item.publish_after)
+            self.assertEqual(due - datetime.fromisoformat(item.drafted_at), timedelta(minutes=10))
+        public_path = f'/regional/events/{slug}/interviews/{interview_article_key(item)}'
+        self.assertEqual(self.fighter.get(public_path, base_url=self.base).status_code, 404)
+        payload = dict(decision='publish', headline='Getting off the fence', sections=[
+            dict(kind='paragraph', text='First Fighter described a rough round.'),
+            dict(kind='heading', text='The drill'),
+            dict(kind='quote', text=quote),
+            dict(kind='paragraph', text='The team repeated the drill all week.')])
+        def run(when):
+            process_articles(self.store, 'test', 'test-model', lambda slug: {'title': 'Test MMA'},
+                             self.app.logger, clock=lambda: when)
+        with patch('interview_articles.request_json', return_value=payload) as writer:
+            run(due - timedelta(minutes=9))
+            self.assertEqual(self.fighter.get(public_path, base_url=self.base).status_code, 404)
+            run(due - timedelta(seconds=1))
+            self.assertEqual(self.fighter.get(public_path, base_url=self.base).status_code, 404)
+            run(due)
+            run(due + timedelta(seconds=15))
+            writer.assert_called_once()
+        published = self.page(self.fighter, public_path)
+        self.assertEqual(published.select_one('.story-prose h2').get_text(strip=True), 'The drill')
+        self.assertIn(quote, published.get_text())
+        self.assertNotIn('Private interview question.', published.get_text())
+        edit = self.desk(slug).find('a', string='Edit article')['href']
+        form = self.page(self.owner, edit)
+        self.assertEqual(self.post(self.owner, edit, form, action='withdraw', title=payload['headline'],
+                                   body=form.select_one('#body').text,
+                                   revision=form.select_one('[name=revision]')['value']).status_code, 302)
+        run(due + timedelta(minutes=1))
+        self.assertEqual(self.fighter.get(public_path, base_url=self.base).status_code, 404)
+
     def test_replaced_matchup_cannot_create_an_invite_from_old_owner_form(self):
         old = self.desk(self.mma)
         self.set_lineup(self.mma, [('First Fighter', 'New Opponent')])
@@ -128,3 +180,31 @@ class LiveRegionalInviteTests(unittest.TestCase):
         self.assertIn(self.invite(self.mma, self.desk(self.mma)).status_code, (302, 303))
         with self.store.card(self.mma) as entries:
             self.assertEqual(set(entries), {('First Fighter', 'New Opponent')})
+
+    def test_worker_retries_private_draft_then_holds_invented_quote(self):
+        slug, pair = self.mma, self.bouts[0]
+        now = datetime(2026, 12, 4, 20, tzinfo=timezone.utc)
+        item = Interview(*pair, status='Draft ready', title='Private draft', body='Original notes.',
+                         transcript=[['Fighter', 'We spent several rounds trying to get off the fence. The new drill meant we could reset after each attempt and try it on a fresh partner.']])
+        queue_article(item, now)
+        with self.store.card(slug, write=True) as entries:
+            entries[pair] = item
+        response = dict(decision='publish', headline='Camp story', sections=[
+            dict(kind='paragraph', text='A drill from camp.'),
+            dict(kind='quote', text='I knocked him out in the first round.'),
+            dict(kind='paragraph', text='A second detail.')])
+        def run(when):
+            process_articles(self.store, 'test', 'test-model', lambda slug: {'title': 'Test MMA'},
+                             self.app.logger, clock=lambda: when)
+        with patch('interview_articles.request_json', side_effect=[TimeoutError(), response]) as writer:
+            with self.assertLogs(self.app.logger, 'WARNING'):
+                run(now)
+            run(now + timedelta(minutes=1))
+            self.assertEqual(writer.call_count, 1)
+            run(now + timedelta(minutes=2))
+            run(now + timedelta(minutes=12))
+            self.assertEqual(writer.call_count, 2)
+        with self.store.card(slug) as entries:
+            self.assertEqual(entries[pair].article_state, 'review')
+            self.assertEqual(entries[pair].title, 'Private draft')
+            self.assertIsNone(entries[pair].published_at)

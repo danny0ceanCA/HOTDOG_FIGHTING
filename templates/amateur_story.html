@@ -39,6 +39,8 @@
                 {% for paragraph in (article.body or '').replace('\r\n', '\n').split('\n\n') if paragraph.strip() %}
                     {% if paragraph.strip().startswith('“') and paragraph.strip().endswith('”') %}
                     <blockquote>{{ paragraph.strip() }}</blockquote>
+                    {% elif paragraph.strip().startswith('## ') %}
+                    <h2>{{ paragraph.strip()[3:] }}</h2>
                     {% else %}
                     <p>{{ paragraph.strip() }}</p>
                     {% endif %}

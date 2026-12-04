@@ -23,6 +23,7 @@ from ai_grouping import settings
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, LEGACY_INTERVIEW_PAIRS, event_bout_lineup
 from amateur_events import brief_submission_cards, cached_amateur_lineup, regional_event
 from fighter_brief_submission import register_brief_submission
+from interview_articles import process_articles, queue_article
 from interview_desk import card_dashboard
 from interview_storage import Interview, InterviewStore, preview_storage_settings
 from local_interview_store import LocalInterviewStore
@@ -102,7 +103,8 @@ def enable_production_interview_desk(app):
 
 def register_interview_desk(app, database_url, owner_hash, preview=False, local_store=None):
     app.config['INTERVIEW_DESK_ENABLED'] = True
-    api_key, _ = settings()
+    api_key, default_article_model = settings()
+    auto_articles = not preview and os.getenv('INTERVIEW_AUTO_PUBLISH', '1') == '1'
     owner_template = 'local_desk.html' if preview else 'interview_preview.html'
     local_cards = LocalCards(app.config['DB_FILE']) if preview else None
     if local_cards:
@@ -124,6 +126,14 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     @lru_cache(maxsize=1)
     def store():
         return local_store if local_store is not None else InterviewStore(database_url, COVERAGE)
+
+    if auto_articles:
+        def publish_scheduled_interviews():
+            with app.app_context():
+                process_articles(store(), api_key, os.getenv('INTERVIEW_ARTICLE_MODEL', default_article_model),
+                                 lambda slug: regional_event(app.config['DB_FILE'], slug), app.logger)
+
+        app.extensions['publish_scheduled_interviews'] = publish_scheduled_interviews
 
     upload_key = os.getenv('DOT_BRIEF_UPLOAD_KEY', '')
     upload_hash = os.getenv('DOT_BRIEF_UPLOAD_KEY_HASH', '')
@@ -430,10 +440,11 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             if request.method == 'POST' and request.form.get('consent') == 'yes':
                 item.status = 'In progress'
                 item.consented_at = datetime.now(timezone.utc).isoformat()
+                item.auto_publish_consent = auto_articles and request.form.get('publication_notice') == 'auto-v1'
                 session['fighter_interview'] = [slug, item.fighter, item.opponent, item.nonce]
                 return redirect(url_for('interview_questions'))
         return render_template('interview_preview.html', view='invite', item=item, event=desk_event(slug),
-                               voice_minutes=regional_limits(slug)['minutes'])
+                               voice_minutes=regional_limits(slug)['minutes'], auto_articles=auto_articles)
 
     @app.route('/interview', methods=['GET', 'POST'])
     def interview_questions():
@@ -470,11 +481,15 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                     remaining -= size
                 item.body = '\n\n'.join([lead, *quotes])
                 item.status = 'Draft ready'
-                item.drafted_at = datetime.now(timezone.utc).isoformat()
+                now = datetime.now(timezone.utc)
+                item.drafted_at = now.isoformat()
+                if auto_articles and item.auto_publish_consent:
+                    queue_article(item, now)
                 session.pop('fighter_interview')
                 return redirect(url_for('interview_thanks'))
         paused = regional_limits(slug)['paused']
         return render_template('interview_preview.html', view='voice', item=item, event=event,
+                               auto_articles=auto_articles and item.auto_publish_consent,
                                voice_available=bool(api_key) and not item.voice_start_requested and not paused,
                                voice_configured=bool(api_key), voice_paused=paused)
 
@@ -543,21 +558,35 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             abort(404)
         with store().card(slug, write=request.method == 'POST') as entries:
             item = entries.get(fighters[number])
-            if item is None or item.status != 'Draft ready':
+            if item is None or item.status not in ('Draft ready', 'Published'):
                 abort(404)
+            revision = hashlib.sha256(json.dumps([item.nonce, item.status, item.title, item.body,
+                                                  item.article_state], ensure_ascii=False).encode()).hexdigest()
             if request.method == 'POST':
                 title = request.form.get('title', '').strip()
                 body = request.form.get('body', '').strip()
                 action = request.form.get('action')
-                if not (0 < len(title) <= 240 and 0 < len(body) <= 12000 and action in ('save', 'publish')):
+                if action == 'publish' and item.status == 'Published':
+                    abort(404)
+                supplied = request.form.get('revision')
+                if (supplied is not None or item.article_state) and supplied != revision:
+                    abort(409, 'This article changed. Reopen it from the desk before saving.')
+                if not (0 < len(title) <= 240 and 0 < len(body) <= 12000 and
+                        (action == 'save' or action == 'publish' and item.status == 'Draft ready'
+                         or action == 'withdraw' and item.status == 'Published')):
                     abort(400)
                 item.title, item.body = title, body
+                if item.article_state:
+                    item.article_state = 'manual'
                 if action == 'publish':
                     item.status = 'Published'
-                    item.published_at = datetime.now(timezone.utc).isoformat()
+                    item.published_at = item.published_at or datetime.now(timezone.utc).isoformat()
                     return redirect(url_for('preview_interview_article', slug=slug, key=interview_article_key(item)))
+                if action == 'withdraw':
+                    item.status = 'Draft ready'
                 return desk_redirect(slug)
-        return render_template(owner_template, view='review', event=desk_event(slug), slug=slug, item=item)
+        return render_template(owner_template, view='review', event=desk_event(slug), slug=slug, item=item,
+                               revision=revision)
 
     def local_interview_review(slug, *, key=None, pair=None, number=None):
         event = desk_event(slug)

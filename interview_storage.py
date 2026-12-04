@@ -68,6 +68,11 @@ class Interview:
     invited_at: str | None = None
     drafted_at: str | None = None
     revoked_at: str | None = None
+    auto_publish_consent: bool = False
+    publish_after: str | None = None
+    article_state: str = ''
+    article_run_after: str | None = None
+    article_attempts: int = 0
 
     @property
     def published_on(self) -> date | None:
@@ -211,6 +216,22 @@ class InterviewStore:
                     (replacement.text, replacement.verified_on, slug, fighter, previous.opponent,
                      previous.text, previous.verified_on))
             return result.rowcount == 1
+
+    def article_jobs(self, now, limit=12):
+        """Discover due jobs. Claim and finish each within the existing card transaction."""
+        if not self.database_url:
+            with self._lock:
+                jobs = [(item.article_state != 'written', item.article_run_after, slug, *pair)
+                        for slug, items in self._previews.items() for pair, item in items.items()
+                        if item.status == 'Draft ready' and item.article_state in ('queued', 'written')
+                        and item.article_run_after and item.article_run_after <= now]
+            return [tuple(job[2:]) for job in sorted(jobs)[:limit]]
+        with self._connect() as conn:
+            return conn.execute("""SELECT event_slug, fighter, opponent FROM amateur_interviews
+                WHERE details->>'status' = 'Draft ready' AND details->>'article_state' IN ('queued', 'written')
+                  AND details->>'article_run_after' <= %s
+                ORDER BY (details->>'article_state' <> 'written'), details->>'article_run_after'
+                LIMIT %s""", (now, limit)).fetchall()
 
     @contextmanager
     def card(self, slug, write=False):

@@ -117,7 +117,10 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
                 {% if item and item.status == 'Draft ready' %}
                 <a class="section-tab" href="{{ url_for('interview_review', slug=slug, number=number) }}">Review draft</a>
                 {% elif item and item.status == 'Published' %}
-                <a class="section-tab" href="{{ url_for('preview_interview_article', slug=slug, key=interview_article_key(item)) }}">Read article</a>
+                <div>
+                    <a class="section-tab" href="{{ url_for('preview_interview_article', slug=slug, key=interview_article_key(item)) }}">Read article</a>
+                    <a class="section-tab" href="{{ url_for('interview_review', slug=slug, number=number) }}">Edit article</a>
+                </div>
                 {% endif %}
             </div>
             {% if brief %}
@@ -224,7 +227,11 @@ Private interview link: {{ invite }}</textarea>
         <p>Speak with Hotdog, the AI interviewer from Hotdog Fighting, for up to {{ voice_minutes|default(5) }} {{ 'minute' if voice_minutes == 1 else 'minutes' }}. Your conversation will be transcribed for editorial review.</p>
         <form method="post">
             {{ form_token() }}
-            <label><input type="checkbox" name="consent" value="yes" required> I agree to share my microphone audio with Hotdog Fighting’s voice service provider for this AI interview and allow Hotdog Fighting to keep the transcript for editorial review.</label>
+            <label><input type="checkbox" name="consent" value="yes" required> I agree to share my microphone audio with Hotdog Fighting’s voice service provider for this AI interview and allow Hotdog Fighting to keep the transcript for editorial review{% if auto_articles %}, use it with an AI writing service, and publish an article that quotes my answers{% endif %}.</label>
+            {% if auto_articles %}
+            <input type="hidden" name="publication_notice" value="auto-v1">
+            <p>When the call ends, the transcript is sent to Hotdog Fighting. An AI-written article with quotes from this interview may publish automatically about ten minutes later. Only say what you’re comfortable sharing publicly.</p>
+            {% endif %}
             <p><button type="submit">Continue to interview</button></p>
         </form>
     </div>
@@ -248,10 +255,10 @@ Private interview link: {{ invite }}</textarea>
             <p><button type="button" class="button-secondary" id="voice-copy-log">Copy diagnostics</button></p>
             <p id="voice-copy-status" role="status"></p>
         </details>
-        <form method="post" id="voice-submission" hidden>
+        <form method="post" id="voice-submission"{% if auto_articles %} data-thanks="{{ url_for('interview_thanks') }}"{% endif %} hidden>
             {{ form_token() }}
             <input type="hidden" name="transcript" id="voice-transcript">
-            <p>The call has ended. Send the transcript to the Interview Desk.</p>
+            <p>The call has ended. {% if auto_articles %}Use this button if the transcript doesn’t send automatically.{% else %}Send the transcript to the Interview Desk.{% endif %}</p>
             <button type="submit">Submit interview</button>
         </form>
         <script src="{{ url_for('static', filename='interview_voice.js') }}" type="module"></script>
@@ -272,14 +279,26 @@ Private interview link: {{ invite }}</textarea>
     <div class="review-grid">
         <section class="story-card">
             <h2>Article draft</h2>
+            {% if item.article_state == 'queued' %}
+            <p>The AI feature is queued. Saving edits switches this interview to manual publishing.</p>
+            {% elif item.article_state == 'written' %}
+            <p>The AI feature is scheduled to publish about ten minutes after submission. Saving edits switches it to manual publishing.</p>
+            {% elif item.article_state == 'review' %}
+            <p>Automatic publication is on hold. Review the transcript before publishing.</p>
+            {% endif %}
             <form method="post">
                 {{ form_token() }}
+                <input type="hidden" name="revision" value="{{ revision }}">
                 <label for="title">Headline</label>
                 <input id="title" name="title" value="{{ item.title }}" maxlength="240" required>
                 <label for="body">Article</label>
                 <textarea id="body" name="body" rows="14" maxlength="12000" required>{{ item.body }}</textarea>
-                <p><button type="submit" name="action" value="save" class="button-secondary">Save draft</button>
-                    <button type="submit" name="action" value="publish">{{ 'Publish locally' if config.INTERVIEW_PREVIEW else 'Publish article' }}</button></p>
+                <p><button type="submit" name="action" value="save" class="button-secondary">{{ 'Save changes' if item.status == 'Published' else 'Save draft' }}</button>
+                    {% if item.status == 'Published' %}
+                    <button type="submit" name="action" value="withdraw">Unpublish article</button>
+                    {% else %}
+                    <button type="submit" name="action" value="publish">Publish article</button>
+                    {% endif %}</p>
             </form>
         </section>
         <section class="story-card">

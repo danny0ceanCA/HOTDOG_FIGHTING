@@ -199,6 +199,9 @@ def main():
     scheduler.add_job(aggregate_news, 'interval', minutes=int(os.getenv('REFRESH_MINUTES', '90')),
                       args=[app.config['DB_FILE']], next_run_time=datetime.now(timezone.utc),
                       max_instances=1, coalesce=True)
+    if publish_interviews := app.extensions.get('publish_scheduled_interviews'):
+        scheduler.add_job(publish_interviews, 'interval', seconds=15,
+                          next_run_time=datetime.now(timezone.utc), max_instances=1, coalesce=True)
     scheduler.start()
     try:
         serve(app, host='0.0.0.0', port=int(os.getenv('PORT', '8000')))

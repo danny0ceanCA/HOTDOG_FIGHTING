@@ -150,6 +150,24 @@ function finish() {
     transcriptField.value = JSON.stringify(transcript);
     status.textContent = 'Voice interview ended.';
     submission.hidden = false;
+    if (submission.dataset.thanks) void sendTranscript();
+}
+
+async function sendTranscript() {
+    const button = submission.querySelector('button[type="submit"]');
+    button.disabled = true;
+    status.textContent = 'Sending the interview transcript…';
+    try {
+        const response = await fetch(submission.action, {method: 'POST', body: new FormData(submission)});
+        if (response.ok && response.redirected && new URL(response.url).pathname === submission.dataset.thanks) {
+            window.location.assign(response.url);
+            return;
+        }
+    } catch {
+        // The transcript remains in the form for a manual retry.
+    }
+    status.textContent = 'The transcript didn’t send automatically. Use Submit interview to try again.';
+    button.disabled = false;
 }
 
 function endInterview() {
