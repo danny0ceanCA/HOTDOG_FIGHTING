@@ -1,0 +1,160 @@
+/* The front page shares its ink, paper and ticket colors with Regional. */
+body:has(.home-masthead) {
+    --ink: #142e4b;
+    --paper: #fffdf6;
+    --gold: #ffcb55;
+    --red: #a63128;
+    --rule: #cdc7b8;
+    --display: Impact, 'Arial Narrow', 'Franklin Gothic Heavy', sans-serif;
+    max-width: 1240px;
+    padding: clamp(10px, 2.4vw, 32px);
+    background: #f4f0e7;
+    color: var(--ink);
+}
+
+.home-masthead {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 3fr) 1fr;
+    align-items: center;
+    min-height: clamp(128px, 15vw, 182px);
+    border: 2px solid var(--ink);
+    background: var(--gold);
+    box-shadow: 4px 4px var(--ink);
+}
+.home-masthead::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+        linear-gradient(109deg, transparent 12%, var(--gold) 34% 69%, transparent 87%),
+        radial-gradient(#c68c2f 1px, transparent 1.3px) 0 0 / 5px 5px;
+}
+.home-masthead::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: -2%;
+    width: 19%;
+    height: 18px;
+    transform: skewY(-13deg);
+    border-block: 3px solid var(--ink);
+    background: linear-gradient(transparent 40%, var(--red) 40% 60%, transparent 60%);
+}
+.home-masthead h1 {
+    grid-column: 2;
+    justify-self: center;
+    margin: 0;
+    font: 900 clamp(2.6rem, 7.1vw, 6rem)/.95 var(--display);
+    font-synthesis: none;
+    letter-spacing: -.015em;
+    text-transform: uppercase;
+    text-align: center;
+    transform: skewX(-7deg);
+    text-shadow: 2px 2px var(--paper);
+}
+.home-masthead h1 span { color: #87271f; }
+.home-frank {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    background: radial-gradient(circle, #fff0b7 0 54%, transparent 55%);
+}
+.home-frank img { width: min(100%, 175px); height: auto; display: block; }
+
+.home-masthead + .site-nav {
+    justify-content: center;
+    gap: 8px;
+    margin: 5px 0 0;
+    padding: 14px 0 15px;
+    border-bottom: 3px double var(--ink);
+    background: #f4f0e7;
+}
+.home-masthead + .site-nav a {
+    min-height: 42px;
+    padding: 7px clamp(12px, 2vw, 28px);
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 3px 3px var(--ink);
+}
+.home-masthead + .site-nav a[aria-current] { background: var(--gold); }
+.home-masthead + .site-nav a:hover, .home-feeds a.event-tag:hover { background: #ffe399; }
+.home-masthead + .site-nav a:active, .home-feeds a.event-tag:active { transform: translate(2px, 2px); box-shadow: none; }
+body:has(.home-masthead) a:focus-visible { outline: 3px solid #9c351e; outline-offset: 3px; }
+
+.home-feeds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(16px, 2.6vw, 34px);
+    padding-block: clamp(16px, 2.4vw, 30px);
+}
+.home-feeds section { --sport-color: var(--ink); }
+.home-feeds #boxing-news { --sport-color: var(--red); }
+.home-feeds h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    padding: 11px clamp(15px, 2vw, 25px);
+    background: var(--sport-color);
+    color: var(--paper);
+    font: 800 clamp(1.6rem, 2.6vw, 2.2rem)/1.1 var(--display);
+    font-synthesis: none;
+    letter-spacing: .025em;
+    text-transform: uppercase;
+}
+.home-feeds h2::after {
+    content: '';
+    width: 2.6rem;
+    height: 1.05rem;
+    background: repeating-linear-gradient(115deg, transparent 0 5px, var(--gold) 5px 8px);
+}
+.home-feeds ul { margin: 0; background: var(--paper); border: 1px solid var(--rule); }
+.home-feeds li { padding: clamp(15px, 2vw, 25px); }
+.home-feeds .story-card {
+    margin: 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+}
+.home-feeds .story-card:last-child { border-bottom: 0; }
+.home-feeds .story-title {
+    color: var(--ink);
+    font: 750 clamp(1.06rem, 1.55vw, 1.28rem)/1.28 Arial, sans-serif;
+    letter-spacing: -.025em;
+}
+.home-feeds .story-card:first-child { border-bottom: 2px solid var(--sport-color); }
+.home-feeds .story-card:first-child .story-title {
+    font: bold clamp(1.65rem, 3vw, 2.65rem)/1.08 Georgia, serif;
+    letter-spacing: -.038em;
+}
+.home-feeds .story-title:hover { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .14em; }
+.home-feeds .story-meta { margin: 10px 0 0; color: #505c64; font-size: .8rem; line-height: 1.6; }
+.home-feeds .story-publisher { color: var(--sport-color); font-weight: 700; }
+.home-feeds .event-tags { gap: 8px; margin-bottom: 12px; }
+.home-feeds .event-tag {
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    padding: 5px 8px;
+    color: var(--ink);
+    background: #fff0bd;
+    box-shadow: 2px 2px var(--ink);
+}
+@media (max-width: 640px) {
+    .home-masthead { min-height: clamp(108px, 23vw, 135px); }
+    .home-masthead h1 { font-size: clamp(2.05rem, 8vw, 3.15rem); }
+    .home-masthead + .site-nav { position: sticky; top: 0; z-index: 5; gap: 5px; padding: 9px 0 12px; }
+    .home-masthead + .site-nav a { min-height: 40px; padding: 5px 7px; font-size: .85rem; }
+    .home-feeds { display: block; }
+    .home-feeds section { scroll-margin-top: 70px; }
+    body:has(#boxing-news:target) #mma-news,
+    body:not(:has(#boxing-news:target)) #boxing-news { display: none; }
+}

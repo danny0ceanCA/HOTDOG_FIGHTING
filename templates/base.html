@@ -15,18 +15,6 @@
     <style>
         body { font-family: Arial, sans-serif; margin: 0 auto; padding: 24px; max-width: 1400px; background: #f5f6f8; color: #20232a; }
         h1 { text-align: center; font-size: 3em; }
-        .mascot-masthead {
-            --mascot-size: clamp(104px, 14vw, 162px);
-            display: grid;
-            grid-template-columns: var(--mascot-size) minmax(0, max-content) var(--mascot-size);
-            justify-content: center;
-            align-items: center;
-            gap: clamp(6px, 1.3vw, 18px);
-            margin: 0 auto 8px;
-        }
-        .mascot-masthead h1 { grid-column: 2; margin: 0; font-size: clamp(1.8rem, 3.8vw, 3rem); line-height: .95; }
-        .mascot-masthead img { grid-column: 3; width: var(--mascot-size); height: auto; }
-        .news-container { display: flex; gap: 20px; justify-content: space-around; }
         .news-section ul { list-style-type: none; padding: 0; }
         .story-card { margin-bottom: 12px; padding: 18px; background: white; border: 1px solid #dce0e6; border-radius: 10px; }
         .story-title { font-size: 1.1rem; font-weight: 600; line-height: 1.45; color: #173b6c; text-decoration: none; }
@@ -79,19 +67,11 @@
         .site-nav a:hover, .site-nav a:focus-visible { text-decoration: underline; background: #f7eac6; }
         body:has(.regional-story) > .site-nav { max-width: 1050px; }
         body:has(.amateur-calendar) > .site-nav { max-width: 1160px; }
-        body:has(.mascot-masthead) > .site-nav { justify-content: center; }
         @media (max-width: 640px) {
             body { padding: 16px; }
             h1 { font-size: 2rem; }
-            .mascot-masthead { --mascot-size: clamp(65px, 22vw, 104px); margin-bottom: 0; }
-            .mascot-masthead h1 { font-size: clamp(1.35rem, 6vw, 2rem); }
-            .news-container { flex-direction: column; }
             .site-nav { gap: 2px; }
             .site-nav a { padding: 5px 7px; font-size: .85rem; }
-            body:has(.mascot-masthead) > .site-nav { position: sticky; top: 0; z-index: 10; background: #f5f6f8; }
-            .news-container > section { scroll-margin-top: 56px; }
-            body:has(#boxing-news:target) #mma-news,
-            body:not(:has(#boxing-news:target)) #boxing-news { display: none; }
         }
     </style>
 </head>

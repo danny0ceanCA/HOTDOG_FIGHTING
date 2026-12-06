@@ -16,7 +16,7 @@
         </div>
         {% endif %}
         <a class="story-title" href="{{ article.link }}" data-article-category="{{ category }}">{{ article.title }}</a>
-        <p class="story-meta">{{ article.publisher }} &middot; <time datetime="{{ article.published }}">{{ article.date.strftime('%b %d, %Y - %H:%M UTC') }}</time></p>
+        <p class="story-meta"><span class="story-publisher">{{ article.publisher }}</span> &middot; <time datetime="{{ article.published }}">{{ article.date.strftime('%b %d, %Y - %H:%M UTC') }}</time></p>
     </li>
 {% else %}
     <li>{% if current_event %}No articles tagged for this event yet.{% else %}No articles yet. News will appear after the next refresh.{% endif %}</li>

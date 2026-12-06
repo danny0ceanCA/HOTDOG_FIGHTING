@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% from "articles.html" import article_list %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='home.css') }}">
+{% endblock %}
 {% block site_banner %}
-<header class="mascot-masthead">
-    <h1>HOTDOG FIGHTING</h1>
-    <img src="{{ url_for('static', filename='flying-frank.png') }}" width="162" height="162" alt="Flying Frank karate-chops a mustard packet">
+<header class="home-masthead">
+    <h1>Hotdog <span>Fighting</span></h1>
+    <div class="home-frank"><img src="{{ url_for('static', filename='flying-frank.png') }}" width="486" height="486" alt="Flying Frank karate-chops a mustard packet"></div>
 </header>
 {% endblock %}
 {% block content %}
-<div class="news-container">
+<main class="news-container home-feeds">
     <section class="news-section" id="mma-news" aria-labelledby="mma-heading">
         <h2 id="mma-heading">MMA News</h2>
         {{ article_list(mma_articles, 'MMA') }}
@@ -16,5 +19,5 @@
         <h2 id="boxing-heading">Boxing News</h2>
         {{ article_list(boxing_articles, 'Boxing') }}
     </section>
-</div>
+</main>
 {% endblock %}
