@@ -21,6 +21,19 @@
             {% with share_label = 'Copy Fight Sheet link' %}{% include 'share_link.html' %}{% endwith %}
         </div>
         <p class="sheet-intro">{{ issue.intro }}</p>
+        {% if featured %}
+        <section class="sheet-poll" aria-labelledby="featured-poll-heading" data-event-slug="{{ featured.slug }}">
+            <div>
+                <p class="sheet-poll-label">Featured fan poll</p>
+                <h2 id="featured-poll-heading">Who ya got?</h2>
+                <p class="sheet-poll-matchup">{{ featured.bout.red }} <span>vs.</span> {{ featured.bout.blue }}</p>
+                <p class="sheet-poll-card">{{ featured.event.title }} · Bout {{ featured.bout.number }}</p>
+            </div>
+            <a href="{{ featured.path }}" data-regional-action="open_poll">
+                {{ 'Make your pick' if featured.is_open else 'See final picks' }} <span aria-hidden="true">→</span>
+            </a>
+        </section>
+        {% endif %}
         {% if cards %}<p class="sheet-zone">All times Pacific. Check the official listing before you head out.</p>{% endif %}
         {% for day, entries in cards|groupby('date') %}
         <section class="sheet-day">

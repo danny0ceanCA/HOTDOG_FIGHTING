@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% from 'coverage_layout.html' import assets, masthead, event_dates %}
+{% from 'bout_poll.html' import ballot with context %}
+{% set matchup = bout.red ~ ' vs. ' ~ bout.blue if bout else event.title %}
+{% block title %}{{ matchup }} · {{ 'Who ya got?' if poll else 'Matchup unavailable' }} | Hotdog Fighting{% endblock %}
+{% block head %}
+{{ assets() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-polls.css') }}">
+{% if poll %}
+{% set canonical = public_share_url(poll.path) %}
+{% if canonical %}<link rel="canonical" href="{{ canonical }}">
+<meta property="og:url" content="{{ canonical }}">{% endif %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hotdog Fighting">
+<meta property="og:title" content="Who ya got? {{ matchup }}">
+<meta property="og:description" content="{{ event.title }} · {{ event.date_label }}. See the fan picks for this matchup.">
+{% endif %}
+{% endblock %}
+{% block content %}
+<main class="regional-story poll-page" data-regional-page="poll" data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}"{% if poll %} data-poll-key="{{ poll.key }}"{% endif %}>
+    {{ masthead(event) }}
+    <div class="regional-page-content">
+        {% if poll %}
+        <p class="story-kicker">{{ event.sport }} <span>/</span> Bout {{ bout.number }}</p>
+        <h1>{{ bout.red }} <span>vs.</span> {{ bout.blue }}</h1>
+        <p class="poll-event"><a href="{{ url_for('amateur_event_page', slug=event_slug) }}">{{ event.title }}</a> · {{ event_dates(event) }}</p>
+        {% if message %}<p class="pick-notice" role="status">{{ message }}</p>{% endif %}
+        {{ ballot(poll, event_slug, 'poll') }}
+        {% else %}
+        <p class="story-kicker">{{ event.sport }} <span>/</span> Who ya got?</p>
+        <h1>{{ event.title }}</h1>
+        <p>This matchup is missing from the current card. Check the lineup for confirmed bouts.</p>
+        {% endif %}
+        <a class="poll-lineup-link" href="{{ url_for('amateur_event_page', slug=event_slug) }}#bout-card-heading">{{ 'See the full bout lineup' if poll else 'View current lineup' }} &rarr;</a>
+    </div>
+</main>
+{% endblock %}

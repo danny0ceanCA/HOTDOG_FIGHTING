@@ -38,6 +38,7 @@ AMATEUR_EVENTS = {
         {
             'name': 'Battle at the Hive 5',
             'date': date(2026, 12, 11),
+            'starts_at': '2026-12-11T18:00:00-08:00',
             'venue': 'The Hornets Nest at Sacramento State, Sacramento',
             'details': 'First bout at 7 p.m. Pacific · 10 bouts listed',
             'source': 'CAMO bout card',
@@ -118,7 +119,33 @@ def parse_usa_boxing(html):
 
 
 def parse_camo_lineup(html):
-    soup = BeautifulSoup(html, 'html.parser')
+    return _camo_bouts(BeautifulSoup(html, 'html.parser'))
+
+
+def _camo_start(soup):
+    """Read only the When panel. The separate weigh-in has its own date and clock."""
+    label = next((p for p in soup.find_all('p') if p.get_text(strip=True) == 'When'), None)
+    if label is None:
+        return None
+    fields = [' '.join(p.stripped_strings) for p in label.find_next_siblings('p')]
+    if not fields:
+        return None
+    try:
+        day = datetime.strptime(fields[0], '%A, %B %d, %Y').date()
+    except ValueError:
+        return None
+    clock = next((m[1] for field in fields[1:]
+                  if (m := re.fullmatch(r'Starts\s+(\d{1,2}:\d{2}\s+[AP]M)', field, re.I))), None)
+    when = None
+    if clock:
+        try:
+            when = datetime.combine(day, datetime.strptime(clock, '%I:%M %p').time(), PACIFIC).isoformat()
+        except ValueError:
+            pass
+    return day.isoformat(), when
+
+
+def _camo_bouts(soup):
     if not soup.select_one('h1'):
         raise ValueError('Missing CAMO event heading')
     if not any(heading.get_text(strip=True) == 'Bout Card' for heading in soup.select('h2')):
@@ -172,6 +199,8 @@ def init_amateur_events(db_file):
             slug TEXT PRIMARY KEY, sport TEXT NOT NULL, event_json TEXT NOT NULL)''')
         conn.execute('''CREATE TABLE IF NOT EXISTS amateur_bout_lineups (
             slug TEXT PRIMARY KEY, bouts_json TEXT NOT NULL)''')
+        conn.execute('''CREATE TABLE IF NOT EXISTS amateur_event_starts (
+            slug TEXT PRIMARY KEY, event_date TEXT NOT NULL, starts_at TEXT)''')
         for sport, events in conn.execute('SELECT sport, events_json FROM amateur_event_cache'):
             conn.executemany('INSERT OR IGNORE INTO amateur_event_pages VALUES (?, ?, ?)',
                              card_page_rows(sport, json.loads(events)))
@@ -189,14 +218,32 @@ def cached_amateur_events(db_file):
 
 def cached_amateur_event(db_file, slug):
     with closing(sqlite3.connect(db_file, timeout=30)) as conn:
-        row = conn.execute('SELECT sport, event_json FROM amateur_event_pages WHERE slug=?',
-                           (slug,)).fetchone()
-    return (row[0], json.loads(row[1])) if row else None
+        row = conn.execute('''SELECT sport, event_json, event_date, starts_at FROM amateur_event_pages
+            LEFT JOIN amateur_event_starts USING (slug) WHERE slug=?''', (slug,)).fetchone()
+    if not row:
+        return None
+    card = json.loads(row[1])
+    if row[2] and (row[2] == card['date'] or 'starts_at' not in card):
+        card['starts_at'] = row[3]
+    return row[0], card
+
+
+def _start_on_date(value, day):
+    if not isinstance(value, str) or not re.match(r'^\d{4}-\d\d-\d\d[T ]\d\d:\d\d', value):
+        return None
+    try:
+        when = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    when = when.astimezone(PACIFIC) if when.tzinfo else when.replace(tzinfo=PACIFIC)
+    return when.isoformat() if when.date() == day else None
 
 
 def regional_event(db_file, slug):
     local = current_app.extensions.get('local_regional_cards') if has_app_context() else None
-    saved = (local.saved_event(slug) if local else None) or cached_amateur_event(db_file, slug) or STARTER_CARDS.get(slug)
+    cached = cached_amateur_event(db_file, slug)
+    starter = STARTER_CARDS.get(slug)
+    saved = (local.saved_event(slug) if local else None) or cached or starter
     curated = COVERAGE.get(slug, {})
     if saved is None and curated:
         sport = curated['sport'].casefold().removeprefix('amateur ')
@@ -210,9 +257,12 @@ def regional_event(db_file, slug):
     sport, card = saved
     day = date.fromisoformat(str(card['date']))
     end = date.fromisoformat(str(card.get('end_date', card['date'])))
+    sources = [card, cached[1] if cached else {}, starter[1] if starter else {}, curated]
+    starts_at = next((source['starts_at'] for source in sources if 'starts_at' in source), None)
     return dict(
         curated, category=sport, sport=AMATEUR_SPORTS[sport],
         title=card['name'], date=day.isoformat(), date_label=day.strftime('%A, %B %d, %Y'),
+        starts_at=_start_on_date(starts_at, day),
         end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
         venue=card['venue'], official_url=card['url'],
         source=card['source'], details=card.get('details'), calendar_visible=card.get('calendar_visible', True),
@@ -273,11 +323,14 @@ def brief_submission_cards(db_file, *, include_unconfirmed=False):
 def fetch_camo_lineup(event):
     url = event['url']
     slug = card_slug('mma', url)
+    schedule = None
     try:
-        return slug, parse_camo_lineup(fetch_html(url))
+        soup = BeautifulSoup(fetch_html(url), 'html.parser')
+        schedule = _camo_start(soup)
+        return slug, _camo_bouts(soup), schedule
     except (OSError, ValueError) as exc:
         log.warning('CAMO lineup refresh failed for %s (%s). Kept previous lineup.', slug, type(exc).__name__)
-        return slug, None
+        return slug, None, schedule
 
 
 def refresh_amateur_lineups(db_file):
@@ -287,8 +340,11 @@ def refresh_amateur_lineups(db_file):
     with closing(sqlite3.connect(db_file, timeout=30)) as conn, conn:
         conn.executemany('''INSERT INTO amateur_bout_lineups(slug, bouts_json) VALUES(?, ?)
             ON CONFLICT(slug) DO UPDATE SET bouts_json=excluded.bouts_json''',
-            ((slug, json.dumps(bouts)) for slug, bouts in results if bouts is not None))
-    log.info('Refreshed %d CAMO cards with published matchups', sum(bool(bouts) for _, bouts in results))
+            ((slug, json.dumps(bouts)) for slug, bouts, _ in results if bouts is not None))
+        conn.executemany('''INSERT INTO amateur_event_starts(slug, event_date, starts_at) VALUES(?, ?, ?)
+            ON CONFLICT(slug) DO UPDATE SET event_date=excluded.event_date, starts_at=excluded.starts_at''',
+            ((slug, *start) for slug, _, start in results if start is not None))
+    log.info('Refreshed %d CAMO cards with published matchups', sum(bool(bouts) for _, bouts, _ in results))
 
 
 def refresh_amateur_events(db_file):

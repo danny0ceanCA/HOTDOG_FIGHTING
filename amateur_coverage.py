@@ -39,6 +39,45 @@ COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.
 
 ARTICLES_BY_EVENT = {
     'battle-at-the-hive-5': {
+        'thirty-four-seconds-and-a-belt-on-the-line-at-battle-at-the-hive-5': {
+            'type': 'Card preview',
+            'published_on': '2026-12-06',
+            'title': 'Thirty-Four Seconds and a Belt on the Line at Battle at the Hive 5',
+            'poll_pair': ['John Parreira', 'Daniel Stonefield'],
+            'summary': (
+                'John Parreira needed eight seconds to win the last time he fought at The Nest. On Friday, '
+                'December 11, the Turlock fighter returns to Sacramento State for a 170-pound club title bout '
+                'against Daniel Stonefield of Kings Beach. If you’re making a snack run at Battle at the Hive 5, '
+                'do it before these two walk out.'
+            ),
+            'body': (
+                'Parreira’s two wins in the California Amateur Mixed Martial Arts Organization’s record book '
+                'add up to 34 seconds of cage time. In May, he knocked out Bakhtyar Ahmadzai. In August, he '
+                'submitted Richard Nguyen in 26 seconds. Nguyen is also the one man on Stonefield’s record who '
+                'took him the distance. Stonefield lost that July decision, then won twice by TKO. His November '
+                'finish against Miguel Basilio Sebastian took exactly 26 seconds. That makes Stonefield an '
+                'interesting test for a man who has yet to hear a second bell in either of his recorded wins.\n\n'
+                'Combat U presents the show with A1 Combat and FXC Firepower. Sacramento State launched Combat U '
+                'in 2024 with Urijah Faber’s Ultimate Fitness and A1 Combat Sports, giving students a place to '
+                'train and compete while earning a degree. Tom Anderson, the promoter listed on the official bout '
+                'card, represents Firepower Promotions. By March of this year, the California State Athletic '
+                'Commission counted 43 events the company had put on since earning its MMA promoter license in '
+                '2021.\n\n'
+                'Doors open at 6 p.m. Pacific, with first bell at 7. Sacramento’s Jayden Allanach and Stockton’s '
+                'Ryan Harwell open the ten-bout MMA card at 135 pounds. As for the belt, here’s one for the '
+                'Hotdog Fighting community board. If Stonefield takes Parreira into round two, does that '
+                'change your pick?'
+            ),
+            'sources': [
+                ['Official bout card', 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr'],
+                ['Parreira’s record', 'https://camomma.org/fighters/07f512e7-241f-4e6d-b4cc-761f9ba750d0'],
+                ['Stonefield’s record', 'https://camomma.org/fighters/9ea16d7d-f96e-4a79-822c-3268d730b83c'],
+                ['Event partners', 'https://www.visitsacramento.com/event/battle-at-the-hive-5/27859/'],
+                ['Sacramento State', 'https://www.csus.edu/president/university-communications/media-advisories.html'],
+                ['Commission records', 'https://www.dca.ca.gov/csac/meetings/materials/20260309_materials.pdf#page=20'],
+                ['Tickets and event details', 'https://www.eventbrite.com/e/sac-state-combat-u-presents-battle-at-the-hive-5-amateur-mma-tickets-2004678982802'],
+            ],
+        },
         'first-time-fan': {
             'type': 'Card preview',
             'published_on': '2026-12-03',

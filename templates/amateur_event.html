@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% from 'coverage_layout.html' import assets, story_card, event_dates, masthead, hero %}
+{% from 'bout_poll.html' import ballot with context %}
 {% block head %}
 {{ assets() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='regional-corners.css') }}">
+{% if polls %}<link rel="stylesheet" href="{{ url_for('static', filename='regional-polls.css') }}">{% endif %}
 {% set canonical = public_share_url(url_for('amateur_event_page', slug=event_slug)) %}
 {% if canonical %}
 <link rel="canonical" href="{{ canonical }}">
@@ -37,7 +39,7 @@
             <a href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Community board</a>
             <a href="#coverage-heading" data-regional-action="jump_section" data-regional-section="coverage">Coverage</a>
             {% if matchups %}<a href="#both-corners" data-regional-action="jump_section" data-regional-section="coverage">Both Corners</a>{% endif %}
-            <a href="#bout-card-heading" data-regional-action="jump_section" data-regional-section="lineup">Lineup{% if lineup %} <span>({{ lineup|length }})</span>{% endif %}</a>
+            <a href="#bout-card-heading" data-regional-action="jump_section" data-regional-section="lineup">Lineup{% if polls %} &amp; picks{% endif %}{% if lineup %} <span>({{ lineup|length }})</span>{% endif %}</a>
         </nav>
         {% include 'event_discussion.html' %}
         {% if matchups %}
@@ -57,6 +59,9 @@
                     </figure>
                     {% endfor %}
                 </div>
+                {% if polls and matchup.bout.anchor in polls %}
+                <a class="corner-pick-link" href="#poll-{{ polls[matchup.bout.anchor].key }}">Who ya got? Pick a fighter &darr;</a>
+                {% endif %}
             </details>
             {% endfor %}
         </section>
@@ -93,6 +98,7 @@
                         {% if bout.details %}<span class="story-meta">{{ bout.details }}</span>{% endif %}
                         {% if related %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=bout.story_slug) }}" data-regional-action="open_article" data-story-slug="{{ bout.story_slug }}">Related article</a>{% endif %}
                         {% if bout.anchor in covered_bouts %}<a href="#corners-{{ bout.anchor }}" data-regional-action="jump_section" data-regional-section="coverage">Both Corners</a>{% endif %}
+                        {% if polls and bout.anchor in polls %}{{ ballot(polls[bout.anchor], event_slug) }}{% endif %}
                     </li>
                     {% endfor %}
                 </ul>

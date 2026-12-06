@@ -81,6 +81,8 @@ The calendar refresh also imports public CAMO bout lineups. Each event keeps its
 
 **Both Corners** appears on an event page once a fighter on the listed matchup has a published interview with a quote that matches their transcript. The desk offers a **Promoter share kit** for each published fighter or promoter interview. Open it to copy the caption and article link or download the graphic.
 
+**Who ya got?** appears beside confirmed Regional bouts. Fans can pick a fighter, see the split, change their pick and share a direct matchup link. Each browser gets one pick per matchup. Voting closes at the recorded card start, or at midnight Pacific at the beginning of the event date when the start time is unknown. The Friday Fight Sheet features one confirmed matchup when its cards have a lineup. Regional picks use the same database configuration as comments.
+
 Every Regional event, article and published interview has a separate discussion at its URL followed by `#discussion`. Readers post with a display name and their comments appear immediately. The owner can remove published comments in the Interview Desk at `/interview-desk/comments`. Any comments submitted under the earlier review policy stay private until reviewed. Comments are stored in the PostgreSQL database configured by `INTERVIEW_DATABASE_URL`, or in `DB_FILE` locally without PostgreSQL. The public site and the desk must use the same database.
 
 When browser tab storage is available, an unfinished comment survives a refresh or a trip to older comments in that thread. If a post loses its confirmation, the reader can retry it from the same tab. The desk keeps the moderator’s place as new comments arrive or other moderators review them.

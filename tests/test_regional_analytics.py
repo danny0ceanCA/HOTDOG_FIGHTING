@@ -15,6 +15,7 @@ from interview_storage import Interview, InterviewStore
 class RegionalAnalyticsMarkupTests(unittest.TestCase):
     slug = 'battle-at-the-hive-5'
     event_path = '/regional/events/' + slug
+    title_preview = 'thirty-four-seconds-and-a-belt-on-the-line-at-battle-at-the-hive-5'
 
     def setUp(self):
         folder = self.enterContext(TemporaryDirectory())
@@ -60,11 +61,14 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
         main = event.select_one('main[data-regional-page="event"]')
         self.assertEqual((main['data-event-slug'], main['data-sport']), (self.slug, 'mma'))
         calendar = self.page('/regional')
-        for page_type, story_id in [('interview', interview_id), ('article', 'first-time-fan')]:
+        public_ids = [('interview', interview_id), ('article', self.title_preview), ('article', 'first-time-fan')]
+        for page_type, story_id in public_ids:
             for page in [calendar, event]:
-                with self.subTest(page_type=page_type, page=page.main['data-regional-page']):
-                    link = page.select_one(f'[data-regional-action="open_{page_type}"]')
-                    card = link.find_parent('article')
+                with self.subTest(story=story_id, page=page.main['data-regional-page']):
+                    card = page.select_one(f'article[data-story-slug="{story_id}"]')
+                    self.assertIsNotNone(card)
+                    link = card.select_one(f'[data-regional-action="open_{page_type}"]')
+                    self.assertIsNotNone(link)
                     self.assertEqual((card['data-event-slug'], card['data-story-slug']), (self.slug, story_id))
                     detail = self.page(link['href'])
                     self.assertIsNotNone(detail.select_one('script[src*="/analytics.js"]'))
@@ -99,6 +103,8 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
         calendar = self.page('/regional')
         cards = calendar.select('#amateur-mma .regional-story-card')
         expected = [
+            (self.slug, 'stories/' + self.title_preview, ARTICLES_BY_EVENT[self.slug][self.title_preview]['title'],
+             '2026-12-06'),
             (second, 'interviews/' + interview_article_key(promoter), promoter.title, '2026-12-04'),
             (self.slug, 'stories/first-time-fan', ARTICLES_BY_EVENT[self.slug]['first-time-fan']['title'],
              '2026-12-03'),

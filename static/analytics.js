@@ -113,13 +113,15 @@
     }
     const sports = ['mma', 'boxing'];
     const sheet = page === 'fight_sheet' && sport === 'regional';
-    if (!sheet && (!['calendar', 'event', 'article', 'interview'].includes(page) || !sports.includes(sport))) return;
+    if (!sheet && (!['calendar', 'event', 'article', 'interview', 'poll'].includes(page) || !sports.includes(sport))) return;
 
     function publicSlug(value) {
       return typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/i.test(value);
     }
     const eventSlug = main.dataset.eventSlug;
     const storySlug = main.dataset.storySlug;
+    const pollKey = main.dataset.pollKey;
+    if (page === 'poll' && !/^[a-f0-9]{24}$/.test(pollKey || '')) return;
     if (sheet && !/^\d{4}-\d{2}-\d{2}$/.test(storySlug || '')) return;
     if (!sheet && page !== 'calendar' && !publicSlug(eventSlug)) return;
     if (page === 'article' && !publicSlug(storySlug)) return;
@@ -139,6 +141,7 @@
         fields.story_slug = storySlug.slice(0, 100);
         path += (page === 'article' ? '/stories/' : '/interviews/id/') + storySlug;
       }
+      if (page === 'poll') path += '/picks/' + pollKey;
       fields.page_location = pageUrl.origin + path;
       fields.page_title = 'California Regional ' + sport.toUpperCase() + ' ' + page;
       return fields;
@@ -175,7 +178,7 @@
       }
       return fields;
     }
-    const actions = ['open_event', 'open_article', 'open_interview', 'open_fight_sheet', 'official_card', 'jump_section',
+    const actions = ['open_event', 'open_article', 'open_interview', 'open_fight_sheet', 'open_poll', 'official_card', 'jump_section',
       'site_navigation', 'comment_page'];
     const sections = ['navigation', 'masthead', 'interviews', 'upcoming', 'past', 'discussion',
       'coverage', 'lineup', 'event_details'];
@@ -184,7 +187,7 @@
       const link = event.target.closest('a[data-regional-action]');
       if (!link || !actions.includes(link.dataset.regionalAction)) return;
       const action = link.dataset.regionalAction;
-      const fields = ['open_event', 'open_article', 'open_interview', 'official_card'].includes(action)
+      const fields = ['open_event', 'open_article', 'open_interview', 'open_poll', 'official_card'].includes(action)
         ? targetFields(link, action === 'open_article' || action === 'open_interview') : {};
       const section = link.closest('[data-regional-section]')?.dataset.regionalSection;
       if (sections.includes(section)) fields.regional_section = section;

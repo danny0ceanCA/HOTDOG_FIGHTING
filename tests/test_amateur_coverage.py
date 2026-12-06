@@ -11,6 +11,7 @@ from app import create_app
 
 EVENT_PATH = '/regional/events/battle-at-the-hive-5'
 INTERVIEW_PATH = EVENT_PATH + '/stories/before-the-bell'
+TITLE_STORY_PATH = EVENT_PATH + '/stories/thirty-four-seconds-and-a-belt-on-the-line-at-battle-at-the-hive-5'
 
 
 class AmateurCoverageTests(unittest.TestCase):
@@ -36,11 +37,30 @@ class AmateurCoverageTests(unittest.TestCase):
                 self.assertEqual([heading['id'] for heading in headings], sections)
                 self.assertEqual([link['href'] for link in panel.select('[data-regional-action="jump_section"]')],
                                  [f'/regional/{sport}#{section}' for section in sections])
-        self.assertIsNotNone(amateur.select_one('#amateur-mma .regional-story-card').find(
-            'a', href=EVENT_PATH + '/stories/first-time-fan'))
+        mma_story_paths = [link['href'] for link in amateur.select('#amateur-mma .coverage-feed h3 a')]
+        self.assertIn(EVENT_PATH + '/stories/first-time-fan', mma_story_paths)
+        self.assertLess(mma_story_paths.index(TITLE_STORY_PATH), mma_story_paths.index(EVENT_PATH + '/stories/first-time-fan'))
         boxing_feed = amateur.select_one('[aria-labelledby="boxing-interviews"]')
         self.assertFalse(boxing_feed.select('article'))
         self.assertIn('No boxing stories have been published yet.', boxing_feed.get_text(' ', strip=True))
+
+    def test_title_story_is_linked_from_card_and_mma_feed_and_opens_its_bout_poll(self):
+        event = self.page(EVENT_PATH)
+        self.assertIsNotNone(event.select_one('[aria-labelledby="coverage-heading"]').find('a', href=TITLE_STORY_PATH))
+        region = self.page('/regional/mma')
+        self.assertIsNotNone(region.select_one('#amateur-mma .coverage-feed').find('a', href=TITLE_STORY_PATH))
+        self.assertIsNone(region.select_one('#amateur-boxing .coverage-feed').find('a', href=TITLE_STORY_PATH))
+        story = self.page(TITLE_STORY_PATH)
+        self.assertIsNotNone(story.select_one('.article-dateline time[datetime="2026-12-06"]'))
+        self.assertTrue(story.select('.story-sources a[href^="https://"]'))
+        poll_path = story.select_one('.story-prose [data-regional-action="open_poll"]')['href']
+        self.assertEqual(self.page(poll_path).h1.get_text(' ', strip=True), 'John Parreira vs. Daniel Stonefield')
+
+        for opponent, expected in [('John Parreira', poll_path), ('New Opponent', None)]:
+            lineup = [dict(number=3, red='Daniel Stonefield', blue=opponent, details='170 lbs')]
+            with self.subTest(opponent=opponent), patch('regional_poll_routes.cached_amateur_lineup', return_value=lineup):
+                link = self.page(TITLE_STORY_PATH).select_one('.story-prose [data-regional-action="open_poll"]')
+                self.assertEqual(link['href'] if link else None, expected)
 
     def test_regional_navigation_and_legacy_urls(self):
         home_nav = self.page('/').select_one('nav[aria-label="Main navigation"]')

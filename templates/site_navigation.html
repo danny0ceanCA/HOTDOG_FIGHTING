@@ -1,7 +1,7 @@
 {% set home = url_for('home') %}
 {% set regional = url_for('amateur') %}
 {% set back = home %}
-{% if event_slug and article %}
+{% if event_slug and (article or request.endpoint in ('regional_poll', 'submit_regional_pick')) %}
     {% set back = url_for('amateur_event_page', slug=event_slug) %}
 {% elif event_slug and event.category %}
     {% set back = url_for('amateur', sport=event.category) %}

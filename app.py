@@ -22,6 +22,7 @@ from regional_editorial import public_articles, published_catalog
 from fight_sheet import register_fight_sheet
 from friday_editions import refresh_weekend_edition
 from regional_discussion import discussion_page, register_event_discussions
+from regional_poll_routes import register_regional_polls
 from ai_grouping import init_schema
 from ufc_events import init_events, refresh_events, cached_events
 from event_coverage import article_feed, event_article_feed, init_coverage, update_event_coverage
@@ -50,7 +51,7 @@ def create_app(db_file=None, discussion_database_url=None):
     def public_share_url(path):
         # Locally published interviews belong to their originating workspace.
         if app.config.get('INTERVIEW_PREVIEW'):
-            if path.startswith('/regional/friday/'):
+            if path.startswith('/regional/friday/') or (path.startswith('/regional/events/') and '/picks/' in path):
                 return request.url_root.rstrip('/') + path
             if '/interviews/' in path or '/preview-interviews/' in path:
                 return request.url_root.rstrip('/') + path if app.config.get('LOCAL_INTERVIEW_SQLITE') else None
@@ -94,6 +95,7 @@ def create_app(db_file=None, discussion_database_url=None):
     init_amateur_events(app.config['DB_FILE'])
     regional_database = os.getenv('INTERVIEW_DATABASE_URL', '') if discussion_database_url is None else discussion_database_url
     register_event_discussions(app, regional_database)
+    register_regional_polls(app, regional_database)
     register_fight_sheet(app, regional_database)
 
     @app.route('/api/events')

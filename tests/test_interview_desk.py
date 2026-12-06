@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from flask import template_rendered
 
-from amateur_coverage import COVERAGE
+from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from interview_preview import create_preview_app
 from interview_storage import FighterBrief, Interview, InterviewStore
 
@@ -63,7 +63,8 @@ class LocalInterviewDeskTests(unittest.TestCase):
         self.assertEqual([stats[k] for k in ('fighters', 'bouts', 'briefs')], [len(self.pairs), 10, 20])
         self.assertEqual([stats[k] for k in ('reserved', 'remaining', 'expired', 'in_progress', 'drafts', 'published')],
                          [3, 3, 1, 1, 1, 1])
-        self.assertEqual([stats['comments'], stats['pending_comments'], stats['articles']], [2, 0, 1])
+        self.assertEqual([stats['comments'], stats['pending_comments'], stats['articles']],
+                         [2, 0, len(ARTICLES_BY_EVENT[self.slug])])
         self.assertEqual(desk['rows'][0]['brief'], 'Current brief')
         self.assertEqual(desk['rows'][0]['verified_on'], date(2026, 12, 3))
         self.assertTrue(desk['rows'][1]['eligible'])

@@ -14,6 +14,7 @@ from amateur_coverage import event_bout_lineup
 from amateur_events import PACIFIC, cached_amateur_lineup, regional_event
 from regional_corners import lineup_corners
 from regional_discussion_store import DiscussionStore
+from regional_poll_routes import event_poll_views
 
 
 COMMENTS_PER_PAGE = 20
@@ -137,6 +138,7 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
         response = make_response(render_template(
             'amateur_story.html' if article is not None else 'amateur_event.html',
             event=event, event_slug=slug, lineup=lineup, article=article,
+            polls=event_poll_views(event, slug, lineup) if lineup else {},
             share_path=page_path,
             discussion_is_article=article is not None,
             discussion_action=url_for(comment_endpoint, **route_values, _anchor='discussion'),

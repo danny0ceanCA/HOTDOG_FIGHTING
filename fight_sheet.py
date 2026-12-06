@@ -4,8 +4,11 @@ from datetime import date, timedelta
 
 from flask import abort, current_app, redirect, render_template, url_for
 
+from amateur_coverage import event_bout_lineup
 from amateur_events import cached_amateur_lineup, regional_event
 from friday_editions import read_weekend_edition
+from regional_poll_routes import voting_is_open
+from regional_polls import matchup_for
 
 
 FIRST_EDITION = {
@@ -55,6 +58,27 @@ def weekend_label(friday):
     return f'{first}–{last}, {end.year}'
 
 
+def featured_poll(cards):
+    """Give open polls priority, then title bouts, keeping issue order for ties."""
+    best = None
+    best_rank = None
+    for card in cards:
+        if not card.get('lineup'):
+            continue
+        event = card['event']
+        is_open = voting_is_open(event)
+        for bout in card['lineup']:
+            matchup = matchup_for(bout['red'], bout['blue'])
+            if matchup is None:
+                continue
+            rank = (is_open, 'title' in (bout.get('details') or '').casefold())
+            if best_rank is None or rank > best_rank:
+                best_rank = rank
+                best = dict(bout=bout, event=event, slug=card['slug'], is_open=is_open,
+                            path=url_for('regional_poll', slug=card['slug'], key=matchup.key))
+    return best
+
+
 def register_fight_sheet(app, database_url):
     db_file = app.config['DB_FILE']
 
@@ -99,11 +123,12 @@ def register_fight_sheet(app, database_url):
             card = dict(filed, event=event, interview=interviews.get(slug))
             if event:
                 card['rescheduled'] = event['date'] != filed['date']
-                if filed.get('pairs'):
-                    lineup = cached_amateur_lineup(db_file, slug)
-                    if lineup is not None:
-                        pairs = {frozenset((bout['red'], bout['blue'])) for bout in lineup}
+                if not card['rescheduled']:
+                    official = cached_amateur_lineup(db_file, slug)
+                    card['lineup'] = event_bout_lineup(event, official)
+                    if filed.get('pairs') and official is not None:
+                        pairs = {frozenset((bout['red'], bout['blue'])) for bout in official}
                         card['lineup_changed'] = any(frozenset(pair) not in pairs for pair in filed['pairs'])
             cards.append(card)
         return render_template('fight_sheet.html', issue=issue, cards=cards, weekend=weekend_label(friday),
-                               share_path=url_for('friday_fight_sheet', friday=friday))
+                               featured=featured_poll(cards), share_path=url_for('friday_fight_sheet', friday=friday))

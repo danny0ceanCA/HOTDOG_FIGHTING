@@ -7,7 +7,8 @@ from unittest.mock import patch
 from bs4 import BeautifulSoup
 
 from app import create_app
-from fight_sheet import weekend_label
+from fight_sheet import FIRST_EDITION, weekend_label
+from regional_polls import matchup_for
 
 
 class FightSheetRoutes(TestCase):
@@ -40,3 +41,50 @@ class FightSheetRoutes(TestCase):
         self.assertIn('lineup has changed', hive.text)
         self.assertNotIn('Ryan Harwell', hive.text)
         self.assertEqual(weekend_label(date(2027, 12, 31).isoformat()), 'December 31, 2027–January 2, 2028')
+
+    def test_featured_title_bout_links_to_the_shareable_poll(self):
+        with patch('fight_sheet.voting_is_open', return_value=True):
+            page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
+        [feature] = page.select('.sheet-poll')
+        self.assertIn('John Parreira', feature.text)
+        self.assertIn('Daniel Stonefield', feature.text)
+        self.assertIn('Make your pick', feature.a.text)
+        self.assertIn(matchup_for('John Parreira', 'Daniel Stonefield').key, feature.a['href'])
+        poll = self.client.get(feature.a['href'], follow_redirects=True)
+        self.assertEqual(poll.status_code, 200)
+        self.assertIn(b'Daniel Stonefield', poll.data)
+
+    def test_feature_uses_live_pairings_and_skips_placeholders(self):
+        bouts = [dict(number=1, red='Ari Hill', blue='TBD', details='Title'),
+                 dict(number=2, red='Chris Lee', blue='Sam Cruz', details='')]
+        with patch('fight_sheet.cached_amateur_lineup', return_value=bouts), \
+             patch('fight_sheet.voting_is_open', return_value=False):
+            page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
+        feature = page.select_one('.sheet-poll')
+        self.assertIn('Chris Lee', feature.text)
+        self.assertIn('See final picks', feature.a.text)
+        self.assertNotIn('Daniel Stonefield', feature.text)
+        self.assertNotIn('TBD', feature.text)
+
+    def test_open_boxing_poll_takes_priority_over_a_closed_mma_title_bout(self):
+        def lineup(db, slug):
+            if slug == 'boxing-692278':
+                return [dict(number=1, red='Jo Ray', blue='Taylor Brook', details='')]
+            return None
+
+        with patch('fight_sheet.cached_amateur_lineup', side_effect=lineup), \
+             patch('fight_sheet.voting_is_open', side_effect=lambda event: event['category'] == 'boxing'):
+            page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
+        [feature] = page.select('.sheet-poll')
+        self.assertIn('Jo Ray', feature.text)
+        self.assertIn('boxing-692278', feature.a['href'])
+
+    def test_changed_or_unavailable_issue_cards_cannot_supply_a_poll(self):
+        filed = FIRST_EDITION['cards'][0]
+        issue = dict(FIRST_EDITION, friday='2027-01-01', cards=[dict(filed, date='2027-01-01')])
+        with patch('fight_sheet.read_weekend_edition', return_value=issue):
+            page = BeautifulSoup(self.client.get('/regional/friday/2027-01-01').data, 'html.parser')
+            self.assertIsNone(page.select_one('.sheet-poll'))
+        with patch('fight_sheet.cached_amateur_lineup', return_value=[]):
+            page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
+            self.assertIsNone(page.select_one('.sheet-poll'))
