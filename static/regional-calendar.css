@@ -1,0 +1,106 @@
+.regional-front {
+    --ink: #142e4b;
+    --muted: #495c6c;
+    --line: #cecdc5;
+    --paper: #fffdf8;
+    --gold: #ffcb55;
+    --red: #a63128;
+    --display: Impact, 'Arial Narrow', 'Franklin Gothic Heavy', Arial, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+.regional-banner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 29%;
+    align-items: center;
+    background: var(--ink);
+    color: var(--paper);
+    border-bottom: 5px solid var(--gold);
+}
+.regional-lockup {
+    padding: clamp(18px, 3vw, 36px) clamp(16px, 4vw, 50px);
+    min-width: 0;
+}
+.regional-brand { display: inline-block; font: italic 900 clamp(1rem, 2vw, 1.6rem)/1 Arial, sans-serif; color: white; letter-spacing: -.045em; text-transform: uppercase; text-decoration: none; }
+.regional-brand strong { color: var(--gold); }
+.regional-front .regional-banner h1 { margin: clamp(14px, 2.4vw, 26px) 0 0; text-align: left; text-transform: uppercase; }
+.region-name { display: flex; align-items: center; gap: .6em; font: 800 clamp(.72rem, 1.3vw, .88rem)/1.25 Arial, sans-serif; letter-spacing: .19em; color: var(--gold); }
+.region-name::after { content: ''; width: 2.6em; height: 2px; background: currentColor; }
+.region-title { display: block; margin-top: 4px; font: 900 clamp(2.7rem, 7vw, 5.8rem)/.98 var(--display); letter-spacing: .005em; }
+.region-title, .regional-spread h2, .date-block strong { font-synthesis: none; }
+.regional-poster-art {
+    position: relative;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    isolation: isolate;
+    pointer-events: none;
+    clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%);
+    background: radial-gradient(ellipse at 62% 51%, #ffedac 0 40%, transparent 41%),
+                radial-gradient(#bb842d 1px, transparent 1.2px) 0 0 / 6px 6px, var(--gold);
+}
+.regional-poster-art::before {
+    content: ''; position: absolute; z-index: -1; width: 140%; height: 18%;
+    border-block: 3px solid var(--red); transform: rotate(-13deg);
+}
+.regional-poster-art img { display: block; width: clamp(100px, 17vw, 196px); height: auto; max-width: 97%; transform: translateX(4%); }
+.regional-sports { display: flex; align-items: stretch; flex-wrap: wrap; gap: 4px; padding: 6px clamp(12px, 3vw, 36px); background: #f5f0e5; border-bottom: 1px solid var(--line); }
+.regional-sports a { min-width: 60px; padding: 13px 12px; text-align: center; font-weight: 800; color: var(--muted); text-decoration: none; }
+.regional-sports a[aria-current] { background: var(--ink); color: white; box-shadow: inset 0 -3px 0 var(--gold); }
+.regional-sports .local-desk-link { margin-left: auto; align-self: center; padding: 8px; border: 0; font-size: .78rem; font-weight: 500; }
+.regional-front a:hover { text-decoration: underline; }
+.regional-front :is(a, summary, button):focus-visible { outline: 3px solid #b45e04; outline-offset: 3px; }
+.regional-jumps { display: none; }
+.regional-spread { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); }
+.coverage-feed, .fight-schedule { padding: clamp(18px, 3vw, 36px); min-width: 0; }
+.fight-schedule { background: #f5f2e9; border-left: 1px solid var(--line); }
+.regional-spread h2 { font: 800 clamp(1.35rem, 2.6vw, 1.9rem)/1.1 var(--display); text-transform: uppercase; letter-spacing: .015em; margin: 0; padding-bottom: 10px; border-bottom: 3px solid var(--ink); }
+.feed-story { padding: 22px 0; }
+.feed-story + .feed-story { border-top: 1px solid var(--line); }
+.feed-byline, .feed-actions, .event-links { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; }
+.feed-byline { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.feed-byline strong { text-transform: uppercase; font-size: .72rem; letter-spacing: .12em; color: var(--red); }
+.feed-story h3 { margin: 10px 0; font: 850 clamp(1.5rem, 3vw, 2.2rem)/1.08 Arial, sans-serif; letter-spacing: -.045em; text-wrap: balance; }
+.feed-story:first-of-type h3 { font-size: clamp(1.9rem, 3.8vw, 3.15rem); }
+.feed-story h3 a.story-title { font: inherit; color: var(--ink); text-decoration: none; }
+.feed-summary { font: 1.08rem/1.5 Georgia, serif; max-width: 65ch; margin: 12px 0; }
+.feed-actions { margin-top: 12px; }
+.feed-actions > a { display: inline-block; color: var(--ink); background: var(--gold); border: 1px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); padding: 10px 15px; font-size: .9rem; font-weight: 700; text-decoration: none; }
+.feed-actions .share-link :is(button, a) { color: var(--muted); font: 600 .85rem/1.2 Arial, sans-serif; }
+.feed-actions .share-link button { padding: 10px; border: 1px solid var(--line); background: var(--paper); }
+.feed-actions .share-link .story-meta:empty { margin: 0; }
+.story-card-event { margin: 15px 0 0; font-size: .85rem; color: var(--muted); }
+.story-card-event a, .event-links a, .regional-jumps a { color: var(--ink); text-underline-offset: 3px; }
+.fight-dates { list-style: none; margin: 0; padding: 0; }
+.fight-dates li { display: grid; grid-template-columns: 3.3rem 1fr; align-items: start; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.date-block { display: grid; text-align: center; background: var(--paper); border: 1px solid var(--ink); }
+.date-block span, .date-block small { font: 800 .67rem/1.2 Arial, sans-serif; text-transform: uppercase; letter-spacing: .08em; }
+.date-block span { padding: 4px 2px; background: var(--ink); color: white; }
+.date-block strong { padding: 3px 0; font: 800 1.7rem/1 var(--display); }
+.date-block small { border-top: 1px dashed #8e8c83; padding: 3px 2px; color: var(--muted); }
+.friday-card .date-block { background: #fff2c9; }
+.friday-card .date-block span { background: var(--red); }
+.friday-mark { display: block; width: fit-content; margin-bottom: 5px; color: var(--red); font: italic 900 .73rem/1.2 Arial, sans-serif; text-transform: uppercase; letter-spacing: .06em; }
+.fight-dates h3 { margin: 0; font: 750 1.13rem/1.25 Arial, sans-serif; }
+.fight-dates h3 a { color: var(--ink); text-decoration: none; }
+.fight-dates p { margin: 5px 0; color: var(--muted); font-size: .88rem; line-height: 1.4; }
+.event-links { font-size: .8rem; font-weight: 650; margin-top: 7px; }
+.event-links a { position: relative; z-index: 1; }
+.fight-schedule details { margin-top: 12px; }
+.fight-schedule summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+@media (max-width: 760px) {
+    .regional-spread { display: block; }
+    .fight-schedule { border-left: 0; border-top: 1px solid var(--line); }
+    .regional-jumps { display: flex; gap: 20px; padding: 12px 18px 0; font: 600 .85rem/1.6 Arial, sans-serif; }
+}
+@media (max-width: 480px) {
+    .regional-banner { grid-template-columns: minmax(0, 1fr) 30%; }
+    .region-title { font-size: clamp(2.05rem, 10vw, 2.85rem); }
+    .regional-sports .local-desk-link { min-width: 0; max-width: 9em; }
+}

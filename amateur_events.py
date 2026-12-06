@@ -231,6 +231,18 @@ def cached_amateur_lineup(db_file, slug):
     return json.loads(row[0]) if row else None
 
 
+def calendar_bout_counts(db_file, slugs):
+    """Count the rows the event page will show, honoring local and source lineup overrides."""
+    counts = {slug: len(COVERAGE.get(slug, {}).get('bouts', ())) for slug in slugs}
+    with closing(sqlite3.connect(db_file, timeout=30)) as conn:
+        counts.update(conn.execute('''SELECT slug, json_array_length(bouts_json) FROM amateur_bout_lineups
+            WHERE slug IN (SELECT value FROM json_each(?))''', (json.dumps(slugs),)))
+    local = current_app.extensions.get('local_regional_cards') if has_app_context() else None
+    if local:
+        counts.update(local.lineup_counts(slugs))
+    return counts
+
+
 def brief_submission_cards(db_file, *, include_unconfirmed=False):
     """Research requires named matchups. A promoter can speak for any Regional card."""
     cards = {slug: dict(title=event['title'], date=str(event['date']),

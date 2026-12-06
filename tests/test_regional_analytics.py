@@ -6,7 +6,7 @@ from unittest.mock import patch
 from bs4 import BeautifulSoup
 from flask import render_template_string
 
-from amateur_coverage import COVERAGE
+from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from app import create_app
 from interview_preview import interview_article_key, register_interview_desk
 from interview_storage import Interview, InterviewStore
@@ -75,6 +75,52 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
         with self.store.card(self.slug, write=True) as items:
             items[pair].status = 'Draft ready'
         self.assertEqual(self.client.get(report_path).status_code, 404)
+
+    def test_feed_orders_published_coverage_across_cards_and_links_directly_to_each_story(self):
+        second = 'mma-ringside-night'
+        boxing = 'boxing-692278'
+        self.enterContext(patch.dict(COVERAGE, {second: {
+            'title': 'Ringside Night', 'sport': 'Amateur MMA', 'date': '2026-11-28',
+            'venue': 'Sacramento', 'official_url': 'https://example.org/ringside-night',
+        }}))
+        self.enterContext(patch.dict(ARTICLES_BY_EVENT, {boxing: {'ringside': {
+            'title': 'From the boxing ring', 'type': 'Report', 'body': 'From ringside.',
+            'published_on': '2026-12-06',
+        }}}))
+        fighter = Interview('Jayden Allanach', 'Ryan Harwell', status='Published', title='Inside camp',
+                            body='We train at home.', published_at='2026-12-02T22:00:00+00:00')
+        promoter = Interview('Alex', '', status='Published', interview_kind='promoter', title='Meet the promoter',
+                             body='Our club is hosting.', published_at='2026-12-04T22:00:00+00:00')
+        private = Interview('Blair', '', status='Draft ready', title='Unpublished preview')
+        for slug, item in [(self.slug, fighter), (second, promoter), (second, private)]:
+            with self.store.card(slug, write=True) as items:
+                items[item.fighter, item.opponent] = item
+
+        calendar = self.page('/regional')
+        cards = calendar.select('#amateur-mma .regional-story-card')
+        expected = [
+            (second, 'interviews/' + interview_article_key(promoter), promoter.title, '2026-12-04'),
+            (self.slug, 'stories/first-time-fan', ARTICLES_BY_EVENT[self.slug]['first-time-fan']['title'],
+             '2026-12-03'),
+            (self.slug, 'interviews/' + interview_article_key(fighter), fighter.title, '2026-12-02'),
+        ]
+        self.assertEqual(len(cards), len(expected))
+        for card, (slug, suffix, title, day) in zip(cards, expected):
+            with self.subTest(title=title):
+                event_path = '/regional/events/' + slug
+                story_path = event_path + '/' + suffix
+                headline = card.select_one('h3 a')
+                self.assertEqual((headline.get_text(strip=True), headline['href']), (title, story_path))
+                self.assertTrue(any(a.get_text(' ', strip=True).startswith('Read ')
+                                    for a in card.find_all('a', href=story_path)))
+                self.assertEqual(card.select_one('time')['datetime'], day)
+                self.assertEqual(card.select_one('[data-share-path]')['data-share-path'], story_path)
+                event_link = card.select_one('[data-regional-action="open_event"]')
+                self.assertEqual(event_link['href'], event_path)
+                self.assertIn('Event page', event_link.parent.get_text(' ', strip=True))
+                self.assertEqual(self.page(story_path).h1.get_text(strip=True), title)
+        self.assertEqual([a['href'] for a in calendar.select('#amateur-boxing .regional-story-card h3 a')],
+                         [f'/regional/events/{boxing}/stories/ringside'])
 
     def test_private_invites_desk_errors_and_local_previews_omit_analytics(self):
         pair = ('Jayden Allanach', 'Ryan Harwell')

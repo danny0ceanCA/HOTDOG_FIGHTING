@@ -1,71 +1,93 @@
 {% extends "base.html" %}
-{% from 'coverage_layout.html' import assets, story_card %}
 {% block head %}
-{{ assets() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-calendar.css') }}">
 <script defer src="{{ url_for('static', filename='regional_calendar.js') }}"></script>
+<script defer src="{{ url_for('static', filename='share_link.js') }}"></script>
 {% endblock %}
 {% block title %}California Regional Fights | HOTDOG FIGHTING{% endblock %}
+
 {% macro event_list(cards, section) %}
-<ul data-regional-section="{{ section }}">
+<ul class="fight-dates" data-regional-section="{{ section }}">
     {% for card in cards %}
-    <li class="story-card regional-card" data-event-slug="{{ card.slug }}">
-        <h3 class="story-title">
-            <a class="story-title regional-card-link" href="{{ url_for('amateur_event_page', slug=card.slug) }}" data-regional-action="open_event">{{ card.name }}</a>
-        </h3>
-        <p class="story-meta">
-            <time datetime="{{ card.date.isoformat() }}">{{ card.date.strftime('%a, %b %d, %Y') }}</time>
-            {% if card.end_date and card.end_date != card.date %}– <time datetime="{{ card.end_date.isoformat() }}">{{ card.end_date.strftime('%b %d, %Y') }}</time>{% endif %}
-            · {{ card.venue }}
-        </p>
-        {% if card.details %}<p class="story-meta">{{ card.details }}</p>{% endif %}
-        <a class="regional-card-source" href="{{ card.url }}" data-regional-action="official_card">{{ card.source }}</a>
+    {% set is_friday = card.date.weekday() == 4 %}
+    <li class="regional-card{% if is_friday %} friday-card{% endif %}" data-event-slug="{{ card.slug }}">
+        <time class="date-block" datetime="{{ card.date.isoformat() }}" aria-label="{{ card.date.strftime('%B %d, %Y') }}">
+            <span>{{ card.date.strftime('%b') }}</span><strong>{{ card.date.day }}</strong><small>{{ card.date.strftime('%a') }}</small>
+        </time>
+        <div>
+            {% if is_friday %}<span class="friday-mark">Hotdog Friday</span>{% endif %}
+            <h3><a class="regional-card-link" href="{{ url_for('amateur_event_page', slug=card.slug) }}" data-regional-action="open_event">{{ card.name }}</a></h3>
+            <p>{{ card.venue }}</p>
+            <p>{{ card.date.strftime('%a, %b %d, %Y') }}{% if card.end_date and card.end_date != card.date %} – <time datetime="{{ card.end_date.isoformat() }}">{{ card.end_date.strftime('%b %d, %Y') }}</time>{% endif %}{% if card.details %} · {{ card.details }}{% endif %}</p>
+            <div class="event-links">
+                {% if card.bout_count %}<a href="{{ url_for('amateur_event_page', slug=card.slug, _anchor='bout-card-heading') }}" data-regional-action="open_event">{{ card.bout_count }} listed {{ 'bout' if card.bout_count == 1 else 'bouts' }}</a>{% endif %}
+                <a href="{{ card.url }}" data-regional-action="official_card">{{ card.source }} <span aria-hidden="true">↗</span></a>
+            </div>
+        </div>
     </li>
     {% endfor %}
 </ul>
 {% endmacro %}
+
 {% block content %}
-<main class="news-section amateur-calendar" data-regional-page="calendar" data-sport="{{ sport }}">
-    <h1>California Regional Fights</h1>
-    {% if config.INTERVIEW_PREVIEW %}<p><a href="{{ url_for('interview_desk') }}">Open the local interview desk</a></p>{% endif %}
-    <nav class="section-tabs sport-selector" aria-label="Choose a Regional sport">
+<main class="amateur-calendar regional-front" data-regional-page="calendar" data-sport="{{ sport }}">
+    <header class="regional-banner" data-regional-section="masthead">
+        <div class="regional-lockup">
+            <a href="{{ url_for('home') }}" class="regional-brand" data-regional-action="site_navigation" data-destination="home">Hotdog <strong>Fighting</strong></a>
+            <h1><span class="region-name">California</span> <span class="region-title">Regional Fights</span></h1>
+        </div>
+        <div class="regional-poster-art" aria-hidden="true">
+            <img src="{{ url_for('static', filename='flying-frank.png') }}" alt="" width="486" height="486">
+        </div>
+    </header>
+    <nav class="regional-sports" aria-label="Choose a Regional sport">
         {% for key, label in [('mma', 'MMA'), ('boxing', 'Boxing')] %}
-        <a class="section-tab" href="{{ url_for('amateur', sport=key) }}" data-calendar-sport="{{ key }}"
+        <a href="{{ url_for('amateur', sport=key) }}" data-calendar-sport="{{ key }}"
            aria-controls="amateur-{{ key }}"{% if sport == key %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
+        {% if config.INTERVIEW_PREVIEW %}<a class="local-desk-link" href="{{ url_for('interview_desk') }}">Open the local interview desk</a>{% endif %}
     </nav>
     {% for name, calendar in calendars.items() %}
     <section id="amateur-{{ name }}"{% if name != sport %} hidden{% endif %}>
-        <nav class="amateur-section-links" aria-label="Amateur {{ 'MMA' if name == 'mma' else 'boxing' }} sections">
-            <a href="{{ url_for('amateur', sport=name, _anchor=name ~ '-interviews') }}" data-regional-action="jump_section" data-regional-section="interviews">Interviews &amp; Articles</a>
+        <nav class="regional-jumps" aria-label="On this page">
+            <a href="{{ url_for('amateur', sport=name, _anchor=name ~ '-interviews') }}" data-regional-action="jump_section" data-regional-section="coverage">Latest coverage</a>
             <a href="{{ url_for('amateur', sport=name, _anchor=name ~ '-upcoming') }}" data-regional-action="jump_section" data-regional-section="upcoming">Upcoming events</a>
         </nav>
-        <div class="amateur-calendar-columns">
-            <section aria-labelledby="{{ name }}-interviews" data-regional-section="interviews">
-                <h2 id="{{ name }}-interviews" tabindex="-1">Interviews &amp; Articles</h2>
-                {% set desk_interviews = published_by_sport(name) if config.INTERVIEW_DESK_ENABLED else [] %}
-                {% for event_slug, event_title, item in desk_interviews %}
-                {% set key = interview_article_key(item) %}
-                {{ story_card(item.title, 'Promoter Preview' if item.interview_kind == 'promoter' else 'Interview', item.published_on,
-                              url_for('preview_interview_article', slug=event_slug, key=key),
-                              event_slug, key.rsplit('-', 1)[-1], event_title=event_title, interview=true) }}
-                {% endfor %}
-                {% for event_slug, event_title, story_slug, article in calendar.articles %}
-                {{ story_card(article.title, article.type, article.published_on,
-                              url_for('amateur_story', slug=event_slug, story_slug=story_slug),
-                              event_slug, story_slug, summary=article.summary, event_title=event_title) }}
+        <div class="regional-spread">
+            <section class="coverage-feed" aria-labelledby="{{ name }}-interviews" data-regional-section="coverage">
+                <h2 id="{{ name }}-interviews" tabindex="-1">Latest coverage</h2>
+                {% for story in calendar.coverage %}
+                <article class="feed-story regional-story-card" data-event-slug="{{ story.event_slug }}" data-story-slug="{{ story.story_slug }}">
+                    <div class="feed-byline"><strong>{{ story.kind }}</strong>{% if story.published_on %}<time datetime="{{ story.published_on }}">{{ story.published_on|publication_label }}</time>{% endif %}</div>
+                    {% set action = 'open_interview' if story.interview else 'open_article' %}
+                    <h3><a class="story-title" href="{{ story.path }}" data-regional-action="{{ action }}">{{ story.title }}</a></h3>
+                    {% if story.summary %}<p class="feed-summary">{{ story.summary }}</p>{% endif %}
+                    <div class="feed-actions"><a href="{{ story.path }}" data-regional-action="{{ action }}">Read {{ 'interview' if story.interview and story.kind != 'Promoter Preview' else 'article' }} <span aria-hidden="true">→</span></a>
+                        {% with share_label = 'Copy article link', share_path = story.path %}{% include 'share_link.html' %}{% endwith %}
+                    </div>
+                    <p class="story-card-event">Event page · <a href="{{ url_for('amateur_event_page', slug=story.event_slug) }}" data-regional-action="open_event">{{ story.event_title }}</a></p>
+                </article>
                 {% else %}
-                {% if not desk_interviews %}<p>No interviews or articles published yet.</p>{% endif %}
+                <p class="no-coverage">No {{ 'MMA' if name == 'mma' else 'boxing' }} stories have been published yet.</p>
                 {% endfor %}
             </section>
-            <section aria-labelledby="{{ name }}-upcoming">
+            <section class="fight-schedule" aria-labelledby="{{ name }}-upcoming">
                 <h2 id="{{ name }}-upcoming" tabindex="-1">Upcoming events</h2>
-                {% if calendar.upcoming %}{{ event_list(calendar.upcoming, 'upcoming') }}{% else %}<p>No upcoming events listed.</p>{% endif %}
+                {% if calendar.upcoming %}
+                {{ event_list(calendar.upcoming[:4], 'upcoming') }}
+                {% if calendar.upcoming|length > 4 %}
+                <details class="more-cards"><summary>More upcoming events ({{ calendar.upcoming|length - 4 }})</summary>
+                    {{ event_list(calendar.upcoming[4:], 'upcoming') }}
+                </details>
+                {% endif %}
+                {% else %}<p>No upcoming events listed.</p>{% endif %}
+                {% if calendar.past %}
+                <details class="past-cards"><summary>Past events ({{ calendar.past|length }})</summary>
+                    {{ event_list(calendar.past, 'past') }}
+                </details>
+                {% endif %}
             </section>
         </div>
-        {% if calendar.past %}
-        <h2>Past events</h2>
-        {{ event_list(calendar.past, 'past') }}
-        {% endif %}
     </section>
     {% endfor %}
 </main>

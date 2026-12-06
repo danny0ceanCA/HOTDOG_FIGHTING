@@ -71,6 +71,11 @@ class LocalCards:
             row = conn.execute('SELECT lineup FROM desk_event_lineups WHERE slug=?', (slug,)).fetchone()
         return json.loads(row[0]) if row and row[0] is not None else None
 
+    def lineup_counts(self, slugs):
+        with closing(self.connect()) as conn:
+            return dict(conn.execute('''SELECT slug, json_array_length(lineup) FROM desk_event_lineups
+                WHERE lineup IS NOT NULL AND slug IN (SELECT value FROM json_each(?))''', (json.dumps(slugs),)))
+
     def event(self, slug):
         event = regional_event(self.db_file, slug)
         if not event:

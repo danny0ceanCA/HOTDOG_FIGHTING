@@ -24,20 +24,23 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return BeautifulSoup(response.data, 'html.parser')
 
-    def test_both_sports_show_interviews_then_upcoming_events(self):
+    def test_both_sports_link_to_coverage_and_upcoming_events(self):
         amateur = self.page('/regional')
         for sport in ('mma', 'boxing'):
             with self.subTest(sport=sport):
                 panel = amateur.find(id=f'amateur-{sport}')
-                headings = panel.select('.amateur-calendar-columns > section > h2')
+                headings = panel.select('h2[id]')
                 self.assertEqual([heading.get_text(strip=True) for heading in headings],
-                                 ['Interviews & Articles', 'Upcoming events'])
-                self.assertEqual([link['href'] for link in panel.select('.amateur-section-links a')],
-                                 [f'/regional/{sport}#{sport}-interviews', f'/regional/{sport}#{sport}-upcoming'])
-        self.assertIsNotNone(amateur.select_one('#amateur-mma .amateur-feature').find(
+                                 ['Latest coverage', 'Upcoming events'])
+                sections = [f'{sport}-interviews', f'{sport}-upcoming']
+                self.assertEqual([heading['id'] for heading in headings], sections)
+                self.assertEqual([link['href'] for link in panel.select('[data-regional-action="jump_section"]')],
+                                 [f'/regional/{sport}#{section}' for section in sections])
+        self.assertIsNotNone(amateur.select_one('#amateur-mma .regional-story-card').find(
             'a', href=EVENT_PATH + '/stories/first-time-fan'))
-        self.assertIn('No interviews or articles published yet.',
-                      amateur.find(id='amateur-boxing').get_text(' ', strip=True))
+        boxing_feed = amateur.select_one('[aria-labelledby="boxing-interviews"]')
+        self.assertFalse(boxing_feed.select('article'))
+        self.assertIn('No boxing stories have been published yet.', boxing_feed.get_text(' ', strip=True))
 
     def test_regional_navigation_and_legacy_urls(self):
         home_nav = self.page('/').select_one('nav[aria-label="Main navigation"]')

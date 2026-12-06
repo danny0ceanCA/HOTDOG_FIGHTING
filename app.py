@@ -9,12 +9,12 @@ from pathlib import Path
 from secrets import token_urlsafe
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from flask import Flask, abort, g, render_template, request
+from flask import Flask, abort, g, render_template, request, url_for
 from werkzeug.exceptions import HTTPException
 
 from news import aggregate_news, init_db
 from amateur_events import (
-    AMATEUR_EVENTS, PACIFIC, cached_amateur_events, card_slug, init_amateur_events,
+    AMATEUR_EVENTS, PACIFIC, cached_amateur_events, calendar_bout_counts, card_slug, init_amateur_events,
     refresh_amateur_events, refresh_amateur_lineups, regional_event,
 )
 from amateur_coverage import ARTICLES_BY_EVENT
@@ -110,6 +110,7 @@ def create_app(db_file=None, discussion_database_url=None):
         today = datetime.now(PACIFIC).date()
         imported = cached_amateur_events(app.config['DB_FILE'])
         calendars = {}
+        events = {}
         for name, starter in AMATEUR_EVENTS.items():
             cards = starter
             if name in imported:
@@ -119,19 +120,34 @@ def create_app(db_file=None, discussion_database_url=None):
             cards = [dict(card, slug=card_slug(name, card['url'])) for card in cards]
             if 'local_regional_cards' in app.extensions:
                 cards = app.extensions['local_regional_cards'].calendar(name, cards)
+            counts = calendar_bout_counts(app.config['DB_FILE'], [card['slug'] for card in cards])
+            for card in cards:
+                card['bout_count'] = counts[card['slug']]
+                events[card['slug']] = (name, card['name'])
             cards.sort(key=lambda card: (card['date'], card['name']))
             calendars[name] = {
                 'upcoming': [card for card in cards if card.get('end_date', card['date']) >= today],
                 'past': [card for card in reversed(cards) if card.get('end_date', card['date']) < today],
-                'articles': [],
+                'coverage': [],
             }
-        for slug, articles in published_catalog().items():
-            event = regional_event(app.config['DB_FILE'], slug)
-            if event and event['calendar_visible']:
-                calendars[event['category']]['articles'].extend(
-                    (slug, event['title'], story_slug, article) for story_slug, article in articles.items())
-        for calendar in calendars.values():
-            calendar['articles'].sort(key=lambda row: row[3].get('published_on') or '', reverse=True)
+        stories = [
+            dict(event_slug=slug, story_slug=key, title=article['title'], kind=article['type'],
+                 published_on=article.get('published_on'), published_at='', summary=article.get('summary'),
+                 interview=False, path=url_for('amateur_story', slug=slug, story_slug=key))
+            for slug, articles in published_catalog().items() for key, article in articles.items()
+        ]
+        if 'regional_interview_feed' in app.extensions:
+            stories.extend(app.extensions['regional_interview_feed']())
+        stories.sort(key=lambda story: (story['published_on'] or '', story['published_at'], story['path']), reverse=True)
+        for story in stories:
+            slug = story['event_slug']
+            if slug not in events:
+                # Published stories can outlive their listing in the upcoming/recent calendar.
+                event = regional_event(app.config['DB_FILE'], slug)
+                events[slug] = (event['category'], event['title']) if event and event['calendar_visible'] else None
+            if events[slug]:
+                category, title = events[slug]
+                calendars[category]['coverage'].append(dict(story, event_title=title))
         return render_template('amateur.html', sport=sport, calendars=calendars)
 
     @app.get('/amateur/events/<slug>/stories/<story_slug>')

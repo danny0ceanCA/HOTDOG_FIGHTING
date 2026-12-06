@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -7,7 +8,7 @@ from bs4 import BeautifulSoup
 
 from amateur_coverage import ARTICLES_BY_EVENT
 from amateur_events import (
-    cached_amateur_events, parse_camo, parse_usa_boxing, refresh_amateur_events, refresh_amateur_lineups,
+    AMATEUR_EVENTS, cached_amateur_events, parse_camo, parse_usa_boxing, refresh_amateur_events, refresh_amateur_lineups,
 )
 from app import create_app
 
@@ -53,6 +54,46 @@ CAMO_LINEUP = '''
 
 
 class AmateurCalendarTests(unittest.TestCase):
+    def test_hotdog_friday_marks_only_cards_starting_on_friday_in_both_sports(self):
+        dates = [('Thursday tournament', 10, 11), ('Friday card', 11, 11), ('Saturday card', 12, 12)]
+        fixtures = {
+            sport: [dict(seeds[0], name=name, date=date(2026, 12, start), end_date=date(2026, 12, end),
+                         url=f'https://example.org/events/{sport}-{start}?EventID={start}')
+                    for name, start, end in dates]
+            for sport, seeds in AMATEUR_EVENTS.items()
+        }
+        with tempfile.TemporaryDirectory() as directory, patch.dict(AMATEUR_EVENTS, fixtures):
+            client = create_app(Path(directory) / 'test.db').test_client()
+            with patch('app.datetime') as clock:
+                clock.now.return_value = datetime(2026, 12, 9)
+                page = BeautifulSoup(client.get('/regional').data, 'html.parser')
+        for sport in ('mma', 'boxing'):
+            with self.subTest(sport=sport):
+                rows = page.select(f'#amateur-{sport} .regional-card')
+                self.assertEqual([row.h3.get_text(strip=True) for row in rows], [name for name, _, _ in dates])
+                self.assertEqual([[mark.get_text(' ', strip=True) for mark in row.select('.friday-mark')]
+                                  for row in rows], [[], ['Hotdog Friday'], []])
+
+    def test_calendar_keeps_ongoing_events_upcoming_and_orders_each_section(self):
+        seed = AMATEUR_EVENTS['boxing'][0]
+        cards = [dict(seed, name=title, date=date(2026, 12, start), end_date=date(2026, 12, end),
+                      url=f'https://example.org/calendar?EventID={index}')
+                 for index, (title, start, end) in enumerate([
+                     ('Next card', 18, 18), ('Earlier card', 1, 1),
+                     ('Ongoing tournament', 9, 11), ('Most recent card', 8, 9),
+                 ])]
+        with tempfile.TemporaryDirectory() as directory, patch.dict(AMATEUR_EVENTS, boxing=cards):
+            client = create_app(Path(directory) / 'test.db').test_client()
+            with patch('app.datetime') as clock:
+                clock.now.return_value = datetime(2026, 12, 11)
+                page = BeautifulSoup(client.get('/regional/boxing').data, 'html.parser')
+        boxing = page.find(id='amateur-boxing')
+        for section, expected in [('upcoming', ['Ongoing tournament', 'Next card']),
+                                  ('past', ['Most recent card', 'Earlier card'])]:
+            with self.subTest(section=section):
+                rows = boxing.select(f'[data-regional-section="{section}"] .regional-card h3')
+                self.assertEqual([row.get_text(strip=True) for row in rows], expected)
+
     def test_shared_event_and_story_pick_up_an_official_venue_change(self):
         with tempfile.TemporaryDirectory() as directory:
             db_file = Path(directory) / 'test.db'
@@ -169,6 +210,11 @@ class AmateurCalendarTests(unittest.TestCase):
             self.assertIn('Red Fighter vs. Blue Fighter', first)
             self.assertIn('135 lbs · 3 × 2:00 · Club Title', first)
             self.assertIn('Another Fighter vs. Other Fighter', page.select_one('#bout-5').get_text(' ', strip=True))
+            calendar = BeautifulSoup(client.get('/regional').data, 'html.parser')
+            lineup = calendar.select_one('#amateur-mma .regional-card').find('a', href=path + '#bout-card-heading')
+            self.assertEqual(lineup.get_text(strip=True), '2 listed bouts')
+            self.assertIsNotNone(page.find(id='bout-card-heading'))
+            self.assertIsNone(calendar.select_one('#amateur-boxing .regional-card a[href$="#bout-card-heading"]'))
 
     def test_imported_cards_have_separate_pages_and_coverage(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -180,8 +226,11 @@ class AmateurCalendarTests(unittest.TestCase):
             regional = BeautifulSoup(client.get('/regional').data, 'html.parser')
             mma_path = '/regional/events/mma-california-card'
             boxing_path = '/regional/events/boxing-101'
-            links = regional.select('a.regional-card-link')
+            links = regional.select('.regional-card h3 a[data-regional-action="open_event"]')
             self.assertEqual({link['href'] for link in links}, {mma_path, boxing_path})
+            self.assertIsNotNone(regional.select_one('#amateur-mma details:not([open])').find('a', href=mma_path))
+            self.assertIsNotNone(regional.select_one(
+                f'#amateur-boxing [data-regional-section="upcoming"] .regional-card a[href="{boxing_path}"]'))
 
             boxing = BeautifulSoup(client.get(boxing_path).data, 'html.parser')
             self.assertEqual(boxing.h1.get_text(strip=True), 'California Boxing')

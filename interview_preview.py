@@ -13,6 +13,7 @@ import sqlite3
 from secrets import compare_digest, token_urlsafe
 from socket import gaierror
 from threading import Timer
+from textwrap import shorten
 from time import monotonic, time
 from unicodedata import normalize
 from urllib.error import HTTPError, URLError
@@ -246,7 +247,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     @app.context_processor
     def preview_context():
         return {'csrf': lambda: session.setdefault('csrf', token_urlsafe(24)),
-                'published_interviews': published, 'published_by_sport': published_by_sport,
+                'published_interviews': published,
                 'interview_invite_url': interview_invite_url, 'interview_article_key': interview_article_key,
                 'fighter_pair_guard': fighter_pair_guard}
 
@@ -269,16 +270,18 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     if preview and not database_url:
         app.extensions['local_published_interviews'] = published
 
-    def published_by_sport(sport):
-        stories = []
-        events = {}
+    def regional_interview_feed():
         for slug, item in publications():
-            if slug not in events:
-                events[slug] = regional_event(app.config['DB_FILE'], slug)
-            event = events[slug]
-            if event and event['calendar_visible'] and event['category'] == sport:
-                stories.append((slug, event['title'], item))
-        return stories
+            key = interview_article_key(item)
+            promoter = item.interview_kind == 'promoter'
+            lead = next((p for p in (item.body or '').splitlines() if p.strip() and not p.startswith('## ')), '')
+            yield dict(event_slug=slug, story_slug=key.rsplit('-', 1)[-1], title=item.title,
+                       kind='Promoter Preview' if promoter else 'Interview', interview=True,
+                       summary=shorten(lead, width=200, placeholder='…'),
+                       published_on=item.published_on.isoformat() if item.published_on else None,
+                       published_at=item.published_at or '', path=url_for('preview_interview_article', slug=slug, key=key))
+
+    app.extensions['regional_interview_feed'] = regional_interview_feed
 
     def desk_redirect(slug):
         return redirect(url_for('interview_desk', event=slug))
