@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% from 'coverage_layout.html' import assets, masthead, hero, publication_date %}
+{% block title %}Hotdog’s Friday Fight Sheet · {{ weekend }} | Hotdog Fighting{% endblock %}
+{% block head %}
+{{ assets() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='fight-sheet.css') }}">
+<link rel="canonical" href="{{ public_share_url(share_path) }}">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Hotdog’s Friday Fight Sheet · {{ weekend }}">
+<meta property="og:description" content="{{ issue.intro }}">
+<meta property="og:url" content="{{ public_share_url(share_path) }}">
+{% endblock %}
+{% block content %}
+<main class="regional-story fight-sheet" data-regional-page="fight_sheet" data-sport="regional" data-story-slug="{{ issue.friday }}">
+    {{ masthead({'category':'mma'}) }}
+    <article class="regional-page-content">
+        {{ hero({'sport':'California'}, 'Weekend guide', 'Hotdog’s Friday Fight Sheet') }}
+        <p class="sheet-weekend">{{ weekend }}</p>
+        <div class="story-tools story-dateline">
+            <span>{{ publication_date(issue.published_on) }}{% if issue.updated_on != issue.published_on %} · Updated {{ issue.updated_on|publication_label }}{% endif %}</span>
+            {% with share_label = 'Copy Fight Sheet link' %}{% include 'share_link.html' %}{% endwith %}
+        </div>
+        <p class="sheet-intro">{{ issue.intro }}</p>
+        {% if cards %}<p class="sheet-zone">All times Pacific. Check the official listing before you head out.</p>{% endif %}
+        {% for day, entries in cards|groupby('date') %}
+        <section class="sheet-day">
+            <h2>{{ day|sheet_day }}</h2>
+            {% for card in entries %}
+            <article class="sheet-stop" data-event-slug="{{ card.slug }}">
+                <div class="sheet-location">{{ 'MMA' if card.sport == 'mma' else 'Boxing' }} · {{ card.venue }}</div>
+                <h3>{{ card.title }}</h3>
+                {% if card.end_date and card.end_date != card.date %}<p>Through {{ card.end_date|publication_label }}</p>{% endif %}
+                {% if card.rescheduled %}
+                <p>The Regional calendar now lists this card for {{ card.event.date|publication_label }}.</p>
+                {% elif card.lineup_changed %}
+                <p>The bout lineup has changed since this edition was filed. See the event page for the current matchups.</p>
+                {% else %}<p>{{ card.note }}</p>{% endif %}
+                <div class="sheet-links">
+                    {% if card.event %}<a href="{{ url_for('amateur_event_page', slug=card.slug) }}" data-regional-action="open_event">Event page</a>{% endif %}
+                    {% if card.event and card.interview %}<a href="{{ card.interview.path }}" data-regional-action="open_interview" data-story-slug="{{ card.interview.story_slug }}">{{ card.interview.title }}</a>{% endif %}
+                    <a href="{{ card.url }}" data-regional-action="official_card">{{ 'CAMO' if card.sport == 'mma' else 'USA Boxing' }} listing ↗</a>
+                </div>
+            </article>
+            {% endfor %}
+        </section>
+        {% endfor %}
+        <a class="sheet-return" href="{{ url_for('amateur') }}">California Regional calendar →</a>
+    </article>
+</main>
+{% endblock %}

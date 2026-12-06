@@ -1,0 +1,10 @@
+.sheet-weekend { margin: 18px 0; color: var(--red); font: 800 clamp(1.3rem, 3vw, 1.8rem)/1.2 Arial, sans-serif; }
+.sheet-intro { max-width: 56ch; font: 600 clamp(1.2rem, 2.8vw, 1.65rem)/1.4 Georgia, serif; }
+.sheet-zone, .sheet-location { color: #48596b; font-size: .9rem; }
+.sheet-day { margin: 2rem 0; }
+.sheet-day h2 { padding: .55em .75em; background: var(--ink); color: var(--paper); font-size: 1.2rem; border-left: 6px solid var(--mustard); }
+.sheet-stop { padding: .8em 0 1em; border-bottom: 1px solid #c9c5ba; }
+.sheet-stop h3 { margin: .3em 0; font: bold clamp(1.35rem, 3vw, 1.85rem)/1.1 Georgia, serif; }
+.sheet-stop p { max-width: 68ch; line-height: 1.55; }
+.sheet-links { display: flex; flex-wrap: wrap; gap: .5em 1em; }
+.sheet-links a, .sheet-return { color: var(--ink); font-weight: 700; text-underline-offset: .2em; }

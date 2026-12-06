@@ -2,6 +2,7 @@
 {% from 'coverage_layout.html' import assets, story_card, event_dates, masthead, hero %}
 {% block head %}
 {{ assets() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-corners.css') }}">
 {% set canonical = public_share_url(url_for('amateur_event_page', slug=event_slug)) %}
 {% if canonical %}
 <link rel="canonical" href="{{ canonical }}">
@@ -29,16 +30,40 @@
             {% endwith %}
         </div>
 
+        {% set interviews = published_interviews(event_slug) if config.INTERVIEW_DESK_ENABLED else [] %}
+        {% set matchups = lineup|lineup_corners(interviews) %}
+        {% set covered_bouts = matchups|map(attribute='bout.anchor')|list %}
         <nav class="event-section-nav" aria-label="On this event page">
             <a href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Community board</a>
             <a href="#coverage-heading" data-regional-action="jump_section" data-regional-section="coverage">Coverage</a>
+            {% if matchups %}<a href="#both-corners" data-regional-action="jump_section" data-regional-section="coverage">Both Corners</a>{% endif %}
             <a href="#bout-card-heading" data-regional-action="jump_section" data-regional-section="lineup">Lineup{% if lineup %} <span>({{ lineup|length }})</span>{% endif %}</a>
         </nav>
         {% include 'event_discussion.html' %}
+        {% if matchups %}
+        <section class="both-corners" data-regional-section="coverage" aria-labelledby="both-corners">
+            <h2 id="both-corners" tabindex="-1">Both Corners</h2>
+            {% for matchup in matchups %}
+            <details id="corners-{{ matchup.bout.anchor }}"{% if loop.first %} open{% endif %}>
+                <summary>Bout {{ matchup.bout.number }} · {{ matchup.bout.red }} vs. {{ matchup.bout.blue }}</summary>
+                {% if matchup.question %}<p class="corner-question">{{ matchup.question }}</p>{% endif %}
+                <div class="corner-quotes">
+                    {% for corner in matchup.corners %}
+                    {% set key = interview_article_key(corner.item) %}
+                    <figure>
+                        <figcaption>{{ corner.item.fighter }}’s take</figcaption>
+                        <blockquote>“{{ corner.quote }}”</blockquote>
+                        <a href="{{ url_for('preview_interview_article', slug=event_slug, key=key) }}" data-regional-action="open_interview" data-story-slug="{{ key.rsplit('-', 1)[-1] }}">Read {{ corner.item.fighter }}’s interview</a>
+                    </figure>
+                    {% endfor %}
+                </div>
+            </details>
+            {% endfor %}
+        </section>
+        {% endif %}
         <div class="amateur-coverage-grid">
             <section aria-labelledby="coverage-heading" data-regional-section="coverage">
                 <h2 id="coverage-heading" tabindex="-1">Interviews &amp; Articles</h2>
-                {% set interviews = published_interviews(event_slug) if config.INTERVIEW_DESK_ENABLED else [] %}
                 {% for item in interviews %}
                 {% set key = interview_article_key(item) %}
                 {{ story_card(item.title, 'Promoter Preview' if item.interview_kind == 'promoter' else 'Interview', item.published_on,
@@ -67,6 +92,7 @@
                         </div>
                         {% if bout.details %}<span class="story-meta">{{ bout.details }}</span>{% endif %}
                         {% if related %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=bout.story_slug) }}" data-regional-action="open_article" data-story-slug="{{ bout.story_slug }}">Related article</a>{% endif %}
+                        {% if bout.anchor in covered_bouts %}<a href="#corners-{{ bout.anchor }}" data-regional-action="jump_section" data-regional-section="coverage">Both Corners</a>{% endif %}
                     </li>
                     {% endfor %}
                 </ul>

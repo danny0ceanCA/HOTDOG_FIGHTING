@@ -1,0 +1,12 @@
+.share-kit { max-width: 920px; margin: 0 auto; color: #142e4b; }
+.share-kit h1 { text-align: left; font-size: clamp(2rem, 5vw, 3.4rem); margin: 20px 0 0; }
+.kit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.kit-grid section, .kit-poster { margin: 0; padding: 18px; border: 1px solid #cdc7b8; background: #fffdf6; }
+.kit-grid h2 { margin: 0 0 12px; }
+.kit-grid textarea { display: block; width: 100%; resize: vertical; box-sizing: border-box; padding: 10px; font: inherit; }
+.kit-poster { overflow-wrap: anywhere; }
+.kit-poster canvas { width: 100%; height: auto; }
+.kit-poster canvas:not([hidden]) + figcaption { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.share-kit .kit-button:not([hidden]) { display: inline-flex; min-height: 42px; box-sizing: border-box; margin-top: 12px; padding: 9px 14px; align-items: center; border: 1px solid #142e4b; background: #ffcb55; color: #142e4b; box-shadow: 2px 2px #142e4b; cursor: pointer; font: 700 .95rem Arial, sans-serif; text-decoration: none; }
+.share-kit :is(button, a, textarea):focus-visible { outline: 3px solid #a63128; outline-offset: 3px; }
+@media (max-width: 680px) { .kit-grid { grid-template-columns: 1fr; } }

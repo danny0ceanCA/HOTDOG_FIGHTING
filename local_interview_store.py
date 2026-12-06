@@ -68,15 +68,20 @@ class LocalInterviewStore(InterviewStore):
                 FROM interviews WHERE json_extract(details,'$.voice_hangup_at') <= ?
                 ORDER BY json_extract(details,'$.voice_hangup_at') LIMIT ?""", (now, limit)).fetchall()
 
-    def publications(self, slug=None):
-        sql = """SELECT event, fighter, opponent, json_extract(details,'$.title'), json_extract(details,'$.body'),
-                        json_extract(details,'$.published_at'), coalesce(json_extract(details,'$.interview_kind'),'fighter')
-                 FROM interviews WHERE json_extract(details,'$.status')='Published'"""
+    def publications(self, slug=None, *, with_corners=False):
+        turns_column = 'NULL'
+        if slug and with_corners:
+            turns_column = """CASE WHEN coalesce(json_extract(details,'$.interview_kind'),'fighter')='fighter'
+                AND instr(json_extract(details,'$.body'),'“')>0 THEN json_extract(details,'$.transcript') END"""
+        sql = f"""SELECT event, fighter, opponent, json_extract(details,'$.title'), json_extract(details,'$.body'),
+                         json_extract(details,'$.published_at'), coalesce(json_extract(details,'$.interview_kind'),'fighter'),
+                         {turns_column} FROM interviews WHERE json_extract(details,'$.status')='Published'"""
         with self.transaction() as conn:
             rows = conn.execute(sql + (' AND event=?' if slug is not None else '') +
                                 " ORDER BY coalesce(json_extract(details,'$.published_at'),'') DESC, event DESC, fighter DESC",
                                 (slug,) if slug is not None else ())
-            return [(event, PublishedInterview(*fields)) for event, *fields in rows]
+            return [(event, PublishedInterview.from_publication(*fields, json.loads(turns) if turns else None))
+                    for event, *fields, turns in rows]
 
     def brief_records(self, slug, opponents=None):
         opponents = self._opponents.get(slug, {}) if opponents is None else opponents

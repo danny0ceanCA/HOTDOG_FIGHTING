@@ -36,6 +36,7 @@ from regional_discussion import STORAGE_ERRORS, comment_boundary, discussion_pag
 from regional_operations import register_operations
 from desk_research import register_owner_research
 from regional_editorial import public_articles, register_local_editorial
+from regional_share_kit import share_kit_copy
 from regional_desk_cards import LocalCards, register_card_controls
 
 DEMO_PASSCODE = 'frank-preview'
@@ -253,9 +254,11 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
 
     def publications(slug=None):
         try:
+            if slug and request.endpoint in ('amateur_event_page', 'submit_event_comment'):
+                return store().publications(slug, with_corners=True)
             return store().publications(slug)
         except STORAGE_ERRORS as error:
-            if request.endpoint in ('amateur', 'amateur_event_page', 'submit_event_comment'):
+            if request.endpoint in ('amateur', 'amateur_event_page', 'submit_event_comment', 'friday_fight_sheet'):
                 app.logger.warning('Published interviews unavailable (%s)', type(error).__name__)
                 return []
             raise
@@ -292,6 +295,19 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     def require_owner():
         if not owner_signed_in():
             abort(403)
+
+    @app.get('/interview-desk/<slug>/share-kit/<key>')
+    def interview_share_kit(slug, key):
+        require_owner()
+        event = regional_event(app.config['DB_FILE'], slug) or abort(404)
+        with store().card(slug) as entries:
+            item = next((row for row in entries.values()
+                         if row.status == 'Published' and interview_article_key(row) == key), None)
+            if item is None:
+                abort(404)
+            kit = share_kit_copy(item, event['title'])
+        return render_template('interview_share_kit.html', slug=slug, key=key, event_title=event['title'],
+                               article_path=url_for('preview_interview_article', slug=slug, key=key), kit=kit)
 
     # Local desk extensions use the same owner session and CSRF checks as the original routes.
     def regional_limits(slug):

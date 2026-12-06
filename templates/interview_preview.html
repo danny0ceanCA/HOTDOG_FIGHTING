@@ -121,6 +121,7 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
                 <div>
                     <a class="section-tab" href="{{ url_for('preview_interview_article', slug=slug, key=interview_article_key(item)) }}">Read article</a>
                     <a class="section-tab" href="{{ url_for('interview_review', slug=slug, number=number) }}">Edit article</a>
+                    <a class="section-tab" href="{{ url_for('interview_share_kit', slug=slug, key=interview_article_key(item)) }}">Promoter share kit</a>
                 </div>
                 {% endif %}
             </div>
@@ -287,6 +288,7 @@ Private interview link: {{ invite }}</textarea>
     {% if session.interview_owner %}<p><a href="{{ url_for('interview_desk') }}">Back to the interview desk</a></p>{% endif %}
     {% elif view == 'review' %}
     <h1>Review interview</h1>
+    {% if item.status == 'Published' %}<p><a href="{{ url_for('interview_share_kit', slug=slug, key=interview_article_key(item)) }}">Promoter share kit</a></p>{% endif %}
     <p>{{ item.fighter }}{% if item.interview_kind == 'promoter' %} · Promoter Preview{% else %} vs. {{ item.opponent }}{% endif %} · {{ event.title }}</p>
     <div class="review-grid">
         <section class="story-card">

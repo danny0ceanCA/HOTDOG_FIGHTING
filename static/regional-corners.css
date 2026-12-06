@@ -1,0 +1,10 @@
+.both-corners { margin-block: 2rem; border-top: 4px solid var(--ink); }
+.both-corners > h2 { margin: 1rem 0; font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: -.04em; }
+.both-corners details { border-bottom: 1px solid #ccc8bc; }
+.both-corners summary { padding: .8rem 0; font-weight: 750; cursor: pointer; }
+.corner-question { margin: .2rem 0 .9rem; font: bold 1.13rem/1.3 Georgia, serif; }
+.corner-quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; padding-bottom: 1rem; }
+.corner-quotes figure { margin: 0; padding: 1rem; border-top: 3px solid var(--mustard); background: #f7f3e9; }
+.corner-quotes figcaption { color: var(--red); font-size: .85rem; font-weight: 750; }
+.corner-quotes blockquote { margin: .65rem 0 .9rem; font: 1.16rem/1.4 Georgia, serif; }
+.corner-quotes a { color: var(--ink); font-size: .88rem; font-weight: 700; }

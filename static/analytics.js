@@ -112,21 +112,26 @@
       if (selected) sport = selected.dataset.calendarSport;
     }
     const sports = ['mma', 'boxing'];
-    if (!['calendar', 'event', 'article', 'interview'].includes(page) || !sports.includes(sport)) return;
+    const sheet = page === 'fight_sheet' && sport === 'regional';
+    if (!sheet && (!['calendar', 'event', 'article', 'interview'].includes(page) || !sports.includes(sport))) return;
 
     function publicSlug(value) {
       return typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/i.test(value);
     }
     const eventSlug = main.dataset.eventSlug;
     const storySlug = main.dataset.storySlug;
-    if (page !== 'calendar' && !publicSlug(eventSlug)) return;
+    if (sheet && !/^\d{4}-\d{2}-\d{2}$/.test(storySlug || '')) return;
+    if (!sheet && page !== 'calendar' && !publicSlug(eventSlug)) return;
     if (page === 'article' && !publicSlug(storySlug)) return;
     if (page === 'interview' && !/^[a-f0-9]{24}$/.test(storySlug || '')) return;
 
     function context() {
       const fields = {regional_page: page, regional_sport: sport};
       let path = '/regional/' + sport;
-      if (page !== 'calendar') {
+      if (sheet) {
+        path = '/regional/friday/' + storySlug;
+        fields.story_slug = storySlug;
+      } else if (page !== 'calendar') {
         fields.event_slug = eventSlug.slice(0, 100);
         path = '/regional/events/' + eventSlug;
       }
@@ -170,7 +175,7 @@
       }
       return fields;
     }
-    const actions = ['open_event', 'open_article', 'open_interview', 'official_card', 'jump_section',
+    const actions = ['open_event', 'open_article', 'open_interview', 'open_fight_sheet', 'official_card', 'jump_section',
       'site_navigation', 'comment_page'];
     const sections = ['navigation', 'masthead', 'interviews', 'upcoming', 'past', 'discussion',
       'coverage', 'lineup', 'event_details'];

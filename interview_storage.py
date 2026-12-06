@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.types.json import Jsonb
+from regional_corners import verified_corner
 
 
 def preview_storage_settings():
@@ -46,6 +47,13 @@ class PublishedInterview:
     body: str
     published_at: str | None
     interview_kind: str = 'fighter'
+    corner_quote: str = ''
+    corner_answered: bool = False
+
+    @classmethod
+    def from_publication(cls, fighter, opponent, title, body, published_at, kind, transcript=None):
+        quote, answered = verified_corner(body, transcript) if kind == 'fighter' and transcript else ('', False)
+        return cls(fighter, opponent, title, body, published_at, kind, quote, answered)
 
     @property
     def published_on(self):
@@ -142,21 +150,24 @@ class InterviewStore:
     def _connect(self):
         return psycopg.connect(self.database_url, connect_timeout=8)
 
-    def publications(self, slug=None):
+    def publications(self, slug=None, *, with_corners=False):
         """Return public article fields even after the original bout leaves the roster."""
         if self.database_url:
-            query = """SELECT event_slug, fighter, opponent, details->>'title', details->>'body',
-                              details->>'published_at', COALESCE(details->>'interview_kind','fighter')
-                       FROM amateur_interviews
-                       WHERE details->>'status' = 'Published'"""
+            turns_column = ''
+            if slug and with_corners:
+                turns_column = """, CASE WHEN COALESCE(details->>'interview_kind','fighter')='fighter'
+                    AND strpos(details->>'body','“')>0 THEN details->'transcript' END"""
+            query = f"""SELECT event_slug, fighter, opponent, details->>'title', details->>'body',
+                               details->>'published_at', COALESCE(details->>'interview_kind','fighter'){turns_column}
+                        FROM amateur_interviews WHERE details->>'status' = 'Published'"""
             with self._connect() as conn:
                 rows = conn.execute(query + (' AND event_slug = %s' if slug else ''),
                                     (slug,) if slug else ()).fetchall()
-            items = [(event_slug, PublishedInterview(*fields)) for event_slug, *fields in rows]
+            items = [(event_slug, PublishedInterview.from_publication(*fields)) for event_slug, *fields in rows]
         else:
             with self._lock:
-                items = [(event_slug, PublishedInterview(item.fighter, item.opponent, item.title, item.body,
-                                                        item.published_at, item.interview_kind))
+                items = [(event_slug, PublishedInterview.from_publication(item.fighter, item.opponent, item.title, item.body,
+                          item.published_at, item.interview_kind, item.transcript if slug and with_corners else None))
                          for event_slug, entries in self._previews.items() if slug is None or event_slug == slug
                          for item in entries.values() if item.status == 'Published']
         return sorted(items, key=lambda row: (row[1].published_at or '', row[0], row[1].fighter), reverse=True)

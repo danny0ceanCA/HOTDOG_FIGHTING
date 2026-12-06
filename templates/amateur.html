@@ -40,6 +40,9 @@
             <img src="{{ url_for('static', filename='flying-frank.png') }}" alt="" width="486" height="486">
         </div>
     </header>
+    <a class="fight-sheet-strip" href="{{ url_for('latest_fight_sheet') }}" data-regional-action="open_fight_sheet" data-regional-section="coverage">
+        <strong>Hotdog’s Friday Fight Sheet</strong><span>California weekend guide <span aria-hidden="true">→</span></span>
+    </a>
     <nav class="regional-sports" aria-label="Choose a Regional sport">
         {% for key, label in [('mma', 'MMA'), ('boxing', 'Boxing')] %}
         <a href="{{ url_for('amateur', sport=key) }}" data-calendar-sport="{{ key }}"

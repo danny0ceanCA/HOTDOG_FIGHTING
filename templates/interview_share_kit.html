@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Promoter share kit | Hotdog Fighting{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='share-kit.css') }}">
+<script defer src="{{ url_for('static', filename='share_kit.js') }}"></script>
+{% endblock %}
+{% block content %}
+{% set story_url = public_share_url(article_path) %}
+<main class="share-kit" data-share-kit>
+    <a href="{{ url_for('interview_desk', event=slug) }}">← Back to Interview Desk</a>
+    <h1>Promoter share kit</h1>
+    <p>{{ event_title }} · {{ kit.kind }} with {{ kit.guest }}</p>
+    <div class="kit-grid">
+        <figure class="kit-poster">
+            <canvas hidden width="1080" height="1080" aria-hidden="true"></canvas>
+            <figcaption>
+                <strong>{{ 'Published quote' if kit.has_quote else 'Published headline' }}</strong>
+                <p data-graphic-text>{{ kit.graphic }}</p>
+                <span data-guest>{{ kit.guest }}</span> · <span data-kind>{{ kit.kind }} · {{ 'Quote' if kit.has_quote else 'Headline' }}</span>
+                <p data-event-title>{{ event_title }}</p>
+            </figcaption>
+            <a class="kit-button" data-download hidden download="{{ slug }}-{{ key }}.png">Download graphic (PNG)</a>
+        </figure>
+        <section aria-labelledby="caption-heading">
+            <h2 id="caption-heading"><label for="kit-caption">Caption</label></h2>
+            <textarea rows="8" id="kit-caption" readonly>{{ kit.caption }}{% if story_url %}
+
+{{ story_url }}{% endif %}</textarea>
+            <button data-copy-caption hidden class="kit-button" type="button">Copy caption{% if story_url %} and link{% endif %}</button>
+            <p role="status" aria-live="polite"></p>
+            {% if config.INTERVIEW_PREVIEW %}<p>{% if story_url %}This preview link opens on this computer. Use the production desk for a public link.{% else %}This temporary preview has no public article link.{% endif %}</p>{% endif %}
+            <a href="{{ story_url or article_path }}">Open published article</a>
+        </section>
+    </div>
+</main>
+{% endblock %}

@@ -35,6 +35,7 @@
         <a href="{{ url_for('interview_review', slug=slug, key=key) }}">Review Promoter Preview</a>
         {% if item.status == 'Published' %}
         <a href="{{ url_for('preview_interview_article', slug=slug, key=key) }}">Read published preview</a>
+        <a href="{{ url_for('interview_share_kit', slug=slug, key=key) }}">Promoter share kit</a>
         {% endif %}
         {% endif %}
     </section>

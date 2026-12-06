@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import re
 
 from ai_grouping import request_json
+from regional_corners import MATCHUP_QUESTION, QUESTION_HEADING, matchup_answers
 
 PUBLISH_DELAY = timedelta(minutes=10)
 ARTICLE_LEASE = timedelta(minutes=2)
@@ -139,6 +140,9 @@ def write_feature(key, model, slug, event, item):
     else:
         prompt, schema = ARTICLE_PROMPT, ARTICLE_SCHEMA
         data.update(fighter=item.fighter, opponent=item.opponent)
+        prompt += (f' If Hotdog asks "{MATCHUP_QUESTION}" and the fighter answers on the record, '
+                   'select a short, representative quote from that answer as one of the feature’s quote '
+                   'sections. Keep the answer in context. The app adds the question heading itself.')
     feature = request_json(key, model, prompt, data, schema)
     if feature['decision'] == 'review':
         return None
@@ -147,6 +151,7 @@ def write_feature(key, model, slug, event, item):
         if any(len(pair) != 2 or frozenset(pair) not in confirmed for pair in feature['matchups_mentioned']):
             return None
     answers = guest_answers(item)
+    corner_answers = matchup_answers(item.transcript) if item.interview_kind == 'fighter' else []
     headline = ' '.join(feature['headline'].split())
     sections = []
     quotes = paragraphs = 0
@@ -157,6 +162,9 @@ def write_feature(key, model, slug, event, item):
             return None
         if kind == 'quote':
             quotes += 1
+            if any(re.search(r'(?<!\w)' + re.escape(line) + r'(?!\w)', answer) for answer in corner_answers):
+                sections.append(QUESTION_HEADING)
+                corner_answers = []
             line = f'“{line}”'
         elif kind == 'heading':
             if len(line) > 100:
@@ -168,6 +176,8 @@ def write_feature(key, model, slug, event, item):
             paragraphs += 1
         else:
             return None
+        if line == QUESTION_HEADING:
+            continue
         sections.append(line)
     body = '\n\n'.join(sections)
     if not (0 < len(headline) <= 240 and 0 < len(body) <= 12000 and paragraphs >= 2 and quotes >= 1):

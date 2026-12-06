@@ -104,6 +104,7 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
                         <a class="dr-record-link" href="{{ url_for('desk_interview_edit',slug=slug,key=interview_article_key(item)) if config.REGIONAL_CONTROLS else url_for('interview_review', slug=slug, number=row.number) }}">Review draft <span aria-hidden="true">→</span></a>
                         {% elif stage == 'published' %}
                         <a class="dr-record-link" href="{{ url_for('preview_interview_article', slug=slug, key=interview_article_key(item)) }}">Read article <span aria-hidden="true">→</span></a>
+                        <a class="dr-record-link" href="{{ url_for('interview_share_kit', slug=slug, key=interview_article_key(item)) }}">Promoter share kit</a>
                         {% if config.REGIONAL_CONTROLS %}<a class="dr-record-link" href="{{ url_for('desk_interview_edit',slug=slug,key=interview_article_key(item)) }}">Edit published interview</a>{% endif %}
                         {% elif stage in ('expired','revoked') %}<p>Select this fighter to issue a fresh invite.</p>{% endif %}
                         {% else %}<p>Select {{ row.fighter }} to create a private interview invite.</p>{% endif %}

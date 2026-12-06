@@ -5,6 +5,8 @@
     {% set back = url_for('amateur_event_page', slug=event_slug) %}
 {% elif event_slug and event.category %}
     {% set back = url_for('amateur', sport=event.category) %}
+{% elif request.endpoint == 'friday_fight_sheet' %}
+    {% set back = regional %}
 {% elif request.endpoint == 'event_page' %}
     {% set back = url_for('home', _anchor='mma-news') %}
 {% elif view in ('review', 'comments') %}
@@ -12,7 +14,8 @@
 {% elif g.private_interview_page %}
     {% set back = regional %}
 {% endif %}
-{% set regional_nav = (request.endpoint == 'amateur' or event_slug) and not g.private_interview_page and not config.INTERVIEW_PREVIEW %}
+{% set on_regional = request.endpoint in ('amateur', 'friday_fight_sheet') or event_slug %}
+{% set regional_nav = on_regional and not g.private_interview_page and not config.INTERVIEW_PREVIEW %}
 {% macro nav_tracking(destination) -%}
     {% if regional_nav %} data-regional-action="site_navigation" data-destination="{{ destination }}"{% endif %}
 {%- endmacro %}
@@ -21,5 +24,5 @@
     <a data-home href="{{ home }}"{{ nav_tracking('home') }}{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>Home</a>
     <a href="{{ url_for('home', _anchor='mma-news') }}" data-topic="mma"{{ nav_tracking('mma') }}>MMA</a>
     <a href="{{ url_for('home', _anchor='boxing-news') }}" data-topic="boxing"{{ nav_tracking('boxing') }}>Boxing</a>
-    <a href="{{ regional }}"{{ nav_tracking('regional') }}{% if request.endpoint == 'amateur' or event_slug %} aria-current="location"{% endif %}>Regional</a>
+    <a href="{{ regional }}"{{ nav_tracking('regional') }}{% if on_regional %} aria-current="location"{% endif %}>Regional</a>
 </nav>

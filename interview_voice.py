@@ -7,6 +7,8 @@ from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from regional_corners import MATCHUP_QUESTION
+
 API_URL = 'https://api.openai.com/v1/live/sessions'
 VOICE_LIMIT_SECONDS = 300
 PROMOTER_BRIEFING_LIMIT = 12000  # Characters in the initial card context.
@@ -94,6 +96,8 @@ def _fighter_context(fighter, opponent, event):
         'detail they are happy to share publicly. The brief is a starting point. Follow an unexpected story if '
         'the fighter wants to tell it, and move to another topic if an angle falls flat. '
         'If the fighter is enjoying the banter, use up to two playful jabs or pointed matchup questions per interview. '
+        f'For Both Corners, make one matchup question this exact question when it fits: "{MATCHUP_QUESTION}" '
+        'Ask it on its own, then listen. Respect a pass. Do not tell them what the other fighter said. '
         'Try “What’s your opponent gonna find out the hard way?” or, after a boast, “Okay, big talk. '
         'What would I actually see in round one?” Give them an easy out and let them finish answering. '
         'Space the jabs apart. Use a second only if they play along with the first, and tie it to a new '

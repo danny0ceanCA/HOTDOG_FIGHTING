@@ -77,6 +77,10 @@ Each card has a page under `/regional/events/` keyed by its source identifier, w
 
 The calendar refresh also imports public CAMO bout lineups. Each event keeps its last successful lineup if its page is temporarily unreachable. USA Boxing's public calendar supplies event details, and event pages show when a public lineup is unavailable.
 
+**Hotdog’s Friday Fight Sheet** opens at `/regional/friday`. Sharing a dated edition keeps that weekend’s URL. The first issue covers December 11–13, 2026. Starting the following week, the calendar refresh builds the current California weekend edition from both official calendars. When the listings change, the configured text model can select a lead from verified listing details. Reading the guide makes no model calls. Later editions are saved in the configured Regional PostgreSQL database or the local SQLite database.
+
+**Both Corners** appears on an event page once a fighter on the listed matchup has a published interview with a quote that matches their transcript. The desk offers a **Promoter share kit** for each published fighter or promoter interview. Open it to copy the caption and article link or download the graphic.
+
 Every Regional event, article and published interview has a separate discussion at its URL followed by `#discussion`. Readers post with a display name and their comments appear immediately. The owner can remove published comments in the Interview Desk at `/interview-desk/comments`. Any comments submitted under the earlier review policy stay private until reviewed. Comments are stored in the PostgreSQL database configured by `INTERVIEW_DATABASE_URL`, or in `DB_FILE` locally without PostgreSQL. The public site and the desk must use the same database.
 
 When browser tab storage is available, an unfinished comment survives a refresh or a trip to older comments in that thread. If a post loses its confirmation, the reader can retry it from the same tab. The desk keeps the moderator’s place as new comments arrive or other moderators review them.
