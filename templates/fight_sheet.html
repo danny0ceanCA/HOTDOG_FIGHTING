@@ -45,7 +45,7 @@
             <h2>{{ day|sheet_day }}</h2>
             {% for card in entries %}
             <article class="sheet-stop" data-event-slug="{{ card.slug }}">
-                <div class="sheet-location">{{ 'MMA' if card.sport == 'mma' else 'Boxing' }} · {{ card.venue }}</div>
+                <div class="sheet-location"><strong class="sheet-sport sheet-sport-{{ card.sport }}">{{ 'MMA' if card.sport == 'mma' else 'Boxing' }}</strong> · {{ card.venue }}</div>
                 <h3>{{ card.title }}</h3>
                 {% if card.end_date and card.end_date != card.date %}<p>Through {{ card.end_date|publication_label }}</p>{% endif %}
                 {% if card.rescheduled %}

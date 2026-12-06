@@ -1,5 +1,5 @@
 {% macro article_list(articles, category, current_event=none) %}
-<ul>
+<ul class="news-list">
 {% for article in articles %}
     <li class="story-card">
         {% set tags = article.event_tags if current_event is none else

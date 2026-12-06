@@ -1,8 +1,22 @@
+:root {
+    --hf-navy: #142e4b;
+    --hf-ink: var(--hf-navy);
+    --hf-paper: #fffdf6;
+    --hf-surface: #f4f0e7;
+    --hf-mustard: #ffcb55;
+    --hf-red: #a63128;
+    --hf-ticket: #fff0bd;
+    --hf-hover: #ffe399;
+    --hf-muted: #505c64;
+    --hf-line: #cdc7b8;
+    --hf-focus: #9c351e;
+}
+
 .home-masthead {
-    --ink: #142e4b;
-    --paper: #fffdf6;
-    --gold: #ffcb55;
-    --red: #a63128;
+    --ink: var(--hf-ink);
+    --paper: var(--hf-paper);
+    --gold: var(--hf-mustard);
+    --red: var(--hf-red);
     --display: Impact, 'Arial Narrow', 'Franklin Gothic Heavy', sans-serif;
     box-sizing: content-box;
     margin-inline: auto;

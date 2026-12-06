@@ -29,7 +29,7 @@ class SiteNavigationTests(unittest.TestCase):
                     parent, '/', '/#mma-news', '/#boxing-news', '/regional',
                 ])
 
-    def test_public_pages_share_one_official_banner_and_keep_their_page_heading(self):
+    def test_public_pages_share_one_theme_and_official_banner_and_keep_their_heading(self):
         card = '/regional/events/battle-at-the-hive-5'
         poll = card + '/picks/' + matchup_for('John Parreira', 'Daniel Stonefield').key
         for path in ['/', '/regional/boxing', card, card + '/stories/first-time-fan',
@@ -38,6 +38,8 @@ class SiteNavigationTests(unittest.TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 404 if path == '/unknown' else 200)
                 page = BeautifulSoup(response.data, 'html.parser')
+                self.assertIn('public-site', page.body.get('class', []))
+                self.assertIsNotNone(page.select_one('link[rel=stylesheet][href="/static/public-site.css"]'))
                 [banner] = page.select('header.home-masthead')
                 [brand] = banner.select('.home-brand')
                 self.assertEqual(brand.get_text(' ', strip=True).casefold(), 'hotdog fighting')
