@@ -4,14 +4,12 @@
     <span id="drafts" class="dr-anchor"></span><span id="invites" class="dr-anchor"></span>
     <span id="in-progress" class="dr-anchor"></span><span id="needs-invite" class="dr-anchor"></span>
     <span id="published" class="dr-anchor"></span><span id="expired" class="dr-anchor"></span>
-    {% include 'desk_promoter_invite.html' %}
     <header class="dr-heading">
         <h2 id="roster-heading">Fighter roster</h2>
-        {% if config.REGIONAL_RESEARCH_CONTROLS %}<a class="dr-record-link" href="{{ url_for('desk_research',slug=slug) }}">Research tools</a>{% endif %}
         <span class="dr-count" id="roster-count" role="status">{{ desk.rows|length }} fighters</span>
     </header>
     {% if not desk.rows %}
-    <p class="dr-empty">This card has no interview matchups yet. <a href="{{ url_for('desk_card_lineup',slug=slug) }}">Add a bout lineup</a> to invite fighters.</p>
+    <p class="dr-empty">This card has no confirmed bout lineup yet.{% if config.REGIONAL_CONTROLS %} <a href="{{ url_for('desk_card_lineup',slug=slug) }}">Add a bout lineup</a> to invite fighters and coaches.{% endif %}</p>
     {% endif %}
     {% if batch %}
     <div class="dr-batch" aria-labelledby="promoter-email-heading">
@@ -41,6 +39,7 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
                 <option value="drafts">Draft ready</option><option value="published">Published</option>
                 <option value="expired">Expired invites</option><option value="briefs">Brief loaded</option>
                 <option value="missing-briefs">Missing brief</option>
+                <option value="coaches">With coach interviews</option>
             </select>
         </label>
     </div>
@@ -49,17 +48,19 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
         <button type="button" class="dr-button dr-select-all" id="select-all" hidden>Select all</button>
         <span id="selection-count" role="status">{{ desk.stats.remaining }} of {{ limit }} invite spots available</span>
         <button type="button" class="dr-text-button" data-clear-selection hidden>Clear selection</button>
-        <button type="submit" class="dr-button dr-primary" {% if not desk.stats.remaining %}disabled{% endif %}>Create invites</button>
+        <button type="submit" class="dr-button dr-primary" {% if not desk.stats.remaining %}disabled{% endif %}>Create fighter invites</button>
     </form>
     <p class="dr-copy-status" role="status" id="copy-status"></p>
-    <div class="dr-col-head" aria-hidden="true"><span>Fighter / opponent</span><span>Bout</span><span>Interview</span></div>
     <ul class="dr-list">
         {% for row in desk.rows %}
         {% set item = row.item %}
         {% set stage = stage_classes.get(row.status, 'available') %}
-        <li id="fighter-{{ row.number }}" class="dr-row" data-fighter-row data-status="{{ stage }}" data-name="{{ row.fighter }}" data-opponent="{{ row.opponent }}" data-has-brief="{{ 'yes' if row.brief else 'no' }}">
+        {% set corner_coaches = coaches|selectattr('fighter','equalto',row.fighter)|selectattr('opponent','equalto',row.opponent)|list %}
+        <li id="fighter-{{ row.number }}" class="dr-row" data-fighter-row data-status="{{ stage }}" data-name="{{ row.fighter }}" data-opponent="{{ row.opponent }}" data-has-brief="{{ 'yes' if row.brief else 'no' }}"
+            data-coach-stages="{% for coach in corner_coaches %}{{ 'revoked' if coach.revoked_at else 'expired' if coach.expired else stage_classes.get(coach.status, '') }} {% endfor %}">
             <div class="dr-choice">
                 {% if row.eligible %}
+                <input type="hidden" name="pair-{{ row.number }}" value="{{ fighter_pair_guard(row.fighter, row.opponent) }}" form="bulk-invites">
                 <label><input type="checkbox" name="fighters" value="{{ row.number }}" form="bulk-invites" aria-label="Select {{ row.fighter }}"{% if not desk.stats.remaining %} disabled{% endif %}></label>
                 {% endif %}
             </div>
@@ -67,7 +68,7 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
                 <summary aria-label="Details for {{ row.fighter }}">
                     <span class="dr-name"><strong>{{ row.fighter }}</strong><small>vs. {{ row.opponent }}</small></span>
                     <span class="dr-bout"><strong>Bout {{ row.bout_number }}</strong><small>{{ (row.weight|string ~ ' lb') if row.weight else 'Weight unlisted' }}{% if row.title_bout %} · Club title{% endif %}</small></span>
-                    <span class="dr-state dr-state-{{ stage }}">{{ row.status }}</span>
+                    <span class="dr-indicators"><span class="dr-state dr-state-{{ stage }}">{{ row.status }}</span><small class="dr-brief-status">{{ 'Brief loaded' if row.brief else 'Awaiting fighter brief' }}</small></span>
                     <span class="dr-chevron" aria-hidden="true"></span>
                     {% if row.brief %}<span class="dr-filter-excerpt dr-brief-excerpt">{{ row.brief.split('\n\n')[0]|truncate(145, true) }}</span>{% endif %}
                     {% if item and item.title %}<span class="dr-filter-excerpt dr-title-excerpt">{{ item.title }}</span>{% endif %}
@@ -101,25 +102,24 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
                             {% if row.published_label %}<dt>Published</dt><dd>{{ row.published_label }}</dd>{% endif %}
                         </dl>
                         {% if stage == 'draft' %}
-                        <a class="dr-record-link" href="{{ url_for('desk_interview_edit',slug=slug,key=interview_article_key(item)) if config.REGIONAL_CONTROLS else url_for('interview_review', slug=slug, number=row.number) }}">Review draft <span aria-hidden="true">→</span></a>
+                        <a class="dr-record-link" href="{{ url_for('desk_interview_edit',slug=slug,key=interview_article_key(item)) if config.REGIONAL_CONTROLS else url_for('interview_review', slug=slug, number=row.number) }}">Review draft</a>
                         {% elif stage == 'published' %}
                         <a class="dr-record-link" href="{{ url_for('preview_interview_article', slug=slug, key=interview_article_key(item)) }}">Read article <span aria-hidden="true">→</span></a>
                         <a class="dr-record-link" href="{{ url_for('interview_share_kit', slug=slug, key=interview_article_key(item)) }}">Promoter share kit</a>
-                        {% if config.REGIONAL_CONTROLS %}<a class="dr-record-link" href="{{ url_for('desk_interview_edit',slug=slug,key=interview_article_key(item)) }}">Edit published interview</a>{% endif %}
+                        <a class="dr-record-link" href="{{ url_for('desk_interview_edit',slug=slug,key=interview_article_key(item)) if config.REGIONAL_CONTROLS else url_for('interview_review', slug=slug, number=row.number) }}">Edit article</a>
                         {% elif stage in ('expired','revoked') %}<p>Select this fighter to issue a fresh invite.</p>{% endif %}
-                        {% else %}<p>Select {{ row.fighter }} to create a private interview invite.</p>{% endif %}
+                        {% else %}<p>No fighter interview has been booked.</p>{% endif %}
                     </div>
                     {% if item %}{% include 'desk_voice_control.html' %}{% endif %}
                     {% if stage == 'invited' %}
                     {% set invite = interview_invite_url(slug, row.number, item) %}
                     <div class="dr-invite">
-                        <label for="invite-{{ row.number }}">Message for the promoter</label>
+                        <label for="invite-{{ row.number }}">Private invite for {{ row.fighter }}</label>
                         <textarea id="invite-{{ row.number }}" rows="4" readonly>Hi, could you forward this private Hotdog Fighting interview invite for {{ event.title }} to the fighter named below?
 
 For {{ row.fighter }} only
 Private interview link: {{ invite }}</textarea>
-                        <div class="dr-actions"><button type="button" class="dr-button" data-copy="invite-{{ row.number }}" hidden>Copy link and message</button>
-                            <a href="{{ invite }}" rel="noopener noreferrer" target="_blank">Open fighter view</a></div>
+                        <div class="dr-actions"><a href="{{ invite }}" rel="noopener noreferrer" target="_blank">Open fighter view</a></div>
                         {% with allow_replace=true %}{% include 'desk_invite_actions.html' %}{% endwith %}
                     </div>
                     {% endif %}
@@ -137,6 +137,36 @@ Private interview link: {{ invite }}</textarea>
                     {% endif %}
                 </div>
             </details>
+            <div class="dr-corner">
+                <div class="dr-corner-actions">
+                    {% if row.eligible %}
+                    <form method="post" action="{{ url_for('interview_invites', slug=slug) }}">
+                        {{ form_token() }}
+                        <input type="hidden" name="fighter" value="{{ row.number }}">
+                        <input type="hidden" name="pair-{{ row.number }}" value="{{ fighter_pair_guard(row.fighter, row.opponent) }}">
+                        <button class="dr-button dr-primary" type="submit" aria-label="Create fighter invite for {{ row.fighter }}"{% if not desk.stats.remaining %} disabled{% endif %}>Create fighter invite</button>
+                    </form>
+                    {% elif stage == 'invited' %}
+                    <button class="dr-button dr-primary" data-copy="invite-{{ row.number }}" data-recipient="{{ row.fighter }}" type="button" aria-label="Copy fighter invite for {{ row.fighter }}" hidden>Copy fighter invite</button>
+                    {% endif %}
+                    {% if row.number in coach_fighter_numbers %}
+                    <details class="dr-coach-form">
+                        <summary class="dr-button" aria-label="Invite a coach for {{ row.fighter }}">Invite a coach</summary>
+                        <form method="post" action="{{ url_for('coach_invite', slug=slug) }}">
+                            {{ form_token() }}
+                            <input type="hidden" name="fighter" value="{{ row.number }}">
+                            <input type="hidden" name="pair" value="{{ fighter_pair_guard(row.fighter, row.opponent) }}">
+                            <label for="coach-name-{{ row.number }}">Coach name for {{ row.fighter }}</label>
+                            <input id="coach-name-{{ row.number }}" name="name" maxlength="100" type="text" required>
+                            <p>{{ 'Hotdog will use this fighter’s brief and matchup.' if row.brief else 'Hotdog will use this fighter’s confirmed matchup.' }}</p>
+                            {% if not desk.stats.remaining %}<p>All interview spots on this card are reserved.</p>{% endif %}
+                            <button class="dr-button dr-primary" type="submit"{% if not desk.stats.remaining %} disabled{% endif %}>Create coach invite</button>
+                        </form>
+                    </details>
+                    {% endif %}
+                </div>
+                {% for coach in corner_coaches %}{% with item=coach, current_matchup=true %}{% include 'desk_coach_invite.html' %}{% endwith %}{% endfor %}
+            </div>
         </li>
         {% endfor %}
     </ul>
@@ -144,4 +174,5 @@ Private interview link: {{ invite }}</textarea>
         <p>No fighters match these filters.</p>
         <button type="button" class="dr-button" data-reset-filter>Show all fighters</button>
     </div>
+    {% include 'desk_promoter_invite.html' %}
 </section>

@@ -22,13 +22,17 @@
         name: (element.dataset.name + ' ' + element.dataset.opponent).toLocaleLowerCase(),
         status: element.dataset.status,
         hasBrief: element.dataset.hasBrief === 'yes',
+        coachStages: (element.dataset.coachStages || '').split(' ').filter(Boolean),
         choice: element.querySelector('[name="fighters"]')
     }));
 
     function matchesState(row) {
         if (filter.value === 'briefs') return row.hasBrief;
         if (filter.value === 'missing-briefs') return !row.hasBrief;
-        return !stateFilters[filter.value] || stateFilters[filter.value].includes(row.status);
+        if (filter.value === 'coaches') return row.coachStages.length > 0;
+        const matching = stateFilters[filter.value];
+        if (!matching || matching.includes(row.status)) return true;
+        return filter.value !== 'needs-invite' && row.coachStages.some(stage => matching.includes(stage));
     }
 
     function updateSelection() {
@@ -64,7 +68,8 @@
             const reasons = {
                 drafts: 'No drafts are ready for review on this card.',
                 invites: 'This card has no active invites.',
-                published: 'No roster fighters have published interviews on this card.',
+                published: 'No roster fighters or coaches have published interviews on this card.',
+                coaches: 'No coach interviews have been created for these matchups.',
                 'missing-briefs': 'Every fighter on this roster has a brief.',
                 'in-progress': 'No interviews are in progress on this card.'
             };
@@ -76,6 +81,14 @@
     function useHash() {
         const hash = window.location.hash.slice(1);
         const target = rows.find(row => row.element.id === hash);
+        const coach = hash.startsWith('coach-') && document.getElementById(hash);
+        if (coach) {
+            filter.value = 'all';
+            search.value = '';
+            applyFilters();
+            coach.scrollIntoView({block: 'nearest'});
+            return;
+        }
         const selectedFilter = Array.from(filter.options).find(option => option.value === hash);
         if (hash !== 'fighters' && !target && !selectedFilter) return;
         filter.value = selectedFilter?.value || 'all';
@@ -120,11 +133,12 @@
             const message = document.getElementById(button.dataset.copy);
             try {
                 await navigator.clipboard.writeText(message.value);
-                copyStatus.textContent = 'Invite message copied.';
+                copyStatus.textContent = button.dataset.recipient ? 'Invite copied for ' + button.dataset.recipient + '.' : 'Invite message copied.';
                 button.textContent = 'Copied';
             } catch {
-                const details = message.closest('details');
-                if (details) details.open = true;
+                for (let details = message.closest('details'); details; details = details.parentElement.closest('details')) {
+                    details.open = true;
+                }
                 message.focus();
                 message.select();
                 copyStatus.textContent = 'Message selected. Use your device’s Copy command.';

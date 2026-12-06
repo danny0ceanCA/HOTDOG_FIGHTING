@@ -1,0 +1,8 @@
+<header class="home-masthead"{% if regional_nav %} data-regional-section="masthead"{% endif %}>
+    {% if request.endpoint == 'home' and not navigation_error %}
+    <h1 class="home-brand">Hotdog <span>Fighting</span></h1>
+    {% else %}
+    <a class="home-brand" href="{{ url_for('home') }}" aria-label="Hotdog Fighting home"{% if regional_nav %} data-regional-action="site_navigation" data-destination="home"{% endif %}>Hotdog <span>Fighting</span></a>
+    {% endif %}
+    <div class="home-frank"><img src="{{ url_for('static', filename='flying-frank.png') }}" width="486" height="486" alt="Flying Frank karate-chops a mustard packet"></div>
+</header>

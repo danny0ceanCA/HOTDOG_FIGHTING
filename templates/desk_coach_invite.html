@@ -1,0 +1,29 @@
+{% set key = interview_article_key(item) %}
+{% set label = 'Invite revoked' if item.revoked_at else 'Invite expired' if item.expired else item.status %}
+<section class="dr-coach-record" id="coach-{{ key }}" aria-labelledby="coach-name-{{ key }}">
+    <header>
+        <div><small>Coach interview</small><h3 id="coach-name-{{ key }}">{{ item.coach_name }}</h3></div>
+        <span class="dr-coach-stage">{{ label }}</span>
+    </header>
+    <p>{{ item.fighter }}’s corner · vs. {{ item.opponent }}</p>
+    {% if current_matchup and label == 'Invited' %}
+    {% set invite = interview_invite_url(slug, coach_number, item) %}
+    <div class="dr-actions">
+        <button type="button" class="dr-button" data-copy="coach-message-{{ key }}" data-recipient="{{ item.coach_name }}" aria-label="Copy coach invite for {{ item.coach_name }}" hidden>Copy coach invite</button>
+        <a href="{{ invite }}" target="_blank" rel="noopener noreferrer">Open coach view</a>
+    </div>
+    <details class="dr-expand"><summary>View private message</summary>
+        <label for="coach-message-{{ key }}" class="dr-sr">Private interview invite for Coach {{ item.coach_name }}</label>
+        <textarea id="coach-message-{{ key }}" rows="4" readonly>For Coach {{ item.coach_name }} only
+
+Hotdog Fighting would like to interview you about coaching {{ item.fighter }} for the bout against {{ item.opponent }} at {{ event.title }}.
+Private coach interview link: {{ invite }}</textarea>
+    </details>
+    {% with allow_replace=true %}{% include 'desk_invite_actions.html' %}{% endwith %}
+    {% elif item.status in ('Draft ready', 'Published') %}
+    <a class="dr-record-link" href="{{ url_for('interview_review', slug=slug, number=coach_number, key=key) }}">{{ 'Edit coach interview' if item.status == 'Published' else 'Review coach interview' }}</a>
+    {% if item.status == 'Published' %}<a class="dr-record-link" href="{{ url_for('preview_interview_article', slug=slug, key=key) }}">Read article</a>{% endif %}
+    {% endif %}
+    {% if not current_matchup and label == 'Invited' %}{% with allow_replace=false %}{% include 'desk_invite_actions.html' %}{% endwith %}{% endif %}
+    {% include 'desk_voice_control.html' %}
+</section>

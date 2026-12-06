@@ -157,7 +157,7 @@ class AmateurCalendarTests(unittest.TestCase):
                     story = BeautifulSoup(client.get(story_path).data, 'html.parser')
                     self.assertIsNotNone(story.find('link', href='/static/regional-articles.css'))
                     self.assertEqual(story.select_one('.story-hero h1').get_text(strip=True), f'Inside {name}')
-                    self.assertIsNotNone(story.select_one('.story-masthead').find('a', href=index_path))
+                    self.assertIsNotNone(story.select_one('.regional-breadcrumbs').find('a', href=index_path))
                     self.assertIsNotNone(story.select_one('.story-dateline').find('time', datetime='2026-12-03'))
                     self.assertEqual(story.select_one('[data-share-path]')['data-share-path'], story_path)
                     self.assertEqual(story.select_one('.story-event-name').get_text(strip=True), name)

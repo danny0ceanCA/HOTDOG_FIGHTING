@@ -36,7 +36,8 @@ class DeskCardControlsTests(TestCase):
         slug = self.create_card()
         desk = self.owner.get('/interview-desk?event=' + slug)
         self.assertEqual(desk.status_code, 200)
-        self.assertIn(b'no interview matchups yet', desk.data)
+        self.assertIn(b'no confirmed bout lineup yet', desk.data)
+        self.assertIsNotNone(BeautifulSoup(desk.data, 'html.parser').find('a', href=f'/interview-desk/{slug}/lineup'))
         event_path = '/regional/events/' + slug
         calendar = self.owner.get('/regional/boxing')
         self.assertIn(event_path.encode(), calendar.data)

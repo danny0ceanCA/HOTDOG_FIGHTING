@@ -36,6 +36,7 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
             with self.subTest(path=path):
                 page = self.page(path)
                 self.assertEqual(len(page.select('script[src*="/analytics.js"]')), 1)
+                self.assertIsNotNone(page.select_one('.home-masthead[data-regional-section="masthead"] a[data-destination="home"][data-regional-action="site_navigation"]'))
                 main = page.select_one('main[data-regional-page="calendar"]')
                 self.assertEqual(main['data-sport'], sport)
                 visible = main.select_one(f'#amateur-{sport}:not([hidden])')
@@ -138,6 +139,11 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
         for path, status in [('/interview-desk/login', 200), (invite_path, 200), ('/regional/events/missing', 404)]:
             with self.subTest(path=path):
                 page = self.page(path, status)
-                self.assertFalse(page.select('script[src*="analytics"], [data-regional-page]'))
+                self.assertFalse(page.select('script[src*="analytics"], script[src^="http"], [data-regional-page]'))
+                [banner] = page.select('.home-masthead')
+                self.assertIsNotNone(banner.select_one('.home-brand[href="/"]'))
+                [frank] = page.select('img[src="/static/flying-frank.png"]')
+                self.assertEqual(banner.select_one('.home-frank img'), frank)
+                self.assertEqual(page.select('h1'), [page.main.h1])
         self.app.config['INTERVIEW_PREVIEW'] = True
         self.assertFalse(self.page(self.event_path).select('script[src*="analytics"]'))

@@ -61,7 +61,6 @@
     position: relative;
     display: flex;
     align-items: flex-end;
-    min-height: 440px;
     padding: clamp(26px, 3.5vw, 46px);
     overflow: hidden;
     background: var(--ed-ink);
@@ -75,20 +74,6 @@
     background: repeating-linear-gradient(0deg, transparent 0 9px, rgb(255 253 248 / 18%) 9px 10px);
     z-index: -1;
 }
-.desk-login-art { position: absolute; width: 50%; max-width: 216px; top: 5%; right: 6%; z-index: -1; }
-.desk-login-art::before {
-    content: "";
-    position: absolute;
-    width: 73%;
-    height: 73%;
-    right: 10%;
-    top: 15%;
-    border-radius: 50%;
-    background-color: var(--ed-gold);
-    box-shadow: 0 0 0 5px var(--ed-ink), 0 0 0 6px #efb8449c;
-    z-index: -1;
-}
-.desk-login-art img { display: block; width: 100%; height: auto; }
 .desk-login-title h1 {
     font: 900 clamp(38px, 18cqi, 70px)/.94 var(--ed-display);
     letter-spacing: -.075em;
@@ -168,9 +153,8 @@
 }
 @media (max-width: 620px) {
     .desk-login { grid-template-columns: minmax(0, 1fr); margin: 12px auto 30px; }
-    .desk-login-cover { min-height: 154px; padding: 24px; }
+    .desk-login-cover { padding: 24px; }
     .desk-login-title h1 { font-size: clamp(32px, 11.5cqi, 54px); }
-    .desk-login-art { width: 35%; max-width: 150px; top: 45%; right: 3%; transform: translateY(-50%); }
     .desk-login-controls { padding: 25px; gap: 20px; }
     .desk-ed-header h1 { font-size: clamp(2rem, 9vw, 2.8rem); }
 }

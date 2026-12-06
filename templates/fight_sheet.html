@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'coverage_layout.html' import assets, masthead, hero, publication_date, breadcrumbs %}
+{% from 'coverage_layout.html' import assets, hero, publication_date, breadcrumbs %}
 {% from 'bout_poll.html' import ballot with context %}
 {% block title %}Hotdog’s Friday Fight Sheet · {{ weekend }} | Hotdog Fighting{% endblock %}
 {% block head %}
@@ -17,7 +17,6 @@
 {% endblock %}
 {% block content %}
 <main class="regional-story fight-sheet" data-regional-page="fight_sheet" data-sport="regional" data-story-slug="{{ issue.friday }}">
-    {{ masthead({'category':'mma'}) }}
     {{ breadcrumbs('Friday Fight Sheet · ' ~ weekend) }}
     <article class="regional-page-content">
         {{ hero({'sport':'California'}, 'Weekend guide', 'Hotdog’s Friday Fight Sheet') }}

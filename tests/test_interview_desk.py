@@ -7,6 +7,7 @@ from time import time
 import unittest
 from unittest.mock import patch
 
+from bs4 import BeautifulSoup
 from flask import template_rendered
 
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
@@ -44,6 +45,21 @@ class LocalInterviewDeskTests(unittest.TestCase):
         self.assertEqual(response.headers['Cache-Control'], 'no-store')
         self.assertEqual(rendered[0][0], 'local_desk.html')
         return rendered[0][1]
+
+    def test_official_banner_on_local_sign_in_and_authenticated_dashboard(self):
+        guest = self.app.test_client()
+        for path, client in [('/interview-desk/login', guest), (self.url, self.client)]:
+            with self.subTest(path=path):
+                response = client.get(path)
+                self.assertEqual(response.status_code, 200)
+                page = BeautifulSoup(response.data, 'html.parser')
+                [banner] = page.select('.home-masthead')
+                self.assertIsNotNone(banner.select_one('.home-brand[href="/"]'))
+                [frank] = page.select('img[src="/static/flying-frank.png"]')
+                self.assertEqual(banner.select_one('.home-frank img'), frank)
+                self.assertEqual(page.select('h1'), [page.main.h1])
+                self.assertFalse(page.select('script[src*="analytics"], script[src^="http"]'))
+                self.assertEqual(bool(page.select('.ld-workspace-nav')), client is self.client)
 
     def test_card_totals_and_activity_cover_previous_matchups_and_only_this_cards_threads(self):
         published_at = '2026-12-04T02:00:00+00:00'

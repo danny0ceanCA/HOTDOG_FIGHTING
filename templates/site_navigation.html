@@ -14,8 +14,6 @@
 {% elif g.private_interview_page %}
     {% set back = regional %}
 {% endif %}
-{% set on_regional = request.endpoint in ('amateur', 'friday_fight_sheet') or event_slug %}
-{% set regional_nav = on_regional and not g.private_interview_page and not config.INTERVIEW_PREVIEW %}
 {% macro nav_tracking(destination) -%}
     {% if regional_nav %} data-regional-action="site_navigation" data-destination="{{ destination }}"{% endif %}
 {%- endmacro %}

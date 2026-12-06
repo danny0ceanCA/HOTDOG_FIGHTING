@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from 'coverage_layout.html' import assets, story_card, event_dates, masthead, hero, breadcrumbs %}
+{% from 'coverage_layout.html' import assets, story_card, event_dates, hero, breadcrumbs %}
 {% from 'bout_poll.html' import ballot with context %}
 {% block head %}
 {{ assets() }}
@@ -21,7 +21,6 @@
 {% block title %}{{ event.title }} | HOTDOG FIGHTING{% endblock %}
 {% block content %}
 <main class="regional-story" data-regional-page="event" data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}">
-    {{ masthead(event) }}
     {{ breadcrumbs(event.title, sport=event.category) }}
     <div class="regional-page-content event-page-content">
         {{ hero(event, 'Event', event.title) }}
@@ -74,9 +73,11 @@
                 <h2 id="coverage-heading" tabindex="-1">Interviews &amp; Articles</h2>
                 {% for item in interviews %}
                 {% set key = interview_article_key(item) %}
-                {{ story_card(item.title, 'Promoter Preview' if item.interview_kind == 'promoter' else 'Interview', item.published_on,
+                {% set matchup = item.fighter if item.interview_kind == 'promoter' else item.fighter ~ ' vs. ' ~ item.opponent %}
+                {% if item.interview_kind == 'coach' %}{% set matchup = 'Coach ' ~ item.coach_name ~ ' · ' ~ matchup %}{% endif %}
+                {{ story_card(item.title, item.article_kind, item.published_on,
                               url_for('preview_interview_article', slug=event_slug, key=key),
-                              event_slug, key.rsplit('-', 1)[-1], matchup=item.fighter if item.interview_kind == 'promoter' else item.fighter ~ ' vs. ' ~ item.opponent, interview=true) }}
+                              event_slug, key.rsplit('-', 1)[-1], matchup=matchup, interview=true) }}
                 {% endfor %}
                 {% for story_slug, article in event.articles.items() %}
                 {{ story_card(article.title, article.type, article.published_on,

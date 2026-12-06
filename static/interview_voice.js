@@ -1,5 +1,5 @@
 const panel = document.getElementById('voice-interview');
-const guestSpeaker = panel?.dataset.speaker === 'Promoter' ? 'Promoter' : 'Fighter';
+const guestSpeaker = ['Coach', 'Promoter'].includes(panel?.dataset.speaker) ? panel.dataset.speaker : 'Fighter';
 const start = document.getElementById('start-voice');
 const end = document.getElementById('end-voice');
 const audio = document.getElementById('interviewer-audio');

@@ -1,9 +1,9 @@
 {% if config.REGIONAL_CONTROLS and item.status == 'In progress' and not item.revoked_at %}
 {% if not item.voice_start_requested or item.voice_session_id %}
 <details class="dr-expand"><summary>Manage voice interview</summary>
-    <p>{{ 'Release this reservation before a paid connection starts. The fighter will need a new invite.' if not item.voice_start_requested else 'Ask the voice provider to end this connection. The fighter can still submit the transcript.' }}</p>
+    <p>{{ 'Release this reservation before a paid connection starts. The guest will need a new invite.' if not item.voice_start_requested else 'Ask the voice provider to end this connection. The guest can still submit the transcript.' }}</p>
     <form method="post" action="{{ url_for('desk_voice_control', slug=slug) }}">{{ form_token() }}
-        <input type="hidden" name="fighter" value="{{ item.fighter }}"><input type="hidden" name="opponent" value="{{ item.opponent }}">
+        <input type="hidden" name="fighter" value="{{ item.storage_pair[0] }}"><input type="hidden" name="opponent" value="{{ item.storage_pair[1] }}">
         <input type="hidden" name="version" value="{{ desk_invite_version(item) }}">
         <button class="dr-button" name="action" value="{{ 'hangup' if item.voice_start_requested else 'release' }}">{{ 'End voice connection' if item.voice_start_requested else 'Release unstarted interview' }}</button>
     </form>

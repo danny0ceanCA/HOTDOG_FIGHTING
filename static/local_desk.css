@@ -14,6 +14,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .ld-body { margin: 0; color: var(--ink); background: var(--paper); font: 15px/1.47 "Segoe UI", Arial, sans-serif; }
+.ld-body > .home-masthead { margin: clamp(12px, 2vw, 24px); }
 .ld-body a { color: inherit; text-underline-offset: 3px; }
 .ld-body button, .ld-body input, .ld-body select, .ld-body textarea { font: inherit; }
 .ld-body button, .ld-body summary { cursor: pointer; }
@@ -22,9 +23,8 @@
 .ld-skip { position: absolute; z-index: 8; left: 12px; top: -100px; padding: 12px; color: var(--ink); background: white; }
 .ld-skip:focus { top: 8px; }
 .ld-layout { display: grid; grid-template-columns: 206px minmax(0,1fr); min-height: 100vh; }
-.ld-brand { display: inline-flex; align-items: center; text-decoration: none; }
-.ld-wordmark { display: inline-block; text-transform: uppercase; font: italic 900 1.6rem/.94 var(--display); letter-spacing: -.075em; color: white; }
-.ld-wordmark b { color: #ffce62; display: block; font-weight: inherit; }
+.ld-desk-link { display: inline-flex; align-items: center; min-height: 40px; font: 700 1.2rem/1.15 var(--display); text-decoration: none; }
+.ld-desk-link:hover { text-decoration: underline; }
 .ld-sidebar { position: sticky; height: 100vh; height: 100dvh; top: 0; align-self: start; display: flex; flex-direction: column; background: #152c41; color: #f9f6ea; padding: 0 15px; z-index: 3; }
 .ld-brandrow { display: flex; align-items: center; justify-content: space-between; padding: 31px 11px 29px; border-bottom: 1px solid #405163; }
 #desk-nav { display: flex; flex: 1; flex-direction: column; justify-content: space-between; min-height: 0; overflow: auto; }
@@ -41,8 +41,7 @@
 .ld-side-footer form { border-top: 1px solid #405163; padding-top: 8px; margin-top: 8px; }
 .ld-side-footer button { border: 0; background: transparent; }
 .ld-main { width: 100%; max-width: 1680px; margin: 0 auto; min-width: 0; padding: 0 clamp(19px, 2.65vw, 54px) 54px; }
-.ld-topbar, .ld-login-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ld-topbar { min-height: 61px; border-bottom: 1px solid var(--rule); }
+.ld-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 61px; border-bottom: 1px solid var(--rule); }
 .ld-crumb, .ld-local { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: .83rem; }
 .ld-crumb a { font-weight: 600; text-decoration: none; }
 .ld-crumb a:hover { text-decoration: underline; }
@@ -69,20 +68,19 @@
 .ld-panel .ld-text-link { display: inline-block; margin: 5px 8px 0 0; }
 .ld-switch-card :is(select,button) { max-width: 100%; min-height: 36px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 4px; padding: 5px 10px; }
 .ld-notice { border-left: 3px solid var(--gold); padding: 10px 14px; background: #fff6d8; }
-.ld-poster { position: relative; isolation: isolate; overflow: hidden; border: 1px solid #c9ac6e; border-radius: 11px; background: #f4d682; color: #182d3d; }
-.ld-poster-text { position: relative; z-index: 1; width: 72%; padding: clamp(23px,2.4vw,40px); }
+.ld-poster { position: relative; isolation: isolate; overflow: hidden; border: 2px solid var(--ink); border-radius: 2px; box-shadow: 3px 3px var(--ink); background: #f7d77e; color: #182d3d; }
+.ld-poster-text { position: relative; padding: clamp(23px,2.4vw,40px); }
 .ld-kicker { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 .72rem/1.45 var(--mono); text-transform: uppercase; letter-spacing: .09em; }
 .ld-kicker i { width: 21px; height: 4px; display: inline-block; background: #a63128; }
 .ld-kicker span { color: #826b36; }
 .ld-poster h2 { margin: 0 0 14px; overflow-wrap: anywhere; text-wrap: balance; text-transform: uppercase; font: 400 clamp(2.2rem,4.5vw,4.9rem)/1.01 var(--condensed); letter-spacing: .004em; }
 .ld-event-meta { display: flex; flex-wrap: wrap; gap: 5px 20px; font-size: .87rem; font-weight: 600; }
 .ld-event-meta span { display: inline-flex; align-items: center; gap: 7px; }
-.ld-public-link { display: inline-flex; align-items: center; gap: 12px; margin-top: 17px; min-height: 36px; padding: 6px 12px; font-weight: 700; font-size: .84rem; color: white !important; border-radius: 4px; background: var(--ink); text-decoration: none; }
+.ld-poster-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 17px; margin-top: 17px; }
+.ld-poster-links a { display: inline-flex; align-items: center; min-height: 38px; font-weight: 700; font-size: .84rem; }
+.ld-public-link { padding: 6px 12px; color: white !important; border-radius: 2px; background: var(--ink); text-decoration: none; }
 .ld-public-link:hover { background: #344d5e; }
-.ld-poster-art { position: absolute; inset: 0 0 0 68%; display: grid; place-items: center; pointer-events: none; }
-.ld-poster-art::before { content: ""; position: absolute; inset: -5px -4px -5px -14%; background: radial-gradient(#80672870 .8px,transparent 1px) 0 0/5px 5px; mask-image: linear-gradient(100deg,transparent,#000 77%); }
-.ld-sun { position: absolute; height: 125%; aspect-ratio: 1; border-radius: 50%; background: #e9b049; right: 0; top: -5%; box-shadow: 0 0 0 6px #f4d682, 0 0 0 7px #8b672c7d; }
-.ld-poster-art img { position: absolute; width: 80%; height: 95%; object-fit: contain; filter: drop-shadow(3px 5px 0 #61481942); transform: rotate(5deg); }
+.ld-poster::before { content: ""; position: absolute; inset: 0 0 0 65%; pointer-events: none; background: radial-gradient(#80672850 .8px,transparent 1px) 0 0/5px 5px; mask-image: linear-gradient(100deg,transparent,#000 77%); }
 .ld-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 16px 0 25px; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--panel); }
 .ld-stat { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 9px; padding: 14px clamp(12px,1.55vw,24px); text-decoration: none; }
 .ld-stat + .ld-stat { border-left: 1px solid var(--rule); }
@@ -134,10 +132,8 @@
 .ld-archived summary { font-weight: 700; }
 .ld-archived details { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 10px; }
 .ld-archived p { white-space: pre-line; }
-.ld-login-bar { background: var(--ink); color: #fffdf8; min-height: 66px; padding: 14px clamp(18px,5vw,74px); }
-.ld-login-bar .ld-wordmark { font-size: 1.35rem; }
-.ld-login-bar .ld-wordmark b { display: inline; }
-.ld-login-bar > a:last-child { font-size: .84rem; font-weight: 650; text-decoration: none; }
+.ld-login-bar { display: flex; justify-content: flex-end; padding-inline: clamp(18px,5vw,74px); }
+.ld-login-bar a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: .84rem; font-weight: 650; }
 .ld-view-login #desk-main { padding: 0 16px; }
 
 /* Small interface symbols share a stroke weight and inherit each link's active color. */
@@ -169,8 +165,6 @@
     .ld-layout { display: block; }
     .ld-sidebar { position: relative; height: auto; padding: 0 16px; }
     .ld-brandrow { padding: 12px 0; min-height: 52px; border: 0; }
-    .ld-wordmark { font-size: 1.25rem; }
-    .ld-wordmark b { display: inline; }
     .ld-menu { min-height: 36px; padding: 6px 10px; color: white; background: transparent; border: 1px solid #6b7984; border-radius: 4px; font: 650 .82rem/1.25 "Segoe UI", sans-serif; }
     .ld-menu span { margin-left: 5px; }
     #desk-nav { display: block; overflow: visible; }
@@ -192,10 +186,7 @@
     .ld-stat:nth-child(3) { border-left: 0; }
     .ld-stat:nth-child(n+3) { border-top: 1px solid var(--rule); }
     .ld-title-row { margin: 15px 0 13px; flex-wrap: wrap; }
-    .ld-poster-text { width: 78%; padding: 20px 12px 20px 17px; }
-    .ld-poster-art { left: 77%; }
-    .ld-sun { height: 88%; right: -80%; top: 3%; }
-    .ld-poster-art img { width: 125%; height: min(150px,72%); max-width: 160px; top: 10%; right: 2px; }
+    .ld-poster-text { padding: 20px 17px; }
     .ld-event-meta { font-size: .8rem; }
     .ld-poster h2 { font-size: clamp(2.15rem,7.6vw,3.45rem); }
     .ld-stat-note { font-size: .73rem; }

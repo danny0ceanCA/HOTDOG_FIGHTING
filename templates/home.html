@@ -3,12 +3,6 @@
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='home.css') }}">
 {% endblock %}
-{% block site_banner %}
-<header class="home-masthead">
-    <h1>Hotdog <span>Fighting</span></h1>
-    <div class="home-frank"><img src="{{ url_for('static', filename='flying-frank.png') }}" width="486" height="486" alt="Flying Frank karate-chops a mustard packet"></div>
-</header>
-{% endblock %}
 {% block content %}
 <main class="news-container home-feeds">
     <section class="news-section" id="mma-news" aria-labelledby="mma-heading">

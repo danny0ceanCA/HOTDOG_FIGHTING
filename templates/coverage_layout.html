@@ -19,20 +19,10 @@
 </nav>
 {%- endmacro %}
 
-{% macro masthead(event) %}
-<nav class="story-masthead" aria-label="Publication" data-regional-section="masthead">
-    <a class="story-wordmark" href="{{ url_for('home') }}" data-regional-action="site_navigation" data-destination="home">Hotdog <strong>Fighting</strong></a>
-    <a href="{{ url_for('amateur', sport=event.category) }}" data-regional-action="site_navigation" data-destination="regional">California Regional</a>
-</nav>
-{% endmacro %}
-
 {% macro hero(event, kind, title) %}
 <header class="story-hero">
-    <div>
-        <p class="story-kicker">{{ event.sport }} <span>/</span> {{ kind }}</p>
-        <h1>{{ title }}</h1>
-    </div>
-    <div class="story-frank"><img src="{{ url_for('static', filename='flying-frank.png') }}" alt="" width="162" height="162"></div>
+    <p class="story-kicker">{{ event.sport }} <span>/</span> {{ kind }}</p>
+    <h1>{{ title }}</h1>
 </header>
 {% endmacro %}
 

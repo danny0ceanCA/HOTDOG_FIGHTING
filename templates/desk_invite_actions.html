@@ -3,10 +3,10 @@
     <summary>Manage private link</summary>
     <form method="post" action="{{ url_for('desk_invite_control',slug=slug) }}">
         <input type="hidden" name="csrf" value="{{ csrf() }}">
-        <input type="hidden" name="fighter" value="{{ item.fighter }}">
-        <input type="hidden" name="opponent" value="{{ item.opponent }}">
+        <input type="hidden" name="fighter" value="{{ item.storage_pair[0] }}">
+        <input type="hidden" name="opponent" value="{{ item.storage_pair[1] }}">
         <input type="hidden" name="version" value="{{ desk_invite_version(item) }}">
-        {% if allow_replace %}<p>Replace this link to issue a fresh invitation for {{ item.fighter }} using the same reserved spot. The current link will stop working.</p>
+        {% if allow_replace %}<p>Replace this link to issue a fresh invitation for {{ item.participant_name }} using the same reserved spot. The current link will stop working.</p>
         <button type="submit" class="dr-button" name="action" value="replace">Replace private link</button>{% endif %}
         <p>Revoking this invitation closes the current link and releases the spot.</p>
         <button type="submit" class="dr-button" name="action" value="revoke">Revoke invite</button>

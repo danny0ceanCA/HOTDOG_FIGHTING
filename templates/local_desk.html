@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='flying-frank.png') }}">
-    {% set page_labels = {'desk':'Overview','review':'Review interview','comments':'Regional comments','login':'Sign in',
+    {% set page_labels = {'desk':'Overview','desk_empty':'Interview desk','review':'Review interview','comments':'Regional comments','login':'Sign in',
         'lineup':'Bout lineup','card_details':'Event details','articles':'Article desk','article_edit':'Article editor',
         'research':'Fighter research','brief':'Edit fighter brief','operations':'Desk operations'} %}
     <title>{{ 'Interview desk' if view == 'desk' else page_labels[view] }} | Hotdog Fighting</title>
@@ -19,26 +19,26 @@
     <link rel="stylesheet" href="{{ url_for('static',filename='owner_research.css') }}">
     <script defer src="{{ url_for('static',filename='owner_research.js') }}"></script>
     {% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='site-banner.css') }}">
     <script defer src="{{ url_for('static', filename='local_desk.js') }}"></script>
 </head>
 {% macro form_token() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
-{% macro wordmark() %}<span class="ld-wordmark">Hotdog <b>Fighting</b></span>{% endmacro %}
 {% macro icon(name) %}<i class="ld-icon ld-icon-{{ name }}" aria-hidden="true"></i>{% endmacro %}
 {% set card_slug = slug|default(request.view_args.get('slug'), true) %}
 {% macro desk_href(anchor) %}{{ '#' ~ anchor if view == 'desk' else url_for('interview_desk', event=card_slug, _anchor=anchor) }}{% endmacro %}
 <body class="ld-body ld-view-{{ view }}">
 <a href="#desk-main" class="ld-skip">Skip to content</a>
+{% include 'site_banner.html' %}
 {% if view == 'login' %}
-<header class="ld-login-bar">
-    <a class="ld-brand" aria-label="Hotdog Fighting home" href="{{ url_for('home') }}">{{ wordmark() }}</a>
+<nav class="ld-login-bar" aria-label="Regional navigation">
     <a href="{{ url_for('amateur') }}">California Regional <span aria-hidden="true">↗</span></a>
-</header>
+</nav>
 <main id="desk-main">{% include 'desk_login.html' %}</main>
 {% else %}
 <div class="ld-layout">
     <aside class="ld-sidebar">
         <div class="ld-brandrow">
-            <a class="ld-brand" href="{{ desk_href('overview') }}" aria-label="Hotdog Fighting Interview desk">{{ wordmark() }}</a>
+            <a class="ld-desk-link" href="{{ desk_href('overview') }}">Interview desk</a>
             <button class="ld-menu" type="button" aria-expanded="false" aria-controls="desk-nav" hidden>Desk menu <span aria-hidden="true">☰</span></button>
         </div>
         <div id="desk-nav">
@@ -65,7 +65,7 @@
                 <a class="ld-nav-link" href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener noreferrer">{{ icon('chart') }}<span>Audience analytics</span><span class="ld-away" aria-hidden="true">↗</span></a>
             </nav>
             <div class="ld-side-footer">
-                <p class="ld-nav-label">Local workspace</p>
+                <p class="ld-nav-label">Workspace links</p>
                 <a href="{{ url_for('home') }}">Hotdog Fighting home <span aria-hidden="true">↗</span></a>
                 <a href="{{ url_for('amateur') }}">Regional calendar <span aria-hidden="true">↗</span></a>
                 <form method="post" action="{{ url_for('interview_logout') }}">{{ form_token() }}<button type="submit">Sign out <span aria-hidden="true">→</span></button></form>
@@ -75,7 +75,7 @@
     <main id="desk-main" class="ld-main">
         <div class="ld-topbar">
             <div class="ld-crumb"><a href="{{ desk_href('overview') }}">Interview desk</a><span aria-hidden="true">/</span><strong>{{ page_labels[view] }}</strong></div>
-            <span class="ld-local"><i aria-hidden="true"></i>Local preview</span>
+            <span class="ld-local"><i aria-hidden="true"></i>{{ 'Local preview' if config.INTERVIEW_PREVIEW else 'Private desk' }}</span>
         </div>
         {% if view == 'desk' %}
         <div id="overview" class="ld-overview">
@@ -100,9 +100,12 @@
                         {% if event.venue %}<span>{{ icon('pin') }}{{ event.venue }}</span>{% endif %}
                         {% if event.calendar_visible is sameas false %}<span>Unlisted on Regional</span>{% endif %}
                     </div>
-                    <a class="ld-public-link" href="{{ url_for('amateur_event_page',slug=slug) }}">View event page <span aria-hidden="true">↗</span></a>
+                    <div class="ld-poster-links">
+                        <a class="ld-public-link" href="#fighters">Fighter &amp; coach invites</a>
+                        <a href="#promoter-interview">Promoter interviews</a>
+                        <a href="{{ url_for('amateur_event_page',slug=slug) }}">View event page <span aria-hidden="true">↗</span></a>
+                    </div>
                 </div>
-                <div class="ld-poster-art" aria-hidden="true"><div class="ld-sun"></div><img src="{{ url_for('static',filename='flying-frank.png') }}" alt="" width="190" height="190"></div>
             </section>
             {% if config.REGIONAL_CONTROLS %}
             <nav class="ld-controls" aria-label="Manage this card">
@@ -129,26 +132,29 @@
                     {% if desk.archived %}
                     <details id="previous-matchups" class="ld-panel ld-archived"><summary>Previous matchups ({{ desk.archived|length }})</summary>
                         {% for item in desk.archived %}
+                        {% if item.interview_kind == 'coach' %}
+                        {% with current_matchup=false %}{% include 'desk_coach_invite.html' %}{% endwith %}
+                        {% else %}
                         <details><summary>{{ item.fighter }} vs. {{ item.opponent }} · {{ 'Invite revoked' if item.revoked_at else 'Invite expired' if item.expired else item.status }}</summary>
                             {% include 'desk_voice_control.html' %}
                             {% if config.REGIONAL_RESEARCH_CONTROLS and item.status == 'Invited' and not item.expired %}
                             {% with allow_replace=false %}{% include 'desk_invite_actions.html' %}{% endwith %}
                             {% endif %}
                             {% if config.REGIONAL_CONTROLS and item.status in ('Published','Draft ready') %}
-                            <a href="{{ url_for('desk_interview_edit',slug=slug,key=interview_article_key(item)) }}">Edit interview</a>{% endif %}
+                            <a href="{{ url_for('desk_interview_edit',slug=slug,key=interview_article_key(item)) }}">Edit interview</a>{% elif item.status in ('Published','Draft ready') %}{% for number, old in previous_articles.items() if old == item %}<a href="{{ url_for('interview_review',slug=slug,number=number) }}">Edit article</a>{% endfor %}{% endif %}
                             {% if item.title %}<h3>{{ item.title }}</h3>{% endif %}
                             {% if item.body %}<p>{{ item.body }}</p>{% endif %}
                             {% if item.status == 'Published' %}<a href="{{ url_for('preview_interview_article',slug=slug,key=interview_article_key(item)) }}">Read article</a>{% endif %}
                             {% if item.transcript %}<details><summary>Private transcript ({{ item.transcript|length }} turns)</summary>
                                 {% for speaker,line in item.transcript %}<p><strong>{{ speaker }}</strong><br>{{ line }}</p>{% endfor %}</details>{% endif %}
-                        </details>{% endfor %}
+                        </details>{% endif %}{% endfor %}
                     </details>
                     {% endif %}
                 </div>
                 <aside class="ld-rail" aria-label="Card activity and coverage">
                     <section class="ld-panel ld-pipeline">
                         <h2><span class="ld-rule" aria-hidden="true"></span>Interview pipeline</h2>
-                        {% for anchor, label, count in [('invites','Awaiting fighter',desk.stats.invited),('in-progress','In progress',desk.stats.in_progress),('drafts','Ready to review',desk.stats.drafts),('published','Published',desk.stats.published)] %}
+                        {% for anchor, label, count in [('invites','Awaiting guest',desk.stats.invited),('in-progress','In progress',desk.stats.in_progress),('drafts','Ready to review',desk.stats.drafts),('published','Published',desk.stats.published)] %}
                         <a href="#{{ anchor }}"><span class="ld-stage ld-stage-{{ loop.index }}"></span>{{ label }}<b>{{ count }}</b></a>
                         {% endfor %}
                         {% if desk.archived %}<a href="#previous-matchups">Includes previous matchups <b>{{ desk.archived|length }}</b></a>{% endif %}
@@ -202,6 +208,9 @@
                 </aside>
             </div>
         </div>
+        {% elif view == 'desk_empty' %}
+        <h1>Interview desk</h1>
+        <p>No Regional cards are available yet. <a href="{{ url_for('amateur') }}">View the Regional calendar</a>.</p>
         {% elif view == 'review' %}{% include 'desk_review.html' %}
         {% elif view == 'lineup' %}{% include 'desk_lineup.html' %}
         {% elif view == 'card_details' %}{% include 'desk_card_details.html' %}

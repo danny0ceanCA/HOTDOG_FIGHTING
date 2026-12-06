@@ -25,7 +25,7 @@ from waitress import serve
 
 from ai_grouping import settings
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, LEGACY_INTERVIEW_PAIRS, event_bout_lineup
-from amateur_events import brief_submission_cards, cached_amateur_lineup, regional_event
+from amateur_events import brief_submission_cards, cached_amateur_lineup, confirmed_bouts, regional_event
 from fighter_brief_submission import register_brief_submission
 from interview_articles import process_articles, queue_article
 from interview_desk import card_dashboard
@@ -38,6 +38,7 @@ from desk_research import register_owner_research
 from regional_editorial import public_articles, register_local_editorial
 from regional_share_kit import share_kit_copy
 from regional_desk_cards import LocalCards, register_card_controls
+from regional_polls import matchup_for
 
 DEMO_PASSCODE = 'frank-preview'
 INVITES_PER_CARD = 6
@@ -45,6 +46,7 @@ MODERATION_PAGE_SIZE = 50
 PROMOTER_CALL_LENGTHS = ('5', '6', '7', '10')
 # Outside both the legacy roster indices and the hashed matchup slot range.
 PROMOTER_NUMBER = 1 << 130
+COACH_NUMBER = PROMOTER_NUMBER + 1
 
 
 def card_promoters(entries):
@@ -56,7 +58,7 @@ def promoter_name_key(name):
 
 
 def interview_article_key(item):
-    name = re.sub('[^a-z0-9]+', '-', item.fighter.lower()).strip('-') or 'fighter'
+    name = re.sub('[^a-z0-9]+', '-', item.participant_name.lower()).strip('-') or 'fighter'
     return f"{name}-{interview_thread_key(item).split(':')[1][:24]}"
 
 
@@ -71,7 +73,6 @@ PRIVATE_ENDPOINTS = {
     'event_comment_queue', 'review_event_comment',
     'desk_articles', 'desk_article_new', 'desk_article_edit', 'desk_article_preview',
 }
-
 
 def create_preview_app(db_file=None, database_url=None, *, local_interview_db=None):
     from app import create_app
@@ -140,7 +141,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     def publication_event(slug):
         event = regional_event(app.config['DB_FILE'], slug)
         if event:
-            return dict(event, bouts=live_cards().get(slug, {}).get('bouts', []))
+            lineup = cached_amateur_lineup(app.config['DB_FILE'], slug)
+            return dict(event, bouts=event.get('bouts', []) if lineup is None else confirmed_bouts(lineup))
 
     def desk_event(slug):
         if local_cards:
@@ -276,10 +278,9 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     def regional_interview_feed():
         for slug, item in publications():
             key = interview_article_key(item)
-            promoter = item.interview_kind == 'promoter'
             lead = next((p for p in (item.body or '').splitlines() if p.strip() and not p.startswith('## ')), '')
             yield dict(event_slug=slug, story_slug=key.rsplit('-', 1)[-1], title=item.title,
-                       kind='Promoter Preview' if promoter else 'Interview', interview=True,
+                       kind=item.article_kind, interview=True,
                        summary=shorten(lead, width=200, placeholder='…'),
                        published_on=item.published_on.isoformat() if item.published_on else None,
                        published_at=item.published_at or '', path=url_for('preview_interview_article', slug=slug, key=key))
@@ -332,12 +333,11 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         return item
 
     def invite_token(slug, item):
-        identity = json.dumps([slug, item.fighter, item.opponent, item.nonce]).encode()
+        identity = json.dumps([slug, *item.storage_pair, item.nonce]).encode()
         return hmac.new(app.secret_key.encode(), identity, 'sha256').hexdigest()
 
-    def invite_recipient(slug, entries, pair, token):
-        # Existing promoter links carry a recipient-specific signature but no roster slot.
-        candidates = card_promoters(entries) if pair is None else [entries.get(pair)]
+    def invite_recipient(slug, entries, pair, token, *, guest_kind):
+        candidates = (entry for entry in entries.values() if entry.interview_kind == guest_kind) if pair is None else [entries.get(pair)]
         item = next((row for row in candidates if row and
                      compare_digest(invite_token(slug, row).encode(), token.encode())), None)
         if item is None:
@@ -488,30 +488,63 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         limits = regional_limits(slug)
         with store().card(slug) as interviews:
             entries = {number: interviews[bout] for number, bout in numbers.items() if bout in interviews}
+            previous_articles = {}
+            if not preview:
+                current_pairs = set(fighters)
+                previous = sorted(pair for pair, item in interviews.items() if item.interview_kind == 'fighter'
+                                  and item.status in ('Draft ready', 'Published') and pair not in current_pairs)
+                previous_articles = {number: interviews[pair] for number, pair in numbered_roster(slug, previous).items()}
             promoters = sorted(card_promoters(interviews), key=lambda row: row.invited_at or '', reverse=True)
+            coaches = sorted((item for item in interviews.values() if item.interview_kind == 'coach'),
+                             key=lambda row: row.invited_at or '', reverse=True)
             used = reserved_fighter_spots(interviews)
             batch = [(number, entries[number]) for number in session.get('invite_batch', {}).get(slug, [])
                      if number in entries and entries[number].status == 'Invited' and not entries[number].expired]
-        desk = None
         briefs = store().brief_records(slug, opponents=dict(fighters))
-        if preview:
-            try:
-                community = app.extensions['regional_discussions'].card_summary(slug)
-            except STORAGE_ERRORS as error:
-                app.logger.warning('Desk community totals unavailable (%s)', type(error).__name__)
-                community = (None, None, [])
-            desk = card_dashboard(slug, event, fighters, interviews, briefs,
-                                 public_articles(slug), community, limit=limits['slots'],
-                                 voice_configured=bool(api_key), voice_minutes=limits['minutes'], numbers=numbers,
-                                 brief_upload_enabled='fighter_briefs_submission' in app.view_functions,
-                                 article_key=interview_article_key)
-            desk['voice_paused'] = limits['paused']
-        return render_template(owner_template, view='desk', events=events, desk=desk,
+        try:
+            community = app.extensions['regional_discussions'].card_summary(slug)
+        except STORAGE_ERRORS as error:
+            app.logger.warning('Desk community totals unavailable (%s)', type(error).__name__)
+            community = (None, None, [])
+        desk = card_dashboard(slug, event, fighters, interviews, briefs,
+                             public_articles(slug), community, limit=limits['slots'],
+                             voice_configured=bool(api_key), voice_minutes=limits['minutes'], numbers=numbers,
+                             brief_upload_enabled='fighter_briefs_submission' in app.view_functions,
+                             article_key=interview_article_key)
+        desk['voice_paused'] = limits['paused']
+        return render_template('local_desk.html', view='desk', events=events, desk=desk,
                                event=event, slug=slug, fighters=fighters,
-                               entries=entries, used=used, limit=limits['slots'], batch=batch,
+                               entries=entries, previous_articles=previous_articles, used=used,
+                               limit=limits['slots'], batch=batch,
                                matched_brief_count=len(briefs), brief_records=briefs, fighter_numbers=numbers,
                                promoters=promoters, promoter_number=PROMOTER_NUMBER,
+                               coaches=coaches, coach_number=COACH_NUMBER,
+                               coach_fighter_numbers={number for number, pair in numbers.items() if matchup_for(*pair)},
                                promoter_call_lengths=PROMOTER_CALL_LENGTHS)
+
+    @app.post('/interview-desk/<slug>/coach-invite')
+    def coach_invite(slug):
+        require_owner()
+        name = normalize('NFC', request.form.get('name', '').strip())
+        if not name or len(name) > 100 or not name.isprintable():
+            abort(400, 'Enter the coach’s name.')
+        number = request.form.get('fighter', type=int)
+        pair = numbered_roster(slug).get(number)
+        if not pair or not matchup_for(*pair) or request.form.get('pair') != fighter_pair_guard(*pair):
+            abort(409, 'The matchup changed. Reopen the current lineup before creating the coach invite.')
+        item = Interview(*pair, interview_kind='coach', coach_name=' '.join(name.split()),
+                         invited_at=datetime.now(timezone.utc).isoformat())
+        with store().card(slug, write=True) as entries:
+            existing = entries.get(item.storage_pair)
+            if existing and not existing.expired:
+                item = existing
+                flash(f'{item.coach_name} already has an interview for this matchup.')
+            elif reserved_fighter_spots(entries) >= regional_limits(slug)['slots']:
+                flash('All interview spots on this card are reserved.')
+                return desk_redirect(slug)
+            else:
+                entries[item.storage_pair] = item
+        return redirect(url_for('interview_desk', event=slug, _anchor='coach-' + interview_article_key(item)), code=303)
 
     @app.post('/interview-desk/<slug>/promoter-invite')
     def promoter_invite(slug):
@@ -541,7 +574,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         require_owner()
         fighters = numbered_roster(slug)
         try:
-            selected = list(dict.fromkeys(map(int, request.form.getlist('fighters'))))
+            selected = list(dict.fromkeys(map(int, request.form.getlist('fighters') or request.form.getlist('fighter'))))
         except ValueError:
             abort(400)
         if any(number not in fighters for number in selected):
@@ -575,27 +608,32 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
 
     @app.route('/interview-invite/<slug>/<int:number>/<token>', methods=['GET', 'POST'])
     @app.route('/interview-invite/<slug>/promoter/<token>', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])
+    @app.route('/interview-invite/<slug>/coach/<token>', defaults={'number': COACH_NUMBER}, methods=['GET', 'POST'])
     def interview_accept(slug, number, token):
         event = desk_event(slug)
         is_promoter = number == PROMOTER_NUMBER
-        pair = None if is_promoter else numbered_roster(slug, roster(slug, event)).get(number)
-        if not is_promoter and pair is None:
+        kind = 'promoter' if is_promoter else 'coach' if number == COACH_NUMBER else 'fighter'
+        roster_pairs = roster(slug, event)
+        pair = numbered_roster(slug, roster_pairs).get(number) if kind == 'fighter' else None
+        if kind == 'fighter' and pair is None:
             abort(404)
         accepting = request.method == 'POST' and request.form.get('consent') == 'yes'
         briefing = ''
         if accepting and is_promoter:
             with store().card(slug) as entries:
-                invite_recipient(slug, entries, pair, token)
+                invite_recipient(slug, entries, pair, token, guest_kind=kind)
             # Read the research before taking the redemption lock. Only current matchups qualify.
             # A research-only outage still allows the interviewer to use the confirmed lineup.
             try:
-                briefs = store().brief_records(slug, opponents=dict(roster(slug, event)))
+                briefs = store().brief_records(slug, opponents=dict(roster_pairs))
             except STORAGE_ERRORS as error:
                 app.logger.warning('Promoter research unavailable (%s)', type(error).__name__)
                 briefs = {}
             briefing = build_promoter_briefing(event, briefs)
         with store().card(slug, write=request.method == 'POST') as entries:
-            item = invite_recipient(slug, entries, pair, token)
+            item = invite_recipient(slug, entries, pair, token, guest_kind=kind)
+            if kind == 'coach' and (item.fighter, item.opponent) not in roster_pairs:
+                abort(410, 'The matchup for this coach interview has changed.')
             if accepting:
                 item.promoter_briefing = briefing
                 item.status = 'In progress'
@@ -603,7 +641,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 item.auto_publish_consent = auto_articles and request.form.get('publication_notice') == 'auto-v1'
                 last_claim = session.get('fighter_interview')
                 session.setdefault('first_interview_nonce', last_claim[-1] if last_claim else item.nonce)
-                session['fighter_interview'] = [slug, item.fighter, item.opponent, item.nonce]
+                session['fighter_interview'] = [slug, *item.storage_pair, item.nonce]
                 return redirect(url_for('interview_questions'))
         return render_template('interview_preview.html', view='invite', item=item, event=event,
                                voice_minutes=item.interview_minutes if is_promoter else regional_limits(slug)['minutes'],
@@ -615,7 +653,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         event = desk_event(slug)
         with store().card(slug, write=request.method == 'POST') as entries:
             item = current_interview(entries, *claim, allow_submitted=True)
-            participant = 'Promoter' if item.interview_kind == 'promoter' else 'Fighter'
+            participant = item.speaker
             if request.method == 'POST':
                 if not item.voice_session_id:
                     abort(409)
@@ -639,9 +677,12 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 if item.voice_hangup_at is not None:
                     # The guest finished early. Close the server side even if the browser lost its final close event.
                     item.voice_hangup_at = min(item.voice_hangup_at, time())
-                item.title = f'{item.fighter} ahead of {event["title"]}'
+                item.title = f'{item.participant_name} ahead of {event["title"]}'
                 if participant == 'Promoter':
                     lead = f'{item.fighter} joined Hotdog Fighting to preview {event["title"]}.'
+                elif participant == 'Coach':
+                    lead = (f'{item.coach_name} joined Hotdog Fighting to discuss coaching {item.fighter} '
+                            f'ahead of the matchup with {item.opponent} at {event["title"]}.')
                 else:
                     lead = f'{item.fighter} is listed to face {item.opponent} at {event["title"]}.'
                 quotes = []
@@ -674,8 +715,16 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     def interview_voice_session():
         slug, *claim = claimed_bout()
         event = desk_event(slug)
-        if claim[1]:
-            event['fighter_briefs'] = store().briefs(slug, {claim[0]: claim[1]})
+        with store().card(slug) as entries:
+            recipient = current_interview(entries, *claim)
+        if recipient.interview_kind != 'promoter':
+            if recipient.interview_kind == 'coach' and (recipient.fighter, recipient.opponent) not in roster(slug, event):
+                abort(410, 'The matchup for this coach interview has changed.')
+            try:
+                event['fighter_briefs'] = store().briefs(slug, {recipient.fighter: recipient.opponent})
+            except STORAGE_ERRORS as error:
+                app.logger.warning('Interview brief unavailable (%s)', type(error).__name__)
+                return {'error': 'Your interview could not be prepared yet. Refresh this page and try again.'}, 503
         with store().card(slug, write=True) as entries:
             item = current_interview(entries, *claim)
             options = regional_limits(slug)
@@ -686,6 +735,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                              promoter_briefing=item.promoter_briefing, voice_minutes=item.interview_minutes)
             else:
                 event['voice_minutes'] = options['minutes']
+                if item.interview_kind == 'coach':
+                    event.update(interview_kind='coach', coach_name=item.coach_name)
             if not api_key:
                 return {'error': 'Voice interviews are unavailable until the organizer configures the voice service.'}, 503
             sdp = request.form.get('sdp', '')
@@ -740,7 +791,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             hang_up(api_key, provider_id)
             raise
         remaining = max(0, event['voice_minutes'] * 60 - (monotonic() - started))
-        timer = Timer(remaining, end_due_voice, args=(slug, item.fighter, item.opponent, provider_id))
+        timer = Timer(remaining, end_due_voice, args=(slug, *item.storage_pair, provider_id))
         timer.daemon = True
         timer.start()
         return {'sdp': answer, 'seconds_remaining': remaining}
@@ -751,30 +802,38 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
 
     @app.route('/interview-desk/<slug>/<int:number>/review', methods=['GET', 'POST'])
     @app.route('/interview-desk/<slug>/promoter/review', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])
+    @app.route('/interview-desk/<slug>/coaches/<key>/review', defaults={'number': COACH_NUMBER}, methods=['GET', 'POST'])
     @app.route('/interview-desk/<slug>/promoters/<key>/review', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])
     def interview_review(slug, number, key=None):
         require_owner()
-        if number == PROMOTER_NUMBER:
+        if number in (PROMOTER_NUMBER, COACH_NUMBER):
+            kind = 'promoter' if number == PROMOTER_NUMBER else 'coach'
+            if kind == 'coach' and not key:
+                abort(404)
             with store().card(slug) as entries:
-                promoters = card_promoters(entries)
-                if key is None and len(promoters) > 1:
+                guests = [item for item in entries.values() if item.interview_kind == kind]
+                if key is None and len(guests) > 1:
                     if request.method == 'POST':
                         abort(409, 'Choose the promoter by name before saving this preview.')
                     return redirect(url_for('interview_desk', event=slug, _anchor='promoter-interview'))
-                promoter = next((row for row in promoters if key is None or interview_article_key(row) == key), None)
-                pair = (promoter.fighter, promoter.opponent) if promoter else None
-        else:
+                guest = next((row for row in guests if key is None or interview_article_key(row) == key), None)
+                pair = guest.storage_pair if guest else None
+        elif preview:
             pair = numbered_roster(slug).get(number)
-        if pair is None:
-            abort(404)
         if preview:
+            if pair is None:
+                abort(404)
             return local_interview_review(slug, pair=pair, number=number)
         with store().card(slug, write=request.method == 'POST') as entries:
+            if number not in (PROMOTER_NUMBER, COACH_NUMBER):
+                # Old bookmarks identify the recorded matchup, even after a substitution.
+                saved_fighters = (matchup for matchup, row in entries.items() if row.interview_kind == 'fighter')
+                pair = numbered_roster(slug, saved_fighters).get(number)
             item = entries.get(pair)
             if item is None or item.status not in ('Draft ready', 'Published'):
                 abort(404)
-            revision = hashlib.sha256(json.dumps([item.nonce, item.status, item.title, item.body,
-                                                  item.article_state], ensure_ascii=False).encode()).hexdigest()
+            revision_fields = [item.nonce, item.status, item.title, item.body, item.article_state]
+            revision = hashlib.sha256(json.dumps(revision_fields, ensure_ascii=False).encode()).hexdigest()
             if request.method == 'POST':
                 title = request.form.get('title', '').strip()
                 body = request.form.get('body', '').strip()
@@ -798,8 +857,10 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 if action == 'withdraw':
                     item.status = 'Draft ready'
                 return desk_redirect(slug)
-        return render_template(owner_template, view='review', event=desk_event(slug), slug=slug, item=item,
-                               revision=revision)
+        event = desk_event(slug)
+        previous_matchup = item.interview_kind != 'promoter' and (item.fighter, item.opponent) not in roster(slug, event)
+        return render_template(owner_template, view='review', event=event, slug=slug, item=item,
+                               previous_matchup=previous_matchup, revision=revision)
 
     def local_interview_review(slug, *, key=None, pair=None, number=None):
         event = desk_event(slug)
@@ -868,7 +929,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                     abort(409, 'The interview changed. Reopen it from the desk.')
                 if action == 'release' and not item.voice_start_requested:
                     item.revoked_at = datetime.now(timezone.utc).isoformat()
-                    flash('Unstarted interview released. The fighter needs a new invite to connect.')
+                    flash('Unstarted interview released. The guest needs a new invite to connect.')
                 elif action == 'hangup' and item.voice_session_id and api_key:
                     # The fighter can still submit the transcript after the provider closes the call.
                     provider_id = item.voice_session_id
@@ -876,7 +937,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                     abort(409, 'This action is unavailable for the current voice session.')
             if action == 'hangup':
                 success = hang_up(api_key, provider_id)
-                flash('Voice connection ended. The fighter can submit the transcript.' if success else
+                flash('Voice connection ended. The guest can submit the transcript.' if success else
                       'The provider did not confirm the hangup. The scheduled time limit still applies.')
             return desk_redirect(slug)
 
@@ -892,7 +953,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         pairs = LEGACY_INTERVIEW_PAIRS.get(slug, ())
         if number >= len(pairs) or ('/preview-interviews/' in request.path and not preview):
             abort(404)
-        item = next((item for item in published(slug) if (item.fighter, item.opponent) == pairs[number]), None)
+        item = next((item for item in published(slug)
+                     if item.interview_kind == 'fighter' and (item.fighter, item.opponent) == pairs[number]), None)
         if item is None:
             abort(404)
         endpoint = 'submit_interview_comment' if request.method == 'POST' else 'preview_interview_article'
@@ -926,7 +988,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         anchor = next((bout['anchor'] for bout in lineup
                        if {bout['red'], bout['blue']} == {item.fighter, item.opponent}), None)
         promoter = item.interview_kind == 'promoter'
-        article = dict(title=item.title, type='Promoter Preview' if promoter else 'Interview',
+        article = dict(title=item.title, type=item.article_kind,
                        body=item.body, published_on=item.published_on,
                        matchup='' if promoter else f'{item.fighter} vs. {item.opponent}', bout_anchor=anchor)
         return discussion_page(event, 'preview_interview_article', 'submit_interview_comment',

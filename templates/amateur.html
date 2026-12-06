@@ -32,16 +32,10 @@
 
 {% block content %}
 <main class="amateur-calendar regional-front" data-regional-page="calendar" data-sport="{{ sport }}">
-    <header class="regional-banner" data-regional-section="masthead">
-        <div class="regional-lockup">
-            <a href="{{ url_for('home') }}" class="regional-brand" data-regional-action="site_navigation" data-destination="home">Hotdog <strong>Fighting</strong></a>
-            <h1><span class="region-name">California</span> <span class="region-title">Regional Fights</span></h1>
-        </div>
-        <div class="regional-poster-art" aria-hidden="true">
-            <img src="{{ url_for('static', filename='flying-frank.png') }}" alt="" width="486" height="486">
-        </div>
-    </header>
     {{ breadcrumbs('MMA' if sport == 'mma' else 'Boxing', calendar=true) }}
+    <header class="regional-heading" data-regional-section="masthead">
+        <h1>California Regional Fights</h1>
+    </header>
     <a class="fight-sheet-strip" href="{{ url_for('latest_fight_sheet') }}" data-regional-action="open_fight_sheet" data-regional-section="coverage">
         <strong>Hotdog’s Friday Fight Sheet</strong><span>California weekend guide <span aria-hidden="true">→</span></span>
     </a>

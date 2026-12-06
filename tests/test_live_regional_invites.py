@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
 
 from amateur_coverage import COVERAGE
+from amateur_events import brief_submission_cards
 from app import create_app
 from interview_articles import process_articles, queue_article
 from interview_preview import enable_production_interview_desk, interview_article_key
@@ -123,6 +124,59 @@ class LiveRegionalInviteTests(unittest.TestCase):
                 self.assertIn('Camp went well.', self.page(self.owner, review).get_text())
                 self.assertEqual(self.dot.get(review, base_url=self.base).status_code, 403)
 
+    def test_coach_link_uses_the_selected_fighter_brief_and_saves_the_coachs_own_words(self):
+        slug = self.mma
+        fighter, opponent = self.bouts[0]
+        name = 'Casey Rivera'
+        briefs = [dict(fighter=f, opponent=o, background=note, verified_on='2026-01-01',
+                       questions=['What changed at practice?'], sources=['https://example.org/card'])
+                  for f, o, note in [(fighter, opponent, 'Switches stances in camp.'),
+                                     (opponent, fighter, 'Prefers morning sessions.')]]
+        imported = self.post(self.dot, '/fighter-briefs', action='submit', event=slug,
+                             briefs=json.dumps(dict(event=slug, briefs=briefs)))
+        self.assertIn(b'2 briefs saved', imported.data)
+        desk = self.desk(slug)
+        self.invite(slug, desk)
+        row = desk.select_one('[data-fighter-row][data-name="First Fighter"]')
+        form = row.select_one('.dr-coach-form form')
+        fields = {el['name']: el['value'] for el in form.select('input[type=hidden]')}
+        fields['name'] = name
+        self.assertEqual(self.owner.post(form['action'], data=dict(fields, pair='outdated'),
+                                         base_url=self.base).status_code, 409)
+        for _ in range(2):
+            self.assertIn(self.owner.post(form['action'], data=fields, base_url=self.base).status_code, (302, 303))
+        desk = self.desk(slug)
+        links = {a['href'] for a in desk.select('a[href*="/interview-invite/"]')}
+        self.assertEqual(len(links), 2)
+        coach_path = urlsplit(next(link for link in links if '/coach/' in link)).path
+        self.set_lineup(slug, [('First Fighter', 'Late Replacement'), self.bouts[1]])
+        self.assertIn(self.fighter.get(coach_path, base_url=self.base).status_code, (404, 410))
+        self.set_lineup(slug, self.bouts[::-1])
+        consent = self.page(self.fighter, coach_path)
+        self.assertIn(name, consent.get_text())
+        self.assertIn(fighter, consent.get_text())
+        self.assertNotIn(briefs[0]['background'], consent.get_text())
+        self.post(self.fighter, coach_path, consent, consent='yes', publication_notice='auto-v1')
+        voice = self.page(self.fighter, '/interview')
+        self.assertIsNotNone(voice.select_one('[data-speaker="Coach"]'))
+        answer = BytesIO(b'{"session":{"id":"coach-call"},"transport":{"sdp":"answer"}}')
+        with patch('interview_voice.urlopen', return_value=answer) as provider, patch('interview_preview.Timer'):
+            self.assertEqual(self.post(self.fighter, '/interview/voice-session', voice, sdp='v=0').status_code, 200)
+        instructions = str(json.loads(provider.call_args.args[0].data)['session']['input'])
+        self.assertIn(name, instructions)
+        self.assertIn(briefs[0]['background'], instructions)
+        self.assertNotIn(briefs[1]['background'], instructions)
+        transcript = [['Coach', 'We practice it every Thursday.']]
+        submitted = self.post(self.fighter, '/interview', voice, transcript=json.dumps(transcript))
+        self.assertEqual(submitted.location, '/interview/thanks')
+        with self.store.card(slug) as entries:
+            [coach] = [item for item in entries.values() if item.interview_kind == 'coach']
+            self.assertEqual((coach.coach_name, coach.fighter, coach.opponent), (name, fighter, opponent))
+            self.assertEqual(coach.transcript, transcript)
+            self.assertIsNotNone(coach.publish_after)
+            self.assertEqual(entries[fighter, opponent].status, 'Invited')
+            self.assertNotEqual(interview_article_key(coach), interview_article_key(entries[fighter, opponent]))
+
     def test_consented_interview_writes_a_feature_and_publishes_only_when_due(self):
         slug, pair = self.mma, self.bouts[0]
         self.invite(slug, self.desk(slug))
@@ -150,7 +204,7 @@ class LiveRegionalInviteTests(unittest.TestCase):
             dict(kind='quote', text=quote),
             dict(kind='paragraph', text='The team repeated the drill all week.')])
         def run(when):
-            process_articles(self.store, 'test', 'test-model', lambda slug: {'title': 'Test MMA'},
+            process_articles(self.store, 'test', 'test-model', lambda slug: brief_submission_cards(self.db).get(slug),
                              self.app.logger, clock=lambda: when)
         with patch('interview_articles.request_json', return_value=payload) as writer:
             run(due - timedelta(minutes=9))
@@ -181,6 +235,44 @@ class LiveRegionalInviteTests(unittest.TestCase):
         self.assertIn(self.invite(self.mma, self.desk(self.mma)).status_code, (302, 303))
         with self.store.card(self.mma) as entries:
             self.assertEqual(set(entries), {('First Fighter', 'New Opponent')})
+
+    def test_editor_can_find_correct_and_withdraw_a_story_after_a_bout_is_replaced(self):
+        slug = self.mma
+        original = self.bouts[0]
+        replacement = (original[0], 'Replacement Fighter')
+        story = Interview(*original, status='Published', title='The original camp',
+                          transcript=[['Fighter', 'We trained after work.']], body='The published feature.',
+                          published_at='2026-12-04T20:00:00+00:00', article_state='published')
+        with self.store.card(slug, write=True) as entries:
+            entries[original] = story
+        old_edit = self.desk(slug).find('a', string='Edit article')['href']
+        public = f'/regional/events/{slug}/interviews/{interview_article_key(story)}'
+        self.set_lineup(slug, [replacement])
+        with self.store.card(slug, write=True) as entries:
+            entries[replacement] = Interview(*replacement, status='Draft ready', title='The new matchup')
+
+        self.assertEqual(self.fighter.get(public, base_url=self.base).status_code, 200)
+        self.assertEqual(self.dot.get(old_edit, base_url=self.base).status_code, 403)
+        editor = self.page(self.owner, old_edit)
+        self.assertIn('We trained after work.', editor.get_text())
+        self.assertIn('This matchup has left the current lineup.', editor.get_text())
+        previous = self.desk(slug).select_one('#previous-matchups')
+        self.assertIsNotNone(previous.find('a', href=old_edit))
+        self.assertIn(original[1], previous.get_text())
+        self.assertNotIn(replacement[1], previous.get_text())
+        self.assertEqual(self.post(self.owner, old_edit, editor, action='withdraw', title=story.title,
+                                   body=story.body, revision=editor.select_one('[name=revision]')['value']).status_code, 302)
+        self.assertEqual(self.fighter.get(public, base_url=self.base).status_code, 404)
+        self.set_lineup(slug, [])
+        self.assertIsNotNone(self.desk(slug).select_one('#previous-matchups').find('a', href=old_edit))
+        editor = self.page(self.owner, old_edit)
+        live = self.post(self.owner, old_edit, editor, action='publish', title='A look back at camp',
+                         body='They trained after work.', revision=editor.select_one('[name=revision]')['value'])
+        self.assertEqual(live.location, public)
+        self.assertEqual(self.page(self.fighter, public).h1.get_text(strip=True), 'A look back at camp')
+        with self.store.card(slug) as entries:
+            self.assertEqual(entries[replacement].status, 'Draft ready')
+            self.assertEqual(entries[replacement].title, 'The new matchup')
 
     def test_promoter_reservation_is_owner_only_and_separate_from_fighter_capacity(self):
         bouts = self.bouts + [('Fifth Fighter', 'Sixth Fighter')]
@@ -419,7 +511,7 @@ class LiveRegionalInviteTests(unittest.TestCase):
             dict(kind='quote', text='I knocked him out in the first round.'),
             dict(kind='paragraph', text='A second detail.')])
         def run(when):
-            process_articles(self.store, 'test', 'test-model', lambda slug: {'title': 'Test MMA'},
+            process_articles(self.store, 'test', 'test-model', lambda slug: brief_submission_cards(self.db).get(slug),
                              self.app.logger, clock=lambda: when)
         with patch('interview_articles.request_json', side_effect=[TimeoutError(), response]) as writer:
             with self.assertLogs(self.app.logger, 'WARNING'):

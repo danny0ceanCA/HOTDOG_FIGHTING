@@ -124,23 +124,25 @@ def register_owner_research(app, get_store, desk_event, roster, require_owner, *
         if action not in {'revoke', 'replace'}:
             abort(400)
         pair = (request.form.get('fighter', ''), request.form.get('opponent', ''))
-        if action == 'replace' and pair not in numbers:
-            abort(409, 'The matchup changed. Use the current roster to create the next invite.')
         version = request.form.get('version', '').encode()
         with get_store().card(slug, write=True) as entries:
             item = entries.get(pair)
             if not item or item.status != 'Invited' or item.expired or not compare_digest(
                     version, desk_invite_version(item).encode()):
                 abort(409, 'This invitation changed or was claimed. Reopen the fighter from the desk.')
+            bout = (item.fighter, item.opponent)
+            if action == 'replace' and (bout not in numbers or item.interview_kind == 'promoter'):
+                abort(409, 'The matchup changed. Use the current roster to create the next invite.')
             now = datetime.now(timezone.utc).isoformat()
             if action == 'revoke':
                 item.revoked_at = now
             else:
                 # Replace the one unused reservation in place, including at a full cap.
-                entries[pair] = Interview(*pair, invited_at=now)
+                entries[pair] = Interview(*bout, interview_kind=item.interview_kind, coach_name=item.coach_name,
+                                          interview_minutes=item.interview_minutes, invited_at=now)
         if action == 'revoke':
-            flash(f'Invite revoked for {pair[0]}. Its interview spot is available again.')
+            flash(f'Invite revoked for {item.participant_name}. Its interview spot is available again.')
         else:
-            flash(f'New private link created for {pair[0]}. Copy the updated message for the promoter.')
-        anchor = f'fighter-{numbers[pair]}' if pair in numbers else 'previous-matchups'
+            flash(f'New private link created for {item.participant_name}. Copy the updated message for the promoter.')
+        anchor = f'fighter-{numbers[bout]}' if bout in numbers else 'previous-matchups'
         return redirect(url_for('interview_desk', event=slug, _anchor=anchor), code=303)

@@ -4,10 +4,13 @@ from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta, timezone
+from hashlib import sha256
+import json
 import os
 from pathlib import Path
 from secrets import token_urlsafe
 from threading import Lock
+from unicodedata import normalize
 from zoneinfo import ZoneInfo
 
 import psycopg
@@ -39,8 +42,31 @@ def california_publication_day(timestamp):
         return datetime.fromisoformat(timestamp).astimezone(ZoneInfo('America/Los_Angeles')).date()
 
 
+class InterviewIdentity:
+    @property
+    def participant_name(self):
+        return self.coach_name if self.interview_kind == 'coach' else self.fighter
+
+    @property
+    def speaker(self):
+        return self.interview_kind.capitalize()
+
+    @property
+    def article_kind(self):
+        return {'coach': 'Coach interview', 'promoter': 'Promoter Preview'}.get(self.interview_kind, 'Interview')
+
+    @property
+    def storage_pair(self):
+        if self.interview_kind == 'coach':
+            name = ' '.join(normalize('NFKC', self.coach_name).split()).casefold()
+            identity = json.dumps([self.fighter, self.opponent, name], ensure_ascii=False).encode()
+            # Fighter and promoter records always have a real name in the first key column.
+            return '', sha256(identity).hexdigest()
+        return self.fighter, self.opponent
+
+
 @dataclass(frozen=True)
-class PublishedInterview:
+class PublishedInterview(InterviewIdentity):
     fighter: str
     opponent: str
     title: str
@@ -49,11 +75,12 @@ class PublishedInterview:
     interview_kind: str = 'fighter'
     corner_quote: str = ''
     corner_answered: bool = False
+    coach_name: str = ''
 
     @classmethod
-    def from_publication(cls, fighter, opponent, title, body, published_at, kind, transcript=None):
+    def from_publication(cls, fighter, opponent, title, body, published_at, kind, transcript=None, coach_name=''):
         quote, answered = verified_corner(body, transcript) if kind == 'fighter' and transcript else ('', False)
-        return cls(fighter, opponent, title, body, published_at, kind, quote, answered)
+        return cls(fighter, opponent, title, body, published_at, kind, quote, answered, coach_name)
 
     @property
     def published_on(self):
@@ -61,7 +88,7 @@ class PublishedInterview:
 
 
 @dataclass
-class Interview:
+class Interview(InterviewIdentity):
     fighter: str
     opponent: str
     nonce: str = field(default_factory=lambda: token_urlsafe(24))
@@ -86,6 +113,21 @@ class Interview:
     interview_minutes: int = 5
     promoter_briefing: str = ''
     voice_hangup_at: float | None = None
+    transcript_sequence: int = 0
+    recovery_browser: str = ''
+    article_card: dict | None = None
+    coach_name: str = ''
+
+    @classmethod
+    def from_storage(cls, fighter, opponent, expires, details):
+        return cls(**{'fighter': fighter, 'opponent': opponent, **details}, expires=expires)
+
+    def storage_details(self):
+        details = asdict(self)
+        del details['expires']
+        if self.interview_kind != 'coach':
+            del details['fighter'], details['opponent']
+        return details
 
     @property
     def published_on(self) -> date | None:
@@ -97,7 +139,7 @@ class Interview:
 
 
 def reserved_fighter_spots(entries):
-    return sum(item.interview_kind == 'fighter' and not item.expired for item in entries.values())
+    return sum(item.interview_kind in ('fighter', 'coach') and not item.expired for item in entries.values())
 
 
 class InterviewStore:
@@ -153,12 +195,13 @@ class InterviewStore:
     def publications(self, slug=None, *, with_corners=False):
         """Return public article fields even after the original bout leaves the roster."""
         if self.database_url:
-            turns_column = ''
+            turns_column = 'NULL'
             if slug and with_corners:
-                turns_column = """, CASE WHEN COALESCE(details->>'interview_kind','fighter')='fighter'
+                turns_column = """CASE WHEN COALESCE(details->>'interview_kind','fighter')='fighter'
                     AND strpos(details->>'body','“')>0 THEN details->'transcript' END"""
-            query = f"""SELECT event_slug, fighter, opponent, details->>'title', details->>'body',
-                               details->>'published_at', COALESCE(details->>'interview_kind','fighter'){turns_column}
+            query = f"""SELECT event_slug, COALESCE(details->>'fighter', fighter), COALESCE(details->>'opponent', opponent),
+                               details->>'title', details->>'body', details->>'published_at',
+                               COALESCE(details->>'interview_kind','fighter'), {turns_column}, COALESCE(details->>'coach_name','')
                         FROM amateur_interviews WHERE details->>'status' = 'Published'"""
             with self._connect() as conn:
                 rows = conn.execute(query + (' AND event_slug = %s' if slug else ''),
@@ -167,7 +210,7 @@ class InterviewStore:
         else:
             with self._lock:
                 items = [(event_slug, PublishedInterview.from_publication(item.fighter, item.opponent, item.title, item.body,
-                          item.published_at, item.interview_kind, item.transcript if slug and with_corners else None))
+                          item.published_at, item.interview_kind, item.transcript if slug and with_corners else None, item.coach_name))
                          for event_slug, entries in self._previews.items() if slug is None or event_slug == slug
                          for item in entries.values() if item.status == 'Published']
         return sorted(items, key=lambda row: (row[1].published_at or '', row[0], row[1].fighter), reverse=True)
@@ -287,7 +330,7 @@ class InterviewStore:
                 conn.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))', (slug,))
             rows = conn.execute('''SELECT fighter, opponent, expires_at, details
                 FROM amateur_interviews WHERE event_slug = %s''', (slug,)).fetchall()
-            items = {(fighter, opponent): Interview(fighter, opponent, expires=expires, **details)
+            items = {(fighter, opponent): Interview.from_storage(fighter, opponent, expires, details)
                      for fighter, opponent, expires, details in rows}
             originals = deepcopy(items) if write else {}
             yield items
@@ -296,10 +339,8 @@ class InterviewStore:
             for key, item in items.items():
                 if item == originals.get(key):
                     continue
-                details = asdict(item)
-                del details['fighter'], details['opponent'], details['expires']
                 conn.execute('''INSERT INTO amateur_interviews (event_slug, fighter, opponent, expires_at, details)
                     VALUES (%s, %s, %s, %s, %s)
                     ON CONFLICT (event_slug, fighter, opponent) DO UPDATE
                     SET expires_at = EXCLUDED.expires_at, details = EXCLUDED.details''',
-                    (slug, *key, item.expires, Jsonb(details)))
+                    (slug, *key, item.expires, Jsonb(item.storage_details())))

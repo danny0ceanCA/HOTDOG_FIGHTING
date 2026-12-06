@@ -4,6 +4,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta charset="utf-8">
     <title>{% block title %}HOTDOG FIGHTING{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='flying-frank.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='site-banner.css') }}">
     {% if not navigation_error and not config.INTERVIEW_PREVIEW and not g.private_interview_page %}
     <!-- Google Analytics -->
     <script src="{{ url_for('static', filename='analytics.js') }}"></script>
@@ -79,8 +81,8 @@
         .regional-breadcrumbs a { color: #142e4b; text-decoration: underline; text-underline-offset: 3px; }
         .regional-breadcrumbs a:hover { color: #96352b; }
         .regional-breadcrumbs a:focus-visible { outline: 2px solid #924f09; outline-offset: 2px; }
-        body:has(.regional-story) > .site-nav { max-width: 1050px; }
-        body:has(.amateur-calendar) > .site-nav { max-width: 1160px; }
+        body:has(.regional-story) > :is(.site-nav, .home-masthead) { max-width: 1050px; }
+        body:has(.amateur-calendar) > :is(.site-nav, .home-masthead) { max-width: 1160px; }
         @media (max-width: 640px) {
             body { padding: 16px; }
             h1 { font-size: 2rem; }
@@ -91,7 +93,9 @@
 </head>
 <body>
     <p id="analytics-status" role="status" hidden></p>
-    {% block site_banner %}{% endblock %}
+    {% set on_regional = request.endpoint in ('amateur', 'friday_fight_sheet') or event_slug %}
+    {% set regional_nav = on_regional and not navigation_error and not g.private_interview_page and not config.INTERVIEW_PREVIEW %}
+    {% include 'site_banner.html' %}
     {% include 'site_navigation.html' %}
     {% block content %}{% endblock %}
 </body>

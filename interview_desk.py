@@ -74,31 +74,34 @@ def card_dashboard(slug, event, fighters, interviews, briefs, articles, communit
         if has_brief:
             record('brief', 'Brief verified', fighter, brief.verified_on, f'#fighter-{number}')
 
-    for pair, item in interviews.items():
-        number = pair_numbers.get(pair)
+    for item in interviews.values():
+        number = pair_numbers.get((item.fighter, item.opponent))
         status = 'Invite revoked' if item.revoked_at else 'Invite expired' if item.expired else item.status
-        promoter = item.interview_kind == 'promoter'
-        if promoter:
+        if item.interview_kind == 'promoter':
             fighter_link = '#promoter-' + article_key(item)
         else:
             tally[status] += 1
             if number is None:
                 archived.append(item)
-            fighter_link = f'#fighter-{number}' if number is not None else None
-        record('invite', 'Invite created', item.fighter, item.invited_at, fighter_link)
+            if item.interview_kind == 'coach':
+                fighter_link = '#coach-' + article_key(item) if number is not None else '#previous-matchups'
+            else:
+                fighter_link = f'#fighter-{number}' if number is not None else None
+        guest = f'{item.coach_name} · coach for {item.fighter}' if item.interview_kind == 'coach' else item.fighter
+        record('invite', 'Invite created', guest, item.invited_at, fighter_link)
         if item.revoked_at:
-            record('invite', 'Invite revoked', item.fighter, item.revoked_at, fighter_link)
+            record('invite', 'Invite revoked', guest, item.revoked_at, fighter_link)
         elif item.expired:
-            record('invite', 'Invite expired', item.fighter, item.expires, fighter_link)
-        record('consent', 'Interview consent given', item.fighter, item.consented_at, fighter_link)
+            record('invite', 'Invite expired', guest, item.expires, fighter_link)
+        record('consent', 'Interview consent given', guest, item.consented_at, fighter_link)
         review_link = (url_for('interview_review', slug=slug, number=number)
-                       if number is not None and status == 'Draft ready' else fighter_link)
-        record('draft', 'Draft created', item.fighter, item.drafted_at, review_link)
+                       if item.interview_kind == 'fighter' and number is not None and status == 'Draft ready' else fighter_link)
+        record('draft', 'Draft created', guest, item.drafted_at, review_link)
         if status == 'Published':
             href = url_for('preview_interview_article', slug=slug, key=article_key(item))
             stamp = recorded_time(item.published_at)
             day = stamp.date() if isinstance(stamp, datetime) else stamp
-            stories.append(dict(title=item.title, kind='Promoter Preview' if promoter else 'Interview',
+            stories.append(dict(title=item.title, kind=item.article_kind,
                                 day=day.isoformat() if day else None, href=href))
             story_urls[interview_thread_key(item)] = href
             record('published', 'Interview published', item.title, stamp, href)

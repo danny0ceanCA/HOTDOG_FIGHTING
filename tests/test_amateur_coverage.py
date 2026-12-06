@@ -84,10 +84,10 @@ class AmateurCoverageTests(unittest.TestCase):
                     with self.subTest(path=path):
                         page = self.page(path)
                         self.assertIsNotNone(page.select_one('link[href="/static/regional-articles.css"]'))
-                        self.assertIsNotNone(page.select_one('.story-masthead a[href="/"]'))
-                        self.assertIsNotNone(page.select_one(f'.story-masthead a[href="/regional/{sport}"]'))
+                        self.assertIsNotNone(page.select_one('.home-masthead a[href="/"]'))
+                        self.assertIsNotNone(page.select_one(f'.regional-breadcrumbs a[href="/regional/{sport}"]'))
                         self.assertIsNotNone(page.select_one('.story-hero h1'))
-                        self.assertIsNotNone(page.select_one('.story-hero .story-frank img[src="/static/flying-frank.png"]'))
+                        self.assertEqual(len(page.select('img[src="/static/flying-frank.png"]')), 1)
 
     def test_guide_uses_its_publication_date_on_story_and_card(self):
         story = self.page(EVENT_PATH + '/stories/first-time-fan')

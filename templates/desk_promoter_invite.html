@@ -32,7 +32,7 @@
         {% if item.article_state == 'queued' %}<p>The Promoter Preview is queued for writing.</p>
         {% elif item.article_state == 'written' %}<p>The Promoter Preview is scheduled for publication.</p>
         {% elif item.article_state == 'review' %}<p>The Promoter Preview needs editorial review.</p>{% endif %}
-        <a href="{{ url_for('interview_review', slug=slug, key=key) }}">Review Promoter Preview</a>
+        <a href="{{ url_for('interview_review', slug=slug, number=promoter_number, key=key) }}">Review Promoter Preview</a>
         {% if item.status == 'Published' %}
         <a href="{{ url_for('preview_interview_article', slug=slug, key=key) }}">Read published preview</a>
         <a href="{{ url_for('interview_share_kit', slug=slug, key=key) }}">Promoter share kit</a>

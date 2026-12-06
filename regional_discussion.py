@@ -55,7 +55,8 @@ def comment_boundary(parameter):
 
 def interview_thread_key(item):
     # Roster positions can change. The interview store identifies a fighter by this pair within a card.
-    identity = json.dumps([item.fighter, item.opponent], ensure_ascii=False).encode()
+    pair = item.storage_pair if getattr(item, 'interview_kind', 'fighter') == 'coach' else (item.fighter, item.opponent)
+    identity = json.dumps(pair, ensure_ascii=False).encode()
     return 'interview:' + sha256(identity).hexdigest()
 
 

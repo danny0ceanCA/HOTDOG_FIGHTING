@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "coverage_layout.html" import assets, publication_date, event_dates, masthead, hero, breadcrumbs %}
+{% from "coverage_layout.html" import assets, publication_date, event_dates, hero, breadcrumbs %}
 {% block title %}{{ article.title }} | HOTDOG FIGHTING{% endblock %}
 {% block head %}
 {{ assets() }}
@@ -20,7 +20,6 @@
 <main class="regional-story" data-regional-page="{{ 'interview' if interview_key else 'article' }}"
       data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}"
       data-story-slug="{{ interview_key.rsplit('-', 1)[-1] if interview_key else ids.get('story_slug', '') }}">
-    {{ masthead(event) }}
     {% if not draft_editor %}{{ breadcrumbs(article.title, sport=event.category, event=event, slug=event_slug) }}{% endif %}
     <article class="regional-page-content">
         {{ hero(event, article.type, article.title) }}

@@ -32,6 +32,43 @@ class DurableLocalDeskTests(unittest.TestCase):
     def launch(self):
         return create_preview_app(self.news, local_interview_db=self.private)
 
+    def test_coach_invite_survives_restart_and_replacement_only_rotates_the_coach_link(self):
+        app = self.launch()
+        owner = app.test_client()
+        with owner.session_transaction() as auth:
+            auth.update(interview_owner=int(time()) + 300, csrf='owner-csrf')
+        store = LocalInterviewStore(self.private, COVERAGE)
+        with store.card(self.slug, write=True) as entries:
+            entries[self.pair] = Interview(*self.pair)
+            fighter_nonce = entries[self.pair].nonce
+        desk = '/interview-desk?event=' + self.slug
+        def roster_row(client):
+            page = BeautifulSoup(client.get(desk).data, 'html.parser')
+            return page.select_one('[data-fighter-row][data-name="Jayden Allanach"]')
+
+        form = roster_row(owner).select_one('.dr-coach-form form')
+        fields = {el['name']: el['value'] for el in form.select('input[type=hidden]')}
+        self.assertIn(owner.post(form['action'], data=dict(fields, name='Coach Larkin')).status_code, (302, 303))
+        restarted = self.launch()
+        signed_in = restarted.test_client()
+        cookie = app.config['SESSION_COOKIE_NAME']
+        signed_in.set_cookie(cookie, owner.get_cookie(cookie).value)
+        row = roster_row(signed_in)
+        path = urlsplit(row.select_one('a[href*="/coach/"]')['href']).path
+        guest = restarted.test_client()
+        self.assertIn(b'Coach Larkin', guest.get(path).data)
+        coach_box = row.select_one('[id^="coach-"]:has(form[action$="/manage-invite"])')
+        action = coach_box.select_one('form[action$="/manage-invite"]')
+        controls = {el['name']: el['value'] for el in action.select('input[type=hidden]')}
+        self.assertIn(signed_in.post(action['action'], data=dict(controls, action='replace')).status_code, (302, 303))
+        fresh = urlsplit(roster_row(signed_in).select_one('a[href*="/coach/"]')['href']).path
+        self.assertNotEqual(path, fresh)
+        self.assertEqual(guest.get(fresh).status_code, 200)
+        self.assertIn(guest.get(path).status_code, (404, 410))
+        with store.card(self.slug) as entries:
+            self.assertEqual(len(entries), 2)
+            self.assertEqual(entries[self.pair].nonce, fighter_nonce)
+
     def test_submitted_call_is_closed_after_restart_without_touching_legacy_sessions(self):
         with patch('interview_preview.settings', return_value=('test', '')):
             app = self.launch()

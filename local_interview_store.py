@@ -1,7 +1,6 @@
 """Durable, loopback-only Interview Desk storage."""
 from contextlib import closing, contextmanager
 from copy import deepcopy
-from dataclasses import asdict
 from datetime import date, datetime
 import json
 import os
@@ -46,8 +45,8 @@ class LocalInterviewStore(InterviewStore):
     def card(self, slug, write=False):
         with self.transaction(write) as conn:
             rows = conn.execute('SELECT fighter, opponent, expires, details FROM interviews WHERE event=?', (slug,))
-            entries = {(fighter, opponent): Interview(fighter, opponent, expires=datetime.fromisoformat(expires),
-                                                       **json.loads(details))
+            entries = {(fighter, opponent): Interview.from_storage(fighter, opponent, datetime.fromisoformat(expires),
+                                                                    json.loads(details))
                        for fighter, opponent, expires, details in rows}
             original = deepcopy(entries) if write else {}
             yield entries
@@ -55,12 +54,9 @@ class LocalInterviewStore(InterviewStore):
                 for pair, item in entries.items():
                     if item == original.get(pair):
                         continue
-                    fields = asdict(item)
-                    for key in ('fighter', 'opponent', 'expires'):
-                        del fields[key]
                     conn.execute('''INSERT INTO interviews VALUES (?, ?, ?, ?, ?)
                         ON CONFLICT(event, fighter, opponent) DO UPDATE SET expires=excluded.expires,
-                        details=excluded.details''', (slug, *pair, item.expires.isoformat(), json.dumps(fields)))
+                        details=excluded.details''', (slug, *pair, item.expires.isoformat(), json.dumps(item.storage_details())))
 
     def due_voice_sessions(self, now, limit=24):
         with self.transaction() as conn:
@@ -73,15 +69,17 @@ class LocalInterviewStore(InterviewStore):
         if slug and with_corners:
             turns_column = """CASE WHEN coalesce(json_extract(details,'$.interview_kind'),'fighter')='fighter'
                 AND instr(json_extract(details,'$.body'),'“')>0 THEN json_extract(details,'$.transcript') END"""
-        sql = f"""SELECT event, fighter, opponent, json_extract(details,'$.title'), json_extract(details,'$.body'),
+        sql = f"""SELECT event, coalesce(json_extract(details,'$.fighter'),fighter), coalesce(json_extract(details,'$.opponent'),opponent),
+                         json_extract(details,'$.title'), json_extract(details,'$.body'),
                          json_extract(details,'$.published_at'), coalesce(json_extract(details,'$.interview_kind'),'fighter'),
+                         coalesce(json_extract(details,'$.coach_name'),''),
                          {turns_column} FROM interviews WHERE json_extract(details,'$.status')='Published'"""
         with self.transaction() as conn:
             rows = conn.execute(sql + (' AND event=?' if slug is not None else '') +
                                 " ORDER BY coalesce(json_extract(details,'$.published_at'),'') DESC, event DESC, fighter DESC",
                                 (slug,) if slug is not None else ())
-            return [(event, PublishedInterview.from_publication(*fields, json.loads(turns) if turns else None))
-                    for event, *fields, turns in rows]
+            return [(event, PublishedInterview.from_publication(*fields, json.loads(turns) if turns else None, coach))
+                    for event, *fields, coach, turns in rows]
 
     def brief_records(self, slug, opponents=None):
         opponents = self._opponents.get(slug, {}) if opponents is None else opponents

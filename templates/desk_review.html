@@ -3,7 +3,7 @@
         <p class="desk-ed-kicker">{{ event.title }}</p>
         <h1 id="review-title">Review interview</h1>
         {% if item.status == 'Published' %}<p><a href="{{ url_for('interview_share_kit', slug=slug, key=interview_article_key(item)) }}">Promoter share kit</a></p>{% endif %}
-        <p class="desk-ed-subtitle"><strong>{{ item.fighter }}</strong>{% if item.interview_kind == 'promoter' %} · Promoter Preview{% else %} vs. {{ item.opponent }}{% endif %}</p>
+        <p class="desk-ed-subtitle"><strong>{{ item.participant_name }}</strong>{% if item.interview_kind == 'promoter' %} · Promoter Preview{% elif item.interview_kind == 'coach' %} · Coach for {{ item.fighter }} vs. {{ item.opponent }}{% else %} vs. {{ item.opponent }}{% endif %}</p>
     </header>
     <div class="desk-ed-grid">
         <section class="desk-ed-panel" aria-labelledby="draft-title">
@@ -41,7 +41,7 @@
             <ol class="desk-turns">
                 {% for speaker, line in item.transcript %}
                 <li>
-                    <span class="desk-turn-speaker{% if speaker in ('Fighter', 'Promoter') %} desk-turn-fighter{% endif %}">{{ item.fighter if speaker in ('Fighter', 'Promoter') else speaker }}</span>
+                    <span class="desk-turn-speaker{% if speaker in ('Fighter', 'Promoter', 'Coach') %} desk-turn-fighter{% endif %}">{{ item.participant_name if speaker in ('Fighter', 'Promoter', 'Coach') else speaker }}</span>
                     <p>{{ line }}</p>
                 </li>
                 {% endfor %}

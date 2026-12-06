@@ -293,6 +293,11 @@ def calendar_bout_counts(db_file, slugs):
     return counts
 
 
+def confirmed_bouts(lineup):
+    return [(bout['red'], bout['blue'], None, None) for bout in lineup
+            if bout.get('red') and bout.get('blue') and bout['red'] != bout['blue']]
+
+
 def brief_submission_cards(db_file, *, include_unconfirmed=False):
     """Research requires named matchups. A promoter can speak for any Regional card."""
     cards = {slug: dict(title=event['title'], date=str(event['date']),
@@ -311,8 +316,7 @@ def brief_submission_cards(db_file, *, include_unconfirmed=False):
         if raw_lineup is None:
             bouts = cards.get(slug, {}).get('bouts', [])
         else:
-            bouts = [(bout['red'], bout['blue'], None, None) for bout in json.loads(raw_lineup)
-                     if bout.get('red') and bout.get('blue') and bout['red'] != bout['blue']]
+            bouts = confirmed_bouts(json.loads(raw_lineup))
         if bouts or include_unconfirmed:
             cards[slug] = dict(title=event['name'], date=event['date'], sport=AMATEUR_SPORTS[sport], bouts=bouts)
         else:
