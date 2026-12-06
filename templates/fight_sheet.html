@@ -1,8 +1,13 @@
 {% extends 'base.html' %}
-{% from 'coverage_layout.html' import assets, masthead, hero, publication_date %}
+{% from 'coverage_layout.html' import assets, masthead, hero, publication_date, breadcrumbs %}
+{% from 'bout_poll.html' import ballot with context %}
 {% block title %}Hotdog’s Friday Fight Sheet · {{ weekend }} | Hotdog Fighting{% endblock %}
 {% block head %}
 {{ assets() }}
+{% if featured %}
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-polls.css') }}">
+<script defer src="{{ url_for('static', filename='regional_polls.js') }}"></script>
+{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='fight-sheet.css') }}">
 <link rel="canonical" href="{{ public_share_url(share_path) }}">
 <meta property="og:type" content="article">
@@ -13,6 +18,7 @@
 {% block content %}
 <main class="regional-story fight-sheet" data-regional-page="fight_sheet" data-sport="regional" data-story-slug="{{ issue.friday }}">
     {{ masthead({'category':'mma'}) }}
+    {{ breadcrumbs('Friday Fight Sheet · ' ~ weekend) }}
     <article class="regional-page-content">
         {{ hero({'sport':'California'}, 'Weekend guide', 'Hotdog’s Friday Fight Sheet') }}
         <p class="sheet-weekend">{{ weekend }}</p>
@@ -25,13 +31,13 @@
         <section class="sheet-poll" aria-labelledby="featured-poll-heading" data-event-slug="{{ featured.slug }}">
             <div>
                 <p class="sheet-poll-label">Featured fan poll</p>
-                <h2 id="featured-poll-heading">Who ya got?</h2>
-                <p class="sheet-poll-matchup">{{ featured.bout.red }} <span>vs.</span> {{ featured.bout.blue }}</p>
+                <h2 id="featured-poll-heading" class="sheet-poll-matchup">{{ featured.bout.red }} <span>vs.</span> {{ featured.bout.blue }}</h2>
                 <p class="sheet-poll-card">{{ featured.event.title }} · Bout {{ featured.bout.number }}</p>
             </div>
-            <a href="{{ featured.path }}" data-regional-action="open_poll">
-                {{ 'Make your pick' if featured.is_open else 'See final picks' }} <span aria-hidden="true">→</span>
+            <a class="sheet-poll-link" href="{{ featured.poll.path }}" data-regional-action="open_poll">
+                {{ 'See final picks' if featured.poll.locked else 'Open matchup poll' }} <span aria-hidden="true">→</span>
             </a>
+            {{ ballot(featured.poll, featured.slug, 'poll') }}
         </section>
         {% endif %}
         {% if cards %}<p class="sheet-zone">All times Pacific. Check the official listing before you head out.</p>{% endif %}

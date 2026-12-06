@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from 'coverage_layout.html' import breadcrumbs %}
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='regional-calendar.css') }}">
 <script defer src="{{ url_for('static', filename='regional_calendar.js') }}"></script>
@@ -40,6 +41,7 @@
             <img src="{{ url_for('static', filename='flying-frank.png') }}" alt="" width="486" height="486">
         </div>
     </header>
+    {{ breadcrumbs('MMA' if sport == 'mma' else 'Boxing', calendar=true) }}
     <a class="fight-sheet-strip" href="{{ url_for('latest_fight_sheet') }}" data-regional-action="open_fight_sheet" data-regional-section="coverage">
         <strong>Hotdog’s Friday Fight Sheet</strong><span>California weekend guide <span aria-hidden="true">→</span></span>
     </a>

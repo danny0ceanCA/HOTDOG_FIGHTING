@@ -1,10 +1,13 @@
 {% extends "base.html" %}
-{% from 'coverage_layout.html' import assets, story_card, event_dates, masthead, hero %}
+{% from 'coverage_layout.html' import assets, story_card, event_dates, masthead, hero, breadcrumbs %}
 {% from 'bout_poll.html' import ballot with context %}
 {% block head %}
 {{ assets() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='regional-corners.css') }}">
-{% if polls %}<link rel="stylesheet" href="{{ url_for('static', filename='regional-polls.css') }}">{% endif %}
+{% if polls %}
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-polls.css') }}">
+<script defer src="{{ url_for('static', filename='regional_polls.js') }}"></script>
+{% endif %}
 {% set canonical = public_share_url(url_for('amateur_event_page', slug=event_slug)) %}
 {% if canonical %}
 <link rel="canonical" href="{{ canonical }}">
@@ -19,6 +22,7 @@
 {% block content %}
 <main class="regional-story" data-regional-page="event" data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}">
     {{ masthead(event) }}
+    {{ breadcrumbs(event.title, sport=event.category) }}
     <div class="regional-page-content event-page-content">
         {{ hero(event, 'Event', event.title) }}
         <div class="story-tools story-dateline" data-regional-section="event_details">
@@ -36,12 +40,11 @@
         {% set matchups = lineup|lineup_corners(interviews) %}
         {% set covered_bouts = matchups|map(attribute='bout.anchor')|list %}
         <nav class="event-section-nav" aria-label="On this event page">
-            <a href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Community board</a>
-            <a href="#coverage-heading" data-regional-action="jump_section" data-regional-section="coverage">Coverage</a>
             {% if matchups %}<a href="#both-corners" data-regional-action="jump_section" data-regional-section="coverage">Both Corners</a>{% endif %}
+            <a href="#coverage-heading" data-regional-action="jump_section" data-regional-section="coverage">Coverage</a>
             <a href="#bout-card-heading" data-regional-action="jump_section" data-regional-section="lineup">Lineup{% if polls %} &amp; picks{% endif %}{% if lineup %} <span>({{ lineup|length }})</span>{% endif %}</a>
+            <a href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Community board</a>
         </nav>
-        {% include 'event_discussion.html' %}
         {% if matchups %}
         <section class="both-corners" data-regional-section="coverage" aria-labelledby="both-corners">
             <h2 id="both-corners" tabindex="-1">Both Corners</h2>
@@ -108,6 +111,7 @@
                 {% endif %}
             </section>
         </div>
+        {% include 'event_discussion.html' %}
     </div>
 </main>
 {% endblock %}

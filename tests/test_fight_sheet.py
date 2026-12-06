@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from bs4 import BeautifulSoup
 
+from amateur_events import PACIFIC
 from app import create_app
 from fight_sheet import FIRST_EDITION, weekend_label
 from regional_polls import matchup_for
@@ -42,27 +43,46 @@ class FightSheetRoutes(TestCase):
         self.assertNotIn('Ryan Harwell', hive.text)
         self.assertEqual(weekend_label(date(2027, 12, 31).isoformat()), 'December 31, 2027–January 2, 2028')
 
-    def test_featured_title_bout_links_to_the_shareable_poll(self):
-        with patch('fight_sheet.voting_is_open', return_value=True):
-            page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
+    def test_featured_title_bout_accepts_picks_on_the_sheet_and_shares_the_same_ballot(self):
+        clock = self.enterContext(patch('regional_poll_routes.datetime', wraps=datetime))
+        clock.now.return_value = datetime(2026, 12, 6, tzinfo=PACIFIC)
+        sheet = '/regional/friday/2026-12-11'
+        origin = 'https://hotdogfighting.com'
+        event = '/regional/events/battle-at-the-hive-5'
+        poll = event + '/picks/' + matchup_for('John Parreira', 'Daniel Stonefield').key
+        page = BeautifulSoup(self.client.get(sheet, base_url=origin).data, 'html.parser')
         [feature] = page.select('.sheet-poll')
-        self.assertIn('John Parreira', feature.text)
-        self.assertIn('Daniel Stonefield', feature.text)
-        self.assertIn('Make your pick', feature.a.text)
-        self.assertIn(matchup_for('John Parreira', 'Daniel Stonefield').key, feature.a['href'])
-        poll = self.client.get(feature.a['href'], follow_redirects=True)
-        self.assertEqual(poll.status_code, 200)
-        self.assertIn(b'Daniel Stonefield', poll.data)
+        self.assertIsNotNone(feature.find(id='featured-poll-heading'))
+        self.assertEqual(feature.select_one('.sheet-poll-link')['href'], poll)
+        self.assertEqual(feature.select_one('[data-share-path]')['data-share-path'], poll)
+        [form] = feature.select('.bout-poll form')
+        self.assertEqual(form['action'], poll)
+        choices = form.select('button[name=choice]')
+        self.assertEqual([button.get_text(strip=True) for button in choices], ['John Parreira', 'Daniel Stonefield'])
+        data = {item['name']: item['value'] for item in form.select('input[name]')}
+        response = self.client.post(form['action'], base_url=origin, data={**data, 'choice': choices[1]['value']},
+                                    headers={'Accept': 'application/json'})
+        self.assertEqual(response.status_code, 200)
+        updated = BeautifulSoup(response.get_json()['html'], 'html.parser')
+        share = feature.select_one('[data-share-path] a')['href']
+        standalone = BeautifulSoup(self.client.get(share).data, 'html.parser')
+        revisited = BeautifulSoup(self.client.get(sheet, base_url=origin).data, 'html.parser').select_one('.sheet-poll')
+        for ballot in (updated, standalone, revisited):
+            self.assertEqual(ballot.select_one('.pick-count').get_text(strip=True), '1 pick')
+            self.assertEqual(ballot.select_one('[aria-pressed=true] .pick-name').text, 'Daniel Stonefield')
+            self.assertIsNotNone(ballot.find('a', href=event + '#discussion'))
 
     def test_feature_uses_live_pairings_and_skips_placeholders(self):
         bouts = [dict(number=1, red='Ari Hill', blue='TBD', details='Title'),
                  dict(number=2, red='Chris Lee', blue='Sam Cruz', details='')]
-        with patch('fight_sheet.cached_amateur_lineup', return_value=bouts), \
-             patch('fight_sheet.voting_is_open', return_value=False):
+        clock = self.enterContext(patch('regional_poll_routes.datetime', wraps=datetime))
+        clock.now.return_value = datetime(2026, 12, 15, tzinfo=PACIFIC)
+        with patch('fight_sheet.cached_amateur_lineup', return_value=bouts):
             page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
         feature = page.select_one('.sheet-poll')
-        self.assertIn('Chris Lee', feature.text)
-        self.assertIn('See final picks', feature.a.text)
+        self.assertEqual([name.text for name in feature.select('.pick-name')], ['Chris Lee', 'Sam Cruz'])
+        self.assertIn('Final', feature.select_one('.pick-count').text)
+        self.assertIsNone(feature.select_one('.bout-poll form'))
         self.assertNotIn('Daniel Stonefield', feature.text)
         self.assertNotIn('TBD', feature.text)
 
@@ -77,7 +97,7 @@ class FightSheetRoutes(TestCase):
             page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
         [feature] = page.select('.sheet-poll')
         self.assertIn('Jo Ray', feature.text)
-        self.assertIn('boxing-692278', feature.a['href'])
+        self.assertIn('boxing-692278', feature.select_one('.sheet-poll-link')['href'])
 
     def test_changed_or_unavailable_issue_cards_cannot_supply_a_poll(self):
         filed = FIRST_EDITION['cards'][0]

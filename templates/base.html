@@ -65,6 +65,20 @@
         .site-nav a[hidden] { display: none; }
         .site-nav a[aria-current] { background: #e6ebf0; }
         .site-nav a:hover, .site-nav a:focus-visible { text-decoration: underline; background: #f7eac6; }
+        .regional-breadcrumbs {
+            padding: .45rem clamp(16px, 4vw, 48px);
+            border-bottom: 1px solid #ded9ce;
+            background: #fbf8f0;
+            color: #485665;
+            font: 600 .84rem/1.45 Arial, sans-serif;
+        }
+        .regional-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; list-style: none; margin: 0; padding: 0; }
+        .regional-breadcrumbs li { display: flex; align-items: baseline; gap: .6rem; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+        .regional-breadcrumbs li + li::before { content: ''; flex: none; width: .33em; height: .33em; border-top: 1.5px solid #967032; border-right: 1.5px solid #967032; transform: translateY(-.14em) rotate(45deg); }
+        .regional-breadcrumbs a, .regional-breadcrumbs [aria-current] { padding-block: .25rem; }
+        .regional-breadcrumbs a { color: #142e4b; text-decoration: underline; text-underline-offset: 3px; }
+        .regional-breadcrumbs a:hover { color: #96352b; }
+        .regional-breadcrumbs a:focus-visible { outline: 2px solid #924f09; outline-offset: 2px; }
         body:has(.regional-story) > .site-nav { max-width: 1050px; }
         body:has(.amateur-calendar) > .site-nav { max-width: 1160px; }
         @media (max-width: 640px) {

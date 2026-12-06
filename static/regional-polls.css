@@ -44,6 +44,9 @@ button.pick-option:hover { background: #fff0bb; }
 .is-picked .pick-track span { background: #ffcf65; }
 .pick-status { margin: .65rem 0 .3rem; font: .82rem/1.4 Arial, sans-serif; color: #4b5358; }
 .pick-notice { padding: .5rem .65rem; margin: .5rem 0; background: #fff; border-left: 3px solid var(--mustard); color: var(--ink); }
+.pick-feedback { margin: .35rem 0; color: var(--ink); font-size: .85rem; font-weight: 700; }
+.pick-feedback:empty { margin: 0; }
+.bout-poll form[aria-busy="true"] .pick-option { cursor: progress; }
 .bout-poll .pick-tools a, .bout-poll .pick-tools button {
     display: inline-flex;
     align-items: center;

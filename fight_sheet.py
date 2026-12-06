@@ -7,7 +7,7 @@ from flask import abort, current_app, redirect, render_template, url_for
 from amateur_coverage import event_bout_lineup
 from amateur_events import cached_amateur_lineup, regional_event
 from friday_editions import read_weekend_edition
-from regional_poll_routes import voting_is_open
+from regional_poll_routes import event_poll_views, voting_is_open
 from regional_polls import matchup_for
 
 
@@ -74,8 +74,10 @@ def featured_poll(cards):
             rank = (is_open, 'title' in (bout.get('details') or '').casefold())
             if best_rank is None or rank > best_rank:
                 best_rank = rank
-                best = dict(bout=bout, event=event, slug=card['slug'], is_open=is_open,
-                            path=url_for('regional_poll', slug=card['slug'], key=matchup.key))
+                best = dict(bout=bout, event=event, slug=card['slug'])
+    if best:
+        bout = best['bout']
+        best['poll'] = event_poll_views(best['event'], best['slug'], [bout])[bout['anchor']]
     return best
 
 

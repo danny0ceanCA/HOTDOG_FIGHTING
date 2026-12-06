@@ -1,6 +1,7 @@
 (() => {
     const links = [...document.querySelectorAll('[data-calendar-sport]')];
     if (!links.length) return;
+    const breadcrumbSport = document.getElementById('calendar-breadcrumb-sport');
 
     let currentSport;
     function show(selected, method) {
@@ -11,6 +12,7 @@
             else link.removeAttribute('aria-current');
         }
         const sport = selected.dataset.calendarSport;
+        if (breadcrumbSport) breadcrumbSport.textContent = selected.textContent.trim();
         const changed = currentSport !== undefined && currentSport !== sport;
         currentSport = sport;
         if (changed) {

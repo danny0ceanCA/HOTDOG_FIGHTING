@@ -62,6 +62,55 @@ class RegionalPollRouteTests(unittest.TestCase):
         self.assertEqual([s.text.strip() for s in self.page(path).select('.pick-result')], ['0% (0)', '100% (2)'])
         self.assertIn('no-store', changed.headers['Cache-Control'])
 
+    def test_inline_vote_and_change_return_only_the_matching_ballot_for_each_view(self):
+        event_forms = self.page(self.event).select('.bout-poll form')
+        shared_form = self.page(event_forms[1]['action']).select_one('.bout-poll form')
+        for form, view in [(event_forms[0], 'event'), (shared_form, 'poll')]:
+            path = form['action']
+            ballot_id = form.find_parent(class_='bout-poll')['id']
+            red, blue = [button['value'] for button in form.select('[name=choice]')]
+            with self.subTest(view=view):
+                for choice, split in [(red, ['100% (1)', '0% (0)']), (blue, ['0% (0)', '100% (1)'])]:
+                    data = {item['name']: item['value'] for item in form.select('input[name]')}
+                    self.assertEqual(data['view'], view)
+                    self.assertTrue(data['csrf'])
+                    response = self.client.post(path, data={**data, 'choice': choice},
+                                                headers={'Accept': 'application/json'})
+                    self.assertEqual(response.status_code, 200)
+                    self.assertTrue(response.is_json)
+                    self.assertNotIn('Location', response.headers)
+                    self.assertIn('no-store', response.headers['Cache-Control'])
+                    result = response.get_json()
+                    self.assertIsInstance(result['message'], str)
+                    fragment = BeautifulSoup(result['html'], 'html.parser')
+                    self.assertIsNone(fragment.find('main'))
+                    ballots = fragment.select('.bout-poll')
+                    self.assertEqual([ballot['id'] for ballot in ballots], [ballot_id])
+                    self.assertEqual(fragment.select_one('.pick-count').get_text(strip=True), '1 pick')
+                    self.assertEqual(fragment.select_one('[aria-pressed=true]')['value'], choice)
+                    self.assertEqual([s.get_text(' ', strip=True) for s in fragment.select('.pick-result')], split)
+                    form = fragment.select_one('.bout-poll form')
+                    self.assertEqual(form['action'], path)
+                    board = '#discussion' if view == 'event' else self.event + '#discussion'
+                    self.assertIsNotNone(fragment.find('a', href=board))
+
+    def test_inline_submission_errors_keep_their_status_and_explain_the_outcome(self):
+        form = self.page(self.event).select_one('.bout-poll form')
+        path = form['action']
+        data = dict(choice=form.button['value'], csrf=form.select_one('[name=csrf]')['value'], view='event')
+        headers = {'Accept': 'application/json'}
+        invalid = self.client.post(path, data={**data, 'csrf': ''}, headers=headers)
+        self.clock.now.return_value = datetime(2026, 12, 12, tzinfo=PACIFIC)
+        closed = self.client.post(path, data=data, headers=headers)
+        with patch('regional_poll_routes.cached_amateur_lineup', return_value=[]):
+            removed = self.client.post(path, data=data, headers=headers)
+        for response, status in [(invalid, 400), (closed, 409), (removed, 404)]:
+            with self.subTest(status=status):
+                self.assertEqual(response.status_code, status)
+                self.assertTrue(response.is_json)
+                self.assertTrue(response.get_json()['message'].strip())
+        self.assertIn('0 picks', self.page(path).select_one('.pick-count').get_text(strip=True))
+
     def test_replaced_fighter_expires_shared_page_and_form(self):
         form = self.page(self.event).select_one('.bout-poll form')
         with closing(sqlite3.connect(self.db)) as conn, conn:

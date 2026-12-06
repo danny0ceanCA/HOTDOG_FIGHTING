@@ -7,7 +7,7 @@ const script = fs.readFileSync(require.resolve('../static/regional_calendar.js')
 
 function visit(path) {
     const location = new URL(path, 'https://hotdogfighting.com');
-    const elements = {};
+    const elements = {'calendar-breadcrumb-sport': {textContent: ''}};
     const events = [];
     const listeners = {};
     const links = ['mma', 'boxing'].map(sport => {
@@ -16,7 +16,7 @@ function visit(path) {
         const id = 'amateur-' + sport;
         elements[id] = {contains: target => target === heading};
         return {
-            dataset: {calendarSport: sport}, pathname: '/regional/' + sport,
+            dataset: {calendarSport: sport}, textContent: sport === 'mma' ? 'MMA' : 'Boxing', pathname: '/regional/' + sport,
             href: location.origin + '/regional/' + sport,
             getAttribute: () => id,
             setAttribute(name, value) { this[name] = value; },
@@ -38,6 +38,7 @@ test('choosing Boxing updates the shared address and reopens the same calendar',
     const original = visit('/regional/mma#mma-upcoming');
     original.links[1].click({button: 0, preventDefault() {}});
     assert.equal(original.location.pathname + original.location.hash, '/regional/boxing');
+    assert.equal(original.elements['calendar-breadcrumb-sport'].textContent, 'Boxing');
     const reader = visit(original.location.href);
     assert.equal(reader.elements['amateur-boxing'].hidden, false);
     assert.equal(reader.links[1]['aria-current'], 'page');
@@ -48,6 +49,7 @@ test('previously shared mixed sport links reveal their actual target', () => {
     assert.equal(reader.location.pathname, '/regional/boxing');
     assert.equal(reader.elements['amateur-boxing'].hidden, false);
     assert.equal(reader.elements['boxing-upcoming'].scrolled, true);
+    assert.equal(reader.elements['calendar-breadcrumb-sport'].textContent, 'Boxing');
     assert.equal(reader.events.length, 0);
 });
 
@@ -59,6 +61,7 @@ test('sport changes report once and distinguish a choice from browser history', 
     reader.listeners.pageshow();
     reader.location.pathname = '/regional/mma';
     reader.listeners.popstate();
+    assert.equal(reader.elements['calendar-breadcrumb-sport'].textContent, 'MMA');
     assert.deepEqual(reader.events.map(e => [e.type, e.bubbles, e.detail.sport, e.detail.method]), [
         ['hotdog:regional-sport', true, 'boxing', 'click'],
         ['hotdog:regional-sport', true, 'mma', 'history']

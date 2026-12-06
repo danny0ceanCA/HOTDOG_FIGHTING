@@ -112,15 +112,22 @@ class AmateurCoverageTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 404)
 
-    def test_event_sections_keep_the_board_ahead_of_long_lineups(self):
+    def test_event_coverage_and_lineup_precede_the_full_width_community_board(self):
         for path in (EVENT_PATH, '/regional/events/boxing-692278'):
             with self.subTest(path=path):
                 page = self.page(path)
-                links = page.select('.event-section-nav a')
-                ids = [link['href'][1:] for link in links]
-                self.assertEqual(ids, ['discussion', 'coverage-heading', 'bout-card-heading'])
-                self.assertEqual([target['id'] for target in page.find_all(id=ids)], ids)
-                self.assertIsNotNone(page.select_one('#discussion form'))
+                sections = ['coverage-heading', 'bout-card-heading', 'discussion']
+                navigation = page.select_one('.event-section-nav')
+                self.assertCountEqual([link['href'] for link in navigation.select('a')],
+                                      ['#' + section for section in sections])
+                self.assertEqual([target['id'] for target in page.find_all(id=sections)], sections)
+                grid = page.select_one('.amateur-coverage-grid')
+                self.assertIn(navigation, grid.find_all_previous('nav'))
+                self.assertIsNotNone(grid.find(id='coverage-heading'))
+                self.assertIsNotNone(grid.find(id='bout-card-heading'))
+                board = grid.find_next_sibling(id='discussion')
+                self.assertIsNotNone(board)
+                self.assertIsNotNone(board.find('form'))
                 lineup = page.select('.amateur-bout-list li')
                 region = page.select_one('.lineup-scroll[tabindex="0"]')
                 if path == EVENT_PATH:

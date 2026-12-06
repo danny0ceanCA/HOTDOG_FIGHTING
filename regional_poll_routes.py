@@ -6,7 +6,10 @@ import re
 from secrets import token_urlsafe
 import sqlite3
 
-from flask import abort, current_app, g, make_response, redirect, render_template, request, url_for
+from flask import (
+    abort, current_app, g, get_template_attribute, jsonify, make_response, redirect,
+    render_template, request, url_for,
+)
 from itsdangerous import BadData, URLSafeTimedSerializer
 from psycopg import Error as PostgresError
 
@@ -123,21 +126,34 @@ def register_regional_polls(app, database_url):
     @app.get('/regional/events/<slug>/picks/<key>')
     @app.post('/regional/events/<slug>/picks/<key>', endpoint='submit_regional_pick')
     def regional_poll(slug, key):
+        inline = request.method == 'POST' and request.accept_mimetypes.best_match(
+            ('text/html', 'application/json')) == 'application/json'
+        if request.method == 'POST':
+            request.max_content_length = 4096
         event = regional_event(db_file, slug)
         if event is None or not event['calendar_visible']:
+            if inline:
+                return jsonify(message='This event is no longer available for voting.'), 404
             abort(404)
         bout, match = current_bout(event, slug, key)
         if bout is None:
+            if inline:
+                return jsonify(message='This matchup has changed. Check the current lineup for open polls.'), 404
             return render_template('regional_poll.html', event=event, event_slug=slug, poll=None, bout=None), 404
 
         def render_poll(message='', status=200):
             poll = event_poll_views(event, slug, [bout])[bout['anchor']]
+            if inline:
+                view = 'event' if request.form.get('view') == 'event' else 'poll'
+                ballot = get_template_attribute('bout_poll.html', 'ballot')
+                if poll['unavailable'] and status == 200:
+                    return jsonify(message='Your pick was saved. Results are temporarily unavailable.'), 503
+                return jsonify(html=ballot(poll, slug, view), message=message), status
             return make_response(render_template('regional_poll.html', event=event, event_slug=slug, bout=bout,
                                                  poll=poll, message=message), status)
 
         if request.method == 'GET':
             return render_poll()
-        request.max_content_length = 4096
         if not voting_is_open(event):
             return render_poll('Voting has closed for this card.', 409)
         voter = voter_key()
@@ -155,6 +171,8 @@ def register_regional_polls(app, database_url):
         except STORAGE_ERRORS as exc:
             current_app.logger.warning('Regional vote unavailable (%s)', type(exc).__name__)
             return render_poll('We couldn’t confirm your pick. Please try again.', 503)
+        if inline:
+            return render_poll('Pick saved.')
         if request.form.get('view') == 'event':
             return redirect(url_for('amateur_event_page', slug=slug, _anchor='poll-' + key), code=303)
         return redirect(url_for('regional_poll', slug=slug, key=key), code=303)

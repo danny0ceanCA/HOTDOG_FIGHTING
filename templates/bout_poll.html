@@ -1,41 +1,43 @@
 {% macro ballot(poll, event_slug, view='event') -%}
 {% set show_results = poll.picked is not none or poll.locked %}
 <section class="bout-poll" id="poll-{{ poll.key }}" data-poll-key="{{ poll.key }}" aria-labelledby="pick-title-{{ poll.key }}" tabindex="-1">
-    <header class="pick-header">
-        <h3 id="pick-title-{{ poll.key }}">Who ya got?</h3>
-        {% if not poll.unavailable %}<span class="pick-count">{{ poll.total }} {{ 'pick' if poll.total == 1 else 'picks' }}{% if poll.locked %} · Final{% endif %}</span>{% endif %}
-    </header>
-    {% if poll.error or poll.notice %}<p class="pick-notice" role="status">{{ poll.error or poll.notice }}</p>{% endif %}
-    {% if poll.unavailable %}
-    <p class="pick-status">Picks are temporarily unavailable. Try again in a moment.</p>
-    {% else %}
-    {% if not poll.locked %}
-    <form action="{{ poll.vote_path }}" method="post">
-        <input type="hidden" name="csrf" value="{{ poll.csrf }}">
-        <input type="hidden" name="view" value="{{ view }}">
-    {% endif %}
-        <div class="pick-options">
-            {% for choice in poll.choices %}
-            {% set selected = choice.key == poll.picked %}
-            {% if poll.locked %}
-            <div class="pick-option{% if selected %} is-picked{% endif %}">
-            {% else %}
-            <button class="pick-option{% if selected %} is-picked{% endif %}" type="submit" name="choice" value="{{ choice.key }}" aria-pressed="{{ 'true' if selected else 'false' }}">
-            {% endif %}
-                <span class="pick-name">{{ choice.name }}</span>
-                {% if selected %}<span class="pick-yours">✓ Your pick</span>{% endif %}
-                {% if show_results and poll.total %}
-                <span class="pick-result">{{ choice.percent }}% <span>({{ choice.votes }})</span></span>
-                <span class="pick-track" aria-hidden="true"><span style="width: {{ choice.percent }}%"></span></span>
+    <div class="pick-ballot-content">
+        <header class="pick-header">
+            <h3 id="pick-title-{{ poll.key }}">Who ya got?</h3>
+            {% if not poll.unavailable %}<span class="pick-count">{{ poll.total }} {{ 'pick' if poll.total == 1 else 'picks' }}{% if poll.locked %} · Final{% endif %}</span>{% endif %}
+        </header>
+        {% if poll.unavailable %}
+        <p class="pick-status">Picks are temporarily unavailable. Try again in a moment.</p>
+        {% else %}
+        {% if not poll.locked %}
+        <form action="{{ poll.vote_path }}" method="post">
+            <input type="hidden" name="csrf" value="{{ poll.csrf }}">
+            <input type="hidden" name="view" value="{{ view }}">
+        {% endif %}
+            <div class="pick-options">
+                {% for choice in poll.choices %}
+                {% set selected = choice.key == poll.picked %}
+                {% if poll.locked %}
+                <div class="pick-option{% if selected %} is-picked{% endif %}">
+                {% else %}
+                <button class="pick-option{% if selected %} is-picked{% endif %}" type="submit" name="choice" value="{{ choice.key }}" aria-pressed="{{ 'true' if selected else 'false' }}">
                 {% endif %}
-            {% if poll.locked %}</div>{% else %}</button>{% endif %}
-            {% endfor %}
-        </div>
-    {% if not poll.locked %}</form>{% endif %}
-    <p class="pick-status">
-        {% if poll.locked %}Voting closed.{% elif poll.picked is not none %}You can change your pick{% if poll.closes_label %} until {{ poll.closes_label }}{% endif %}.{% else %}Pick a fighter to see the split.{% if poll.closes_label %} Closes {{ poll.closes_label }}.{% endif %}{% endif %}
-    </p>
-    {% endif %}
+                    <span class="pick-name">{{ choice.name }}</span>
+                    {% if selected %}<span class="pick-yours">✓ Your pick</span>{% endif %}
+                    {% if show_results and poll.total %}
+                    <span class="pick-result">{{ choice.percent }}% <span>({{ choice.votes }})</span></span>
+                    <span class="pick-track" aria-hidden="true"><span style="width: {{ choice.percent }}%"></span></span>
+                    {% endif %}
+                {% if poll.locked %}</div>{% else %}</button>{% endif %}
+                {% endfor %}
+            </div>
+        {% if not poll.locked %}</form>{% endif %}
+        <p class="pick-status">
+            {% if poll.locked %}Voting closed.{% elif poll.picked is not none %}You can change your pick{% if poll.closes_label %} until {{ poll.closes_label }}{% endif %}.{% else %}Pick a fighter to see the split.{% if poll.closes_label %} Closes {{ poll.closes_label }}.{% endif %}{% endif %}
+        </p>
+        {% endif %}
+    </div>
+    <p class="pick-feedback" role="status" aria-atomic="true">{{ poll.error or poll.notice or '' }}</p>
     <footer class="pick-tools">
         {% with share_path = poll.path, share_label = 'Copy poll link' %}{% include 'share_link.html' %}{% endwith %}
         <a href="{{ url_for('amateur_event_page', slug=event_slug) if view == 'poll' else '' }}#discussion">Make your case &rarr;</a>

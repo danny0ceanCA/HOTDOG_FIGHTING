@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'coverage_layout.html' import assets, masthead, event_dates %}
+{% from 'coverage_layout.html' import assets, masthead, event_dates, breadcrumbs %}
 {% from 'bout_poll.html' import ballot with context %}
 {% set matchup = bout.red ~ ' vs. ' ~ bout.blue if bout else event.title %}
 {% block title %}{{ matchup }} · {{ 'Who ya got?' if poll else 'Matchup unavailable' }} | Hotdog Fighting{% endblock %}
@@ -7,6 +7,7 @@
 {{ assets() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='regional-polls.css') }}">
 {% if poll %}
+<script defer src="{{ url_for('static', filename='regional_polls.js') }}"></script>
 {% set canonical = public_share_url(poll.path) %}
 {% if canonical %}<link rel="canonical" href="{{ canonical }}">
 <meta property="og:url" content="{{ canonical }}">{% endif %}
@@ -19,6 +20,7 @@
 {% block content %}
 <main class="regional-story poll-page" data-regional-page="poll" data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}"{% if poll %} data-poll-key="{{ poll.key }}"{% endif %}>
     {{ masthead(event) }}
+    {{ breadcrumbs('Who ya got? · ' ~ matchup if poll else 'Matchup unavailable', sport=event.category, event=event, slug=event_slug) }}
     <div class="regional-page-content">
         {% if poll %}
         <p class="story-kicker">{{ event.sport }} <span>/</span> Bout {{ bout.number }}</p>

@@ -107,8 +107,7 @@
 .event-section-nav a:hover { text-decoration: underline; }
 .event-section-nav a:focus-visible { outline: 2px solid var(--mustard); outline-offset: -4px; }
 .event-section-nav span { color: #ffcd59; }
-.event-page-content .event-discussion { margin-top: 0; border-top: 0; }
-.event-page-content .amateur-coverage-grid { margin-top: 32px; padding-top: 22px; border-top: 3px solid var(--ink); }
+.event-page-content .amateur-coverage-grid { padding-top: 22px; }
 .event-page-content :is([id], a, button, input, textarea, [tabindex]) { scroll-margin-top: 60px; }
 .lineup-scroll {
     margin-top: 12px;
