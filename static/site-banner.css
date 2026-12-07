@@ -1,4 +1,7 @@
 :root {
+    scrollbar-gutter: stable;
+    --hf-page-width: 1240px;
+    --hf-page-padding: clamp(10px, 2.4vw, 32px);
     --hf-navy: #142e4b;
     --hf-ink: var(--hf-navy);
     --hf-paper: #fffdf6;

@@ -9,20 +9,33 @@ const event = origin + '/regional/events/mma-ssp-mma-l1919#discussion';
 const boxing = origin + '/#boxing-news';
 
 // Model a browser without the Navigation API across two document loads.
-function openPage(href, storage) {
+function openPage(href, storage, mobile = false) {
     const location = new URL(href);
     location.replace = href => { location.href = href; };
     const home = {pathname: '/', setAttribute() {}, removeAttribute() {}};
     const back = {href: href === event ? origin + '/regional/mma' : origin + '/'};
-    const nav = {querySelector: key => key === '[data-back]' ? back : home, querySelectorAll: () => []};
-    const window = {history: {state: null, replaceState(value) { this.state = value; }}, addEventListener() {}};
-    const document = {querySelector: () => nav, addEventListener(type, callback) { this[type] = callback; }};
+    const topics = ['mma', 'boxing'].map(topic => ({
+        href: origin + '/#' + topic + '-news', pathname: '/', search: '', dataset: {topic},
+        hasAttribute: () => false,
+        setAttribute(name, value) { this[name] = value; },
+        removeAttribute(name) { delete this[name]; }
+    }));
+    const nav = {querySelector: key => key === '[data-back]' ? back : home,
+        querySelectorAll: () => topics, contains: node => topics.includes(node)};
+    const history = {state: null, pushes: 0,
+        replaceState(value) { this.state = value; },
+        pushState(value, _, href) { this.state = value; this.pushes++; location.href = href; },
+        back() { this.returned = true; }};
+    const window = {history, matchMedia: () => ({matches: mobile}),
+        addEventListener(type, callback) { this[type] = callback; }};
+    const document = {body: {dataset: {}}, querySelector: () => nav,
+        addEventListener(type, callback) { this[type] = callback; }};
     const sessionStorage = {
         getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
         removeItem: key => storage.delete(key),
     };
     vm.runInNewContext(script, {document, window, sessionStorage, location, URL});
-    return {back, document, location};
+    return {back, document, location, topics, window, history};
 }
 
 test('Back from the Boxing feed returns to the originating event board and anchor', () => {
@@ -35,6 +48,36 @@ test('Back from the Boxing feed returns to the originating event board and ancho
     destination.back.onclick({button: 0, preventDefault() {}});
     assert.equal(destination.location.href, event);
     assert.equal(storage.size, 0);
+});
+
+test('phone sport links switch feeds without a fragment jump and restore the panel on history traversal', () => {
+    const initialUrl = origin + '/?utm_source=shared';
+    const page = openPage(initialUrl, new Map(), true);
+    const click = {button: 0, target: {closest: () => page.topics[1]},
+        preventDefault() { this.defaultPrevented = true; }};
+    page.document.click(click);
+    assert.equal(click.defaultPrevented, true);
+    assert.equal(page.document.body.dataset.homeSport, 'boxing');
+    assert.equal(page.location.href, boxing);
+    assert.equal(page.topics[1]['aria-current'], 'location');
+    page.document.click({...click, defaultPrevented: false});
+    assert.equal(page.history.pushes, 1);
+    page.back.onclick({button: 0, preventDefault() {}});
+    assert.equal(page.history.returned, true);
+    page.location.href = initialUrl;
+    page.history.state = null;
+    page.window.popstate();
+    assert.equal(page.document.body.dataset.homeSport, 'mma');
+    assert.equal(page.topics[1]['aria-current'], undefined);
+});
+
+test('desktop, modified and cross-document sport links retain native navigation', () => {
+    for (const [href, mobile, ctrlKey] of [[origin + '/', false, false], [origin + '/', true, true], [event, true, false]]) {
+        const page = openPage(href, new Map(), mobile);
+        page.document.click({button: 0, ctrlKey, target: {closest: () => page.topics[1]}});
+        assert.equal(page.history.pushes, 0);
+        assert.equal(page.location.href, href);
+    }
 });
 
 test('A fresh shared event URL and untrusted return entries use the local parent', () => {

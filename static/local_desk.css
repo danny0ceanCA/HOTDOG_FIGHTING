@@ -14,7 +14,12 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .ld-body { margin: 0; color: var(--ink); background: var(--paper); font: 15px/1.47 "Segoe UI", Arial, sans-serif; }
-.ld-body > .home-masthead { margin: clamp(12px, 2vw, 24px); }
+.ld-body > .home-masthead {
+    box-sizing: border-box;
+    width: calc(100% - 2 * var(--hf-page-padding));
+    max-width: var(--hf-page-width);
+    margin: var(--hf-page-padding) auto;
+}
 .ld-body a { color: inherit; text-underline-offset: 3px; }
 .ld-body button, .ld-body input, .ld-body select, .ld-body textarea { font: inherit; }
 .ld-body button, .ld-body summary { cursor: pointer; }
