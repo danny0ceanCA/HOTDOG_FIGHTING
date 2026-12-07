@@ -42,6 +42,24 @@ COVERAGE = {
         'official_url': 'https://camomma.org/events/unf-37-mv5sus8m',
         'bouts': [],
     },
+    'mma-559-fights-130-mun6f9ok': {
+        'title': '559 Fights 130',
+        'sport': 'Amateur MMA',
+        'date': '2027-01-08',
+        'date_label': 'Friday, January 8, 2027',
+        'venue': 'Visalia Convention Center, Visalia, CA',
+        'official_url': 'https://camomma.org/events/559-fights-130-mun6f9ok',
+        'bouts': [],
+    },
+    'mma-fxc-mma-mw5k3ndt': {
+        'title': 'FXC MMA',
+        'sport': 'Amateur MMA',
+        'date': '2027-01-23',
+        'date_label': 'Saturday, January 23, 2027',
+        'venue': 'Hard Rock Live, Wheatland, CA',
+        'official_url': 'https://camomma.org/events/fxc-mma-mw5k3ndt',
+        'bouts': [],
+    },
 }
 
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
@@ -127,6 +145,80 @@ ARTICLES_BY_EVENT = {
                 ['Official bout card and venue', 'https://camomma.org/events/unf-37-mv5sus8m'],
                 ['Diego Sanchez’s record', 'https://camomma.org/fighters/fd0b2384-1a93-4124-886e-dad1f7766242'],
                 ['Brendan Farnsworth’s record', 'https://camomma.org/fighters/695b6309-8915-4363-bb20-7238108065dc'],
+            ],
+        },
+    },
+    'mma-559-fights-130-mun6f9ok': {
+        'gutierrez-macleod-and-the-extra-minute': {
+            'type': 'Card preview',
+            'published_on': '2026-12-07',
+            'title': 'Gutierrez, MacLeod and the Extra Minute at 559 Fights 130',
+            'poll_pair': ['Miguel Gutierrez', 'Brycen MacLeod'],
+            'summary': (
+                'The last two times Miguel Gutierrez got two minutes into round three, his work was done. '
+                'Both fights ended there, and he won every scorecard. If he gets to that point against '
+                'Brycen MacLeod on January 8 in Visalia, he’ll still have a minute to go. They meet for the '
+                'heavyweight club title over three three-minute rounds in the main event of 559 Fights 130.'
+            ),
+            'body': (
+                'Even Gutierrez’s one stoppage came at almost the same moment. In February, the Bakersfield '
+                'heavyweight stopped Jairo Aguilar at 1:59 of round three. Next came the decisions over '
+                'Isidro Sanchez in April and Nathaniel Olivas in September. Look down the Warrior Academy '
+                'fighter’s 3–0 CAMO record and the finishing times read 1:59, 2:00 and 2:00, all in '
+                'the third round.\n\n'
+                'MacLeod has a reason to stick around for the third, too. In October, the 805-MMA fighter '
+                'from Thousand Oaks stopped Ashstin Johnson 80 seconds into the final round. It was his '
+                'first fight back from an April loss to Callum Bisping. He’s ended one in the second, '
+                'too, stopping Keagon Smith Sims in February. MacLeod built his 3–1 CAMO record with '
+                'Regime Fight League. Now he comes to the promotion where Gutierrez earned all three wins.\n\n'
+                'Fans driving in from Tulare or Fresno have another belt to watch. At featherweight, Tulare’s '
+                'unbeaten Diego Martel Perez Castaneda meets Fresno’s Erique Arroyo for the 145-pound '
+                'club title. General admission opens at 5 p.m. Pacific at the Visalia Convention Center. '
+                'First bell is at 5:15.'
+            ),
+            'sources': [
+                ['559 Fights announcement and tickets', 'https://www.eventbrite.com/e/559-fights-130-next-gen-6-mma-live-visalia-convention-center-tickets-2005551474448'],
+                ['Official bout card', 'https://camomma.org/events/559-fights-130-mun6f9ok'],
+                ['Miguel Gutierrez’s record', 'https://camomma.org/fighters/f31c42dc-f6d2-4c0a-9c01-ffcb5f40b43f'],
+                ['Brycen MacLeod’s record', 'https://camomma.org/fighters/5c22d286-c055-4a1f-b7f7-67fa2f701827'],
+            ],
+        },
+    },
+    'mma-fxc-mma-mw5k3ndt': {
+        'bring-a-scorecard-for-cunha-vs-mendoza': {
+            'type': 'Card preview',
+            'published_on': '2026-12-07',
+            'title': 'Bring a Scorecard for Sabrina Cunha vs. Veronica Mendoza',
+            'poll_pair': ['Sabrina Cunha', 'Veronica Mendoza'],
+            'summary': (
+                'Sabrina Cunha and Veronica Mendoza have won seven fights between them in CAMO’s record book. '
+                'Seven times, they’ve had to wait for someone to read the scorecards. The two amateur '
+                'strawweights meet over three three-minute rounds on January 23 in Wheatland, where FXC '
+                'is putting on West Coast Fighting 19.'
+            ),
+            'body': (
+                'Mendoza knows what it’s like to hear two different verdicts against the same opponent. '
+                'In 2017 she lost a split decision to Stacy Moran. Nearly eight years later they met again, '
+                'this time at Tech CU Arena in Mendoza’s hometown of San Jose. All three judges picked '
+                'Mendoza. The Fightcraft fighter comes to Wheatland at 4–4 in CAMO’s book. Her last two '
+                'decisions were close enough for the judges to disagree both times. Lexxi Moncada edged '
+                'her at 115 in August, then Mendoza went up to 125 and beat Kimberly Padilla by majority '
+                'decision in October.\n\n'
+                'Cunha, who fights out of MMA Gold in Rescue, has already won on a FirePower card. She '
+                'beat Callie Swarthout at 125 on the A1 Combat Prospect Series in May 2025. Her most '
+                'recent outing gives fans a better comparison for this one. At 115 pounds on October 24, '
+                'she went nine minutes with Marlene Gutierrez at King of the Cage and got a unanimous '
+                'decision. That brought her CAMO record to 3–1.\n\n'
+                'FXC is bringing West Coast Fighting back after ten years. Ernie Juarez and Tsvetomir '
+                'Todorov headline the pro side for the featherweight title. Doors at Hard Rock Live '
+                'open at 4 p.m. Pacific on Saturday, January 23. First fight is at 5.'
+            ),
+            'sources': [
+                ['West Coast Fighting 19 show details', 'https://fxc.show/events/6a9db06d39edb467480dc89b'],
+                ['Official amateur bout listing', 'https://camomma.org/events/fxc-mma-mw5k3ndt'],
+                ['Sabrina Cunha’s record', 'https://camomma.org/fighters/dc3d35db-dfec-4e75-bc35-7e6df2ca1195'],
+                ['Veronica Mendoza’s record', 'https://camomma.org/fighters/07c468f9-1d3f-4dbb-a83a-6a9833a64c6c'],
+                ['Mendoza–Moran rematch in San Jose', 'https://camomma.org/events/wc-productions-l1767'],
             ],
         },
     },
