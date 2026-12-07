@@ -22,6 +22,14 @@ LEGACY_INTERVIEW_PAIRS = {
 }
 
 COVERAGE = {
+    'mma-559-fights-129-l1828': {
+        'title': '559 Fights 129',
+        'sport': 'Amateur MMA',
+        'date': '2026-12-06',
+        'venue': 'Eagle Mountain Casino, Porterville, CA',
+        'official_url': 'https://camomma.org/events/559-fights-129-l1828',
+        'bouts': [],
+    },
     'battle-at-the-hive-5': {
         'title': 'Battle at the Hive 5',
         'sport': 'Amateur MMA',
@@ -82,6 +90,35 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'mma-559-fights-129-l1828': {
+        'seventeen-seconds-for-the-belt': {
+            'type': 'Event recap',
+            'published_on': '2026-12-07',
+            'title': 'Seventeen Seconds for the Belt at 559 Fights 129',
+            'summary': (
+                'If you went for a snack before the main event in Porterville, you might’ve missed '
+                'the whole thing. Cruz Garcia Gonzalez knocked out Christian Avalos 17 seconds into '
+                'the first round Sunday at Eagle Mountain Casino to take the 559 Fights lightweight title.'
+            ),
+            'body': (
+                'Kyle Clark needed 75 seconds to stop Robert Barrios in their heavyweight title bout. '
+                'Joshua Simpson had the longest night of those three title winners. He went all three '
+                'rounds with Tony Cortez and took the featherweight bout by unanimous decision.\n\n'
+                'The amateur fights had a different rhythm. Hanford’s Nathan Goodman edged Reedley’s '
+                'Jacob Hernandez by split decision at 185 pounds. Visalia’s Lorenzo Quintana beat '
+                'Fresno’s Joshiah Godinez by unanimous decision at 125. And Fresno’s Gavin Garcia '
+                'took a unanimous decision over Madera’s Robert Baez at 135, bringing his CAMO record '
+                'to 3–0. All three bouts went the full six minutes.\n\n'
+                'As of December 7, CAMO had yet to post results for Terry Robinson vs. Julian Medrano '
+                'and Damien Iapichino vs. Julian Alvarado.'
+            ),
+            'sources': [
+                ['Combat Registry pro results',
+                 'https://combatreg.com/events/559-Fights-129-Avalos-vs-Garcia:3c2db98f-3f66-43d6-9571-fb9c6e39d591'],
+                ['CAMO amateur results', 'https://camomma.org/events/559-fights-129-l1828'],
+            ],
+        },
+    },
     'mma-ssp-mma-l1919': {
         'three-belts-and-two-unbeatens': {
             'type': 'Card preview',

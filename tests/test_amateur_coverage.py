@@ -44,10 +44,11 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertIsNotNone(boxing_feed.find(
             'a', href='/regional/events/boxing-930710/stories/california-silver-gloves-weekend-guide'))
 
-    def test_december_previews_are_listed_by_sport_and_event(self):
+    def test_december_stories_are_listed_by_sport_and_event(self):
         cards = [
             ('mma', 'mma-ssp-mma-l1919', 'three-belts-and-two-unbeatens'),
             ('boxing', 'boxing-930710', 'california-silver-gloves-weekend-guide'),
+            ('mma', 'mma-559-fights-129-l1828', 'seventeen-seconds-for-the-belt'),
         ]
         calendar = self.page('/regional')
         for sport, slug, story_key in cards:
