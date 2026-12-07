@@ -99,10 +99,10 @@
         <p>Speak with Hotdog, the AI interviewer from Hotdog Fighting, for up to {{ voice_minutes|default(5) }} {{ 'minute' if voice_minutes == 1 else 'minutes' }}. Your conversation will be transcribed for editorial review.</p>
         <form method="post">
             {{ form_token() }}
-            <label><input type="checkbox" name="consent" value="yes" required> I agree to share my microphone audio with Hotdog Fighting’s voice service provider for this AI interview and allow Hotdog Fighting to keep the transcript for editorial review{% if auto_articles %}, use it with an AI writing service, and publish an article that quotes my answers{% endif %}.</label>
+            <label><input type="checkbox" name="consent" value="yes" required> I agree to share my microphone audio with Hotdog Fighting’s voice service provider for this AI interview and allow Hotdog Fighting to keep the transcript for editorial review{% if auto_articles %} and use my answers in an article that may quote me{% endif %}.</label>
             {% if auto_articles %}
             <input type="hidden" name="publication_notice" value="auto-v1">
-            <p>When you finish the interview, an AI-written {{ 'Promoter Preview' if is_promoter else 'article' }} with quotes from your answers may publish automatically about ten minutes later. Only say what you’re comfortable sharing publicly.</p>
+            <p>A {{ 'Promoter Preview' if is_promoter else 'story' }} with quotes from your interview may publish automatically about ten minutes after you finish. Only say what you’re comfortable sharing publicly.</p>
             {% elif config.INTERVIEW_PREVIEW %}
             <p>In this local preview, your interview becomes a private draft. The desk owner can review and publish it manually.</p>
             {% endif %}
