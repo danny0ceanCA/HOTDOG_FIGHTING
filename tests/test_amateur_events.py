@@ -8,7 +8,8 @@ from bs4 import BeautifulSoup
 
 from amateur_coverage import ARTICLES_BY_EVENT
 from amateur_events import (
-    AMATEUR_EVENTS, cached_amateur_events, parse_camo, parse_usa_boxing, refresh_amateur_events, refresh_amateur_lineups,
+    AMATEUR_EVENTS, BOXING_URL, CAMO_URL, cached_amateur_events, parse_camo, parse_usa_boxing,
+    refresh_amateur_events, refresh_amateur_lineups,
 )
 from app import create_app
 
@@ -189,6 +190,26 @@ class AmateurCalendarTests(unittest.TestCase):
             self.assertIn(b'California Card', response.data)
             self.assertIn(b'California Boxing', response.data)
             self.assertNotIn(b'Nevada Boxing', response.data)
+
+    def test_camo_imports_all_upcoming_pages_and_preserves_them_on_incomplete_refresh(self):
+        next_link = '<a href="/events?page=2">Next</a>'
+        first = CAMO + '<a href="/events?tab=past">Past</a>' + next_link
+        extra_card = CAMO.replace('california-card', 'february-card')
+        with tempfile.TemporaryDirectory() as directory:
+            db_file = Path(directory) / 'test.db'
+            with patch('amateur_events.fetch_html', side_effect=[first, CAMO + extra_card, BOXING]) as fetch:
+                self.assertEqual(refresh_amateur_events(db_file), {'mma': 2, 'boxing': 1})
+                self.assertEqual([args.args[0] for args in fetch.call_args_list],
+                                 [CAMO_URL, CAMO_URL + '?page=2', BOXING_URL])
+            expected = cached_amateur_events(db_file)['mma']
+            self.assertEqual([card['url'] for card in expected],
+                             [CAMO_URL + '/california-card', CAMO_URL + '/february-card'])
+            for responses in ([first, TimeoutError(), BOXING],
+                              [first, CAMO + next_link, BOXING],
+                              [CAMO + '<a href="https://elsewhere.example/events?page=2">Next</a>', BOXING]):
+                with self.subTest(responses=len(responses)), patch('amateur_events.fetch_html', side_effect=responses):
+                    self.assertEqual(refresh_amateur_events(db_file), {'mma': None, 'boxing': 1})
+                    self.assertEqual(cached_amateur_events(db_file)['mma'], expected)
 
     def test_streamed_camo_bouts_are_cached_and_rendered(self):
         with tempfile.TemporaryDirectory() as directory:

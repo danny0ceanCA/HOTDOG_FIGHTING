@@ -18,6 +18,7 @@ from ufc_events import fetch_html
 
 log = logging.getLogger(__name__)
 CAMO_URL = 'https://camomma.org/events'
+MAX_CAMO_CALENDAR_PAGES = 20
 BOXING_URL = ('https://usaboxing.webpoint.us/wp15/Events2/Events-wp.php'
               '?evtc_CategoryGroup=Sanctioned+Event&evt_State=CA&FRM=Y&RF=ST')
 PACIFIC = ZoneInfo('America/Los_Angeles')
@@ -61,7 +62,7 @@ STARTER_CARDS = {card_slug(sport, card['url']): (sport, card)
                  for sport, cards in AMATEUR_EVENTS.items() for card in cards}
 
 
-def parse_camo(html):
+def _camo_page(html):
     soup = BeautifulSoup(html, 'html.parser')
     events = {}
     for row in soup.select('a[href^="/events/"]'):
@@ -86,7 +87,26 @@ def parse_camo(html):
                            url=url, source='CAMO bout card')
     if not events:
         raise ValueError('No California events found in CAMO listing')
-    return list(events.values())
+    next_link = soup.find('a', string=lambda label: label and label.strip() == 'Next')
+    return list(events.values()), next_link.get('href', '') if next_link else None
+
+
+def parse_camo(html):
+    return _camo_page(html)[0]
+
+
+def fetch_camo_calendar():
+    cards = []
+    url = CAMO_URL
+    for number in range(1, MAX_CAMO_CALENDAR_PAGES + 1):
+        events, next_href = _camo_page(fetch_html(url))
+        cards.extend(events)
+        if next_href is None:
+            return cards
+        url = f'{CAMO_URL}?page={number + 1}'
+        if urljoin(CAMO_URL, next_href) != url:
+            raise ValueError('Unexpected CAMO upcoming calendar page')
+    raise ValueError('CAMO upcoming calendar exceeded the page limit')
 
 
 def parse_usa_boxing(html):
@@ -355,12 +375,12 @@ def refresh_amateur_events(db_file):
     init_amateur_events(db_file)
     today = datetime.now(PACIFIC).date()
     counts = {}
-    for sport, url, parse in (
-        ('mma', CAMO_URL, parse_camo),
-        ('boxing', BOXING_URL, parse_usa_boxing),
+    for sport, fetch_calendar in (
+        ('mma', fetch_camo_calendar),
+        ('boxing', lambda: parse_usa_boxing(fetch_html(BOXING_URL))),
     ):
         try:
-            events = {card_slug(sport, event['url']): event for event in parse(fetch_html(url))}
+            events = {card_slug(sport, event['url']): event for event in fetch_calendar()}
             with closing(sqlite3.connect(db_file, timeout=30)) as conn, conn:
                 conn.execute('BEGIN IMMEDIATE')
                 previous = conn.execute('SELECT events_json FROM amateur_event_cache WHERE sport=?',
