@@ -24,5 +24,5 @@
     <a data-home href="{{ home }}"{{ nav_tracking('home') }}{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>Home</a>
     <a href="{{ url_for('home', _anchor='mma-news') }}" data-topic="mma"{{ nav_tracking('mma') }}>MMA</a>
     <a href="{{ url_for('home', _anchor='boxing-news') }}" data-topic="boxing"{{ nav_tracking('boxing') }}>Boxing</a>
-    <a href="{{ regional }}"{{ nav_tracking('regional') }}{% if on_regional %} aria-current="location"{% endif %}>Regional</a>
+    <a data-regional-home href="{{ regional }}"{{ nav_tracking('regional') }}{% if on_regional %} aria-current="location"{% endif %}>Regional</a>
 </nav>

@@ -43,8 +43,12 @@
             return;
         }
         if (from === to) return;
+        const carryNavPosition = location.pathname === home && link.hasAttribute('data-regional-home') &&
+            window.matchMedia('(max-width: 640px)').matches && window.scrollY > 0;
         try {
-            sessionStorage.setItem(pendingKey, JSON.stringify({from, to, time: Date.now()}));
+            const intent = {from, to, time: Date.now()};
+            if (carryNavPosition) intent.navTop = Math.max(0, nav.getBoundingClientRect().top);
+            sessionStorage.setItem(pendingKey, JSON.stringify(intent));
         } catch { /* Browser storage is optional. */ }
     });
 
@@ -58,6 +62,10 @@
                 if (intent.to === location.href && Date.now() - intent.time < 60_000 && publicUrl(intent.from)) {
                     source = intent.from;
                     window.history.replaceState({...window.history.state, hotdogBack: source}, '');
+                    // Apply once on arrival. Back, Forward and shared URLs retain native scrolling.
+                    if (Number.isFinite(intent.navTop) && window.matchMedia('(max-width: 640px)').matches) {
+                        window.scrollBy({top: nav.getBoundingClientRect().top - intent.navTop, behavior: 'instant'});
+                    }
                 }
             }
         } catch { /* The browser may disable storage or history state. */ }

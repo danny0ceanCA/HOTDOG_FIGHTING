@@ -20,13 +20,13 @@ function openPage(href, storage, mobile = false) {
         setAttribute(name, value) { this[name] = value; },
         removeAttribute(name) { delete this[name]; }
     }));
-    const nav = {querySelector: key => key === '[data-back]' ? back : home,
+    const nav = {getBoundingClientRect: () => ({top: 127}), querySelector: key => key === '[data-back]' ? back : home,
         querySelectorAll: () => topics, contains: node => topics.includes(node)};
     const history = {state: null, pushes: 0,
         replaceState(value) { this.state = value; },
         pushState(value, _, href) { this.state = value; this.pushes++; location.href = href; },
         back() { this.returned = true; }};
-    const window = {history, matchMedia: () => ({matches: mobile}),
+    const window = {history, scrollY: 0, scrollBy({top}) { this.scrollY += top; }, matchMedia: () => ({matches: mobile}),
         addEventListener(type, callback) { this[type] = callback; }};
     const document = {body: {dataset: {}}, querySelector: () => nav,
         addEventListener(type, callback) { this[type] = callback; }};
@@ -35,7 +35,7 @@ function openPage(href, storage, mobile = false) {
         removeItem: key => storage.delete(key),
     };
     vm.runInNewContext(script, {document, window, sessionStorage, location, URL});
-    return {back, document, location, topics, window, history};
+    return {back, document, location, topics, window, history, nav};
 }
 
 test('Back from the Boxing feed returns to the originating event board and anchor', () => {
@@ -77,6 +77,26 @@ test('desktop, modified and cross-document sport links retain native navigation'
         page.document.click({button: 0, ctrlKey, target: {closest: () => page.topics[1]}});
         assert.equal(page.history.pushes, 0);
         assert.equal(page.location.href, href);
+    }
+});
+
+test('Regional preserves the phone menu position and its clean URL on first arrival only', () => {
+    for (const [mobile, scroll, top, expectedScroll] of [
+        [true, 560, 0, 127], [true, 60, 67, 60], [true, 0, 127, 0], [false, 560, 0, 0]
+    ]) {
+        const storage = new Map();
+        const page = openPage(boxing, storage, mobile);
+        const href = origin + '/regional';
+        const link = {href, hasAttribute: name => name === 'data-regional-home'};
+        page.nav.getBoundingClientRect = () => ({top});
+        page.window.scrollY = scroll;
+        page.document.click({button: 0, target: {closest: () => link}});
+        const arrival = openPage(href, storage, mobile);
+        assert.equal(arrival.back.href, boxing);
+        assert.equal(arrival.window.scrollY, expectedScroll);
+        arrival.window.pageshow();
+        assert.equal(arrival.window.scrollY, expectedScroll);
+        assert.equal(openPage(href, storage, mobile).window.scrollY, 0);
     }
 });
 
