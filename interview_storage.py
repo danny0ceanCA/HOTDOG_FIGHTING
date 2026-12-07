@@ -17,6 +17,9 @@ import psycopg
 from psycopg.types.json import Jsonb
 from regional_corners import verified_corner
 
+STANDALONE_SLUG = 'standalone'
+MAX_STANDALONE_MINUTES = 120
+
 
 def preview_storage_settings():
     path = Path(__file__).with_name('.env.interviews')
@@ -49,6 +52,8 @@ class InterviewIdentity:
 
     @property
     def speaker(self):
+        if self.interview_kind == 'standalone':
+            return 'Guest'
         return self.interview_kind.capitalize()
 
     @property
@@ -57,6 +62,8 @@ class InterviewIdentity:
 
     @property
     def storage_pair(self):
+        if self.interview_kind == 'standalone':
+            return '', self.guest_id
         if self.interview_kind == 'coach':
             name = ' '.join(normalize('NFKC', self.coach_name).split()).casefold()
             identity = json.dumps([self.fighter, self.opponent, name], ensure_ascii=False).encode()
@@ -76,11 +83,16 @@ class PublishedInterview(InterviewIdentity):
     corner_quote: str = ''
     corner_answered: bool = False
     coach_name: str = ''
+    guest_id: str = ''
+    guest_role: str = ''
+    sport: str = ''
 
     @classmethod
-    def from_publication(cls, fighter, opponent, title, body, published_at, kind, transcript=None, coach_name=''):
+    def from_publication(cls, fighter, opponent, title, body, published_at, kind, transcript=None,
+                         coach_name='', guest_id='', guest_role='', sport=''):
         quote, answered = verified_corner(body, transcript) if kind == 'fighter' and transcript else ('', False)
-        return cls(fighter, opponent, title, body, published_at, kind, quote, answered, coach_name)
+        return cls(fighter, opponent, title, body, published_at, kind, quote, answered, coach_name,
+                   guest_id, guest_role, sport)
 
     @property
     def published_on(self):
@@ -117,6 +129,10 @@ class Interview(InterviewIdentity):
     recovery_browser: str = ''
     article_card: dict | None = None
     coach_name: str = ''
+    guest_id: str = ''
+    guest_role: str = ''
+    topic: str = ''
+    sport: str = ''
 
     @classmethod
     def from_storage(cls, fighter, opponent, expires, details):
@@ -125,13 +141,30 @@ class Interview(InterviewIdentity):
     def storage_details(self):
         details = asdict(self)
         del details['expires']
-        if self.interview_kind != 'coach':
+        if self.interview_kind not in ('coach', 'standalone'):
             del details['fighter'], details['opponent']
+        if self.interview_kind != 'standalone':
+            for field_name in ('guest_id', 'guest_role', 'topic', 'sport'):
+                del details[field_name]
         return details
 
     @property
     def published_on(self) -> date | None:
         return california_publication_day(self.published_at)
+
+    @property
+    def can_release_unstarted(self):
+        return (self.status == 'In progress' and not self.revoked_at and not self.voice_start_requested
+                and not self.voice_session_id and not self.transcript)
+
+    @property
+    def can_retry_writer(self):
+        # A missing key previously halted unstarted jobs at their original writing time.
+        # A completed draft held at its publication deadline needs an editorial decision.
+        return bool(self.status == 'Draft ready' and self.auto_publish_consent and self.publish_after and
+                    (self.article_state == 'writer_failed' or
+                     self.article_state == 'review' and self.article_attempts == 0 and
+                     self.article_run_after and self.article_run_after < self.publish_after))
 
     @property
     def expired(self):
@@ -201,7 +234,8 @@ class InterviewStore:
                     AND strpos(details->>'body','“')>0 THEN details->'transcript' END"""
             query = f"""SELECT event_slug, COALESCE(details->>'fighter', fighter), COALESCE(details->>'opponent', opponent),
                                details->>'title', details->>'body', details->>'published_at',
-                               COALESCE(details->>'interview_kind','fighter'), {turns_column}, COALESCE(details->>'coach_name','')
+                               COALESCE(details->>'interview_kind','fighter'), {turns_column}, COALESCE(details->>'coach_name',''),
+                               COALESCE(details->>'guest_id',''), COALESCE(details->>'guest_role',''), COALESCE(details->>'sport','')
                         FROM amateur_interviews WHERE details->>'status' = 'Published'"""
             with self._connect() as conn:
                 rows = conn.execute(query + (' AND event_slug = %s' if slug else ''),
@@ -210,7 +244,8 @@ class InterviewStore:
         else:
             with self._lock:
                 items = [(event_slug, PublishedInterview.from_publication(item.fighter, item.opponent, item.title, item.body,
-                          item.published_at, item.interview_kind, item.transcript if slug and with_corners else None, item.coach_name))
+                          item.published_at, item.interview_kind, item.transcript if slug and with_corners else None,
+                          item.coach_name, item.guest_id, item.guest_role, item.sport))
                          for event_slug, entries in self._previews.items() if slug is None or event_slug == slug
                          for item in entries.values() if item.status == 'Published']
         return sorted(items, key=lambda row: (row[1].published_at or '', row[0], row[1].fighter), reverse=True)
@@ -297,21 +332,22 @@ class InterviewStore:
                 AND (details->>'voice_hangup_at')::double precision <= %s
                 ORDER BY (details->>'voice_hangup_at')::double precision LIMIT %s""", (now, limit)).fetchall()
 
-    def article_jobs(self, now, limit=12):
+    def article_jobs(self, now, limit=12, *, writing_enabled=True):
         """Discover due jobs. Claim and finish each within the existing card transaction."""
+        states = ['written', 'queued'] if writing_enabled else ['written']
         if not self.database_url:
             with self._lock:
                 jobs = [(item.article_state != 'written', item.article_run_after, slug, *pair)
                         for slug, items in self._previews.items() for pair, item in items.items()
-                        if item.status == 'Draft ready' and item.article_state in ('queued', 'written')
+                        if item.status == 'Draft ready' and item.article_state in states
                         and item.article_run_after and item.article_run_after <= now]
             return [tuple(job[2:]) for job in sorted(jobs)[:limit]]
         with self._connect() as conn:
             return conn.execute("""SELECT event_slug, fighter, opponent FROM amateur_interviews
-                WHERE details->>'status' = 'Draft ready' AND details->>'article_state' IN ('queued', 'written')
+                WHERE details->>'status' = 'Draft ready' AND details->>'article_state' = ANY(%s::text[])
                   AND details->>'article_run_after' <= %s
                 ORDER BY (details->>'article_state' <> 'written'), details->>'article_run_after'
-                LIMIT %s""", (now, limit)).fetchall()
+                LIMIT %s""", (states, now, limit)).fetchall()
 
     @contextmanager
     def card(self, slug, write=False):

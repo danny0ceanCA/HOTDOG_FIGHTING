@@ -1,8 +1,11 @@
 const panel = document.getElementById('voice-interview');
-const guestSpeaker = ['Coach', 'Promoter'].includes(panel?.dataset.speaker) ? panel.dataset.speaker : 'Fighter';
+const guestSpeaker = ['Coach', 'Promoter', 'Guest'].includes(panel?.dataset.speaker) ? panel.dataset.speaker : 'Fighter';
 const start = document.getElementById('start-voice');
 const end = document.getElementById('end-voice');
 const audio = document.getElementById('interviewer-audio');
+const micRecovery = document.getElementById('mic-recovery');
+const micMessage = document.getElementById('mic-message');
+const reconnectMic = document.getElementById('reconnect-mic');
 const status = document.getElementById('voice-status');
 const time = document.getElementById('voice-time');
 const submission = document.getElementById('voice-submission');
@@ -16,6 +19,7 @@ const fragments = [];
 let peer;
 let channel;
 let microphone;
+let micSender;
 let playbackContext;
 let remoteTrack;
 let boosted = false;
@@ -27,6 +31,7 @@ let greetingTimer;
 let replyTimer;
 let sessionTimer;
 let deadline;
+let wrapCueSeconds = 45;
 let clock;
 let mediaClock;
 let forceClose;
@@ -38,21 +43,116 @@ const receipt = document.getElementById('interview-receipt');
 const receiptKey = submission?.dataset.receiptKey || receipt?.dataset.receiptKey;
 const pendingKey = receiptKey && 'hotdog.pending-interview.' + receiptKey;
 const providerBrand = /open[\s._-]*ai|gpt/i;
+const chunkSize = 32;
+const partialMessage = 'Your call was interrupted. Submit the captured answers to finish this interview.';
+let partialRecovery = false;
+let hasGuestWords = false;
+let checkpointTimer, checkpointInFlight = 0, checkpointSaved = 0;
+let lastCheckpointAttempt = -Infinity;
+
+function journalKey(index) {
+    return pendingKey + '.part.' + index;
+}
+
+function journalFragment() {
+    if (!pendingKey) return;
+    const index = Math.floor((fragments.length - 1) / chunkSize);
+    // Limit synchronous browser storage work to the latest few deltas.
+    try { window.sessionStorage.setItem(journalKey(index), JSON.stringify(fragments.slice(index * chunkSize))); }
+    catch { /* Private server checkpoints can still succeed when browser storage is unavailable. */ }
+}
 
 function clearPendingTranscript() {
     if (!pendingKey) return;
-    try { window.sessionStorage.removeItem(pendingKey); } catch { /* Browser storage can be disabled. */ }
+    try {
+        const storage = window.sessionStorage;
+        storage.removeItem(pendingKey);
+        for (let i = 0; storage.getItem(journalKey(i)) !== null; i++) storage.removeItem(journalKey(i));
+    } catch { /* Browser storage can be disabled. */ }
+}
+
+function showCapturedAnswers(transcript) {
+    const review = document.getElementById('captured-answers');
+    if (!review) return;
+    document.getElementById('captured-turns').textContent = transcript.map(([speaker, text]) => speaker + ': ' + text).join('\n\n');
+    review.hidden = false;
 }
 
 function restoreTranscript() {
     if (!pendingKey) return;
-    let pending;
-    try { pending = window.sessionStorage.getItem(pendingKey); } catch { return; }
-    if (!pending) return;
-    transcriptField.value = pending;
+    const candidates = [];
+    let server;
+    try {
+        server = JSON.parse(document.getElementById('voice-checkpoint')?.textContent || 'null');
+        if (server) candidates.push(server);
+    } catch { /* The tab may have its own copy. */ }
+    try {
+        const storage = window.sessionStorage;
+        const pending = JSON.parse(storage.getItem(pendingKey));
+        if (pending) candidates.push(Array.isArray(pending) ? {transcript: pending, complete: true, sequence: 0} : pending);
+        const captured = [];
+        for (let index = 0; ; index++) {
+            const chunk = JSON.parse(storage.getItem(journalKey(index)));
+            if (!Array.isArray(chunk)) break;
+            captured.push(...chunk);
+            if (chunk.length < chunkSize) break;
+        }
+        if (captured.length) candidates.push({sequence: captured.length, transcript: transcriptTurns(captured)});
+    } catch { /* A denied or incomplete tab journal does not block server recovery. */ }
+    let best = candidates.filter(c => Array.isArray(c.transcript) &&
+        c.transcript.some(t => Array.isArray(t) && t[0] === guestSpeaker && typeof t[1] === 'string' && t[1].trim()))
+        .sort((a, b) => b.sequence - a.sequence || Number(!!b.complete) - Number(!!a.complete))[0];
+    if (!best) return;
+    if (server && best.complete && server.sequence === best.sequence &&
+        JSON.stringify(server.transcript) !== JSON.stringify(best.transcript)) best = server;
+    partialRecovery = !best.complete;
+    transcriptField.value = JSON.stringify(best.transcript);
+    if (submission.elements.sequence && best.sequence) submission.elements.sequence.value = String(best.sequence);
     submission.hidden = false;
-    status.textContent = 'This tab recovered your unsent interview.';
-    if (submission.dataset.thanks) void sendTranscript();
+    if (start) start.disabled = true;
+    if (partialRecovery) showCapturedAnswers(best.transcript);
+    status.textContent = partialRecovery
+        ? 'If your call was interrupted, submit the captured answers to finish. If you are still talking in another tab, finish there.'
+        : 'This tab recovered your unsent interview.';
+    if (!partialRecovery && submission.dataset.thanks) void sendTranscript();
+}
+
+function scheduleCheckpoint() {
+    if (!hasGuestWords || !submission?.dataset.checkpointUrl || finished || checkpointTimer ||
+        checkpointInFlight || checkpointSaved === fragments.length) return;
+    const delay = Math.max(0, 5000 - (performance.now() - lastCheckpointAttempt));
+    if (!delay) { void saveCheckpoint(); return; }
+    checkpointTimer = setTimeout(() => { checkpointTimer = null; void saveCheckpoint(); }, delay);
+}
+
+function canKeepUploadAlive(leavingPage, transcript) {
+    // Larger keepalive uploads are rejected by browsers before they reach the server.
+    // Leave room under the 64 KiB quota for the other multipart fields and boundaries.
+    return leavingPage && new Blob([transcript]).size < 60 * 1024;
+}
+
+async function saveCheckpoint(leavingPage = false) {
+    const url = submission?.dataset.checkpointUrl;
+    const sequence = fragments.length;
+    if (!url || !hasGuestWords || sequence <= Math.max(checkpointInFlight, checkpointSaved)) return;
+    checkpointInFlight = sequence;
+    lastCheckpointAttempt = performance.now();
+    const body = new FormData();
+    body.set('csrf', submission.elements.csrf.value);
+    body.set('sequence', String(sequence));
+    body.set('transcript', JSON.stringify(transcriptTurns(fragments)));
+    const request = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 12000);
+    try {
+        const response = await fetch(url, {method: 'POST', body,
+            keepalive: canKeepUploadAlive(leavingPage, body.get('transcript')), signal: request.signal});
+        if (response.status === 204) checkpointSaved = Math.max(checkpointSaved, sequence);
+    } catch { /* Leave the live call running; retry the latest checkpoint. */ }
+    finally {
+        clearTimeout(timeout);
+        if (checkpointInFlight === sequence) checkpointInFlight = 0;
+        scheduleCheckpoint();
+    }
 }
 
 function log(message, show = false) {
@@ -78,6 +178,7 @@ function noteResponse() {
 }
 
 function stopConnection() {
+    if (micRecovery) micRecovery.hidden = true;
     clearInterval(clock);
     clearInterval(mediaClock);
     clearTimeout(forceClose);
@@ -95,6 +196,50 @@ function stopConnection() {
     time.textContent = '';
     end.disabled = true;
 }
+
+function watchMicrophone(track) {
+    if (!micRecovery) return;  // A call page opened before the reconnect control was deployed.
+    const update = () => {
+        if (track !== micSender?.track || finished || closing) return;
+        const ended = track.readyState === 'ended';
+        micRecovery.hidden = !ended && !track.muted;
+        if (micRecovery.hidden) return;
+        micMessage.textContent = ended
+            ? 'Your microphone disconnected. Reconnect it, then repeat anything Hotdog missed.'
+            : 'Your microphone is muted. Check your device or reconnect your microphone, then repeat anything Hotdog missed.';
+        log(ended ? 'Microphone track ended.' : 'Microphone input muted.');
+    };
+    for (const event of ['mute', 'unmute', 'ended']) track.addEventListener(event, update);
+    update();
+}
+
+reconnectMic?.addEventListener('click', async () => {
+    if (closing || finished || !micSender || reconnectMic.disabled) return;
+    const sender = micSender;
+    reconnectMic.disabled = true;
+    let replacement;
+    try {
+        replacement = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (closing || finished || sender !== micSender) return;
+        const track = replacement.getAudioTracks()[0];
+        if (!track || track.readyState === 'ended') throw new Error('No active microphone');
+        await sender.replaceTrack(track);
+        if (closing || finished || sender !== micSender) return;
+        microphone.getTracks().forEach(previous => previous.stop());
+        microphone = replacement;
+        replacement = null;
+        watchMicrophone(track);
+        if (!track.muted) status.textContent = 'Your microphone is connected. Repeat anything Hotdog missed.';
+        log('Microphone reconnected to the current call.');
+    } catch {
+        if (closing || finished || sender !== micSender) return;
+        micMessage.textContent = 'Could not reconnect the microphone. Check your device and microphone permission, then try again.';
+        log('Microphone reconnection failed.');
+    } finally {
+        replacement?.getTracks().forEach(track => track.stop());
+        reconnectMic.disabled = false;
+    }
+});
 
 function interviewerStream(track) {
     const stream = new MediaStream([track]);
@@ -149,33 +294,79 @@ async function reportMedia(connection) {
     }
 }
 
-function finish(leavingPage = false) {
+function isSpeakerHandoff(turn, other, part) {
+    if (!other || other.end <= turn.end || other.end > part.start) return false;
+    // Some transcript turns start with a bare word, even after a full question.
+    if (other.start >= turn.end && /[?？]["'’”]?\s*$/u.test(other.text)) return true;
+    const continuesWord = /[\p{L}\p{N}]$/u.test(turn.text) && /^[\p{L}\p{N}]/u.test(part.text);
+    return !continuesWord && (other.lastStart >= turn.end || /[.?!…]["'’”]?\s*$/u.test(turn.text));
+}
+
+function transcriptTurns(fragments) {
+    // Each channel's text deltas arrive in order. Its audio timestamps are approximate.
+    const lastStart = new Map();
+    let latestStart = 0;
+    const timed = fragments.map(({speaker, text, start, end}) => {
+        start = Math.max(lastStart.get(speaker) ?? 0, Number.isFinite(start) ? start : latestStart);
+        end = Math.max(start, Number.isFinite(end) ? end : start);
+        lastStart.set(speaker, start);
+        latestStart = Math.max(latestStart, start);
+        return {speaker, text, start, end};
+    }).sort((a, b) => a.start - b.start);
+
+    const turns = [];
+    const currentBySpeaker = new Map();
+    for (const part of timed) {
+        let turn = currentBySpeaker.get(part.speaker);
+        const other = currentBySpeaker.get(part.speaker === 'Interviewer' ? guestSpeaker : 'Interviewer');
+        // A backchannel can overlap several syllables. A completed response between
+        // turns can also start before the end of the preceding question.
+        const startsNewText = turn && part.text.trim() && turn.text.trim() &&
+            (part.start - turn.end >= 1400 || isSpeakerHandoff(turn, other, part));
+        if (!turn || startsNewText) {
+            turn = {speaker: part.speaker, text: '', start: part.start, end: part.end};
+            currentBySpeaker.set(part.speaker, turn);
+            turns.push(turn);
+        }
+        turn.text += part.text;
+        turn.lastStart = part.start;
+        turn.end = Math.max(turn.end, part.end);
+    }
+    return turns.filter(turn => turn.text.trim()).map(turn => [turn.speaker, turn.text]);
+}
+
+function finish(leavingPage = false, interrupted = false) {
     if (finished) return;
     finished = true;
+    clearTimeout(checkpointTimer);
     stopConnection();
-    const turns = [];
-    let previousEnd = 0;
-    for (const fragment of fragments.sort((a, b) => a.start - b.start)) {
-        const previous = turns.at(-1);
-        if (previous && previous[0] === fragment.speaker && fragment.start - previousEnd < 1400) {
-            previous[1] += fragment.text;
-        } else {
-            turns.push([fragment.speaker, fragment.text]);
-        }
-        previousEnd = fragment.end;
-    }
-    const transcript = turns.filter(([, text]) => text.trim());
+    const transcript = transcriptTurns(fragments);
     if (!transcript.some(([speaker]) => speaker === guestSpeaker)) {
+        clearPendingTranscript();
         status.textContent = 'The interview ended before any of your answers were transcribed.';
         return;
     }
     transcriptField.value = JSON.stringify(transcript);
-    if (pendingKey) {
-        try { window.sessionStorage.setItem(pendingKey, transcriptField.value); } catch { /* Keep the form usable. */ }
-    }
-    status.textContent = 'Voice interview ended.';
+    if (submission.elements.sequence) submission.elements.sequence.value = String(fragments.length);
     submission.hidden = false;
+    partialRecovery = interrupted;
+    if (interrupted) {
+        status.textContent = partialMessage;
+        showCapturedAnswers(transcript);
+        void saveCheckpoint(leavingPage);
+        return;
+    }
+    rememberCompletedTranscript();
+    status.textContent = 'Voice interview ended.';
     if (submission.dataset.thanks) void sendTranscript(leavingPage);
+}
+
+function rememberCompletedTranscript() {
+    if (!pendingKey) return;
+    try {
+        window.sessionStorage.setItem(pendingKey, JSON.stringify({complete: true,
+            sequence: Number(submission.elements.sequence?.value) || 0, transcript: JSON.parse(transcriptField.value)}));
+    } catch { /* Keep the form usable. */ }
 }
 
 async function sendTranscript(leavingPage = false) {
@@ -188,7 +379,8 @@ async function sendTranscript(leavingPage = false) {
     const timer = setTimeout(() => upload.abort(), 20000);
     try {
         const response = await fetch(submission.action, {
-            method: 'POST', body: new FormData(submission), keepalive: true, signal: upload.signal
+            method: 'POST', body: new FormData(submission),
+            keepalive: canKeepUploadAlive(leavingPage, transcriptField.value), signal: upload.signal
         });
         const receiptUrl = submission.dataset.receiptUrl || submission.dataset.thanks;
         if (response.ok && response.redirected && new URL(response.url).pathname === receiptUrl) {
@@ -196,6 +388,12 @@ async function sendTranscript(leavingPage = false) {
             clearPendingTranscript();
             if (leavingPage) status.textContent = 'Interview transcript sent.';
             else window.location.assign(response.url);
+            return;
+        }
+        if (response.status === 409) {
+            partialRecovery = true;
+            status.textContent = 'The desk has a different saved version. Reload this interview to check the latest answers.';
+            button.disabled = false;
             return;
         }
     } catch {
@@ -211,10 +409,20 @@ async function sendTranscript(leavingPage = false) {
 if (submission?.dataset.receiptUrl) {
     submission.addEventListener('submit', event => {
         event.preventDefault();
+        partialRecovery = false;
+        rememberCompletedTranscript();
         void sendTranscript();
     });
     window.addEventListener('online', () => {
-        if (submission.dataset.thanks && transcriptField.value) void sendTranscript();
+        if (!partialRecovery && submission.dataset.thanks && transcriptField.value) void sendTranscript();
+        else scheduleCheckpoint();
+    });
+    document.addEventListener('visibilitychange', () => {
+        // Backgrounding can be the last observable event before a phone discards the tab.
+        if (document.visibilityState !== 'hidden' || finished || checkpointInFlight) return;
+        clearTimeout(checkpointTimer);
+        checkpointTimer = null;
+        void saveCheckpoint(true);
     });
     restoreTranscript();
 } else if (receipt?.dataset.receiptKey) {
@@ -224,6 +432,7 @@ if (submission?.dataset.receiptUrl) {
 function endInterview() {
     if (closing || finished) return;
     closing = true;
+    if (micRecovery) micRecovery.hidden = true;
     end.disabled = true;
     clearTimeout(greetingTimer);
     clearTimeout(replyTimer);
@@ -245,7 +454,7 @@ function updateInterviewClock() {
         endInterview();
         return;
     }
-    if (seconds > 45 || wrapCueSent || closing || finished || !modelReady || channel?.readyState !== 'open') return;
+    if (seconds > wrapCueSeconds || wrapCueSent || closing || finished || !modelReady || channel?.readyState !== 'open') return;
     channel.send(JSON.stringify({ type: 'session.thinking.append', event_id: 'hotdog-wrap-cue', delegation_id: null,
         content: `The interview has about ${seconds} seconds left before the scheduled cutoff.` }));
     wrapCueSent = true;
@@ -292,8 +501,8 @@ start?.addEventListener('click', async () => {
             if (finished) return;
             log(`WebRTC connection: ${peer.connectionState}.`, peer.connectionState === 'failed');
             if (peer.connectionState === 'failed') {
-                finish();
-                if (!speechReceived) status.textContent = 'The browser could not establish the voice connection.';
+                finish(false, !closing);
+                if (!speechReceived && !hasGuestWords) status.textContent = 'The browser could not establish the voice connection.';
             }
         });
         peer.addEventListener('track', ({ track }) => {
@@ -302,13 +511,16 @@ start?.addEventListener('click', async () => {
             log('Hotdog’s audio track arrived.');
             playRemote();
         });
-        microphone.getAudioTracks().forEach(track => peer.addTrack(track, microphone));
+        const inputTrack = microphone.getAudioTracks()[0];
+        if (!inputTrack || inputTrack.readyState === 'ended') throw new DOMException('Microphone unavailable.', 'NotFoundError');
+        micSender = peer.addTrack(inputTrack, microphone);
+        watchMicrophone(inputTrack);
         channel = peer.createDataChannel('oai-events');
         channel.addEventListener('open', () => log('Interview event channel opened.'));
         channel.addEventListener('message', ({ data }) => {
             let event;
             try { event = JSON.parse(data); } catch { return; }
-            if (!event || typeof event.type !== 'string') return;
+            if (finished || !event || typeof event.type !== 'string') return;
             if (event.type === 'session.started') {
                 modelReady = true;
                 clearTimeout(sessionTimer);
@@ -331,7 +543,8 @@ start?.addEventListener('click', async () => {
                 }, 8000);
             } else if (event.type === 'session.closed') {
                 log(`Voice session ended (${safeCode(event.reason) || 'reason unavailable'}).`);
-                finish();
+                const normalClose = event.reason === 'close_requested' || event.reason === 'expired';
+                finish(false, !closing && !normalClose);
             } else if (event.type === 'error') {
                 log(`Voice session error (${safeCode(event.error?.code) || 'code unavailable'}).`, true);
             } else if (event.type === 'session.input_transcript.delta' || event.type === 'session.output_transcript.delta') {
@@ -342,16 +555,20 @@ start?.addEventListener('click', async () => {
                 }
                 if (speaker === 'Interviewer' && !speechReceived) noteResponse();
                 fragments.push({ speaker, text: event.delta, start: event.start_ms, end: event.end_ms });
+                journalFragment();
+                if (speaker === guestSpeaker && event.delta.trim()) hasGuestWords = true;
+                scheduleCheckpoint();
             }
         });
         channel.addEventListener('close', () => {
             if (!finished) log('Interview event channel disconnected.', !closing);
-            finish();
+            finish(false, !closing);
         });
         status.textContent = 'Connecting to the AI interviewer…';
         await peer.setLocalDescription(await peer.createOffer());
         await waitForIce(peer);
         if (finished) return;
+        if (micSender.track.readyState === 'ended') throw new DOMException('Microphone disconnected.', 'NotFoundError');
         log('Browser prepared its voice connection.');
         const form = new FormData();
         form.set('csrf', submission.elements.csrf.value);
@@ -380,6 +597,7 @@ start?.addEventListener('click', async () => {
         log('Voice session request accepted.');
         stage = 'WebRTC negotiation';
         deadline = performance.now() + result.seconds_remaining * 1000;
+        if (guestSpeaker === 'Guest') wrapCueSeconds = Math.min(45, Math.ceil(result.seconds_remaining / 4));
         clock = setInterval(updateInterviewClock, 250);
         sessionTimer = setTimeout(() => {
             if (modelReady || finished) return;
@@ -395,6 +613,7 @@ start?.addEventListener('click', async () => {
         finished = true;
         stopConnection();
         const message = error.name === 'NotAllowedError' ? 'Microphone access was declined.'
+            : error.name === 'NotFoundError' ? 'No active microphone was found. Connect a microphone and try again.'
             : stage === 'voice session setup' && error.name === 'Error' ? error.message
                 : `Could not complete ${stage} (${safeCode(error.name) || 'unknown error'}).`;
         log(message, true);
@@ -452,5 +671,5 @@ document.getElementById('voice-copy-log')?.addEventListener('click', async () =>
     }
 });
 window.addEventListener('pagehide', () => {
-    if (start) finish(true);
+    if (start && !transcriptField.value) finish(true, !closing);
 });

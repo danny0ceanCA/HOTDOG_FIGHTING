@@ -1,5 +1,7 @@
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import logging
+import sqlite3
 import unittest
 from unittest.mock import patch
 
@@ -114,3 +116,95 @@ class PromoterArticleTests(unittest.TestCase):
         with patch('interview_articles.request_json', return_value=feature):
             result = write_feature('test-key', 'test-model', self.slug, {'title': 'Community Boxing Night'}, self.item)
         self.assertEqual(result[0], feature['headline'])
+
+    def test_unreadable_card_cannot_block_another_cards_due_publication(self):
+        store = InterviewStore('', {'a': self.event, 'z': self.event})
+        now = datetime(2026, 12, 4, 21, tzinfo=timezone.utc)
+        submitted = now - timedelta(minutes=10)
+        queue_article(self.item, submitted)
+        with store.card('z', write=True) as entries:
+            entries[self.item.fighter, ''] = self.item
+        with patch('interview_articles.request_json', return_value=self.feature):
+            process_articles(store, 'test-key', 'test-model', lambda _: self.event, logging.getLogger(__name__),
+                             clock=lambda: submitted)
+        with store.card('z') as entries:
+            written = entries[self.item.fighter, '']
+            self.assertEqual(written.article_state, 'written')
+        with store.card('a', write=True) as entries:
+            for n in range(12):
+                item = replace(written, fighter=f'Guest {n}', nonce=f'guest-{n}')
+                entries[item.fighter, ''] = item
+        unavailable = True
+        def lookup(slug):
+            if unavailable and slug == 'a':
+                raise sqlite3.OperationalError('temporarily unavailable')
+            return self.event
+        log = logging.getLogger(__name__)
+        def tick(when):
+            process_articles(store, '', 'test-model', lookup, log, clock=lambda: when)
+        with self.assertLogs(log, 'WARNING'):
+            tick(now)
+        self.assertEqual(store.publications(), [])
+        tick(now + timedelta(seconds=15))
+        self.assertEqual([slug for slug, _ in store.publications()], ['z'])
+        unavailable = False
+        tick(now + timedelta(minutes=2))
+        self.assertEqual(len(store.publications()), 13)
+
+    def test_card_lookup_outage_preserves_writing_attempts_and_recovers_automatically(self):
+        submitted = datetime(2026, 12, 4, 21, tzinfo=timezone.utc)
+        store = InterviewStore('', {'a': self.event, 'z': self.event})
+        queue_article(self.item, submitted)
+        for slug in ('a', 'z'):
+            with store.card(slug, write=True) as entries:
+                entries[self.item.storage_pair] = replace(self.item, nonce=slug)
+        log = logging.getLogger(__name__)
+        unavailable = True
+
+        def lookup(slug):
+            if unavailable and slug == 'a':
+                raise sqlite3.OperationalError('calendar is unavailable')
+            return self.event
+
+        def tick(minutes):
+            process_articles(store, 'key', 'model', lookup, log,
+                             clock=lambda: submitted + timedelta(minutes=minutes))
+
+        with patch('interview_articles.request_json', return_value=self.feature) as writer:
+            with self.assertLogs(log, 'WARNING'):
+                for minute in (0, 2, 4, 6, 8):
+                    tick(minute)
+            with store.card('a') as entries:
+                saved = entries[self.item.storage_pair]
+                self.assertEqual((saved.article_state, saved.article_attempts), ('queued', 0))
+                self.assertEqual(saved.transcript, self.item.transcript)
+                self.assertEqual(saved.publish_after, self.item.publish_after)
+            with store.card('z') as entries:
+                self.assertEqual(entries[self.item.storage_pair].article_state, 'written')
+            self.assertEqual(writer.call_count, 1)
+            unavailable = False
+            tick(10)
+            self.assertEqual(writer.call_count, 2)
+            self.assertFalse(store.publications('a'))
+            tick(10.25)
+            self.assertEqual({slug for slug, _ in store.publications()}, {'a', 'z'})
+            self.assertEqual(writer.call_count, 2)
+
+    def test_owner_hold_during_card_lookup_prevents_a_writer_call(self):
+        submitted = datetime(2026, 12, 4, 21, tzinfo=timezone.utc)
+        store = InterviewStore('', {self.slug: self.event})
+        queue_article(self.item, submitted)
+        with store.card(self.slug, write=True) as entries:
+            entries[self.item.storage_pair] = self.item
+
+        def lookup(slug):
+            with store.card(slug, write=True) as entries:
+                entries[self.item.storage_pair].article_state = 'manual'
+            return self.event
+
+        with patch('interview_articles.request_json', return_value=self.feature) as writer:
+            process_articles(store, 'key', 'model', lookup, logging.getLogger(__name__), clock=lambda: submitted)
+            writer.assert_not_called()
+        with store.card(self.slug) as entries:
+            saved = entries[self.item.storage_pair]
+            self.assertEqual((saved.article_state, saved.article_attempts), ('manual', 0))

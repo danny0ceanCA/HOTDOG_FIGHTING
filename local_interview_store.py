@@ -72,14 +72,16 @@ class LocalInterviewStore(InterviewStore):
         sql = f"""SELECT event, coalesce(json_extract(details,'$.fighter'),fighter), coalesce(json_extract(details,'$.opponent'),opponent),
                          json_extract(details,'$.title'), json_extract(details,'$.body'),
                          json_extract(details,'$.published_at'), coalesce(json_extract(details,'$.interview_kind'),'fighter'),
-                         coalesce(json_extract(details,'$.coach_name'),''),
-                         {turns_column} FROM interviews WHERE json_extract(details,'$.status')='Published'"""
+                         {turns_column}, coalesce(json_extract(details,'$.coach_name'),''),
+                         coalesce(json_extract(details,'$.guest_id'),''), coalesce(json_extract(details,'$.guest_role'),''),
+                         coalesce(json_extract(details,'$.sport'),'') FROM interviews WHERE json_extract(details,'$.status')='Published'"""
         with self.transaction() as conn:
             rows = conn.execute(sql + (' AND event=?' if slug is not None else '') +
                                 " ORDER BY coalesce(json_extract(details,'$.published_at'),'') DESC, event DESC, fighter DESC",
                                 (slug,) if slug is not None else ())
-            return [(event, PublishedInterview.from_publication(*fields, json.loads(turns) if turns else None, coach))
-                    for event, *fields, coach, turns in rows]
+            return [(event, PublishedInterview.from_publication(*fields, json.loads(turns) if turns else None,
+                                                               coach, guest_id, role, sport))
+                    for event, *fields, turns, coach, guest_id, role, sport in rows]
 
     def brief_records(self, slug, opponents=None):
         opponents = self._opponents.get(slug, {}) if opponents is None else opponents

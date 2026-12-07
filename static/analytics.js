@@ -133,6 +133,8 @@
       if (sheet) {
         path = '/regional/friday/' + storySlug;
         fields.story_slug = storySlug;
+      } else if (page === 'interview' && eventSlug === 'standalone') {
+        path = '/regional';
       } else if (page !== 'calendar') {
         fields.event_slug = eventSlug.slice(0, 100);
         path = '/regional/events/' + eventSlug;
@@ -170,7 +172,7 @@
       const fields = {};
       const eventCard = element.closest('[data-event-slug]');
       const storyCard = element.closest('[data-story-slug]');
-      if (eventCard && publicSlug(eventCard.dataset.eventSlug)) {
+      if (eventCard && eventCard.dataset.eventSlug !== 'standalone' && publicSlug(eventCard.dataset.eventSlug)) {
         fields.target_event_slug = eventCard.dataset.eventSlug.slice(0, 100);
       }
       if (includeStory && storyCard && publicSlug(storyCard.dataset.storySlug)) {

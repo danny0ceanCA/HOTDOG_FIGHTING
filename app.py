@@ -150,6 +150,9 @@ def create_app(db_file=None, discussion_database_url=None):
         stories.sort(key=lambda story: (story['published_on'] or '', story['published_at'], story['path']), reverse=True)
         for story in stories:
             slug = story['event_slug']
+            if category := story.get('coverage_sport'):
+                calendars[category]['coverage'].append(story)
+                continue
             if slug not in events:
                 # Published stories can outlive their listing in the upcoming/recent calendar.
                 event = regional_event(app.config['DB_FILE'], slug)

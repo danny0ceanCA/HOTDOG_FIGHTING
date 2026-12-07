@@ -1,4 +1,4 @@
-"""Local owner controls for research handoffs and unclaimed interview invitations."""
+"""Owner controls for private invites and local research handoffs."""
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -7,7 +7,7 @@ from secrets import compare_digest
 from flask import abort, flash, redirect, render_template, request, url_for
 
 from fighter_brief_submission import brief_payload
-from interview_storage import FighterBrief, Interview
+from interview_storage import FighterBrief, Interview, STANDALONE_SLUG
 from regional_discussion import STORAGE_ERRORS
 
 
@@ -29,10 +29,6 @@ def _editable_brief(brief):
 
 def register_owner_research(app, get_store, desk_event, roster, require_owner, *, numbered_roster):
     app.config['REGIONAL_RESEARCH_CONTROLS'] = True
-
-    @app.template_global()
-    def desk_invite_version(item):
-        return sha256(item.nonce.encode()).hexdigest()
 
     @app.route('/interview-desk/<slug>/research', methods=['GET', 'POST'])
     def desk_research(slug):
@@ -116,10 +112,17 @@ def register_owner_research(app, get_store, desk_event, roster, require_owner, *
         flash(f'Brief saved for {fighter}.')
         return redirect(url_for('interview_desk', event=slug, _anchor=f'fighter-{number}'), code=303)
 
+
+def register_invite_controls(app, get_store, require_owner, numbered_roster):
+    @app.template_global()
+    def desk_invite_version(item):
+        return sha256(item.nonce.encode()).hexdigest()
+
     @app.post('/interview-desk/<slug>/manage-invite')
     def desk_invite_control(slug):
         require_owner()
-        numbers = {pair: number for number, pair in numbered_roster(slug).items()}
+        standalone = slug == STANDALONE_SLUG
+        numbers = {} if standalone else {pair: number for number, pair in numbered_roster(slug).items()}
         action = request.form.get('action')
         if action not in {'revoke', 'replace'}:
             abort(400)
@@ -127,11 +130,15 @@ def register_owner_research(app, get_store, desk_event, roster, require_owner, *
         version = request.form.get('version', '').encode()
         with get_store().card(slug, write=True) as entries:
             item = entries.get(pair)
-            if not item or item.status != 'Invited' or item.expired or not compare_digest(
-                    version, desk_invite_version(item).encode()):
+            if (not item or item.status != 'Invited' or item.expired
+                    or not compare_digest(version, desk_invite_version(item).encode())):
                 abort(409, 'This invitation changed or was claimed. Reopen the fighter from the desk.')
+            if standalone != (item.interview_kind == 'standalone'):
+                abort(404)
+            if item.interview_kind not in ('fighter', 'coach', 'standalone') and not app.config.get('INTERVIEW_PREVIEW'):
+                abort(409, 'This control is for fighter and coach invitations.')
             bout = (item.fighter, item.opponent)
-            if action == 'replace' and (bout not in numbers or item.interview_kind == 'promoter'):
+            if action == 'replace' and not standalone and (bout not in numbers or item.interview_kind == 'promoter'):
                 abort(409, 'The matchup changed. Use the current roster to create the next invite.')
             now = datetime.now(timezone.utc).isoformat()
             if action == 'revoke':
@@ -139,7 +146,11 @@ def register_owner_research(app, get_store, desk_event, roster, require_owner, *
             else:
                 # Replace the one unused reservation in place, including at a full cap.
                 entries[pair] = Interview(*bout, interview_kind=item.interview_kind, coach_name=item.coach_name,
-                                          interview_minutes=item.interview_minutes, invited_at=now)
+                                          interview_minutes=item.interview_minutes, invited_at=now,
+                                          guest_id=item.guest_id, guest_role=item.guest_role, topic=item.topic, sport=item.sport)
+        if standalone:
+            flash(f'Private link { "revoked" if action == "revoke" else "replaced" } for {item.fighter}.')
+            return redirect(url_for('standalone_desk', _anchor='guest-' + item.guest_id), code=303)
         if action == 'revoke':
             flash(f'Invite revoked for {item.participant_name}. Its interview spot is available again.')
         else:

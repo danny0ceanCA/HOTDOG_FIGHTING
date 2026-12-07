@@ -21,6 +21,9 @@
                 <label for="body">Article</label>
                 <textarea id="body" name="body" rows="13" maxlength="12000" required>{{ edit_body|default(item.body) }}</textarea>
                 {% if not conflict %}
+                {% if item.status == 'Draft ready' and item.article_state in ('queued', 'written') %}
+                <p>{{ 'This interview is queued for AI writing.' if item.article_state == 'queued' else 'This article is scheduled to publish automatically.' }} Saving this draft cancels automatic publication. You can publish it here when it’s ready.</p>
+                {% endif %}
                 <div class="desk-ed-actions">
                     <button type="submit" name="action" value="save" class="desk-ed-button">{{ 'Update published interview' if item.status == 'Published' else 'Save draft' }}</button>
                     {% if item.status == 'Published' %}

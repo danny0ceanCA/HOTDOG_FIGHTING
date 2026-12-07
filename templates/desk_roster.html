@@ -1,4 +1,4 @@
-{% set stage_classes = {'No invite yet': 'available', 'Invite expired': 'expired', 'Invite revoked': 'revoked', 'Invited': 'invited', 'In progress': 'progress', 'Draft ready': 'draft', 'Published': 'published'} %}
+{% set stage_classes = {'No invite yet': 'available', 'Awaiting confirmed matchup': 'unconfirmed', 'Invite expired': 'expired', 'Invite revoked': 'revoked', 'Invited': 'invited', 'In progress': 'progress', 'Draft ready': 'draft', 'Published': 'published'} %}
 <section class="desk-roster" id="fighters" aria-labelledby="roster-heading" data-desk-roster>
     <span id="briefs" class="dr-anchor"></span><span id="missing-briefs" class="dr-anchor"></span>
     <span id="drafts" class="dr-anchor"></span><span id="invites" class="dr-anchor"></span>
@@ -111,6 +111,7 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
                         {% else %}<p>No fighter interview has been booked.</p>{% endif %}
                     </div>
                     {% if item %}{% include 'desk_voice_control.html' %}{% endif %}
+                    {% if stage == 'unconfirmed' %}{% with allow_replace=false %}{% include 'desk_invite_actions.html' %}{% endwith %}{% endif %}
                     {% if stage == 'invited' %}
                     {% set invite = interview_invite_url(slug, row.number, item) %}
                     <div class="dr-invite">
@@ -149,7 +150,7 @@ Private interview link: {{ invite }}</textarea>
                     {% elif stage == 'invited' %}
                     <button class="dr-button dr-primary" data-copy="invite-{{ row.number }}" data-recipient="{{ row.fighter }}" type="button" aria-label="Copy fighter invite for {{ row.fighter }}" hidden>Copy fighter invite</button>
                     {% endif %}
-                    {% if row.number in coach_fighter_numbers %}
+                    {% if row.confirmed %}
                     <details class="dr-coach-form">
                         <summary class="dr-button" aria-label="Invite a coach for {{ row.fighter }}">Invite a coach</summary>
                         <form method="post" action="{{ url_for('coach_invite', slug=slug) }}">
@@ -165,7 +166,7 @@ Private interview link: {{ invite }}</textarea>
                     </details>
                     {% endif %}
                 </div>
-                {% for coach in corner_coaches %}{% with item=coach, current_matchup=true %}{% include 'desk_coach_invite.html' %}{% endwith %}{% endfor %}
+                {% for coach in corner_coaches %}{% with item=coach, current_matchup=row.confirmed %}{% include 'desk_coach_invite.html' %}{% endwith %}{% endfor %}
             </div>
         </li>
         {% endfor %}

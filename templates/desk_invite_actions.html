@@ -1,4 +1,4 @@
-{% if config.REGIONAL_RESEARCH_CONTROLS and item and item.status == 'Invited' and not item.expired %}
+{% if item and item.status == 'Invited' and not item.expired %}
 <details class="dr-expand dr-manage-invite">
     <summary>Manage private link</summary>
     <form method="post" action="{{ url_for('desk_invite_control',slug=slug) }}">

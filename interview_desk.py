@@ -8,6 +8,7 @@ from flask import url_for
 from amateur_events import PACIFIC
 from interview_storage import reserved_fighter_spots
 from regional_discussion import interview_thread_key
+from regional_polls import matchup_for
 
 
 def recorded_time(value):
@@ -58,13 +59,16 @@ def card_dashboard(slug, event, fighters, interviews, briefs, articles, communit
         brief = briefs.get(fighter)
         has_brief = brief is not None and brief.opponent == opponent and bool(brief.text.strip())
         status = ('Invite revoked' if item.revoked_at else 'Invite expired' if item.expired else item.status) if item else 'No invite yet'
-        rows.append(dict(number=number, fighter=fighter, opponent=opponent,
+        confirmed = bool(matchup_for(fighter, opponent))
+        if not confirmed and status in ('No invite yet', 'Invited', 'Invite expired', 'Invite revoked'):
+            status = 'Awaiting confirmed matchup'
+        rows.append(dict(number=number, fighter=fighter, opponent=opponent, confirmed=confirmed,
                          bout_number=event['lineup'][position // 2]['number'] if 'lineup' in event else position // 2 + 1,
                          weight=event['bouts'][position // 2][2],
                          title_bout=('club title' in event['lineup'][position // 2]['details'].casefold()
                                      if 'lineup' in event else
                                      {fighter, opponent} == set(event.get('club_title_bout', ()))),
-                         item=item, status=status, eligible=status in ('No invite yet', 'Invite expired', 'Invite revoked'),
+                         item=item, status=status, eligible=confirmed and status in ('No invite yet', 'Invite expired', 'Invite revoked'),
                          brief=brief.text if has_brief else '', verified_on=brief.verified_on if has_brief else None,
                          consent_label=time_label(recorded_time(item.consented_at)) if item else '',
                          expires_label=time_label(recorded_time(item.expires)) if item else '',

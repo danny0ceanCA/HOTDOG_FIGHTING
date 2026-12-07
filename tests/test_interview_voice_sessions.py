@@ -26,17 +26,19 @@ class VoiceSessionTests(unittest.TestCase):
         with patch('interview_preview.settings', return_value=('test', '')):
             self.app = create_preview_app(Path(self.enterContext(TemporaryDirectory())) / 'news.db', database_url='')
         self.guest = self.app.test_client()
-        owner = self.app.test_client()
-        with owner.session_transaction() as session:
+        self.owner = self.app.test_client()
+        with self.owner.session_transaction() as session:
             session.update(csrf='owner', interview_owner=int(time()) + 60)
-        response = owner.post(f'/interview-desk/{self.slug}/invites', data={'csrf':'owner', 'fighters':['0', '1']},
-                              follow_redirects=True)
+        response = self.owner.post(f'/interview-desk/{self.slug}/invites', data={'csrf':'owner', 'fighters':['0', '1']},
+                                   follow_redirects=True)
         page = BeautifulSoup(response.data, 'html.parser')
         self.invites = [urlsplit(link['href']).path for link in page.find_all('a', string='Open fighter view')]
         self.assertEqual(len(self.invites), 2)
 
     def accept(self, index):
-        path = self.invites[index]
+        return self.accept_path(self.invites[index])
+
+    def accept_path(self, path):
         consent = BeautifulSoup(self.guest.get(path).data, 'html.parser').select_one('[name=csrf]')['value']
         page = self.guest.post(path, data={'csrf':consent, 'consent':'yes'}, follow_redirects=True)
         self.assertEqual(page.status_code, 200)
@@ -131,3 +133,101 @@ class VoiceSessionTests(unittest.TestCase):
         self.assertEqual(self.guest.post(self.connect, data=dict(csrf=token, sdp='v=0')).status_code, 410)
         with self.store.card(self.slug) as entries:
             self.assertEqual(entries[item.fighter, item.opponent], item)
+
+    def test_guest_can_recover_private_answers_without_finalizing_an_interrupted_call(self):
+        token = self.accept(0)
+        first = [['Fighter', 'I train at night.']]
+        latest = [*first, ['Interviewer', 'After work?'], ['Fighter', 'Every Tuesday.']]
+        def snapshot(turns, seq):
+            return dict(csrf=token, transcript=json.dumps(turns), sequence=str(seq))
+
+        url = '/interview/checkpoint'
+        self.assertEqual(self.guest.post(url, data=snapshot(first, 2)).status_code, 409)
+        with patch('interview_preview.create_voice_session', return_value=('practice', 'answer')), patch('interview_preview.Timer'):
+            self.assertEqual(self.guest.post(self.connect, data=dict(csrf=token, sdp='v=0')).status_code, 200)
+        self.assertEqual(self.guest.post(url, data=snapshot(first, 2)).status_code, 204)
+        self.assertEqual(self.guest.post(url, data=snapshot(latest, 6)).status_code, 204)
+        self.assertEqual(self.guest.post(url, data=snapshot(first, 2)).status_code, 204)
+        self.assertEqual(self.guest.post(url, data=snapshot(latest, 6)).status_code, 204)
+        for seq in (6, 7):
+            self.assertEqual(self.guest.post(url, data=snapshot(first, seq)).status_code, 409)
+        altered = [*latest[:-1], ['Fighter', 'EveryTuesday.']]
+        self.assertEqual(self.guest.post(url, data=snapshot(altered, 7)).status_code, 409)
+        for seq in (None, 2, 6, 7):
+            data = snapshot(first, seq)
+            if seq is None:
+                del data['sequence']
+            self.assertEqual(self.guest.post('/interview', data=data).status_code, 409)
+        recovered = self.guest.get('/interview')
+        self.assertIn('no-store', recovered.headers['Cache-Control'])
+        checkpoint = BeautifulSoup(recovered.data, 'html.parser').select_one('#voice-checkpoint')
+        self.assertEqual(json.loads(checkpoint.string), dict(sequence=6, transcript=latest))
+        self.assertEqual(self.store.publications(), [])
+        with self.store.card(self.slug) as entries:
+            item = next(row for row in entries.values() if row.voice_session_id == 'practice')
+            self.assertEqual((item.status, item.body, item.drafted_at, item.article_state), ('In progress', '', None, ''))
+        # A second invite in the same browser must never inherit the first guest's partial answers.
+        self.accept(1)
+        self.assertNotIn(b'Every Tuesday.', self.guest.get('/interview').data)
+        self.assertEqual(self.app.test_client().get(self.invites[0]).status_code, 410)
+        self.assertEqual(self.guest.get(self.invites[0]).location, '/interview')
+        self.assertIn(b'Every Tuesday.', self.guest.get('/interview').data)
+        self.assertEqual(self.guest.post(self.connect, data=dict(csrf=token, sdp='v=0')).status_code, 409)
+        self.assertEqual(self.guest.post('/interview', data=snapshot(latest, 6)).location, '/interview/thanks')
+        self.assertEqual(self.guest.post(url, data=snapshot(latest, 6)).status_code, 410)
+        self.assertEqual(self.guest.post('/interview', data=snapshot(latest, 6)).location, '/interview/thanks')
+
+    def test_original_invite_recovers_only_its_guests_saved_call_after_a_bout_substitution(self):
+        desk = '/interview-desk?event=' + self.slug
+        page = BeautifulSoup(self.owner.get(desk).data, 'html.parser')
+        form = page.select_one('#fighter-0 .dr-coach-form form')
+        fields = {el['name']: el['value'] for el in form.select('input[type=hidden]')}
+        self.owner.post(form['action'], data=dict(fields, name='Taylor East'))
+        page = BeautifulSoup(self.owner.get(desk).data, 'html.parser')
+        coach_path = urlsplit(page.find('a', string='Open coach view')['href']).path
+        guests = [('Fighter', self.invites[0]), ('Coach', coach_path)]
+        with patch('interview_preview.create_voice_session', side_effect=[('a', 'answer'), ('b', 'answer')]) as provider, \
+                patch('interview_preview.Timer'):
+            for role, path in guests:
+                token = self.accept_path(path)
+                self.assertEqual(self.guest.post(self.connect, data=dict(csrf=token, sdp='v=0')).status_code, 200)
+                turns = [[role, f'My saved {role.lower()} answer.']]
+                result = self.guest.post('/interview/checkpoint',
+                                         data=dict(csrf=token, sequence=1, transcript=json.dumps(turns)))
+                self.assertEqual(result.status_code, 204)
+            self.owner.post(f'/interview-desk/{self.slug}/lineup', data=dict(
+                csrf='owner', revision=0, action='save', lineup='Jayden Allanach | Replacement'))
+            # The other corner never consented. Its original link cannot start an interview.
+            self.assertEqual(self.guest.get(self.invites[1]).status_code, 404)
+            for role, path in guests:
+                with self.subTest(role=role):
+                    self.assertIn(self.app.test_client().get(path).status_code, (404, 410))
+                    restored = self.guest.get(path, follow_redirects=True)
+                    self.assertEqual(restored.status_code, 200)
+                    page = BeautifulSoup(restored.data, 'html.parser')
+                    self.assertIn('The card has changed since your call', page.get_text())
+                    self.assertIn('Jayden Allanach vs. Ryan Harwell', page.get_text())
+                    turns = [[role, f'My saved {role.lower()} answer.']]
+                    self.assertEqual(json.loads(page.select_one('#voice-checkpoint').string)['transcript'], turns)
+                    self.assertIsNone(page.select_one('#start-voice'))
+                    token = page.select_one('#voice-submission [name=csrf]')['value']
+                    self.assertEqual(self.guest.post(self.connect, data=dict(csrf=token, sdp='v=0')).status_code, 410)
+                    submitted = self.guest.post('/interview', data=dict(csrf=token, sequence=1,
+                                                                         transcript=json.dumps(turns)))
+                    self.assertEqual(submitted.location, '/interview/thanks')
+                    with self.store.card(self.slug) as entries:
+                        [saved] = [item for item in entries.values() if item.speaker == role and item.status == 'Draft ready']
+                        self.assertEqual((saved.fighter, saved.opponent), ('Jayden Allanach', 'Ryan Harwell'))
+                        self.assertEqual(saved.transcript, turns)
+            self.assertEqual(provider.call_count, 2)
+
+    def test_long_conversation_with_many_short_turns_keeps_every_word(self):
+        token = self.accept(0)
+        with patch('interview_preview.create_voice_session', return_value=('long', 'answer')), patch('interview_preview.Timer'):
+            self.guest.post(self.connect, data=dict(csrf=token, sdp='v=0'))
+        turns = [['Interviewer' if i % 2 else 'Fighter', '格闘技' * 20] for i in range(300)]
+        data = dict(csrf=token, transcript=json.dumps(turns, ensure_ascii=False), sequence=500)
+        self.assertEqual(self.guest.post('/interview/checkpoint', data=data).status_code, 204)
+        self.assertEqual(self.guest.post('/interview', data=data).location, '/interview/thanks')
+        with self.store.card(self.slug) as entries:
+            self.assertEqual(next(row for row in entries.values() if row.voice_session_id == 'long').transcript, turns)

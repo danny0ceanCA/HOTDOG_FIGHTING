@@ -19,9 +19,9 @@
 </nav>
 {%- endmacro %}
 
-{% macro hero(event, kind, title) %}
+{% macro hero(event, kind, title, sport_label=none) %}
 <header class="story-hero">
-    <p class="story-kicker">{{ event.sport }} <span>/</span> {{ kind }}</p>
+    <p class="story-kicker">{{ event.sport if event else sport_label }} <span>/</span> {{ kind }}</p>
     <h1>{{ title }}</h1>
 </header>
 {% endmacro %}

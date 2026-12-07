@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='flying-frank.png') }}">
     {% set page_labels = {'desk':'Overview','desk_empty':'Interview desk','review':'Review interview','comments':'Regional comments','login':'Sign in',
-        'lineup':'Bout lineup','card_details':'Event details','articles':'Article desk','article_edit':'Article editor',
+        'standalone':'Standalone interviews','lineup':'Bout lineup','card_details':'Event details','articles':'Article desk','article_edit':'Article editor',
         'research':'Fighter research','brief':'Edit fighter brief','operations':'Desk operations'} %}
     <title>{{ 'Interview desk' if view == 'desk' else page_labels[view] }} | Hotdog Fighting</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='local_desk.css') }}">
@@ -21,6 +21,7 @@
     {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='site-banner.css') }}">
     <script defer src="{{ url_for('static', filename='local_desk.js') }}"></script>
+    {% if view == 'standalone' %}<script defer src="{{ url_for('static', filename='share_link.js') }}"></script>{% endif %}
 </head>
 {% macro form_token() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
 {% macro icon(name) %}<i class="ld-icon ld-icon-{{ name }}" aria-hidden="true"></i>{% endmacro %}
@@ -44,6 +45,7 @@
         <div id="desk-nav">
             <nav class="ld-workspace-nav" aria-label="Interview desk">
                 <p class="ld-nav-label">Workspace</p>
+                <a class="ld-nav-link" href="{{ url_for('standalone_desk') }}"{% if view == 'standalone' %} aria-current="page"{% endif %}>{{ icon('mic') }}<span>Standalone interviews</span></a>
                 {% for anchor, label, symbol in [('overview','Overview','grid'),('fighters','Fighter roster','roster'),('briefs','Research briefs','file'),('drafts','Draft queue','edit'),('coverage','Coverage','print'),('activity','Activity','pulse')] %}
                 <a class="ld-nav-link" href="{{ desk_href(anchor) }}" data-desk-section="{{ anchor }}"{% if (view == 'desk' and anchor == 'overview') or (view == 'review' and anchor == 'drafts') %} aria-current="location"{% endif %}>
                     {{ icon(symbol) }}<span>{{ label }}</span>{% if anchor == 'drafts' and view == 'desk' and desk.stats.drafts %}<small>{{ desk.stats.drafts }}</small>{% endif %}
@@ -82,6 +84,7 @@
             <header class="ld-title-row">
                 <h1>Interview desk<span aria-hidden="true">.</span></h1>
                 <div class="ld-event-picker">
+                <a class="ld-control-link" href="{{ url_for('standalone_desk') }}">+ Standalone interview</a>
                 {% if events|length > 1 %}
                 <form method="get" class="ld-switch-card">
                     <label for="event">Event</label><select name="event" id="event">{% for key, card in events.items() %}<option value="{{ key }}"{% if key == slug %} selected{% endif %}>{{ card.title }}{% if config.REGIONAL_CONTROLS %} · {{ card.date }} · {{ card.sport }}{% endif %}</option>{% endfor %}</select><button>Open card</button>
@@ -137,7 +140,7 @@
                         {% else %}
                         <details><summary>{{ item.fighter }} vs. {{ item.opponent }} · {{ 'Invite revoked' if item.revoked_at else 'Invite expired' if item.expired else item.status }}</summary>
                             {% include 'desk_voice_control.html' %}
-                            {% if config.REGIONAL_RESEARCH_CONTROLS and item.status == 'Invited' and not item.expired %}
+                            {% if item.status == 'Invited' and not item.expired %}
                             {% with allow_replace=false %}{% include 'desk_invite_actions.html' %}{% endwith %}
                             {% endif %}
                             {% if config.REGIONAL_CONTROLS and item.status in ('Published','Draft ready') %}
@@ -211,6 +214,7 @@
         {% elif view == 'desk_empty' %}
         <h1>Interview desk</h1>
         <p>No Regional cards are available yet. <a href="{{ url_for('amateur') }}">View the Regional calendar</a>.</p>
+        {% elif view == 'standalone' %}{% include 'desk_standalone.html' %}
         {% elif view == 'review' %}{% include 'desk_review.html' %}
         {% elif view == 'lineup' %}{% include 'desk_lineup.html' %}
         {% elif view == 'card_details' %}{% include 'desk_card_details.html' %}

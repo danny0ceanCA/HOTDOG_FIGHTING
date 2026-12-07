@@ -1,0 +1,212 @@
+from datetime import datetime, timedelta
+import hashlib
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+from bs4 import BeautifulSoup
+
+from amateur_coverage import COVERAGE
+from app import create_app
+from interview_articles import process_articles
+from interview_preview import enable_production_interview_desk, interview_article_key
+from interview_storage import Interview, InterviewStore
+from local_interview_store import LocalInterviewStore
+
+
+class StandaloneInterviewTests(unittest.TestCase):
+    base = 'https://hotdogfighting.com'
+    desk_path = '/interview-desk/standalone'
+    guest_name = 'Avery Lee'
+    role = 'Gym photographer'
+    topic = 'What the ringside camera misses'
+
+    def setUp(self):
+        db = Path(self.enterContext(TemporaryDirectory())) / 'news.db'
+        self.app = create_app(db, discussion_database_url='')
+        self.store = InterviewStore('', COVERAGE)
+        self.enterContext(patch('interview_preview.InterviewStore', return_value=self.store))
+        self.enterContext(patch('interview_preview.settings', return_value=('test-voice', '')))
+        with patch.dict(os.environ, dict(INTERVIEW_DATABASE_URL='test', INTERVIEW_SESSION_KEY='test-key-' * 5,
+                        INTERVIEW_OWNER_KEY_HASH=hashlib.sha256(b'owner').hexdigest(), INTERVIEW_AUTO_PUBLISH='1')):
+            enable_production_interview_desk(self.app)
+        self.owner, self.guest, self.reader = [self.app.test_client() for _ in range(3)]
+        login = '/interview-desk/login'
+        token = self.page(self.owner, login).select_one('input[name=csrf]')['value']
+        self.assertEqual(self.post(self.owner, login, csrf=token, passcode='owner').status_code, 302)
+
+    def post(self, client, path, **fields):
+        return client.post(path, data=fields, base_url=self.base)
+
+    def page(self, client, path):
+        response = client.get(path, base_url=self.base)
+        self.assertEqual(response.status_code, 200, path)
+        return BeautifulSoup(response.data, 'html.parser')
+
+    def owner_form(self):
+        form = self.page(self.owner, self.desk_path).select_one('input[name=request_id]').find_parent('form')
+        hidden = {el['name']: el['value'] for el in form.select('input[type=hidden][name]')}
+        return dict(hidden, name=self.guest_name, guest_role=self.role, topic=self.topic, sport='boxing')
+
+    def create(self, fields):
+        response = self.post(self.owner, self.desk_path, **fields)
+        self.assertIn(response.status_code, (302, 303))
+        desk = self.page(self.owner, self.desk_path)
+        return {urlsplit(a['href']).path for a in desk.select('a[href*="/interview-invite/standalone/"]')}
+
+    def test_only_owner_creates_links_and_repeat_guests_have_independent_interviews(self):
+        fields = self.owner_form()
+        self.assertIn(self.reader.get(self.desk_path, base_url=self.base).status_code, (302, 403))
+        self.assertIn(self.post(self.reader, self.desk_path, **fields).status_code, (400, 403))
+        original, = self.create(fields)
+        self.assertEqual(self.create(fields), {original})
+        another = dict(self.owner_form(), topic='Mentoring new photographers')
+        links = self.create(another)
+        self.assertEqual(len(links), 2)
+        second, = links - {original}
+        for path, expected in [(original, self.topic), (second, another['topic'])]:
+            page = self.page(self.guest, path)
+            self.assertIn(expected, page.get_text())
+            self.assertIn(self.guest_name, page.get_text())
+            self.assertNotIn('vs.', page.get_text())
+        with self.store.card('standalone') as entries:
+            self.assertEqual(len({interview_article_key(row) for row in entries.values()}), 2)
+
+    def test_long_invite_checkpoints_and_submits_complete_multibyte_transcript(self):
+        invite, = self.create(dict(self.owner_form(), minutes='120'))
+        consent = self.page(self.guest, invite)
+        csrf = consent.select_one('[name=csrf]')['value']
+        self.assertEqual(self.post(self.guest, invite, csrf=csrf, consent='yes').status_code, 302)
+        form = self.page(self.guest, '/interview').select_one('#voice-submission')
+        csrf = form.select_one('[name=csrf]')['value']
+        with patch('interview_preview.create_voice_session', return_value=('long-call', 'answer')), patch('interview_preview.Timer'):
+            self.assertEqual(self.post(self.guest, '/interview/voice-session', csrf=csrf, sdp='v=0').status_code, 200)
+        text = ('🎙' * 160_000) + ' Here is my last answer.'
+        turns = [['Guest', text]]
+        data = dict(csrf=csrf, sequence='42', transcript=json.dumps(turns))
+        self.assertEqual(self.post(self.guest, form['data-checkpoint-url'], **data).status_code, 204)
+        self.assertEqual(self.post(self.guest, form['data-checkpoint-url'], **dict(
+            data, transcript=json.dumps([['Guest', 'x' * 300_000]]), sequence='43')).status_code, 400)
+        self.assertEqual(self.post(self.guest, '/interview', **data).status_code, 302)
+        with self.store.card('standalone') as entries:
+            guest, = entries.values()
+            self.assertEqual(guest.transcript, turns)
+            self.assertEqual(guest.status, 'Draft ready')
+
+    def test_durable_storage_keeps_guest_identity_and_private_research_separate_from_published_fields(self):
+        path = Path(self.enterContext(TemporaryDirectory())) / 'desk.sqlite3'
+        store = LocalInterviewStore(path, {})
+        guest = Interview(self.guest_name, '', interview_kind='standalone', guest_id='guest-1',
+                          status='Published', title='Ringside', body='Published story.', sport='boxing',
+                          topic=self.topic, guest_role=self.role, transcript=[['Guest', 'Private answer.']],
+                          published_at='2026-12-06T12:00:00+00:00')
+        with store.card('standalone', write=True) as entries:
+            entries[guest.storage_pair] = guest
+        restarted = LocalInterviewStore(path, {})
+        with restarted.card('standalone') as entries:
+            self.assertEqual(entries[guest.storage_pair], guest)
+        (slug, story), = restarted.publications()
+        self.assertEqual(slug, 'standalone')
+        self.assertEqual((story.participant_name, story.guest_role, story.sport),
+                         (self.guest_name, self.role, 'boxing'))
+        self.assertEqual(interview_article_key(story), interview_article_key(guest))
+        self.assertFalse(hasattr(story, 'transcript'))
+        self.assertFalse(hasattr(story, 'topic'))
+
+    def test_duration_field_rejects_invalid_values_and_accepts_both_limits(self):
+        control = self.page(self.owner, self.desk_path).select_one('input[name=minutes]')
+        self.assertEqual((control['min'], control['max'], control['value']), ('1', '120', '5'))
+        fields = self.owner_form()
+        for value in ('', '0', '121', '-1', '1.5', 'ten'):
+            with self.subTest(value=value):
+                self.assertEqual(self.post(self.owner, self.desk_path, **fields, minutes=value).status_code, 422)
+        one, = self.create(dict(fields, minutes='1'))
+        self.assertIn('up to 1 minute.', self.page(self.guest, one).get_text())
+        self.assertEqual(self.post(self.owner, self.desk_path, **fields, minutes='120').status_code, 409)
+        long_link, = self.create(dict(self.owner_form(), minutes='120')) - {one}
+        self.assertIn('up to 120 minutes.', self.page(self.guest, long_link).get_text())
+
+    def test_guest_call_recovers_and_publishes_verified_quotes_in_the_selected_sport(self):
+        invite, = self.create(dict(self.owner_form(), minutes='37'))
+        consent = self.page(self.guest, invite)
+        self.assertIn('may publish automatically', consent.get_text())
+        fields = {el['name']: el['value'] for el in consent.select('input[type=hidden][name]')}
+        self.assertEqual(self.post(self.guest, invite, **fields, consent='yes').location, '/interview')
+        call = self.page(self.guest, '/interview')
+        self.assertIsNotNone(call.select_one('[data-speaker="Guest"]'))
+        voice_form = call.select_one('#voice-submission')
+        csrf = voice_form.select_one('[name=csrf]')['value']
+        with patch('interview_preview.create_voice_session', return_value=('standalone-call', 'answer')) as start, \
+                patch('interview_preview.Timer') as timer:
+            connected = self.post(self.guest, '/interview/voice-session', csrf=csrf, sdp='v=0', minutes='120')
+            self.assertEqual(connected.status_code, 200)
+            self.assertAlmostEqual(connected.json['seconds_remaining'], 37 * 60, delta=2)
+            self.assertAlmostEqual(timer.call_args.args[0], 37 * 60, delta=2)
+            self.assertEqual(self.post(self.guest, '/interview/voice-session', csrf=csrf, sdp='v=0').status_code, 409)
+            start.assert_called_once()
+            self.assertEqual(start.call_args.args[-1]['voice_minutes'], 37)
+
+        quote = 'I watch the corner as much as the round.'
+        private_question = 'What is the first thing you frame from your seat?'
+        answer = quote + ' My best pictures are the quiet seconds when a coach puts down the towel and waits for a fighter to say something.'
+        submitted = dict(csrf=csrf, sequence='4', transcript=json.dumps([['Interviewer', private_question], ['Guest', answer]]))
+        self.assertEqual(self.post(self.guest, voice_form['data-checkpoint-url'], **submitted).status_code, 204)
+        self.assertEqual(self.reader.get(invite, base_url=self.base).status_code, 410)
+        self.assertEqual(self.guest.get(invite, base_url=self.base).location, '/interview')
+        recovered = self.page(self.guest, '/interview')
+        self.assertIn(answer, recovered.select_one('#voice-checkpoint').string)
+        self.assertEqual(self.post(self.guest, '/interview', **submitted).location, '/interview/thanks')
+
+        with self.store.card('standalone') as entries:
+            item, = entries.values()
+            self.assertEqual(item.opponent, '')
+            self.assertEqual(item.transcript, json.loads(submitted['transcript']))
+            due = datetime.fromisoformat(item.publish_after)
+            self.assertEqual(due - datetime.fromisoformat(item.drafted_at), timedelta(minutes=10))
+            path = '/regional/interviews/' + interview_article_key(item)
+        feature = dict(decision='publish', headline='A ringside photographer watches the corner', sections=[
+            dict(kind='paragraph', text='Avery Lee described working ringside as a photographer.'),
+            dict(kind='quote', text=quote),
+            dict(kind='paragraph', text='Lee waits for the quiet seconds between rounds.')])
+
+        def tick(when):
+            def no_card_lookup(slug):
+                self.fail(f'Standalone publication looked up event {slug}')
+            process_articles(self.store, 'test-key', 'test-model', no_card_lookup,
+                             self.app.logger, clock=lambda: when)
+
+        with patch('interview_articles.request_json', return_value=feature) as writer:
+            tick(due - timedelta(minutes=9))
+            tick(due - timedelta(seconds=1))
+            self.assertEqual(self.reader.get(path, base_url=self.base).status_code, 404)
+            tick(due)
+            writer.assert_called_once()
+            writer_data = writer.call_args.args[3]
+            self.assertIn(self.topic, writer_data.values())
+            self.assertNotIn('opponent', writer_data)
+        story = self.page(self.reader, path)
+        self.assertIn(quote, story.get_text())
+        self.assertNotIn(private_question, story.get_text())
+        self.assertNotIn(invite, str(story))
+        self.assertIsNotNone(story.find(attrs={'data-share-path': path}))
+        feed = self.page(self.reader, '/regional/boxing')
+        link = feed.select_one(f'#amateur-boxing .coverage-feed a[href="{path}"]')
+        self.assertIsNotNone(link)
+        self.assertEqual(link.get_text(strip=True), feature['headline'])
+        self.assertIsNone(feed.select_one(f'#amateur-mma a[href="{path}"]'))
+        self.assertIsNone(link.find_parent('article').select_one('a[href*="/regional/events/"]'))
+
+        review = self.page(self.owner, self.desk_path).select_one('a[href$="/review"]')['href']
+        self.assertEqual(self.reader.get(review, base_url=self.base).status_code, 403)
+        editor = self.page(self.owner, review)
+        self.assertIn(private_question, editor.get_text())
+        withdrawn = self.post(self.owner, review, csrf=editor.select_one('[name=csrf]')['value'],
+                              revision=editor.select_one('[name=revision]')['value'],
+                              title=feature['headline'], body=editor.select_one('#body').text, action='withdraw')
+        self.assertIn(withdrawn.status_code, (302, 303))
+        self.assertEqual(self.reader.get(path, base_url=self.base).status_code, 404)
+        self.assertNotIn(feature['headline'], self.page(self.reader, '/regional/boxing').get_text())

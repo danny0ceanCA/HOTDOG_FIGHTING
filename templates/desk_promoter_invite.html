@@ -31,6 +31,7 @@
         {% elif item.status in ('Draft ready', 'Published') %}
         {% if item.article_state == 'queued' %}<p>The Promoter Preview is queued for writing.</p>
         {% elif item.article_state == 'written' %}<p>The Promoter Preview is scheduled for publication.</p>
+        {% elif item.can_retry_writer %}<p>The AI writer could not finish. Open the preview to retry.</p>
         {% elif item.article_state == 'review' %}<p>The Promoter Preview needs editorial review.</p>{% endif %}
         <a href="{{ url_for('interview_review', slug=slug, number=promoter_number, key=key) }}">Review Promoter Preview</a>
         {% if item.status == 'Published' %}

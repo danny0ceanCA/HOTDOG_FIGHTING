@@ -18,7 +18,7 @@ from amateur_coverage import COVERAGE
 from amateur_events import brief_submission_cards
 from app import create_app
 from interview_articles import process_articles, queue_article
-from interview_preview import enable_production_interview_desk, interview_article_key
+from interview_preview import COACH_NUMBER, enable_production_interview_desk, fighter_pair_guard, interview_article_key
 from interview_storage import Interview, InterviewStore
 
 
@@ -189,9 +189,22 @@ class LiveRegionalInviteTests(unittest.TestCase):
         self.assertEqual(voice.select_one('#voice-submission')['data-thanks'], '/interview/thanks')
         with self.store.card(slug, write=True) as entries:
             entries[pair].voice_session_id = 'fixture-call'
+        # A recorded connection is authoritative even if an old row lacks its start flag.
+        with patch('interview_preview.create_voice_session') as provider:
+            self.assertEqual(self.post(self.fighter, '/interview/voice-session', voice, sdp='v=0').status_code, 409)
+            provider.assert_not_called()
         quote = 'My coach put me on the fence at the end of the round.'
         transcript = [['Interviewer', 'Private interview question.'], ['Fighter', quote + ' I had to get out before the bell and then repeat it with a fresh partner. We did that all week.']]
-        self.assertEqual(self.post(self.fighter, '/interview', voice, transcript=json.dumps(transcript)).status_code, 302)
+        checkpoint = voice.select_one('#voice-submission')['data-checkpoint-url']
+        partial = [transcript[0], ['Fighter', quote]]
+        self.assertEqual(self.post(self.fighter, checkpoint, voice, transcript=json.dumps(partial),
+                                   sequence='6').status_code, 204)
+        with self.store.card(slug) as entries:
+            self.assertEqual(entries[pair].transcript, partial)
+            self.assertEqual(entries[pair].status, 'In progress')
+            self.assertIsNone(entries[pair].publish_after)
+        self.assertEqual(self.post(self.fighter, '/interview', voice, transcript=json.dumps(transcript),
+                                   sequence='10').status_code, 302)
         with self.store.card(slug) as entries:
             item = entries[pair]
             due = datetime.fromisoformat(item.publish_after)
@@ -226,6 +239,67 @@ class LiveRegionalInviteTests(unittest.TestCase):
         run(due + timedelta(minutes=1))
         self.assertEqual(self.fighter.get(public_path, base_url=self.base).status_code, 404)
 
+    def test_substitution_after_consent_blocks_voice_but_reordering_keeps_the_original_claim(self):
+        slug, pair = self.mma, self.bouts[0]
+        self.invite(slug, self.desk(slug))
+        path = urlsplit(self.desk(slug).find('a', string='Open fighter view')['href']).path
+        self.post(self.fighter, path, consent='yes')
+        voice = self.page(self.fighter, '/interview')
+        replacement = (pair[0], 'Late Replacement')
+        with self.store.card(slug, write=True) as entries:
+            other_corner = Interview(*pair[::-1], status='Draft ready', transcript=[['Fighter', 'My own answers.']],
+                                     title='From the other corner', body='Their draft.')
+            entries[pair[::-1]] = other_corner
+            original_nonce = entries[pair].nonce
+
+        self.set_lineup(slug, [replacement, self.bouts[1]])
+        with patch.object(self.store, 'briefs', wraps=self.store.briefs) as briefs, \
+                patch('interview_preview.create_voice_session', return_value=('stale-call', 'answer')) as provider, \
+                patch('interview_preview.Timer'):
+            blocked = self.post(self.fighter, '/interview/voice-session', voice, sdp='v=0')
+            self.assertEqual(blocked.status_code, 410)
+            self.assertIn('matchup', blocked.get_json()['error'])
+            briefs.assert_not_called()
+            provider.assert_not_called()
+        with self.store.card(slug) as entries:
+            self.assertEqual(entries[pair].nonce, original_nonce)
+            self.assertFalse(entries[pair].voice_start_requested)
+            self.assertEqual(entries[pair[::-1]], other_corner)
+            self.assertNotIn(replacement, entries)
+
+        self.set_lineup(slug, [self.bouts[1], pair[::-1]])
+        with patch('interview_preview.create_voice_session', return_value=('call-id', 'answer')) as provider, \
+                patch('interview_preview.Timer'):
+            self.assertEqual(self.post(self.fighter, '/interview/voice-session', voice, sdp='v=0').status_code, 200)
+            self.assertEqual(provider.call_args.args[2:4], pair)
+
+    def test_recovered_fighter_answers_stay_with_the_original_bout_in_editorial_review(self):
+        slug, original = self.mma, self.bouts[0]
+        self.invite(slug, self.desk(slug))
+        link = urlsplit(self.desk(slug).find('a', string='Open fighter view')['href']).path
+        self.post(self.fighter, link, consent='yes', publication_notice='auto-v1')
+        voice = self.page(self.fighter, '/interview')
+        with patch('interview_preview.create_voice_session', return_value=('recorded-call', 'answer')), \
+                patch('interview_preview.Timer'):
+            self.assertEqual(self.post(self.fighter, '/interview/voice-session', voice, sdp='v=0').status_code, 200)
+        turns = [['Fighter', 'Our whole gym has been coming in early for this camp.']]
+        answers = dict(transcript=json.dumps(turns), sequence=1)
+        self.assertEqual(self.post(self.fighter, '/interview/checkpoint', voice, **answers).status_code, 204)
+        replacement = (original[0], 'Replacement Fighter')
+        self.set_lineup(slug, [replacement, self.bouts[1]])
+        recovered = self.fighter.get(link, base_url=self.base, follow_redirects=True)
+        self.assertEqual(recovered.status_code, 200)
+        form = BeautifulSoup(recovered.data, 'html.parser').select_one('#voice-submission')
+        self.assertEqual(self.post(self.fighter, '/interview', form, **answers).location, '/interview/thanks')
+        with patch('interview_articles.request_json') as writer:
+            self.app.extensions['publish_scheduled_interviews']()
+            writer.assert_not_called()
+        with self.store.card(slug) as entries:
+            self.assertNotIn(replacement, entries)
+            saved = entries[original]
+            self.assertEqual((saved.status, saved.article_state, saved.transcript), ('Draft ready', 'review', turns))
+        self.assertFalse(self.store.publications(slug))
+
     def test_replaced_matchup_cannot_create_an_invite_from_old_owner_form(self):
         old = self.desk(self.mma)
         self.set_lineup(self.mma, [('First Fighter', 'New Opponent')])
@@ -235,6 +309,71 @@ class LiveRegionalInviteTests(unittest.TestCase):
         self.assertIn(self.invite(self.mma, self.desk(self.mma)).status_code, (302, 303))
         with self.store.card(self.mma) as entries:
             self.assertEqual(set(entries), {('First Fighter', 'New Opponent')})
+
+    def test_unconfirmed_bouts_cannot_issue_invites_or_use_interview_spots(self):
+        slug = self.boxing
+        self.set_lineup(slug, [('Open Entry', 'TBD'), self.bouts[0], ('Semifinalist', 'Winner of Bout 2')])
+        desk = self.desk(slug)
+        rows = {row['data-name']: row for row in desk.select('[data-fighter-row]')}
+        known_number = rows[self.bouts[0][0]].select_one('[name=fighters]')['value']
+        self.assertIn('Bout 2', rows[self.bouts[0][0]].get_text())
+        for name in ('Open Entry', 'TBD', 'Semifinalist', 'Winner of Bout 2'):
+            row = rows[name]
+            self.assertIn('Awaiting confirmed matchup', row.get_text())
+            self.assertFalse(row.select('[name=fighters], .dr-corner form'))
+            number = row['id'].removeprefix('fighter-')
+            self.post(self.owner, f'/interview-desk/{slug}/invites', desk, fighters=[known_number, number])
+            refused = self.post(self.owner, f'/interview-desk/{slug}/coach-invite', desk,
+                                fighter=number, pair=fighter_pair_guard(name, row['data-opponent']), name='Casey')
+            self.assertEqual(refused.status_code, 409)
+        with self.store.card(slug) as entries:
+            self.assertFalse(entries)
+        self.invite(slug, desk)
+        with self.store.card(slug) as entries:
+            self.assertEqual(set(entries), {self.bouts[0]})
+
+    def test_legacy_placeholder_invites_cannot_be_shared_replaced_redeemed_or_started(self):
+        slug, pair = self.boxing, ('Waiting Fighter', 'TBD')
+        self.set_lineup(slug, [pair, self.bouts[0]])
+        fighter = Interview(*pair)
+        coach = Interview(*pair, interview_kind='coach', coach_name='Alex')
+        story = Interview(*pair[::-1], status='Published', title='Archived interview', body='The original story.',
+                          published_at='2026-12-04T20:00:00+00:00')
+        with self.store.card(slug, write=True) as entries:
+            for item in (fighter, coach, story):
+                entries[item.storage_pair] = item
+        desk = self.desk(slug)
+        row = desk.select_one('[data-name="Waiting Fighter"]')
+        number = int(row['id'].removeprefix('fighter-'))
+        self.assertFalse(row.select('a[href*="/interview-invite/"], [data-copy]'))
+        with self.app.test_request_context(base_url=self.base):
+            context = {}
+            self.app.update_template_context(context)
+            links = [urlsplit(context['interview_invite_url'](slug, slot, item)).path
+                     for slot, item in [(number, fighter), (COACH_NUMBER, coach)]]
+        for item, path in zip((fighter, coach), links):
+            self.assertIn(self.fighter.get(path, base_url=self.base).status_code, (404, 410))
+            self.assertIn(self.post(self.owner, path, desk, consent='yes').status_code, (404, 410))
+            replaced = self.post(self.owner, f'/interview-desk/{slug}/manage-invite', desk,
+                                 fighter=item.storage_pair[0], opponent=item.storage_pair[1],
+                                 action='replace', version=hashlib.sha256(item.nonce.encode()).hexdigest())
+            self.assertEqual(replaced.status_code, 409)
+            with self.store.card(slug, write=True) as entries:
+                self.assertEqual(entries[item.storage_pair].status, 'Invited')
+                entries[item.storage_pair].status = 'In progress'
+            # This guest consented to an old link before the invite rules changed.
+            with self.fighter.session_transaction(base_url=self.base) as session:
+                session['csrf'] = 'legacy-browser'
+                session['fighter_interview'] = [slug, *item.storage_pair, item.nonce]
+            voice = self.page(self.fighter, '/interview')
+            with patch('interview_preview.create_voice_session') as provider:
+                self.assertEqual(self.post(self.fighter, '/interview/voice-session', voice, sdp='v=0').status_code, 410)
+                provider.assert_not_called()
+        published_row = desk.select_one('[data-name="TBD"]')
+        editor = self.page(self.owner, published_row.find('a', string='Edit article')['href'])
+        self.assertEqual(editor.select_one('[name=title]')['value'], story.title)
+        public = published_row.select_one('a[href*="/interviews/"]')['href']
+        self.assertEqual(self.page(self.fighter, public).h1.get_text(strip=True), story.title)
 
     def test_editor_can_find_correct_and_withdraw_a_story_after_a_bout_is_replaced(self):
         slug = self.mma
@@ -497,6 +636,149 @@ class LiveRegionalInviteTests(unittest.TestCase):
         public_card = self.page(visitor, card)
         self.assertIsNotNone(public_card.find('a', href=path))
         self.assertIn('Promoter Preview', public_card.get_text())
+
+    def test_writer_outage_preserves_queue_and_owner_can_retry_exhausted_job_once(self):
+        slug, pair = self.mma, self.bouts[0]
+        submitted = datetime.now(timezone.utc) - timedelta(minutes=20)
+        quote = 'We worked the same drill every Tuesday.'
+        item = Interview(*pair, status='Draft ready', auto_publish_consent=True, title='Private draft',
+                         body='Original notes.', transcript=[['Fighter', quote + ' We stayed afterward and practiced '
+                         'again until the whole team could get through the round without having to stop and reset.']])
+        queue_article(item, submitted)
+        with self.store.card(slug, write=True) as entries:
+            entries[pair] = item
+        event = dict(title='Test MMA', bouts=[(*p, None, None) for p in self.bouts])
+        def run(key, when):
+            process_articles(self.store, key, 'test-model', lambda _: event, self.app.logger, clock=lambda: when)
+
+        with patch('interview_articles.request_json', side_effect=TimeoutError()) as writer:
+            run('', submitted)
+            writer.assert_not_called()
+            with self.store.card(slug) as entries:
+                self.assertEqual((entries[pair].article_state, entries[pair].article_attempts), ('queued', 0))
+            with self.assertLogs(self.app.logger, 'WARNING'):
+                for minutes in (0, 2, 4, 6, 10):
+                    run('restored-key', submitted + timedelta(minutes=minutes))
+            self.assertEqual(writer.call_count, 3)
+        review = self.desk(slug).find('a', string='Review draft')['href']
+        form = self.page(self.owner, review)
+        self.assertIsNotNone(form.find('button', value='retry-writer'))
+        revision = form.select_one('[name=revision]')['value']
+        self.assertEqual(self.post(self.owner, review, form, revision=revision, action='retry-writer').status_code, 302)
+        self.assertEqual(self.post(self.owner, review, form, revision=revision, action='retry-writer').status_code, 409)
+        with self.store.card(slug) as entries:
+            current = entries[pair]
+            self.assertEqual((current.article_state, current.article_attempts, current.publish_after),
+                             ('queued', 0, item.publish_after))
+            self.assertEqual(current.transcript, item.transcript)
+        feature = dict(decision='publish', headline='Tuesday rounds', sections=[
+            dict(kind='paragraph', text='The fighter described practice with the team.'),
+            dict(kind='quote', text=quote), dict(kind='paragraph', text='Training continued after the session.')])
+        with patch('interview_articles.request_json', return_value=feature) as writer:
+            when = datetime.now(timezone.utc)
+            run('restored-key', when)
+            # A credential rotation during the final wait cannot block a validated, already-written story.
+            run('', when + timedelta(seconds=15))
+            writer.assert_called_once()
+        self.assertEqual([a.title for _, a in self.store.publications(slug)], ['Tuesday rounds'])
+
+    def test_old_zero_attempt_outage_is_retryable_but_editorial_and_no_consent_holds_stay_private(self):
+        slug, pair = self.mma, self.bouts[0]
+        submitted = datetime.now(timezone.utc)
+        item = Interview(*pair, status='Draft ready', title='Original', body='Private notes', article_state='review',
+                         publish_after=(submitted + timedelta(minutes=10)).isoformat())
+        for attempts, consent, when, eligible in ((1, True, submitted, False), (0, False, submitted, False),
+                (0, True, submitted + timedelta(minutes=10), False), (0, True, submitted, True)):
+            with self.subTest(attempts=attempts, consent=consent, when=when):
+                item.article_run_after = when.isoformat()
+                item.article_attempts, item.auto_publish_consent = attempts, consent
+                with self.store.card(slug, write=True) as entries:
+                    entries[pair] = item
+                review = self.desk(slug).find('a', string='Review draft')['href']
+                form = self.page(self.owner, review)
+                self.assertEqual(bool(form.find('button', value='retry-writer')), eligible)
+                retry = self.post(self.owner, review, form, action='retry-writer',
+                                  revision=form.select_one('[name=revision]')['value'])
+                self.assertEqual(retry.status_code, 302 if eligible else 409)
+                self.assertEqual(self.store.publications(slug), [])
+
+    def test_live_row_can_rotate_and_revoke_only_the_selected_invite(self):
+        slug, pair = self.mma, self.bouts[0]
+        fighter = Interview(*pair)
+        coach = Interview(*pair, interview_kind='coach', coach_name='Casey Rivera')
+        with self.store.card(slug, write=True) as entries:
+            for item in (fighter, coach):
+                entries[item.storage_pair] = item
+
+        def controls():
+            row = self.desk(slug).select_one('[data-name="First Fighter"]')
+            box = row.select_one('.dr-coach-record')
+            form = box.select_one('form[action$="/manage-invite"]')
+            fields = {el['name']: el['value'] for el in form.select('input')}
+            return (form['action'], fields, urlsplit(box.find('a', string='Open coach view')['href']).path,
+                    urlsplit(row.find('a', string='Open fighter view')['href']).path)
+
+        path, before, old_invite, fighter_invite = controls()
+        self.assertEqual(self.owner.post(path, data=dict(before, csrf='', action='replace'),
+                                         base_url=self.base).status_code, 400)
+        dot_csrf = self.page(self.dot, '/fighter-briefs').select_one('[name=csrf]')['value']
+        self.assertEqual(self.dot.post(path, data=dict(before, csrf=dot_csrf, action='revoke'),
+                                       base_url=self.base).status_code, 403)
+        self.assertEqual(self.owner.post(path, data=dict(before, action='replace'), base_url=self.base).status_code, 303)
+        _, after, new_invite, fighter_after = controls()
+        self.assertEqual(fighter_invite, fighter_after)
+        self.assertNotEqual(old_invite, new_invite)
+        self.assertEqual(self.fighter.get(old_invite, base_url=self.base).status_code, 404)
+        self.assertEqual(self.owner.post(path, data=dict(before, action='revoke'), base_url=self.base).status_code, 409)
+        self.assertEqual(self.fighter.get(new_invite, base_url=self.base).status_code, 200)
+        self.set_lineup(slug, [self.bouts[1]])
+        previous = self.desk(slug).select_one('#previous-matchups')
+        self.assertEqual(len(previous.select('button[value=revoke]')), 2)
+        self.assertFalse(previous.select('button[value=replace]'))
+        self.assertEqual(self.owner.post(path, data=dict(after, action='replace'), base_url=self.base).status_code, 409)
+        self.assertEqual(self.owner.post(path, data=dict(after, action='revoke'), base_url=self.base).status_code, 303)
+        self.set_lineup(slug, self.bouts)
+        self.assertEqual(self.fighter.get(new_invite, base_url=self.base).status_code, 410)
+        self.assertEqual(self.fighter.get(fighter_invite, base_url=self.base).status_code, 200)
+        self.assertNotIn('desk_fighter_brief', self.app.view_functions)
+
+    def test_live_owner_can_release_an_abandoned_claim_without_ending_or_erasing_a_started_call(self):
+        slug, pair = self.mma, self.bouts[0]
+        with self.store.card(slug, write=True) as entries:
+            coach = Interview(*pair, interview_kind='coach', coach_name='Casey Rivera')
+            entries[coach.storage_pair] = coach
+        box = self.desk(slug).select_one('.dr-coach-record')
+        link = urlsplit(box.find('a', string='Open coach view')['href']).path
+        self.post(self.fighter, link, consent='yes')
+        self.set_lineup(slug, [self.bouts[1]])
+        previous = self.desk(slug).select_one('#previous-matchups')
+        form = previous.select_one('form[action$="/voice-control"]')
+        fields = {el['name']: el['value'] for el in form.select('input')}
+        path = form['action']
+        for field, value in [('voice_start_requested', True), ('voice_session_id', 'connected'),
+                             ('transcript', [['Coach', 'A saved answer.']])]:
+            with self.subTest(field=field):
+                with self.store.card(slug, write=True) as entries:
+                    setattr(entries[coach.storage_pair], field, value)
+                response = self.owner.post(path, data=dict(fields, action='release'), base_url=self.base)
+                self.assertEqual(response.status_code, 409)
+                with self.store.card(slug, write=True) as entries:
+                    saved = entries[coach.storage_pair]
+                    self.assertIsNone(saved.revoked_at)
+                    self.assertEqual(getattr(saved, field), value)
+                    setattr(saved, field, getattr(coach, field))
+        self.assertEqual(self.owner.post(path, data=dict(fields, action='release'), base_url=self.base).status_code, 302)
+        self.assertEqual(self.fighter.get('/interview', base_url=self.base).status_code, 410)
+        self.set_lineup(slug, self.bouts)
+        row = self.desk(slug).select_one('[data-name="First Fighter"]')
+        self.assertIn('Invite revoked', row.select_one('.dr-coach-record').get_text())
+        self.assertEqual(self.desk(slug).select_one('#bulk-invites')['data-available'], '6')
+        invite_form = row.select_one('.dr-coach-form form')
+        invite_data = {el['name']: el['value'] for el in invite_form.select('input[type=hidden]')}
+        self.owner.post(invite_form['action'], data=dict(invite_data, name=coach.coach_name), base_url=self.base)
+        new_link = self.desk(slug).select_one('.dr-coach-record').find('a', string='Open coach view')['href']
+        self.assertEqual(self.fighter.get(link, base_url=self.base).status_code, 404)
+        self.assertEqual(self.fighter.get(new_link, base_url=self.base).status_code, 200)
 
     def test_worker_retries_private_draft_then_holds_invented_quote(self):
         slug, pair = self.mma, self.bouts[0]

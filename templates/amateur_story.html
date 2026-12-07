@@ -17,12 +17,13 @@
 {% block content %}
 {% set ids = request.view_args or {} %}
 {% set interview_key = ids.get('key') %}
+{% set category = event.category if event else article.sport %}
 <main class="regional-story" data-regional-page="{{ 'interview' if interview_key else 'article' }}"
-      data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}"
+      data-sport="{{ category }}" data-event-slug="{{ event_slug }}"
       data-story-slug="{{ interview_key.rsplit('-', 1)[-1] if interview_key else ids.get('story_slug', '') }}">
-    {% if not draft_editor %}{{ breadcrumbs(article.title, sport=event.category, event=event, slug=event_slug) }}{% endif %}
+    {% if not draft_editor %}{{ breadcrumbs(article.title, sport=category, event=event, slug=event_slug) }}{% endif %}
     <article class="regional-page-content">
-        {{ hero(event, article.type, article.title) }}
+        {{ hero(event, article.type, article.title, sport_label='MMA' if category == 'mma' else 'Boxing') }}
         <div class="story-tools story-dateline article-dateline">
             {% if draft_editor %}
             <strong>Private draft preview</strong>
@@ -66,6 +67,7 @@
                 </details>
                 {% endif %}
             </div>
+            {% if event %}
             <aside class="story-event" aria-label="Event details" data-regional-section="event_details">
                 <h2>On the card</h2>
                 <a class="story-event-name" href="{{ url_for('amateur_event_page', slug=event_slug) }}" data-regional-action="open_event">{{ event.title }}</a>
@@ -77,6 +79,14 @@
                 {% endif %}
                 <p><a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor='discussion') }}" data-regional-action="open_event" data-regional-section="discussion">Join the event discussion &rarr;</a></p>
             </aside>
+            {% else %}
+            <aside class="story-event" aria-label="Interview guest">
+                <h2>In conversation with</h2>
+                <strong class="story-event-name">{{ article.guest }}</strong>
+                {% if article.role %}<p>{{ article.role }}</p>{% endif %}
+                <p><a class="story-card-return" href="{{ url_for('amateur', sport=category, _anchor=category ~ '-interviews') }}" data-regional-action="site_navigation" data-destination="regional">More Regional coverage &rarr;</a></p>
+            </aside>
+            {% endif %}
         </div>
         {% if not draft_editor %}{% include 'event_discussion.html' %}{% endif %}
     </article>

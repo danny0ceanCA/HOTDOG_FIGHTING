@@ -52,6 +52,7 @@
     {% elif view == 'desk_empty' %}
     <h1>Interview desk</h1>
     <p>No Regional cards have a confirmed bout lineup yet. Cards appear here when their matchups are available.</p>
+    <p><a href="{{ url_for('standalone_desk') }}">Create a standalone interview</a></p>
     <p><a href="{{ url_for('amateur') }}">View the Regional calendar</a></p>
     {% elif view == 'comments' %}
     <h1>{{ 'Comments awaiting review' if pending else 'Regional comments' }}</h1>
@@ -92,11 +93,17 @@
     {% elif view == 'invite' %}
     {% set is_promoter = item.interview_kind == 'promoter' %}
     {% set is_coach = item.interview_kind == 'coach' %}
-    <h1>{{ 'Promoter' if is_promoter else 'Coach' if is_coach else 'Fighter' }} interview</h1>
+    {% set standalone = item.interview_kind == 'standalone' %}
+    <h1>{{ 'Guest' if standalone else 'Promoter' if is_promoter else 'Coach' if is_coach else 'Fighter' }} interview</h1>
     <div class="story-card narrow-panel">
         <h2>{{ item.participant_name }}</h2>
+        {% if standalone %}
+        {% if item.guest_role %}<p class="story-meta">{{ item.guest_role }}</p>{% endif %}
+        <p>{{ item.topic }}</p>
+        {% else %}
         <p>{% if is_coach %}Coaching {{ item.fighter }} vs. {{ item.opponent }} · {% elif not is_promoter %}vs. {{ item.opponent }} · {% endif %}{{ event.title }}</p>
-        <p>Speak with Hotdog, the AI interviewer from Hotdog Fighting, for up to {{ voice_minutes|default(5) }} {{ 'minute' if voice_minutes == 1 else 'minutes' }}. Your conversation will be transcribed for editorial review.</p>
+        {% endif %}
+        <p>Speak with Hotdog, the AI interviewer from Hotdog Fighting, for up to {{ voice_minutes|default(5) }} {{ 'minute' if voice_minutes == 1 else 'minutes' }}. Hotdog Fighting saves the transcript privately as you talk. If the call drops, reopen this invite in the same browser to review your saved answers.</p>
         <form method="post">
             {{ form_token() }}
             <label><input type="checkbox" name="consent" value="yes" required> I agree to share my microphone audio with Hotdog Fighting’s voice service provider for this AI interview and allow Hotdog Fighting to keep the transcript for editorial review{% if auto_articles %} and use my answers in an article that may quote me{% endif %}.</label>
@@ -111,13 +118,22 @@
     </div>
     {% elif view == 'voice' %}
     <h1>Interview with {{ item.participant_name }}</h1>
-    <section class="story-card narrow-panel" id="voice-interview" data-connect="{{ url_for('interview_voice_session') }}" data-speaker="{{ item.interview_kind|capitalize }}">
-        <p>{{ event.title }} · {% if item.interview_kind == 'promoter' %}Promoter Preview · {% elif item.interview_kind == 'coach' %}Coach for {{ item.fighter }} vs. {{ item.opponent }} · {% endif %}Live with Hotdog</p>
+    <section class="story-card narrow-panel" id="voice-interview" data-connect="{{ url_for('interview_voice_session') }}" data-speaker="{{ item.speaker }}">
+        {% if item.interview_kind == 'standalone' %}
+        <p>{{ item.topic }} · Live with Hotdog</p>
+        {% else %}
+        <p>{{ event.title }} · {% if item.interview_kind == 'promoter' %}Promoter Preview{% else %}{{ 'Coach for ' if item.interview_kind == 'coach' }}{{ item.fighter }} vs. {{ item.opponent }}{% endif %} · Live with Hotdog</p>
+        {% endif %}
+        {% if changed_matchup %}<p>The card has changed since your call. You can review and submit your saved answers for the original matchup shown above.</p>{% endif %}
         {% if voice_available %}
         <p>Allow microphone access. Hotdog will greet you and ask the first question.</p>
         <button type="button" id="start-voice">Start voice interview</button>
         <button type="button" class="button-secondary" id="end-voice" disabled>End interview</button>
         <audio id="interviewer-audio" controls hidden></audio>
+        <div id="mic-recovery" hidden>
+            <p id="mic-message" role="status"></p>
+            <button type="button" class="button-secondary" id="reconnect-mic">Reconnect microphone</button>
+        </div>
         <p id="voice-status" role="status"></p>
         <p id="voice-time"></p>
         <details id="voice-diagnostics">
@@ -130,7 +146,7 @@
             <p id="voice-copy-status" role="status"></p>
         </details>
         {% elif item.voice_session_id %}
-        <p id="voice-status" role="status">This interview has already connected. Any unsent answers saved in this tab can be submitted below.</p>
+        <p id="voice-status" role="status">This interview has already connected. If the call was interrupted, you can submit the answers recovered here. If you’re still talking in another tab, finish there.</p>
         {% elif voice_paused %}<p>The owner paused new voice interviews for this card. Return here once interviews reopen.</p>
         {% elif voice_configured %}
         <p>This invite has already requested a voice interview.</p>
@@ -138,10 +154,18 @@
         <p>The organizer needs to enable voice interviews before you can start.</p>
         {% endif %}
         {% if voice_available or item.voice_session_id %}
-        <form method="post" id="voice-submission" data-receipt-key="{{ item.nonce }}" data-receipt-url="{{ url_for('interview_thanks') }}"{% if auto_articles %} data-thanks="{{ url_for('interview_thanks') }}"{% endif %} hidden>
+        {% if item.transcript_sequence and item.transcript %}
+        <script type="application/json" id="voice-checkpoint">{{ {'sequence': item.transcript_sequence, 'transcript': item.transcript}|tojson }}</script>
+        {% endif %}
+        <form method="post" id="voice-submission" data-checkpoint-url="{{ url_for('interview_checkpoint') }}" data-receipt-key="{{ item.nonce }}" data-receipt-url="{{ url_for('interview_thanks') }}"{% if auto_articles %} data-thanks="{{ url_for('interview_thanks') }}"{% endif %} hidden>
             {{ form_token() }}
             <input type="hidden" name="transcript" id="voice-transcript">
-            <p>The call has ended. {% if auto_articles %}Use this button if the transcript doesn’t send automatically.{% else %}Send the transcript to the Interview Desk.{% endif %}</p>
+            <input type="hidden" name="sequence">
+            <details id="captured-answers" hidden>
+                <summary>Review captured answers</summary>
+                <div id="captured-turns" class="preserve-breaks"></div>
+            </details>
+            <p>Submitting finishes the interview and sends the recovered conversation to the Interview Desk.</p>
             <button type="submit">Submit interview</button>
         </form>
         <script src="{{ url_for('static', filename='interview_voice.js') }}" type="module"></script>
@@ -157,9 +181,15 @@
     {% if session.interview_owner %}<p><a href="{{ url_for('interview_desk') }}">Back to the interview desk</a></p>{% endif %}
     {% elif view == 'review' %}
     <h1>Review interview</h1>
+    {% if item.interview_kind == 'standalone' %}
+    <p><a href="{{ url_for('standalone_desk') }}">Back to standalone interviews</a></p>
+    <p>{{ item.participant_name }}{% if item.guest_role %} · {{ item.guest_role }}{% endif %}</p>
+    <p>{{ item.topic }}</p>
+    {% else %}
     {% if item.status == 'Published' %}<p><a href="{{ url_for('interview_share_kit', slug=slug, key=interview_article_key(item)) }}">Promoter share kit</a></p>{% endif %}
     <p>{{ item.participant_name }}{% if item.interview_kind == 'promoter' %} · Promoter Preview{% elif item.interview_kind == 'coach' %} · Coach for {{ item.fighter }} vs. {{ item.opponent }}{% else %} vs. {{ item.opponent }}{% endif %} · {{ event.title }}</p>
     {% if previous_matchup %}<p>This matchup has left the current lineup. Check the opponent references before publishing.</p>{% endif %}
+    {% endif %}
     <div class="review-grid">
         <section class="story-card">
             <h2>Article draft</h2>
@@ -167,6 +197,13 @@
             <p>The AI feature is queued. Saving edits switches this interview to manual publishing.</p>
             {% elif item.article_state == 'written' %}
             <p>The AI feature is scheduled to publish about ten minutes after submission. Saving edits switches it to manual publishing.</p>
+            {% elif retry_writer %}
+            <p>The AI writer could not complete this feature. The transcript is saved. Retry writing to resume automatic publication.</p>
+            <form method="post">
+                {{ form_token() }}
+                <input type="hidden" name="revision" value="{{ revision }}">
+                <button type="submit" name="action" value="retry-writer">Retry AI writing</button>
+            </form>
             {% elif item.article_state == 'review' %}
             <p>Automatic publication is on hold. Review the transcript before publishing.</p>
             {% endif %}
