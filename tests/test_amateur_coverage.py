@@ -41,8 +41,25 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertIn(EVENT_PATH + '/stories/first-time-fan', mma_story_paths)
         self.assertLess(mma_story_paths.index(TITLE_STORY_PATH), mma_story_paths.index(EVENT_PATH + '/stories/first-time-fan'))
         boxing_feed = amateur.select_one('[aria-labelledby="boxing-interviews"]')
-        self.assertFalse(boxing_feed.select('article'))
-        self.assertIn('No boxing stories have been published yet.', boxing_feed.get_text(' ', strip=True))
+        self.assertIsNotNone(boxing_feed.find(
+            'a', href='/regional/events/boxing-930710/stories/california-silver-gloves-weekend-guide'))
+
+    def test_december_previews_are_listed_by_sport_and_event(self):
+        cards = [
+            ('mma', 'mma-ssp-mma-l1919', 'three-belts-and-two-unbeatens'),
+            ('boxing', 'boxing-930710', 'california-silver-gloves-weekend-guide'),
+        ]
+        calendar = self.page('/regional')
+        for sport, slug, story_key in cards:
+            with self.subTest(sport=sport):
+                card_path = f'/regional/events/{slug}'
+                story_path = f'{card_path}/stories/{story_key}'
+                self.assertIsNotNone(calendar.select_one(f'#amateur-{sport} .coverage-feed').find('a', href=story_path))
+                event = self.page(card_path)
+                self.assertIsNotNone(event.select_one('[aria-labelledby="coverage-heading"]').find('a', href=story_path))
+                story = self.page(story_path)
+                self.assertIsNotNone(story.select_one('time[datetime="2026-12-07"]'))
+                self.assertTrue(story.select('.story-sources a[href^="https://"]'))
 
     def test_title_story_is_linked_from_card_and_mma_feed_and_opens_its_bout_poll(self):
         event = self.page(EVENT_PATH)

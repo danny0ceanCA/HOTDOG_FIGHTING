@@ -42,6 +42,23 @@ COVERAGE = {
         'official_url': 'https://camomma.org/events/unf-37-mv5sus8m',
         'bouts': [],
     },
+    'mma-ssp-mma-l1919': {
+        'title': 'SSP MMA',
+        'sport': 'Amateur MMA',
+        'date': '2026-12-12',
+        'venue': 'The Compound by Dirt Dog, Commerce, CA',
+        'official_url': 'https://camomma.org/events/ssp-mma-l1919',
+        'bouts': [],
+    },
+    'boxing-930710': {
+        'title': '2026 California State Silver Gloves Championships',
+        'sport': 'Amateur Boxing',
+        'date': '2026-12-19',
+        'end_date': '2026-12-20',
+        'venue': 'The Rock Boxing Club, Carson, CA',
+        'official_url': 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=930710',
+        'bouts': [],
+    },
     'mma-559-fights-130-mun6f9ok': {
         'title': '559 Fights 130',
         'sport': 'Amateur MMA',
@@ -65,6 +82,70 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'mma-ssp-mma-l1919': {
+        'three-belts-and-two-unbeatens': {
+            'type': 'Card preview',
+            'published_on': '2026-12-07',
+            'title': 'Three Belts and Two Unbeatens at SSP MMA',
+            'poll_pair': ['Tyler Tapia', 'Carlos Meza'],
+            'summary': (
+                'Three club titles are on the line Saturday in Commerce, but one of the best lines on '
+                'the SSP MMA card comes without a belt attached. Tyler Tapia and Carlos Meza both '
+                'come in at 2–0 in CAMO’s records. Six minutes of fight time, if they use it all, '
+                'to see whose streak holds up.'
+            ),
+            'body': (
+                'There are two 170-pound fights back to back on the posted lineup. The first is for '
+                'a club title, with Walnut’s Andrew Gonzalez (3–0) facing Los Angeles’s Eden Ibarra '
+                '(4–5). Ibarra has more recorded wins than Gonzalez has recorded fights. They get three '
+                'three-minute rounds. Tapia and Meza follow at the same weight with two-minute rounds, '
+                'so each trip back to the corner comes a little quicker.\n\n'
+                'The first listed title fight is at 130 pounds. Kasandra Piccirilli of Desert Hot '
+                'Springs brings a 1–0 record against Whittier’s Kimberly Padilla, who’s logged seven '
+                'bouts in CAMO’s records. Later, Anaheim’s Michael Martinez (4–1) meets Simi Valley’s '
+                'Shawnee Buss (3–4) for the 145-pound club title. That makes three belts across three '
+                'weights, with four bouts in a row worth keeping your seat for.\n\n'
+                'If you’re going, CAMO lists a 5 p.m. start on Saturday, December 12, at The Compound '
+                'by Dirt Dog, 2909 Supply Avenue in Commerce. The posted lineup has 15 matchups. Check '
+                'the official card before heading out in case the order or pairings change. As for '
+                'that 2–0 versus 2–0 matchup, make your case on the event’s community board and come '
+                'back after the bell to tell us what you saw.'
+            ),
+            'sources': [
+                ['Official SSP MMA bout card and venue details', 'https://camomma.org/events/ssp-mma-l1919'],
+            ],
+        },
+    },
+    'boxing-930710': {
+        'california-silver-gloves-weekend-guide': {
+            'type': 'Event guide',
+            'published_on': '2026-12-07',
+            'title': 'Your Weekend Guide to the California Silver Gloves',
+            'summary': (
+                'The California State Silver Gloves Championships run December 19 and 20 at The Rock '
+                'Boxing Club in Carson. If you’re showing up to watch, circle noon on Saturday and '
+                '1 p.m. on Sunday. Those are the boxing start times on USA Boxing’s official listing.'
+            ),
+            'body': (
+                'The venue is at 415 West Torrance Boulevard. Saturday is the earlier start for '
+                'spectators. On Sunday, the schedule also lists an officials’ clinic from 8 a.m. to '
+                'noon, before boxing begins at 1 p.m. USA Boxing directs Sunday parking across the '
+                'street.\n\n'
+                'Weigh-ins are at 7 a.m. both days. The public schedule lists the start times for each '
+                'session. Individual bout times and pairings aren’t listed there. If '
+                'you’re going to cheer on someone from your gym, check with the host for their bout '
+                'order and ask about admission before you leave. The official listing has a link to '
+                'message the organizer.\n\n'
+                'Coming with a crew? Share this guide so everyone has the right start time. After '
+                'the session, drop a note on the event’s community board about the bout or gym that '
+                'got you out of your seat.'
+            ),
+            'sources': [
+                ['USA Boxing sanction, schedule and venue',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=930710'],
+            ],
+        },
+    },
     'battle-at-the-hive-5': {
         'thirty-four-seconds-and-a-belt-on-the-line-at-battle-at-the-hive-5': {
             'type': 'Card preview',

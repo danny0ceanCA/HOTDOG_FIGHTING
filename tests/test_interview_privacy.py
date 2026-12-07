@@ -158,7 +158,9 @@ class InterviewPrivacyTests(unittest.TestCase):
                 self.assertEqual(page.select_one('.story-dateline time')['datetime'], '2026-12-03')
                 self.assertEqual(page.select_one('[data-share-path]')['data-share-path'], path)
                 listing = BeautifulSoup(self.other.get('/regional/boxing', base_url=self.base).data, 'html.parser')
-                card = listing.select_one('#amateur-boxing .regional-story-card')
+                story_link = listing.select_one('#amateur-boxing').find('a', href=path)
+                self.assertIsNotNone(story_link)
+                card = story_link.find_parent('article', class_='regional-story-card')
                 self.assertEqual(card.select_one('.story-card-event a').get_text(strip=True), 'War in the Bay 2')
 
     def test_fighter_link_is_single_use_and_confers_only_interview_access(self):
