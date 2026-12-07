@@ -33,6 +33,15 @@ COVERAGE = {
         'fighter_briefs': BATTLE_AT_THE_HIVE_5_BRIEFS,
         'bouts': list(HIVE_5_ORIGINAL_BOUTS),
     },
+    'mma-unf-37-mv5sus8m': {
+        'title': 'UNF 37',
+        'sport': 'Amateur MMA',
+        'date': '2026-12-19',
+        'date_label': 'Saturday, December 19, 2026',
+        'venue': 'Burbank Marriott, Burbank, CA',
+        'official_url': 'https://camomma.org/events/unf-37-mv5sus8m',
+        'bouts': [],
+    },
 }
 
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
@@ -84,6 +93,41 @@ ARTICLES_BY_EVENT = {
             'title': 'A First-Time Fan’s Guide to Battle at the Hive 5',
             'summary': 'The Sacramento State card opens with Jayden Allanach vs. Ryan Harwell at 135 lb. It has ten listed matchups, with five different listed bout weights.',
             'body': 'Start with the bout list to find the matchups you want to follow. CAMO’s official card also lists round lengths and links to available fighter profiles.',
+        },
+    },
+    'mma-unf-37-mv5sus8m': {
+        'sanchez-farnsworth-fifteen-pounds-and-a-state-title': {
+            'type': 'Card preview',
+            'published_on': '2026-12-06',
+            'title': 'Brendan Farnsworth Moves Up 15 Pounds to Meet Diego Sanchez at UNF 37',
+            'poll_pair': ['Diego Sanchez', 'Brendan Farnsworth'],
+            'summary': (
+                'Brendan Farnsworth has fought seven times on California’s amateur MMA books. All seven were '
+                'at 155 pounds. On December 19 in Burbank, the Hawthorne fighter goes up to 170 to face Diego '
+                'Sanchez, who has won his last three there. Up Next Fighting puts their state championship '
+                'bout at the top of its UNF 37 card.'
+            ),
+            'body': (
+                'Sanchez, the 7–1 amateur out of Van Nuys, has given the judges plenty to score. In April he '
+                'beat Krikor Balkian by unanimous decision. In August he went all three rounds with Jaheed '
+                'Parker and took another unanimous decision. Sandwiched between those two was a very short '
+                'night for the judges. Sanchez stopped Jacob Goode a minute and 48 seconds into the first round.\n\n'
+                'Farnsworth has a three-fight streak of his own. The Gracie University fighter went the '
+                'distance with Izac Enriquez and Brian Geiger and won every scorecard in both fights. Then '
+                'in July he caught Rafayel Ktikyan with a first-round submission. That brought Farnsworth to '
+                '6–1 and gave Burbank fans another name to circle on this card. Ktikyan is booked to face '
+                'Colin Lauterbach earlier in the evening.\n\n'
+                'The fun question is what those fifteen pounds buy either man. If this goes all nine minutes, '
+                'both have shown they can win over three judges. If somebody gets an opening early, both '
+                'have already sent a recent opponent home before the first break. Who ya got? The show '
+                'starts at 5 p.m. Pacific on Saturday, December 19, at the Burbank Marriott.'
+            ),
+            'sources': [
+                ['Up Next Fighting’s main card', 'https://www.upnextfighting.com/events/unf-37'],
+                ['Official bout card and venue', 'https://camomma.org/events/unf-37-mv5sus8m'],
+                ['Diego Sanchez’s record', 'https://camomma.org/fighters/fd0b2384-1a93-4124-886e-dad1f7766242'],
+                ['Brendan Farnsworth’s record', 'https://camomma.org/fighters/695b6309-8915-4363-bb20-7238108065dc'],
+            ],
         },
     },
 }

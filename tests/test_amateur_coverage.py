@@ -112,6 +112,17 @@ class AmateurCoverageTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 404)
 
+    def test_unf_preview_is_discoverable_before_first_calendar_import(self):
+        event = '/regional/events/mma-unf-37-mv5sus8m'
+        story = event + '/stories/sanchez-farnsworth-fifteen-pounds-and-a-state-title'
+        for path, region in [(event, '[aria-labelledby="coverage-heading"]'), ('/regional/mma', '#amateur-mma .coverage-feed')]:
+            with self.subTest(path=path):
+                self.assertIsNotNone(self.page(path).select_one(region).find('a', href=story))
+        article = self.page(story)
+        self.assertIn('UNF 37', article.h1.get_text(strip=True))
+        self.assertIsNotNone(article.select_one('.article-dateline time[datetime="2026-12-06"]'))
+        self.assertIsNotNone(article.select_one('.story-sources a[href="https://www.upnextfighting.com/events/unf-37"]'))
+
     def test_event_coverage_and_lineup_precede_the_full_width_community_board(self):
         for path in (EVENT_PATH, '/regional/events/boxing-692278'):
             with self.subTest(path=path):

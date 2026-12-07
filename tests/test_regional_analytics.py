@@ -88,10 +88,13 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
             'title': 'Ringside Night', 'sport': 'Amateur MMA', 'date': '2026-11-28',
             'venue': 'Sacramento', 'official_url': 'https://example.org/ringside-night',
         }}))
-        self.enterContext(patch.dict(ARTICLES_BY_EVENT, {boxing: {'ringside': {
-            'title': 'From the boxing ring', 'type': 'Report', 'body': 'From ringside.',
-            'published_on': '2026-12-06',
-        }}}))
+        self.enterContext(patch.dict(ARTICLES_BY_EVENT, {
+            self.slug: {key: ARTICLES_BY_EVENT[self.slug][key] for key in (self.title_preview, 'first-time-fan')},
+            boxing: {'ringside': {
+                'title': 'From the boxing ring', 'type': 'Report', 'body': 'From ringside.',
+                'published_on': '2026-12-06',
+            }},
+        }, clear=True))
         fighter = Interview('Jayden Allanach', 'Ryan Harwell', status='Published', title='Inside camp',
                             body='We train at home.', published_at='2026-12-02T22:00:00+00:00')
         promoter = Interview('Alex', '', status='Published', interview_kind='promoter', title='Meet the promoter',
