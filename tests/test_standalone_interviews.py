@@ -70,7 +70,7 @@ class StandaloneInterviewTests(unittest.TestCase):
         second, = links - {original}
         for path, expected in [(original, self.topic), (second, another['topic'])]:
             page = self.page(self.guest, path)
-            self.assertIn(expected, page.get_text())
+            self.assertNotIn(expected, str(page))
             self.assertIn(self.guest_name, page.get_text())
             self.assertNotIn('vs.', page.get_text())
         with self.store.card('standalone') as entries:
@@ -137,6 +137,7 @@ class StandaloneInterviewTests(unittest.TestCase):
         fields = {el['name']: el['value'] for el in consent.select('input[type=hidden][name]')}
         self.assertEqual(self.post(self.guest, invite, **fields, consent='yes').location, '/interview')
         call = self.page(self.guest, '/interview')
+        self.assertNotIn(self.topic, str(call))
         self.assertIsNotNone(call.select_one('[data-speaker="Guest"]'))
         voice_form = call.select_one('#voice-submission')
         csrf = voice_form.select_one('[name=csrf]')['value']
@@ -149,6 +150,7 @@ class StandaloneInterviewTests(unittest.TestCase):
             self.assertEqual(self.post(self.guest, '/interview/voice-session', csrf=csrf, sdp='v=0').status_code, 409)
             start.assert_called_once()
             self.assertEqual(start.call_args.args[-1]['voice_minutes'], 37)
+            self.assertEqual(start.call_args.args[-1]['topic'], self.topic)
 
         quote = 'I watch the corner as much as the round.'
         private_question = 'What is the first thing you frame from your seat?'
@@ -158,6 +160,7 @@ class StandaloneInterviewTests(unittest.TestCase):
         self.assertEqual(self.reader.get(invite, base_url=self.base).status_code, 410)
         self.assertEqual(self.guest.get(invite, base_url=self.base).location, '/interview')
         recovered = self.page(self.guest, '/interview')
+        self.assertNotIn(self.topic, str(recovered))
         self.assertIn(answer, recovered.select_one('#voice-checkpoint').string)
         self.assertEqual(self.post(self.guest, '/interview', **submitted).location, '/interview/thanks')
 

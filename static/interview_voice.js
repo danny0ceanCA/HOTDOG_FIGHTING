@@ -461,6 +461,29 @@ function updateInterviewClock() {
     log('Closing cue sent to Hotdog.');
 }
 
+function markVoiceReady() {
+    if (modelReady || closing || finished) return;
+    modelReady = true;
+    clearTimeout(sessionTimer);
+    log('Voice session started. Waiting for Hotdog’s greeting.');
+    status.textContent = 'Connected. Speak naturally with the AI interviewer.';
+    end.disabled = false;
+    greetingTimer = setTimeout(() => {
+        if (closing || finished || speechReceived || channel.readyState !== 'open') return;
+        log('No greeting detected after 8 seconds. Asking Hotdog to speak once.', true);
+        reportedSilence = true;
+        status.textContent = 'Waiting for Hotdog. Check that your microphone is on and say “Hey, Hotdog.”';
+        channel.send(JSON.stringify({ type: 'session.instructions.append', event_id: 'hotdog-greeting-retry',
+            delegation_id: null,
+            content: `Greet the ${guestSpeaker.toLowerCase()} aloud now as Hotdog from Hotdog Fighting, and ask the first question.` }));
+        replyTimer = setTimeout(() => {
+            if (closing || finished || speechReceived) return;
+            status.textContent = 'Hotdog has not responded. Open Troubleshoot audio to check your microphone and speakers, or end the interview.';
+            log('No Hotdog audio or transcript arrived after the greeting retry.', true);
+        }, 10000);
+    }, 8000);
+}
+
 function waitForIce(connection) {
     if (connection.iceGatheringState === 'complete') return Promise.resolve();
     return new Promise((resolve, reject) => {
@@ -516,31 +539,17 @@ start?.addEventListener('click', async () => {
         micSender = peer.addTrack(inputTrack, microphone);
         watchMicrophone(inputTrack);
         channel = peer.createDataChannel('oai-events');
-        channel.addEventListener('open', () => log('Interview event channel opened.'));
+        channel.addEventListener('open', () => {
+            log('Interview event channel opened.');
+            // Standalone guests receive transcript events only. Session snapshots carry private notes.
+            if (guestSpeaker === 'Guest') markVoiceReady();
+        });
         channel.addEventListener('message', ({ data }) => {
             let event;
             try { event = JSON.parse(data); } catch { return; }
             if (finished || !event || typeof event.type !== 'string') return;
             if (event.type === 'session.started') {
-                modelReady = true;
-                clearTimeout(sessionTimer);
-                log('Voice session started. Waiting for Hotdog’s greeting.');
-                status.textContent = 'Connected. Speak naturally with the AI interviewer.';
-                end.disabled = false;
-                greetingTimer = setTimeout(() => {
-                    if (closing || finished || speechReceived || channel.readyState !== 'open') return;
-                    log('No greeting detected after 8 seconds. Asking Hotdog to speak once.', true);
-                    reportedSilence = true;
-                    status.textContent = 'Waiting for Hotdog. Check that your microphone is on and say “Hey, Hotdog.”';
-                    channel.send(JSON.stringify({ type: 'session.instructions.append', event_id: 'hotdog-greeting-retry',
-                        delegation_id: null,
-                        content: `Greet the ${guestSpeaker.toLowerCase()} aloud now as Hotdog from Hotdog Fighting, and ask the first question.` }));
-                    replyTimer = setTimeout(() => {
-                        if (closing || finished || speechReceived) return;
-                        status.textContent = 'Hotdog has not responded. Open Troubleshoot audio to check your microphone and speakers, or end the interview.';
-                        log('No Hotdog audio or transcript arrived after the greeting retry.', true);
-                    }, 10000);
-                }, 8000);
+                markVoiceReady();
             } else if (event.type === 'session.closed') {
                 log(`Voice session ended (${safeCode(event.reason) || 'reason unavailable'}).`);
                 const normalClose = event.reason === 'close_requested' || event.reason === 'expired';
@@ -562,7 +571,8 @@ start?.addEventListener('click', async () => {
         });
         channel.addEventListener('close', () => {
             if (!finished) log('Interview event channel disconnected.', !closing);
-            finish(false, !closing);
+            const reachedGuestDeadline = guestSpeaker === 'Guest' && performance.now() >= deadline;
+            finish(false, !closing && !reachedGuestDeadline);
         });
         status.textContent = 'Connecting to the AI interviewer…';
         await peer.setLocalDescription(await peer.createOffer());

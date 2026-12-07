@@ -21,3 +21,6 @@ class StandaloneVoiceTests(TestCase):
         self.assertIn('up to 37 minutes', session['instructions'])
         self.assertEqual(greeting['role'], 'developer')
         self.assertIn('opening question about the topic', greeting['content'][0]['text'])
+        self.assertEqual(session['client']['data_channel']['allowed_server_events'], [
+            {'type': 'session.input_transcript.delta'}, {'type': 'session.output_transcript.delta'},
+        ])

@@ -180,14 +180,33 @@ test('coach greeting retry, checkpoints and final submission retain the coaching
 test('standalone answers are checkpointed and submitted under the guest speaker label', async () => {
     const call = interview({speaker: 'Guest'});
     await call.start();
+    call.channel.open();
+    assert.equal(call.get('end-voice').disabled, false);
+    call.fire(8000, 8000);
+    assert.equal(call.channel.sent.at(-1).event_id, 'hotdog-greeting-retry');
     call.event('session.input_transcript.delta', {delta: 'I opened the gym in May.', start_ms: 0, end_ms: 500});
     await new Promise(setImmediate);
     const turns = [['Guest', 'I opened the gym in May.']];
     assert.deepEqual(call.checkpoints.at(-1).transcript, turns);
     call.get('end-voice').click();
-    call.event('session.closed');
+    call.channel.close();
     await new Promise(setImmediate);
     assert.deepEqual(call.posts[0].transcript, turns);
+});
+
+test('standalone channel closure preserves interrupted answers and submits when the cutoff has elapsed', async () => {
+    for (const [elapsed, shouldSubmit] of [[3000, false], [360100, true]]) {
+        const call = interview({speaker: 'Guest'});
+        await call.start();
+        call.channel.open();
+        call.event('session.input_transcript.delta', {delta: 'My first answer.', start_ms: 200, end_ms: 800});
+        // The call can end on the server while the tab's countdown is suspended.
+        call.fire(2000, elapsed);
+        call.channel.close();
+        await new Promise(setImmediate);
+        assert.equal(call.posts.length, shouldSubmit ? 1 : 0);
+        assert.deepEqual(JSON.parse(call.get('voice-transcript').value), [['Guest', 'My first answer.']]);
+    }
 });
 
 test('a long guest interview can send its full transcript when leaving after ending the call', async () => {
@@ -264,7 +283,7 @@ test('standalone calls follow the selected deadline and give short calls time be
             ok: true, json: async () => ({seconds_remaining: duration, sdp: 'answer'}),
         })});
         await call.start();
-        call.event('session.started');
+        call.channel.open();
         call.fire(250, (duration - wrapSeconds - 1) * 1000);
         assert.deepEqual(call.channel.sent, []);
         call.fire(250, (duration - wrapSeconds) * 1000);

@@ -99,7 +99,6 @@
         <h2>{{ item.participant_name }}</h2>
         {% if standalone %}
         {% if item.guest_role %}<p class="story-meta">{{ item.guest_role }}</p>{% endif %}
-        <p>{{ item.topic }}</p>
         {% else %}
         <p>{% if is_coach %}Coaching {{ item.fighter }} vs. {{ item.opponent }} · {% elif not is_promoter %}vs. {{ item.opponent }} · {% endif %}{{ event.title }}</p>
         {% endif %}
@@ -120,7 +119,7 @@
     <h1>Interview with {{ item.participant_name }}</h1>
     <section class="story-card narrow-panel" id="voice-interview" data-connect="{{ url_for('interview_voice_session') }}" data-speaker="{{ item.speaker }}">
         {% if item.interview_kind == 'standalone' %}
-        <p>{{ item.topic }} · Live with Hotdog</p>
+        <p>Live with Hotdog</p>
         {% else %}
         <p>{{ event.title }} · {% if item.interview_kind == 'promoter' %}Promoter Preview{% else %}{{ 'Coach for ' if item.interview_kind == 'coach' }}{{ item.fighter }} vs. {{ item.opponent }}{% endif %} · Live with Hotdog</p>
         {% endif %}

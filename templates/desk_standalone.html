@@ -15,8 +15,9 @@
             <input id="guest-name" name="name" value="{{ fields.name }}" maxlength="100" required>
             <label for="guest-role">Role (optional)</label>
             <input id="guest-role" name="guest_role" value="{{ fields.guest_role }}" maxlength="100" placeholder="Coach, promoter, photographer…">
-            <label for="guest-topic">What should Hotdog ask about?</label>
-            <textarea id="guest-topic" name="topic" rows="3" maxlength="600" required>{{ fields.topic }}</textarea>
+            <label for="guest-topic">Private interviewer notes</label>
+            <p id="guest-topic-help">What should Hotdog ask about? These notes guide the conversation.</p>
+            <textarea id="guest-topic" name="topic" rows="3" maxlength="600" aria-describedby="guest-topic-help" required>{{ fields.topic }}</textarea>
             <label for="guest-minutes">Interview length in minutes (1–{{ max_minutes }})</label>
             <input id="guest-minutes" name="minutes" type="number" min="1" max="{{ max_minutes }}" step="1" value="{{ fields.minutes }}" required>
             <label for="guest-sport">Regional feed for the article</label>
