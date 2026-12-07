@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 
 from amateur_coverage import ARTICLES_BY_EVENT
 from app import create_app
+from regional_editorial import LocalArticles
 
 
 EVENT_PATH = '/regional/events/battle-at-the-hive-5'
@@ -79,6 +80,33 @@ class AmateurCoverageTests(unittest.TestCase):
             with self.subTest(opponent=opponent), patch('regional_poll_routes.cached_amateur_lineup', return_value=lineup):
                 link = self.page(TITLE_STORY_PATH).select_one('.story-prose [data-regional-action="open_poll"]')
                 self.assertEqual(link['href'] if link else None, expected)
+
+    def test_regional_feed_orders_same_day_stories_by_publish_instant(self):
+        day = '2026-12-07'
+
+        def article(title, stamp=None):
+            return dict(title=title, type='Report', published_on=day, published_at=stamp)
+
+        slug = 'battle-at-the-hive-5'
+        with patch.dict(ARTICLES_BY_EVENT, {slug: {
+            'a-latest': article('Latest', '2026-12-07T13:30:00-08:00'),
+            'z-earlier': article('Earlier', '2026-12-07T21:00:00+00:00'),
+            'date-only': article('Date only'),
+        }}):
+            page = self.page('/regional/mma')
+        links = page.select(f'#amateur-mma .coverage-feed [data-event-slug="{slug}"] h3 a')
+        self.assertEqual([link.get_text(strip=True) for link in links], ['Latest', 'Earlier', 'Date only'])
+
+    def test_editorial_revision_keeps_first_publication_timestamp(self):
+        store = LocalArticles(self.client.application.config['DB_FILE'])
+        slug, key = 'battle-at-the-hive-5', 'new-story'
+        store.write(slug, key, dict(title='New story'), create=True, version=0, action='publish')
+        first = store.public(slug)[slug][key]
+        self.assertTrue(first['published_at'].endswith('+00:00'))
+        store.write(slug, key, dict(title='Revised story'), create=False, version=1, action='publish')
+        revised = store.public(slug)[slug][key]
+        self.assertEqual(revised['published_at'], first['published_at'])
+        self.assertEqual(revised['published_on'], first['published_on'])
 
     def test_regional_navigation_and_legacy_urls(self):
         home_nav = self.page('/').select_one('nav[aria-label="Main navigation"]')

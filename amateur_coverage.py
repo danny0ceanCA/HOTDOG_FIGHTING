@@ -92,6 +92,7 @@ COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.
 ARTICLES_BY_EVENT = {
     'mma-559-fights-129-l1828': {
         'seventeen-seconds-for-the-belt': {
+            'published_at': '2026-12-07T14:56:00-08:00',
             'type': 'Event recap',
             'published_on': '2026-12-07',
             'title': 'Seventeen Seconds for the Belt at 559 Fights 129',
@@ -121,6 +122,7 @@ ARTICLES_BY_EVENT = {
     },
     'mma-ssp-mma-l1919': {
         'three-belts-and-two-unbeatens': {
+            'published_at': '2026-12-07T14:50:54-08:00',
             'type': 'Card preview',
             'published_on': '2026-12-07',
             'title': 'Three Belts and Two Unbeatens at SSP MMA',
@@ -155,6 +157,7 @@ ARTICLES_BY_EVENT = {
     },
     'boxing-930710': {
         'california-silver-gloves-weekend-guide': {
+            'published_at': '2026-12-07T14:50:54-08:00',
             'type': 'Event guide',
             'published_on': '2026-12-07',
             'title': 'Your Weekend Guide to the California Silver Gloves',
@@ -185,6 +188,7 @@ ARTICLES_BY_EVENT = {
     },
     'battle-at-the-hive-5': {
         'thirty-four-seconds-and-a-belt-on-the-line-at-battle-at-the-hive-5': {
+            'published_at': '2026-12-06T09:58:36-08:00',
             'type': 'Card preview',
             'published_on': '2026-12-06',
             'title': 'Thirty-Four Seconds and a Belt on the Line at Battle at the Hive 5',
@@ -224,6 +228,7 @@ ARTICLES_BY_EVENT = {
             ],
         },
         'first-time-fan': {
+            'published_at': '2026-12-03T12:48:29-08:00',
             'type': 'Card preview',
             'published_on': '2026-12-03',
             'title': 'A First-Time Fan’s Guide to Battle at the Hive 5',
@@ -233,6 +238,7 @@ ARTICLES_BY_EVENT = {
     },
     'mma-unf-37-mv5sus8m': {
         'sanchez-farnsworth-fifteen-pounds-and-a-state-title': {
+            'published_at': '2026-12-06T22:31:48-08:00',
             'type': 'Card preview',
             'published_on': '2026-12-06',
             'title': 'Brendan Farnsworth Moves Up 15 Pounds to Meet Diego Sanchez at UNF 37',
@@ -268,6 +274,7 @@ ARTICLES_BY_EVENT = {
     },
     'mma-559-fights-130-mun6f9ok': {
         'gutierrez-macleod-and-the-extra-minute': {
+            'published_at': '2026-12-07T07:24:33-08:00',
             'type': 'Card preview',
             'published_on': '2026-12-07',
             'title': 'Gutierrez, MacLeod and the Extra Minute at 559 Fights 130',
@@ -304,6 +311,7 @@ ARTICLES_BY_EVENT = {
     },
     'mma-fxc-mma-mw5k3ndt': {
         'bring-a-scorecard-for-cunha-vs-mendoza': {
+            'published_at': '2026-12-07T07:24:33-08:00',
             'type': 'Card preview',
             'published_on': '2026-12-07',
             'title': 'Bring a Scorecard for Sabrina Cunha vs. Veronica Mendoza',

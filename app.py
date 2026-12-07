@@ -18,7 +18,7 @@ from amateur_events import (
     refresh_amateur_events, refresh_amateur_lineups, regional_event,
 )
 from amateur_coverage import ARTICLES_BY_EVENT
-from regional_editorial import public_articles, published_catalog
+from regional_editorial import public_articles, publication_time, published_catalog
 from fight_sheet import register_fight_sheet
 from friday_editions import refresh_weekend_edition
 from regional_discussion import discussion_page, register_event_discussions
@@ -141,13 +141,14 @@ def create_app(db_file=None, discussion_database_url=None):
             }
         stories = [
             dict(event_slug=slug, story_slug=key, title=article['title'], kind=article['type'],
-                 published_on=article.get('published_on'), published_at='', summary=article.get('summary'),
+                 published_on=article.get('published_on'), published_at=article.get('published_at'),
+                 summary=article.get('summary'),
                  interview=False, path=url_for('amateur_story', slug=slug, story_slug=key))
             for slug, articles in published_catalog().items() for key, article in articles.items()
         ]
         if 'regional_interview_feed' in app.extensions:
             stories.extend(app.extensions['regional_interview_feed']())
-        stories.sort(key=lambda story: (story['published_on'] or '', story['published_at'], story['path']), reverse=True)
+        stories.sort(key=lambda story: (publication_time(story).astimezone(timezone.utc), story['path']), reverse=True)
         for story in stories:
             slug = story['event_slug']
             if category := story.get('coverage_sport'):

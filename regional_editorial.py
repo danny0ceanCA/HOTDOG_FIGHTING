@@ -1,7 +1,7 @@
 """Private editorial drafts and local publications for the Regional desk."""
 
 from contextlib import closing
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import re
 import sqlite3
@@ -15,6 +15,22 @@ from amateur_coverage import ARTICLES_BY_EVENT
 
 STORY_TYPES = ('Card preview', 'Report', 'Feature', 'Q&A', 'Results')
 PUBLIC_FIELDS = ('title', 'type', 'summary', 'body')
+PACIFIC = ZoneInfo('America/Los_Angeles')
+
+
+def publication_time(story):
+    if value := story.get('published_at'):
+        try:
+            stamp = datetime.fromisoformat(value)
+            return stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    if day := story.get('published_on'):
+        try:
+            return datetime.fromisoformat(str(day)).replace(tzinfo=PACIFIC)
+        except ValueError:
+            pass
+    return datetime.min.replace(tzinfo=timezone.utc)
 
 
 class EditConflict(Exception):
@@ -69,7 +85,10 @@ class LocalArticles:
                     stories.pop(key, None)
                 else:
                     article = json.loads(live)
-                    if article != stories.get(key):
+                    seed = stories.get(key)
+                    if seed and seed.get('published_at'):
+                        article.setdefault('published_at', seed['published_at'])
+                    if article != seed:
                         article['_local_publication'] = True
                     stories[key] = article
         return result
@@ -89,7 +108,10 @@ class LocalArticles:
             live = previous['live']
             day = previous['first_day']
             if action == 'publish':
-                day = day or datetime.now(ZoneInfo('America/Los_Angeles')).date().isoformat()
+                if day is None:
+                    now = datetime.now(timezone.utc)
+                    day = now.astimezone(PACIFIC).date().isoformat()
+                    draft['published_at'] = now.isoformat()
                 draft['published_on'] = day
                 live = draft
             elif action == 'withdraw':
