@@ -38,6 +38,8 @@ class SiteNavigationTests(unittest.TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 404 if path == '/unknown' else 200)
                 page = BeautifulSoup(response.data, 'html.parser')
+                navigation_script = page.head.select_one('script[src="/static/site_navigation.js"]')
+                self.assertEqual(navigation_script.get('blocking'), 'render' if path == '/regional/boxing' else None)
                 self.assertIn('public-site', page.body.get('class', []))
                 self.assertIsNotNone(page.select_one('link[rel=stylesheet][href="/static/public-site.css"]'))
                 [banner] = page.select('header.home-masthead')

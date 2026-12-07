@@ -17,7 +17,7 @@
     <!-- Google Ads -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2588231783119866" crossorigin="anonymous"></script>
     {% endif %}
-    <script defer src="{{ url_for('static', filename='site_navigation.js') }}"></script>
+    <script defer{% if request.endpoint == 'amateur' %} blocking="render"{% endif %} src="{{ url_for('static', filename='site_navigation.js') }}"></script>
     {% block head %}{% endblock %}
     <style>
         body { font-family: Arial, sans-serif; margin: 0 auto; padding: var(--hf-page-padding); max-width: var(--hf-page-width); background: #f5f6f8; color: #20232a; }
