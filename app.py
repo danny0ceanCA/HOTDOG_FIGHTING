@@ -150,7 +150,9 @@ def create_app(db_file=None, discussion_database_url=None):
             for card in cards:
                 card['bout_count'] = counts[card['slug']]
                 if state != 'ca':
-                    card['bout_count'] += len(COVERAGE.get(card['slug'], {}).get('promoter_bouts', ()))
+                    curated = COVERAGE.get(card['slug'], {})
+                    card['bout_count'] = (card['bout_count'] or len(curated.get('archived_lineup', ())))
+                    card['bout_count'] += len(curated.get('promoter_bouts', ()))
                 events[card['slug']] = (name, card['name'])
             cards.sort(key=lambda card: (card['date'], card['name']))
             calendars[name] = {

@@ -92,6 +92,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertFalse(nevada.select_one('#amateur-boxing').has_attr('hidden'))
         self.assertEqual({row['data-event-slug'] for row in nevada.select('.regional-card')}, {
             'nv-lfa-248', 'nv-operation-knockout-15', 'boxing-860643', 'boxing-931481',
+            'nv-mma-f5ce6675e65e7cb0d571', 'nv-mma-d62e51e891167fb456df', 'nv-mma-1290ff7dfe1b8677440f',
         })
         self.assertIsNotNone(nevada.select_one('[data-event-slug="boxing-860643"] time[datetime="2026-12-12"]'))
         self.assertFalse(nevada.select('.feed-story'))
@@ -107,3 +108,23 @@ class SiteNavigationTests(unittest.TestCase):
         california = BeautifulSoup(self.client.get('/regional').data, 'html.parser')
         self.assertEqual(california.h1.get_text(strip=True), 'California Regional Fights')
         self.assertIsNone(california.select_one('[data-event-slug="nv-lfa-248"]'))
+
+    def test_nevada_lineups_have_their_sources_and_use_existing_event_urls(self):
+        for slug, selector, count, matchup, source in [
+            ('nv-mma-f5ce6675e65e7cb0d571', '.promoter-bout-list li', 10,
+             'Abe Alsaghir vs. Jacob Rosales', 'Official XFC fight card'),
+            ('nv-mma-d62e51e891167fb456df', '.amateur-bout-list li', 12,
+             'Namo Fazil vs. John Simón', 'Tuff-N-Uff fight results'),
+            ('nv-mma-1290ff7dfe1b8677440f', '.amateur-bout-list li', 11,
+             'Vince Morales vs. Daniel Lacerda', 'Nevada Athletic Commission results'),
+            ('nv-operation-knockout-15', '.amateur-bout-list li', 7,
+             'Manny Salazar vs. Izech Felise', 'Combat Registry bout card'),
+        ]:
+            with self.subTest(slug=slug):
+                response = self.client.get('/regional/events/' + slug)
+                self.assertEqual(response.status_code, 200)
+                card = BeautifulSoup(response.data, 'html.parser')
+                self.assertEqual(len(card.select(selector)), count)
+                self.assertIn(matchup, ' '.join(card.stripped_strings))
+                self.assertTrue(any(source in link.get_text() for link in card.select('.lineup-source')))
+                self.assertNotIn('No public bout lineup', card.get_text())

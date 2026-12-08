@@ -36,6 +36,13 @@ LFA_248_BOUTS = (
     ('Cat Pantea', 'Zane Corey', 'Featherweight'),
 )
 LFA_248_CARD_URL = 'https://www.lfa.com/two-titles-and-ufc-hall-of-famer-cub-swanson-at-lfa-248-in-las-vegas/'
+XFC_55_CARD_URL = ('https://www.globenewswire.com/news-release/2026/12/02/3413888/0/en/'
+                   'xfc-55-features-killer-fight-card-big-finish-to-the-year.html')
+
+
+def archived_bouts(*results):
+    return [dict(number=number, red=winner, blue=opponent, details='', result=f'{winner} won by {method}')
+            for number, (winner, opponent, method) in enumerate(results, 1)]
 
 COVERAGE = {
     'nv-lfa-248': {
@@ -54,9 +61,89 @@ COVERAGE = {
         'state': 'nv', 'title': 'Operation Knockout: Round 15', 'sport': 'Amateur MMA',
         'date': '2026-11-07', 'venue': 'SAHARA Las Vegas, Las Vegas, NV',
         'details': 'Amateur MMA charity card',
-        'official_url': 'https://tuffnuff.com/2026/10/27/operation-knockout-r15/',
-        'source': 'Tuff-N-Uff event announcement',
+        'official_url': 'https://combatreg.com/events/Operation-Knockout-15:31410f74-d834-476c-83e3-bd0e27eef9f7',
+        'source': 'Combat Registry bout card',
+        'lineup_note': 'The results below cover the seven completed bouts.',
+        'lineup_sources': [
+            ('Tuff-N-Uff event replay', 'https://www.youtube.com/watch?v=z1i4e1C40Oo'),
+            ('Sherdog fight results', 'https://www.sherdog.com/events/TuffNUff-Round-15-Operation-Knockout-114966'),
+        ],
         'bouts': [],
+        'archived_lineup': archived_bouts(
+            ('Micah Arakawa', 'Emil Mammadov', 'unanimous decision'),
+            ('Joshua Andrade', 'Donte Eagle Boy', 'TKO in round 1'),
+            ('Arsen Gogokhia', 'Deondre Ishman', 'unanimous decision'),
+            ('Javier Reyes', 'Jack Evans', 'TKO in round 2'),
+            ('Carlos Corona', 'Avery Anthony', 'unanimous decision'),
+            ('Kekoa Canullo', 'Ezekiel Ayala', 'TKO in round 2'),
+            ('Manny Salazar', 'Izech Felise', 'TKO in round 1'),
+        ),
+    },
+    'nv-mma-f5ce6675e65e7cb0d571': {
+        'state': 'nv', 'title': 'Borroka Presents XFC 55', 'category': 'mma', 'sport': 'Pro MMA',
+        'date': '2026-12-17', 'venue': 'Sam’s Town Live, Las Vegas, NV',
+        'official_url': XFC_55_CARD_URL, 'source': 'Official XFC fight card',
+        'details': 'Pro MMA · Main card on UFC Fight Pass · Prelims on XFC’s YouTube channel',
+        'lineup_note': 'The promoter announced these matchups on December 2. The card is subject to change.',
+        'bouts': [],
+        'promoter_bouts': [
+            dict(red=red, blue=blue, details=details) for red, blue, details in (
+                ('Abe Alsaghir', 'Jacob Rosales', 'Main event · Lightweight (155 lb)'),
+                ('Anthony DiLemme', 'Matt Jones', 'Co-main event · Featherweight (145 lb)'),
+                ('Alex Bringas', 'Kauã Fernandes', 'Main card · Bantamweight (135 lb)'),
+                ('Annabel Kelly', 'Kayla Stricker', 'Main card · Women’s strawweight (115 lb)'),
+                ('Jake Babian', 'Tsogookhuu Amarsanaa', 'Main card · Welterweight (170 lb)'),
+                ('Chris Ocon', 'Jose Ortega', 'Main card · Bantamweight (135 lb)'),
+                ('Mervin Miller', 'Anthony Guarascio', 'Main card · Heavyweight (265 lb)'),
+                ('Eric Beck', 'Gavin Rice', 'Prelim · Welterweight (170 lb)'),
+                ('Michael Zahn', 'Viliami Kulu', 'Prelim · Heavyweight (265 lb)'),
+                ('Sebastian Mordecai', 'Anwar Naser', 'Prelim · Welterweight (170 lb)'),
+            )
+        ],
+    },
+    'nv-mma-d62e51e891167fb456df': {
+        'state': 'nv', 'title': 'Tuff-N-Uff 159: Fazil vs. Simón', 'category': 'mma', 'sport': 'Pro-am MMA',
+        'date': '2026-12-04', 'venue': 'The Theater at Virgin Hotels Las Vegas, Las Vegas, NV',
+        'official_url': 'https://tuffnuff.com/event/tuff-n-uff-159-fazil-vs-simon/',
+        'source': 'Tuff-N-Uff fight results', 'bouts': [],
+        'archived_lineup': archived_bouts(
+            ('Cliff Haas', 'Didier Kalundo', 'unanimous decision'),
+            ('Imran Mohammadi', 'Edgar Lopez', 'submission in round 1'),
+            ('Montrell Glover', 'Omar Russa', 'unanimous decision'),
+            ('Riley Helt', 'Chasen Stephen', 'submission in round 2'),
+            ('Matthew Malka', 'Lance Evans', 'technical submission in round 1'),
+            ('Daqwon Hopper', 'Taylor Johnson', 'TKO in round 2'),
+            ('Ricky Mamone', 'Batraz Sabanov', 'TKO in round 2'),
+            ('Zane Finley', 'Jasiah Kamakele', 'split decision'),
+            ('Gavin Rice', 'Miguel Suazo', 'submission in round 2'),
+            ('Mykola Plazynskyi', 'Arcangelo Oliveira', 'unanimous decision'),
+            ('Nikita Kulshin', 'Troy Green', 'unanimous decision'),
+            ('Namo Fazil', 'John Simón', 'TKO in round 2'),
+        ),
+    },
+    'nv-mma-1290ff7dfe1b8677440f': {
+        'state': 'nv', 'title': 'Tuff-N-Uff 158: Morales vs. Lacerda', 'category': 'mma', 'sport': 'Pro-am MMA',
+        'date': '2026-10-24', 'venue': 'Pearl Theater at Palms Casino Resort, Las Vegas, NV',
+        'official_url': 'https://www.boxing.nv.gov/siteassets/results2/2026-results/10-24-26_mma_redacted.pdf',
+        'source': 'Nevada Athletic Commission results', 'bouts': [],
+        'lineup_sources': [
+            ('Combat Registry bout card', 'https://combatreg.com/events/Tuff-N-Uff-158:6d8560ed-40d2-4b47-a4b3-13401e0c20ed'),
+            ('Sherdog fight results', 'https://www.sherdog.com/events/TuffNUff-TuffNUff-158-114831'),
+        ],
+        'lineup_note': 'The commission report covers six professional bouts. The other results are cross-checked against the Combat Registry card and Sherdog.',
+        'archived_lineup': archived_bouts(
+            ('Atley Anderson', 'Jordan Palomino', 'unanimous decision'),
+            ('Jacob Yancey', 'Joe-Xahn Rapoza', 'submission in round 2'),
+            ('Gabriel Moreno', 'Sawyer Lee Smith', 'split decision'),
+            ('Daqwon Hopper', 'Austin Peters', 'submission in round 2'),
+            ('Carolina Massot', 'Hannah Silva', 'TKO in round 1'),
+            ('Brittney Victoria Grizzelle', 'Katharina Lehner', 'unanimous decision'),
+            ('Tyler Brennan', 'Chad Box', 'TKO in round 1'),
+            ('Spartak Mikayelyan', 'Montrel James', 'TKO in round 1'),
+            ('Noah Kiszka', 'Owen Robinett', 'unanimous decision'),
+            ('David Goldenberg', 'Jonell Kimbrough', 'TKO in round 1'),
+            ('Vince Morales', 'Daniel Lacerda', 'TKO in round 1'),
+        ),
     },
     'boxing-860643': {
         'state': 'nv', 'title': 'End of Year Fight Festivus', 'sport': 'Amateur Boxing',
