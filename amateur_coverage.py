@@ -219,6 +219,7 @@ ARTICLES_BY_EVENT = {
     },
     'mma-559-fights-129-l1828': {
         'adrian-lee-knocks-out-antonio-vasquez-after-leaving-one': {
+            'published_at': '2026-12-08T21:25:25+00:00',
             'type': 'Report',
             'published_on': '2026-12-08',
             'title': 'Adrian Lee Scores 31-Second Knockout at 559 Fights 129 After Leaving ONE',
