@@ -52,7 +52,7 @@ class NevadaCalendarTests(unittest.TestCase):
         path = f'/regional/events/{card["slug"]}'
         self.assertEqual(client.get(path).status_code, 200)
         self.assertIn(path.encode(), client.get('/regional/mma?state=nv').data)
-        self.assertNotIn(path.encode(), client.get('/regional').data)
+        self.assertNotIn(path.encode(), client.get('/regional/mma').data)
         responses.update({NV_BOXING_URL: 'Temporary outage',
                           nsac_feed('professional'): commission_calendar('PRO MMA Event - CANCELLED')})
         with patch('amateur_events.fetch_html', side_effect=responses.__getitem__):

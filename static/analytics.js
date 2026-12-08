@@ -106,7 +106,8 @@
     const main = document.querySelector('main[data-regional-page]');
     if (!main) return;
     const page = main.dataset.regionalPage;
-    const stateNames = {nv: 'Nevada', or: 'Oregon', wa: 'Washington', id: 'Idaho', ut: 'Utah', az: 'Arizona'};
+    const stateNames = {nv: 'Nevada', or: 'Oregon', wa: 'Washington', id: 'Idaho', ut: 'Utah', az: 'Arizona',
+      tx: 'Texas', fl: 'Florida', mn: 'Minnesota', mo: 'Missouri'};
     const state = Object.hasOwn(stateNames, main.dataset.regionalState) ? main.dataset.regionalState : 'ca';
     let sport = main.dataset.sport;
     if (page === 'calendar') {
@@ -115,7 +116,8 @@
     }
     const sports = ['mma', 'boxing'];
     const sheet = page === 'fight_sheet' && sport === 'regional';
-    if (!sheet && (!['calendar', 'event', 'article', 'interview', 'poll'].includes(page) || !sports.includes(sport))) return;
+    const atlas = page === 'map' && sport === 'regional';
+    if (!atlas && !sheet && (!['calendar', 'event', 'article', 'interview', 'poll'].includes(page) || !sports.includes(sport))) return;
 
     function publicSlug(value) {
       return typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/i.test(value);
@@ -125,14 +127,16 @@
     const pollKey = main.dataset.pollKey;
     if (page === 'poll' && !/^[a-f0-9]{24}$/.test(pollKey || '')) return;
     if (sheet && !/^\d{4}-\d{2}-\d{2}$/.test(storySlug || '')) return;
-    if (!sheet && page !== 'calendar' && !publicSlug(eventSlug)) return;
+    if (!atlas && !sheet && page !== 'calendar' && !publicSlug(eventSlug)) return;
     if (page === 'article' && !publicSlug(storySlug)) return;
     if (page === 'interview' && !/^[a-f0-9]{24}$/.test(storySlug || '')) return;
 
     function context() {
       const fields = {regional_page: page, regional_sport: sport};
       let path = '/regional/' + sport;
-      if (sheet) {
+      if (atlas) {
+        path = '/regional';
+      } else if (sheet) {
         path = '/regional/friday/' + storySlug;
         fields.story_slug = storySlug;
       } else if (page === 'interview' && eventSlug === 'standalone') {
@@ -151,7 +155,7 @@
         if (page === 'calendar') path += '?state=' + state;
       }
       fields.page_location = pageUrl.origin + path;
-      fields.page_title = (stateNames[state] || 'California') + ' Regional ' + sport.toUpperCase() + ' ' + page;
+      fields.page_title = atlas ? 'Regional Fight Map' : (stateNames[state] || 'California') + ' Regional ' + sport.toUpperCase() + ' ' + page;
       return fields;
     }
     function send(name, fields) {
@@ -186,7 +190,7 @@
       }
       return fields;
     }
-    const actions = ['open_event', 'open_article', 'open_interview', 'open_fight_sheet', 'open_poll', 'official_card', 'jump_section',
+    const actions = ['open_state', 'open_event', 'open_article', 'open_interview', 'open_fight_sheet', 'open_poll', 'official_card', 'jump_section',
       'site_navigation', 'comment_page'];
     const sections = ['navigation', 'masthead', 'interviews', 'upcoming', 'past', 'discussion',
       'coverage', 'lineup', 'event_details'];
@@ -197,6 +201,9 @@
       const action = link.dataset.regionalAction;
       const fields = ['open_event', 'open_article', 'open_interview', 'open_poll', 'official_card'].includes(action)
         ? targetFields(link, action === 'open_article' || action === 'open_interview') : {};
+      if (action === 'open_state' && (link.dataset.pick === 'ca' || Object.hasOwn(stateNames, link.dataset.pick))) {
+        fields.target_state = link.dataset.pick;
+      }
       const section = link.closest('[data-regional-section]')?.dataset.regionalSection;
       if (sections.includes(section)) fields.regional_section = section;
       if (['newer', 'older'].includes(link.dataset.direction)) fields.direction = link.dataset.direction;

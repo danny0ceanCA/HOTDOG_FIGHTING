@@ -19,6 +19,7 @@ from amateur_events import (
     refresh_amateur_lineups, refresh_nevada_events, refresh_regional_boxing, regional_event,
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
+from regional_map import STATE_SHAPES, state_highlights
 from regional_editorial import public_articles, publication_time, published_catalog
 from fight_sheet import register_fight_sheet
 from friday_editions import refresh_weekend_edition
@@ -155,6 +156,13 @@ def create_app(db_file=None, discussion_database_url=None):
         horizon = calendar_horizon(today)
         db_file = app.config['DB_FILE']
         imported = cached_amateur_events(db_file)
+        if request.path == '/regional' and 'state' not in request.args:
+            highlights = {}
+            for code in REGIONAL_STATES:
+                cards = regional_calendar_cards(db_file, imported, code)
+                highlights[code] = state_highlights(db_file, cards, today, horizon)
+            return render_template('regional_map.html', highlights=highlights, shapes=STATE_SHAPES,
+                                   today=today, through=horizon)
         calendars = {}
         events = {}
         for name, cards in regional_calendar_cards(db_file, imported, state).items():

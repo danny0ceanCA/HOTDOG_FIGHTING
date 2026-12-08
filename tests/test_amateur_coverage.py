@@ -27,7 +27,7 @@ class AmateurCoverageTests(unittest.TestCase):
         return BeautifulSoup(response.data, 'html.parser')
 
     def test_both_sports_link_to_coverage_and_upcoming_events(self):
-        amateur = self.page('/regional')
+        amateur = self.page('/regional/mma')
         for sport in ('mma', 'boxing'):
             with self.subTest(sport=sport):
                 panel = amateur.find(id=f'amateur-{sport}')
@@ -55,7 +55,7 @@ class AmateurCoverageTests(unittest.TestCase):
             ('mma', 'mma-unf-37-mv5sus8m', 'kismetollayev-ramirez-the-first-minute', '2026-12-08'),
             ('boxing', 'boxing-692278', 'the-name-on-the-door-at-stone-boxing', '2026-12-08'),
         ]
-        calendar = self.page('/regional')
+        calendar = self.page('/regional/mma')
         for sport, slug, story_key, published_on in cards:
             with self.subTest(sport=sport):
                 card_path = f'/regional/events/{slug}'
@@ -122,7 +122,7 @@ class AmateurCoverageTests(unittest.TestCase):
             for slug, count in [('battle-at-the-hive-5', 8), ('boxing-692278', 6)]
         }
         with patch('app.published_catalog', return_value=stories):
-            calendar = self.page('/regional')
+            calendar = self.page('/regional/mma')
         mma = calendar.select_one('#amateur-mma .coverage-feed')
         boxing = calendar.select_one('#amateur-boxing .coverage-feed')
         self.assertEqual([a.get_text(strip=True) for a in mma.select(':scope > article h3 a')],
@@ -171,7 +171,7 @@ class AmateurCoverageTests(unittest.TestCase):
                 self.assertTrue(date.get_text(strip=True))
 
     def test_sample_interview_is_removed_but_bout_card_remains(self):
-        self.assertIsNone(self.page('/regional').find('a', href=INTERVIEW_PATH))
+        self.assertIsNone(self.page('/regional/mma').find('a', href=INTERVIEW_PATH))
         event = self.page(EVENT_PATH)
         self.assertIsNone(event.find('a', href=INTERVIEW_PATH))
         self.assertEqual(self.client.get(INTERVIEW_PATH).status_code, 404)

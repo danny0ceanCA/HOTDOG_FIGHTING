@@ -73,7 +73,7 @@ class AmateurCalendarTests(unittest.TestCase):
             client = create_app(Path(directory) / 'test.db').test_client()
             with patch('app.datetime') as clock:
                 clock.now.return_value = datetime(2026, 12, 9)
-                page = BeautifulSoup(client.get('/regional').data, 'html.parser')
+                page = BeautifulSoup(client.get('/regional/mma').data, 'html.parser')
         for sport in ('mma', 'boxing'):
             with self.subTest(sport=sport):
                 fixture_names = {name for name, _, _ in dates}
@@ -241,7 +241,7 @@ class AmateurCalendarTests(unittest.TestCase):
             self.assertIsNotNone(page.select_one('#bout-2 a[href="https://camomma.org/fighters/1234-abcd"]'))
             self.assertIn('135 lbs · 3 × 2:00 · Club Title', first)
             self.assertIn('Another Fighter vs. Other Fighter', page.select_one('#bout-5').get_text(' ', strip=True))
-            calendar = BeautifulSoup(client.get('/regional').data, 'html.parser')
+            calendar = BeautifulSoup(client.get('/regional/mma').data, 'html.parser')
             lineup = calendar.select_one(f'#amateur-mma a[href="{path}#bout-card-heading"]')
             self.assertEqual(lineup.get_text(strip=True), '2 listed bouts')
             self.assertIsNotNone(page.find(id='bout-card-heading'))
@@ -254,7 +254,7 @@ class AmateurCalendarTests(unittest.TestCase):
             past_camo = CAMO.replace('2099', '2000')
             with patch('amateur_events.fetch_html', side_effect=[past_camo, BOXING]):
                 refresh_amateur_events(db_file)
-            regional = BeautifulSoup(client.get('/regional').data, 'html.parser')
+            regional = BeautifulSoup(client.get('/regional/mma').data, 'html.parser')
             mma_path = '/regional/events/mma-california-card'
             boxing_path = '/regional/events/boxing-101'
             links = regional.select('.regional-card h3 a[data-regional-action="open_event"]')
@@ -288,5 +288,5 @@ class AmateurCalendarTests(unittest.TestCase):
             with patch('amateur_events.fetch_html', side_effect=[replacement, BOXING]):
                 refresh_amateur_events(db_file)
             client = create_app(db_file).test_client()
-            self.assertNotIn(mma_path.encode(), client.get('/regional').data)
+            self.assertNotIn(mma_path.encode(), client.get('/regional/mma').data)
             self.assertEqual(client.get(mma_path).status_code, 200)

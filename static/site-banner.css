@@ -13,6 +13,7 @@
     --hf-muted: #505c64;
     --hf-line: #cdc7b8;
     --hf-focus: #9c351e;
+    --hf-wordmark-font: Impact, 'Arial Narrow', 'Franklin Gothic Heavy', sans-serif;
 }
 
 .home-masthead {
@@ -20,7 +21,7 @@
     --paper: var(--hf-paper);
     --gold: var(--hf-mustard);
     --red: var(--hf-red);
-    --display: Impact, 'Arial Narrow', 'Franklin Gothic Heavy', sans-serif;
+    --display: var(--hf-wordmark-font);
     box-sizing: content-box;
     margin-inline: auto;
     position: relative;

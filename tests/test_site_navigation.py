@@ -5,6 +5,7 @@ import unittest
 from bs4 import BeautifulSoup
 
 from app import create_app
+from regional_sources import REGIONAL_STATES
 from regional_polls import matchup_for
 
 
@@ -68,7 +69,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertIn(b'Main navigation', response.data)
 
     def test_each_regional_sport_link_works_on_first_visit_without_javascript(self):
-        index = BeautifulSoup(self.client.get('/regional').data, 'html.parser')
+        index = BeautifulSoup(self.client.get('/regional/mma').data, 'html.parser')
         sport_links = index.select('[data-calendar-sport]')
         self.assertEqual([link['href'] for link in sport_links], ['/regional/mma', '/regional/boxing'])
         for link in sport_links:
@@ -83,6 +84,20 @@ class SiteNavigationTests(unittest.TestCase):
                     path, fragment = jump['href'].split('#')
                     self.assertEqual(path, link['href'])
                     self.assertIsNotNone(panel.find(id=fragment))
+
+    def test_gold_map_states_and_directory_open_the_same_regional_calendars(self):
+        page = BeautifulSoup(self.client.get('/regional').data, 'html.parser')
+        self.assertEqual(len(page.select('svg defs path[id^="shape-"]')), 50)
+        self.assertEqual(len(page.select('[data-panel]:not([inert])')), 1)
+        states = {a['data-pick']: a['href'] for a in page.select('.atlas-hit')}
+        self.assertEqual(set(states), set(REGIONAL_STATES))
+        self.assertEqual(states, {a['data-pick']: a['href'] for a in page.select('.atlas-directory a')})
+        for code, path in states.items():
+            with self.subTest(state=code):
+                panel = page.select_one(f'[data-panel="{code}"]')
+                self.assertEqual(panel.select_one('.atlas-open')['href'], path)
+                calendar = BeautifulSoup(self.client.get(path).data, 'html.parser')
+                self.assertEqual(calendar.h1.get_text(strip=True), panel.h2.get_text(strip=True) + ' Regional Fights')
 
     def test_nevada_cards_stay_in_their_state_and_link_back_to_it(self):
         nevada = BeautifulSoup(self.client.get('/regional/boxing?state=nv').data, 'html.parser')
@@ -105,7 +120,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertEqual(len(card.select('.promoter-bout-list li')), 12)
         self.assertFalse(card.select('.promoter-bout-list a[href=""]'))
         self.assertIn('Professional bout card', card.get_text())
-        california = BeautifulSoup(self.client.get('/regional').data, 'html.parser')
+        california = BeautifulSoup(self.client.get('/regional/mma').data, 'html.parser')
         self.assertEqual(california.h1.get_text(strip=True), 'California Regional Fights')
         self.assertIsNone(california.select_one('[data-event-slug="nv-lfa-248"]'))
 

@@ -39,7 +39,7 @@ class RegionalBreadcrumbTests(unittest.TestCase):
         self.assertIn(current, markers[0].get_text(' ', strip=True))
 
     def test_regional_calendars_and_friday_issue(self):
-        self.assert_trail('/regional', parents=['/', '/regional'], current='MMA')
+        self.assert_trail('/regional', parents=['/'], current='Regional')
         for sport, label in [('mma', 'MMA'), ('boxing', 'Boxing')]:
             with self.subTest(sport=sport):
                 self.assert_trail('/regional/' + sport, parents=['/', '/regional'], current=label)

@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}The Fight Map · Hotdog Fighting Regional{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/map.css') }}">
+<script defer src="{{ url_for('static', filename='regional-map/anime.umd.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='regional-map/map.js') }}"></script>
+{% endblock %}
+{% macro scene(code) -%}{{ url_for('amateur', sport='mma', state=code if code != 'ca' else none) }}{%- endmacro %}
+{% block content %}
+<div id="hf-fight-atlas">
+  <main data-regional-page="map" data-sport="regional">
+    <nav class="regional-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="{{ url_for('home') }}">Home</a></li><li><span aria-current="page">Regional</span></li></ol></nav>
+    <header class="atlas-heading">
+      <div><p class="atlas-kicker">Regional · MMA &amp; Boxing</p><h1>The <em>Fight Map</em></h1></div>
+      <p class="atlas-intro">Pick a gold state for local fight cards, interviews and ringside coverage.</p>
+    </header>
+    <div class="atlas-spread">
+      <div class="atlas-board">
+        <div class="atlas-map-head"><strong>United States</strong><span class="atlas-legend"><i aria-hidden="true"></i> Live coverage</span></div>
+        <svg class="atlas-map" viewBox="0 0 975 610" role="group" aria-label="Choose a state for regional MMA and boxing">
+          <defs>
+            <pattern id="hf-atlas-dots" width="5.5" height="5.5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".6" fill="#142e4b" opacity=".35"/></pattern>
+            {% for s in shapes %}<path id="shape-{{ s.code }}" d="{{ s.d }}"/>{% endfor %}
+          </defs>
+          <g class="atlas-depth" aria-hidden="true">{% for s in shapes %}<use href="#shape-{{ s.code }}"/>{% endfor %}</g>
+          <g class="atlas-states">
+            {% for s in shapes %}
+              {% if s.code in highlights %}
+              <a href="{{ scene(s.code) }}" class="atlas-hit" data-regional-action="open_state" data-pick="{{ s.code }}" data-x="{{ s.x }}" data-y="{{ s.y }}" aria-label="{{ s.name }} Regional">
+                <use href="#shape-{{ s.code }}" class="atlas-state live"/>
+              </a>
+              {% else %}<use href="#shape-{{ s.code }}" class="atlas-state" aria-hidden="true"/>{% endif %}
+            {% endfor %}
+          </g>
+          <g class="atlas-labels" aria-hidden="true">
+            {% for s in shapes if s.code in highlights %}<text x="{{ s.x }}" y="{{ s.y }}" class="atlas-label-text">{{ s.code|upper }}</text>{% endfor %}
+          </g>
+          <g class="atlas-fx" aria-hidden="true"></g>
+        </svg>
+        <div class="atlas-map-foot" aria-hidden="true"><span>Alaska &amp; Hawaii shown as insets</span><span class="atlas-stripes"></span></div>
+      </div>
+      <label class="atlas-mobile-picker" hidden>Preview a state
+        <select>{% for code, name in regional_state_names|dictsort(by='value') %}<option value="{{ code }}"{% if code == 'or' %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      </label>
+      <div class="atlas-panels">
+        {% for code, info in highlights.items() %}
+        <aside class="atlas-corner" data-panel="{{ code }}" aria-label="{{ regional_state_names[code] }} highlights"{% if code != 'or' %} inert{% endif %}>
+          <div class="atlas-corner-top"><span class="atlas-kicker">State highlights</span><span class="atlas-postmark" aria-hidden="true">{{ code|upper }}</span></div>
+          <h2 class="atlas-state-name">{{ regional_state_names[code] }}</h2>
+          <div class="atlas-calendar-stats">
+            <dl>{% for key, label in [('mma','MMA'),('boxing','Boxing')] %}<div><dt>{{ label }} event{{ '' if info.counts[key] == 1 else 's' }}</dt><dd>{{ info.counts[key] }}</dd></div>{% endfor %}</dl>
+            <p>On our calendar · {{ today.strftime('%b') }} {{ today.day }} – {{ through.strftime('%b') }} {{ through.day }}, {{ through.year }}</p>
+          </div>
+          <div class="atlas-feature-list">
+            <section class="atlas-ticket">
+              <p class="atlas-kicker">Next fight night</p>
+              {% set card = info.next_card %}
+              {% if card %}
+              <h3 class="atlas-feature-name"><a data-regional-action="open_event" href="{{ url_for('amateur_event_page', slug=card.slug) }}">{{ card.name }}</a></h3>
+              <p class="atlas-card-meta">{{ card.date.strftime('%b') }} {{ card.date.day }} · {{ card.venue }} · {{ 'MMA' if card.sport == 'mma' else 'Boxing' }}</p>
+              {% else %}<p class="atlas-card-meta">No upcoming cards listed in this window.</p>{% endif %}
+            </section>
+            {% if info.bout %}
+            <section class="atlas-ticket">
+              <p class="atlas-kicker">Bout to watch</p>
+              <h3 class="atlas-feature-name"><a data-regional-action="open_event" href="{{ url_for('amateur_event_page', slug=info.bout.slug, _anchor='bout-card-heading') }}">{{ info.bout.red }} vs. {{ info.bout.blue }}</a></h3>
+              <p class="atlas-bout-meta">{{ info.bout.event }}{% if info.bout.details %} · {{ info.bout.details }}{% endif %}</p>
+            </section>
+            {% endif %}
+          </div>
+          <a data-regional-action="open_state" data-pick="{{ code }}" class="atlas-open" href="{{ scene(code) }}">Explore {{ regional_state_names[code] }} <span aria-hidden="true">→</span></a>
+        </aside>
+        {% endfor %}
+      </div>
+    </div>
+    <nav class="atlas-directory" aria-label="Regional fight scenes"><h2>Live scenes</h2>
+      <div class="atlas-directory-links">{% for code, name in regional_state_names|dictsort(by='value') %}<a data-regional-action="open_state" data-pick="{{ code }}" href="{{ scene(code) }}">{{ name }}</a>{% endfor %}</div>
+    </nav>
+  </main>
+</div>
+{% endblock %}

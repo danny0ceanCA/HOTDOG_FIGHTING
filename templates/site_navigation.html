@@ -1,7 +1,7 @@
 {% set home = url_for('home') %}
 {% set nav_state = regional_state|default(event.state if event else 'ca') %}
 {% set state_query = nav_state if on_regional and nav_state in regional_state_names and nav_state != 'ca' else none %}
-{% set regional = url_for('amateur', state=state_query) %}
+{% set regional = url_for('amateur') %}
 {% set back = home %}
 {% if article and not event and article.sport %}
     {% set back = url_for('amateur', sport=article.sport) %}
@@ -10,6 +10,8 @@
 {% elif event_slug and event.category %}
     {% set back = url_for('amateur', sport=event.category, state=state_query) %}
 {% elif request.endpoint == 'friday_fight_sheet' %}
+    {% set back = regional %}
+{% elif request.endpoint == 'amateur' and calendars %}
     {% set back = regional %}
 {% elif request.endpoint == 'event_page' %}
     {% set back = url_for('home', _anchor='mma-news') %}

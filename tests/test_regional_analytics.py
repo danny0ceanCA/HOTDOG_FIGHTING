@@ -32,7 +32,7 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
         return BeautifulSoup(response.data, 'html.parser')
 
     def test_calendar_legacy_and_sport_links_identify_the_visible_calendar(self):
-        for path, sport in [('/regional', 'mma'), ('/amateur/mma', 'mma'), ('/regional/boxing', 'boxing')]:
+        for path, sport in [('/regional/mma', 'mma'), ('/amateur/mma', 'mma'), ('/regional/boxing', 'boxing')]:
             with self.subTest(path=path):
                 page = self.page(path)
                 self.assertEqual(len(page.select('script[src*="/analytics.js"]')), 1)
@@ -61,7 +61,7 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
         event = self.page(self.event_path)
         main = event.select_one('main[data-regional-page="event"]')
         self.assertEqual((main['data-event-slug'], main['data-sport']), (self.slug, 'mma'))
-        calendar = self.page('/regional')
+        calendar = self.page('/regional/mma')
         public_ids = [('interview', interview_id), ('article', self.title_preview), ('article', 'first-time-fan')]
         for page_type, story_id in public_ids:
             for page in [calendar, event]:
@@ -104,7 +104,7 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
             with self.store.card(slug, write=True) as items:
                 items[item.fighter, item.opponent] = item
 
-        calendar = self.page('/regional')
+        calendar = self.page('/regional/mma')
         cards = calendar.select('#amateur-mma .regional-story-card')
         expected = [
             (self.slug, 'stories/' + self.title_preview, ARTICLES_BY_EVENT[self.slug][self.title_preview]['title'],
