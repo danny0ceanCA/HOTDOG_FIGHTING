@@ -284,6 +284,225 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'az-rage-in-the-cage-2026-12-11': {
+        'qiam-rosenthal-rage-in-the-cage-phoenix': {
+            'published_at': '2026-12-08T23:16:41+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Daizang Qiam Meets Nicolas Rosenthal at Rage in the Cage',
+            'summary': (
+                'Qiam brings a pair of Tuff-N-Uff wins to a Dec. 11 Phoenix card '
+                'that includes both MMA and Muay Thai.'
+            ),
+            'body': (
+                'Daizang Qiam finished Marcus Espinosa in 46 seconds in November 2025, '
+                'then went all three rounds to beat Shane Hicks by unanimous decision '
+                'in January. Both were amateur wins on Tuff-N-Uff cards. On Friday, '
+                'Rage in the Cage lists him opposite Nicolas Rosenthal at Stratus '
+                'Event Center in Phoenix.\n\n'
+                'Isaiah Solaita also appears on the Phoenix lineup, opposite Isaiah '
+                'Jackson. Solaita won a unanimous amateur decision against Juwan '
+                'Williams-Smith at APFC 22 in New Mexico in March. He also has a '
+                'first-round stoppage on his record from Kingdom Fight League in '
+                'El Paso. Combat Registry lists the Jackson matchup as a '
+                'three-round catchweight bout.\n\n'
+                'Rage in the Cage advertises 18 matchups across MMA and Muay Thai. '
+                'The Arizona Department of Gaming lists a 7 p.m. local start.'
+            ),
+            'sources': [
+                ['Rage in the Cage fight card', 'https://rageinthecage.com/fight-card.html'],
+                ['Arizona Department of Gaming calendar', 'https://gaming.az.gov/about/calendar'],
+                ['Sherdog amateur results for Qiam', 'https://www.sherdog.com/fighter/Daizang-Qiam-465205'],
+                ['Combat Registry Phoenix card',
+                 'https://combatreg.com/events/Rage-in-the-cage:33032dd9-9411-49a0-b301-bc27304913dc'],
+                ['Combat Registry APFC 22 results',
+                 'https://combatreg.com/events/APFC-22-New-Mexico-Fight-Night-III:703a11a6-a6c6-4edf-9608-230f28734936'],
+                ['Texas commission Kingdom Fight League results',
+                 'https://www.tdlr.texas.gov/sports/results/08-23-25-3525-kingdom-fight-league-el-paso.pdf#page=3'],
+            ],
+        },
+    },
+    'id-front-street-fights-37': {
+        'meunier-arellano-front-street-fights-37': {
+            'published_at': '2026-12-08T23:16:41+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Derek Meunier Draws Travis Arellano at Front Street Fights 37',
+            'summary': (
+                'Both fighters have first-round stoppages on their records. They meet '
+                'in a scheduled catchweight bout in Boise on Dec. 18.'
+            ),
+            'body': (
+                'Derek Meunier opened his pro career with a first-round stoppage of '
+                'Zarek Jackson and followed it with another against Jhay Boyd. He then '
+                'went the distance in losses to Mark Hussey and Andrew Alvara on '
+                'Anthony Pettis FC cards. Combat Registry lists the three-round bout '
+                'with Travis Arellano on the Front Street Fights 37 card at Idaho '
+                'Central Arena.\n\n'
+                'Arellano knocked out Koery Windham at 2:20 of the first round on '
+                'an LFA card in El Paso in August 2023, according to Texas commission '
+                'results. He went on to headline FightWorld MMA 33 against Ty Miller. '
+                'The Boise booking gives him another opponent with a record of early finishes.\n\n'
+                'Idaho Central Arena lists doors at 6 p.m. and fights at 7 p.m. Mountain '
+                'on Friday, Dec. 18.'
+            ),
+            'sources': [
+                ['Idaho Central Arena event listing',
+                 'https://idahocentralarena.com/events/front-street-fights-37/'],
+                ['Combat Registry event card',
+                 'https://combatreg.com/events/Front-Street-Fights-37:7568e585-f0b8-4ff0-8ea0-5ee7abc7c880'],
+                ['Fight Matrix record for Meunier',
+                 'https://www.fightmatrix.com/fighter-profile/Derek%20Meunier/254640/'],
+                ['Texas commission LFA results',
+                 'https://www.tdlr.texas.gov/sports/results/08-04-23-43270-LFA-EL-PASO.pdf#page=2'],
+                ['FightBook MMA coverage of FightWorld MMA 33',
+                 'https://www.fightbookmma.com/fightworld-mma-33-arellano-vs-miller-fight-card-and-start-times/'],
+            ],
+        },
+    },
+    'mo-fac-37': {
+        'andrews-lukowsky-fac-37-independence': {
+            'published_at': '2026-12-08T23:16:41+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Unbeaten Jonah Andrews Faces Ira Lukowsky at FAC 37',
+            'summary': (
+                'Andrews is 5–0 after a July decision win. Lukowsky brings former '
+                'Titan FC title experience to the Dec. 12 co-main event in Independence.'
+            ),
+            'body': (
+                'Jonah Andrews went all three rounds with Michael Billups in July '
+                'and left FAC 35 with a unanimous decision and a 5–0 record. He is '
+                'back on a Fighting Alliance Championship card Saturday, in the '
+                'professional co-main event against Ira Lukowsky at Cable Dahmer Arena.\n\n'
+                'Lukowsky won the vacant Titan FC bantamweight title in 2021 by '
+                'knocking out Alberto Montes 17 seconds into the second round. '
+                'He enters this matchup at 3–4, according to Spectation Sports, which '
+                'also reported that one of those losses came against Lucas Da Costa, '
+                'a training partner of Andrews. Andrews told the broadcaster he wants '
+                'a finish after going the distance against Billups.\n\n'
+                'FAC 37 is scheduled to start at 7 p.m. Central in Independence. The '
+                'promotion lists Spectation Sports as the broadcaster and Ralph '
+                'Hernandez against Davi Young as the professional card opener.'
+            ),
+            'sources': [
+                ['Fighting Alliance Championship event listing', 'https://facmma.com/events'],
+                ['Spectation Sports interview with Andrews',
+                 'https://spectationsports.com/articles/opportunity-will-be-within-reach-after-fac-37'],
+                ['Titan FC 73 title result', 'https://mmasucka.com/news/titan-fc-73-results/'],
+                ['Florida Athletic Commission Titan FC 73 results',
+                 'https://www2.myfloridalicense.com/pro/sbc/documents/12-17-2021-Titan_FC_MMA_Results_without_med.pdf#page=2'],
+            ],
+        },
+    },
+    'or-rumble-at-the-roseland-136': {
+        'plympton-conway-rumble-at-the-roseland-136': {
+            'published_at': '2026-12-08T23:16:41+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Robert Plympton Gets Christopher Conway at Rumble at the Roseland 136',
+            'summary': (
+                'The unbeaten Portland fighter returns to the Roseland Theater on '
+                'Dec. 12 against a new opponent in the middleweight main event.'
+            ),
+            'body': (
+                'Robert Plympton’s second pro win came 12 seconds into the second '
+                'round against Mitch Olsen at the Roseland Theater in August. His '
+                'first had come by submission against Idrees Wasi. The Team Quest '
+                'Portland fighter is 2–0 as he returns to the same theater on '
+                'Saturday to face Christopher Conway, who stepped in for Abasi Young.\n\n'
+                'Conway enters at 1–2. His most recent recorded fight went the '
+                'distance against Cole Barnard on a Cage Fury card in March, where '
+                'Barnard took a unanimous decision. Conway’s only pro win also '
+                'came by stoppage, so the middleweight main event pairs two fighters '
+                'who have yet to win a decision as professionals.\n\n'
+                'The updated card also lists a professional flyweight bout between '
+                'Jason Shaner and Mardin Velasquez and an amateur lightweight title '
+                'fight between Bilal Alshujery and Michael Davtyan. Fights are '
+                'scheduled for 7 p.m. Pacific at the Roseland Theater.'
+            ),
+            'sources': [
+                ['Roseland Theater event listing',
+                 'https://roselandpdx.com/event/rumble-at-the-roseland-136/roseland-theater/portland-oregon/'],
+                ['Updated Portland fight card', 'https://betnomicsmma.com/events/oregon/'],
+                ['Reporting on the late lineup changes', 'https://betnomicsmma.com/research/mma-fighter-pay-history/'],
+                ['Sherdog fight history for Plympton', 'https://www.sherdog.com/fighter/Robert-Plympton-410639'],
+                ['FightRec fight history for Conway', 'https://fightrec.com/fighters/ch/christopher-conway.html'],
+            ],
+        },
+    },
+    'tx-fury-fc-127': {
+        'rojas-echeverria-fury-127-dallas': {
+            'published_at': '2026-12-08T23:16:41+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Ricky Rojas Meets Roybert Echeverria for Fury’s Flyweight Title',
+            'summary': (
+                'The 7–0 Fort Worth fighter faces a veteran with UFC experience at '
+                'Fury FC 127 in Dallas on Jan. 15.'
+            ),
+            'body': (
+                'Ricky Rojas put together three wins on Fury cards in 2026. He '
+                'outpointed Javier Cepeda in Dallas and Nick Piccininni in Houston, '
+                'then stopped German Orpineda in the second round back in Dallas in '
+                'August. The unbeaten Fort Worth flyweight returns to Gilley’s '
+                'Dallas to meet Roybert Echeverria on Jan. 15 with the Fury title at stake.\n\n'
+                'Echeverria went through The Ultimate Fighter 33 and has fought in '
+                'the UFC. He returned to the regional circuit in 2026 and submitted '
+                'Diego Silva in the first round of a September bout in Miami. '
+                'Sherdog lists Echeverria at 11–3, with eight of his wins coming '
+                'inside the distance. Rojas will have a chance to turn his recent '
+                'run of Fury wins into a championship against a fighter with '
+                'twice as many pro bouts.\n\n'
+                'Fury also advertises Ian Engbrock against Jay Alderete for its '
+                'bantamweight title and Elijah Johns against Devon Dixon at lightweight.'
+            ),
+            'sources': [
+                ['Fury FC official matchup announcement', 'https://www.furyfc.tv/events'],
+                ['Fight Matrix event listing', 'https://www.fightmatrix.com/upcoming-events/Fury-FC-127-Fury-Fighting-Championship-127/115188/'],
+                ['Rojas bout history from Texas commission results', 'https://pxl8.io/ricky-rojas'],
+                ['UFC fighter profile for Echeverria', 'https://www.ufc.com/athlete/roy-echeverria'],
+                ['Sherdog fight history for Echeverria', 'https://www.sherdog.com/fighter/Roybert-Echeverria-317187'],
+                ['Sherdog result for Echeverria vs. Silva',
+                 'https://www.sherdog.com/events/The-Halo-8-Man-Tournament-114518'],
+            ],
+        },
+    },
+    'wa-wfc-200-ilani': {
+        'jennett-banks-wfc-200-ridgefield': {
+            'published_at': '2026-12-08T23:16:41+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Jimmy Jennett Meets Steve Banks in the WFC 200 Bare-Knuckle Main Event',
+            'summary': (
+                'Two fighters with bare-knuckle experience meet in an advertised '
+                '300-pound bout at ilani in Ridgefield on Dec. 19.'
+            ),
+            'body': (
+                'Jimmy Jennett fought Tony Lopez on a BKFC card in Mississippi in '
+                '2018, after a run through regional MMA that included stoppage wins '
+                'over Scot Davenport and Derek Luna Harris. World Fighting Championships '
+                'has booked him against Steve “Panda” Banks on Dec. 19 in Ridgefield.\n\n'
+                'Banks has the more recent bare-knuckle result of the two. At '
+                'KnuckleMania V in January 2025, he stopped Joey Dawejko in the '
+                'third round in Philadelphia. The Pennsylvania commission records '
+                'the result as a TKO. WFC advertises the Jennett matchup at 300 pounds.\n\n'
+                'The card also includes two amateur title bouts. Jose Garcia meets '
+                'Isaac Gill in MMA at 170 pounds, and Mitch Reed meets Wayne Williams '
+                'in Muay Thai at 185. WFC lists the first fight at 7 p.m. Pacific at ilani.'
+            ),
+            'sources': [
+                ['World Fighting Championships event and fight card',
+                 'https://alligator-saxophone-f9t4.squarespace.com/events/wfc-200-ilani'],
+                ['FightBook MMA main event listing',
+                 'https://www.fightbookmma.com/events/wfc-200-jennett-vs-banks/'],
+                ['BKFC record for Jennett', 'https://www.bkfc.com/fighters/jimmy-jennett'],
+                ['Sherdog MMA fight history for Jennett', 'https://www.sherdog.com/fighter/Jimmy-Jennett-81669'],
+                ['Pennsylvania commission KnuckleMania V results',
+                 'https://www.pa.gov/content/dam/copapwp-pagov/en/dos/programs/state-athletics/results/2025/01-25-25%20results%20-%20bkfc%20-%20feldman%20-%20phila.%20pa.pdf#page=1'],
+            ],
+        },
+    },
     'fl-probox-kissimmee-2026-12-12': {
         'lopez-garcia-kissimmee-preview': {
             'published_at': '2026-12-08T23:01:04+00:00',
