@@ -10,7 +10,7 @@
 @media (max-width: 640px) {
     body:has(.home-feeds) > .site-nav { position: sticky; top: 0; z-index: 5; }
     .home-feeds { display: block; }
-    .home-feeds section { scroll-margin-top: 70px; }
+    .home-feeds, .home-feeds section { scroll-margin-top: 70px; }
     body[data-home-sport="boxing"] #mma-news,
     body[data-home-sport="mma"] #boxing-news,
     body:not([data-home-sport]):has(#boxing-news:target) #mma-news,

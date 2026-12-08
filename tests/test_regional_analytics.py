@@ -45,7 +45,7 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
                 self.assertEqual(link['href'], '/regional/events/' + card['data-event-slug'])
                 self.assertIsNotNone(card.select_one('[data-regional-action="official_card"]'))
                 self.assertEqual({a['data-destination'] for a in page.select('.site-nav [data-regional-action]')},
-                                 {'back', 'home', 'mma', 'boxing', 'regional'})
+                                 {'back', 'home', 'fight_news', 'regional'})
 
     def test_event_and_coverage_share_the_same_public_identifiers(self):
         pair = ('Jayden Allanach', 'Ryan Harwell')

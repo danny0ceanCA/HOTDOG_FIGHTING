@@ -3,13 +3,15 @@
 <script defer src="{{ url_for('static', filename='share_link.js') }}"></script>
 {% endmacro %}
 
-{% macro breadcrumbs(current, sport=none, event=none, slug=none, calendar=false) -%}
+{% macro breadcrumbs(current, sport=none, event=none, slug=none, calendar=false, state='ca') -%}
+{% set state_query = 'nv' if (event.state if event else state) == 'nv' else none %}
 <nav class="regional-breadcrumbs" aria-label="Breadcrumb" data-regional-section="navigation">
     <ol>
         <li><a href="{{ url_for('home') }}" data-regional-action="site_navigation" data-destination="home">Home</a></li>
         <li><a href="{{ url_for('amateur') }}" data-regional-action="site_navigation" data-destination="regional">Regional</a></li>
+        {% if state_query %}<li><a href="{{ url_for('amateur', state=state_query) }}" data-regional-action="site_navigation" data-destination="regional">Nevada</a></li>{% endif %}
         {% if sport %}
-        <li><a href="{{ url_for('amateur', sport=sport) }}" data-regional-action="site_navigation" data-destination="regional">{{ 'MMA' if sport == 'mma' else 'Boxing' }}</a></li>
+        <li><a href="{{ url_for('amateur', sport=sport, state=state_query) }}" data-regional-action="site_navigation" data-destination="regional">{{ 'MMA' if sport == 'mma' else 'Boxing' }}</a></li>
         {% endif %}
         {% if event %}
         <li><a href="{{ url_for('amateur_event_page', slug=slug) }}" data-regional-action="open_event">{{ event.title }}</a></li>

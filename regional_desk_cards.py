@@ -44,7 +44,7 @@ class LocalCards:
             past = date.fromisoformat(str(card.get('end_date', start))) < today
             return past, -start.toordinal() if past else start.toordinal(), card['name']
 
-        return {slug: dict(title=card['name'], sport=AMATEUR_SPORTS[sport], date=str(card['date']))
+        return {slug: dict(title=card['name'], sport=card.get('sport_label', AMATEUR_SPORTS[sport]), date=str(card['date']))
                 for slug, (sport, card) in sorted(cards.items(), key=order)}
 
     def saved_event(self, slug):
@@ -59,6 +59,8 @@ class LocalCards:
             for slug, raw in conn.execute("SELECT slug,details FROM desk_event_details WHERE sport=? AND details <> 'null'",
                                          (sport,)):
                 card = json.loads(raw)
+                if card.get('state', 'ca') != 'ca':
+                    continue
                 if not card.get('calendar_visible', True):
                     cards.pop(slug, None)
                     continue
@@ -250,6 +252,8 @@ def register_card_controls(app, cards, require_owner):
                 if sport not in AMATEUR_SPORTS:
                     raise ValueError('Choose MMA or boxing.')
                 details = event_fields(fields)
+                if event.get('state') == 'nv':
+                    details.update(state='nv', sport_label=event['sport'])
                 if not slug:
                     # Names, dates and venues may change; public URLs stay fixed.
                     base = re.sub('[^a-z0-9]+', '-', details['name'].casefold()).strip('-')[:60] or sport

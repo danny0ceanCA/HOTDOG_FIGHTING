@@ -19,7 +19,7 @@
 {% set interview_key = ids.get('key') %}
 {% set category = event.category if event else article.sport %}
 <main class="regional-story" data-regional-page="{{ 'interview' if interview_key else 'article' }}"
-      data-sport="{{ category }}" data-event-slug="{{ event_slug }}"
+      data-sport="{{ category }}" data-event-slug="{{ event_slug }}" data-regional-state="{{ event.state if event else 'ca' }}"
       data-story-slug="{{ interview_key.rsplit('-', 1)[-1] if interview_key else ids.get('story_slug', '') }}">
     {% if not draft_editor %}{{ breadcrumbs(article.title, sport=category, event=event, slug=event_slug) }}{% endif %}
     <article class="regional-page-content">

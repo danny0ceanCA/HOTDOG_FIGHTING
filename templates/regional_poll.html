@@ -18,7 +18,7 @@
 {% endif %}
 {% endblock %}
 {% block content %}
-<main class="regional-story poll-page" data-regional-page="poll" data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}"{% if poll %} data-poll-key="{{ poll.key }}"{% endif %}>
+<main class="regional-story poll-page" data-regional-page="poll" data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}" data-regional-state="{{ event.state }}"{% if poll %} data-poll-key="{{ poll.key }}"{% endif %}>
     {{ breadcrumbs('Who ya got? · ' ~ matchup if poll else 'Matchup unavailable', sport=event.category, event=event, slug=event_slug) }}
     <div class="regional-page-content">
         {% if poll %}

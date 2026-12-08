@@ -37,6 +37,7 @@ body.public-site {
         display: grid;
         grid-template-columns: 1fr repeat(4, max-content) 1fr;
     }
+    .public-site > .site-nav-regional { grid-template-columns: 1fr repeat(3, max-content) 1fr; }
     .public-site > .site-nav .nav-back { justify-self: end; }
 }
 .public-site > .site-nav a,

@@ -26,8 +26,8 @@
 {% endblock %}
 {% block title %}{{ event.title }} | HOTDOG FIGHTING{% endblock %}
 {% block content %}
-<main class="regional-story" data-regional-page="event" data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}">
-    {{ breadcrumbs(event.title, sport=event.category) }}
+<main class="regional-story" data-regional-page="event" data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}" data-regional-state="{{ event.state }}">
+    {{ breadcrumbs(event.title, sport=event.category, state=event.state) }}
     <div class="regional-page-content event-page-content">
         {{ hero(event, 'Event', event.title) }}
         <div class="story-tools story-dateline" data-regional-section="event_details">
@@ -95,16 +95,18 @@
             <section aria-labelledby="bout-card-heading" data-regional-section="lineup">
                 <h2 id="bout-card-heading" tabindex="-1">Bout Lineup</h2>
                 {% if event.promoter_bouts %}
-                <h3>Also announced by the promoter</h3>
+                <h3>{{ 'Professional bout card' if event.sport == 'Pro MMA' else 'Also announced by the promoter' }}</h3>
+                {% if event.promoter_bouts|length > 4 %}<div class="lineup-scroll" role="region" aria-label="All {{ event.promoter_bouts|length }} promoter-listed bouts" tabindex="0">{% endif %}
                 <ul class="promoter-bout-list">
                     {% for bout in event.promoter_bouts %}
                     <li>
                         <span class="bout-fighters">{{ fighter_name(bout.red, bout.red_fighter|default({})) }} vs. {{ fighter_name(bout.blue, bout.blue_fighter|default({})) }}</span>
                         <span class="story-meta">{{ bout.details }}</span>
-                        <a href="{{ bout.url }}" data-regional-action="official_card">{{ bout.source }} &rarr;</a>
+                        {% if bout.url %}<a href="{{ bout.url }}" data-regional-action="official_card">{{ bout.source }} &rarr;</a>{% endif %}
                     </li>
                     {% endfor %}
                 </ul>
+                {% if event.promoter_bouts|length > 4 %}</div>{% endif %}
                 {% endif %}
                 {% if event.pro_results %}
                 <h3>Professional results</h3>
@@ -143,9 +145,8 @@
                     {% endfor %}
                 </ul>
                 {% if lineup|length > 4 %}</div>{% endif %}
-                {% else %}
-                {% if event.promoter_bouts %}<p>No public amateur bout lineup is available yet.</p>
-                {% else %}<p>No public bout lineup is available for this event.</p>{% endif %}
+                {% elif not event.promoter_bouts %}
+                <p>No public bout lineup is available for this event.</p>
                 {% endif %}
             </section>
         </div>

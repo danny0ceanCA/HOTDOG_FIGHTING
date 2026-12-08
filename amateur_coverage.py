@@ -21,7 +21,59 @@ LEGACY_INTERVIEW_PAIRS = {
                                     for pair in ((red, blue), (blue, red))),
 }
 
+LFA_248_BOUTS = (
+    ('Davi Costa', 'Mason Hartshorn', 'Vacant LFA flyweight title'),
+    ('Shealor Ladd', 'Wildemar Santos', 'Vacant LFA light heavyweight title'),
+    ('Brahyam Zurcher', 'Damion Nelson', '150 lb catchweight'),
+    ('Roberto Hernandez', 'Chris Mecate', 'Featherweight'),
+    ('Yusuf Esembaev', 'Themba Gorimbo', 'Middleweight'),
+    ('Charlie Cleveland', 'Luther Egerson III', 'Heavyweight'),
+    ('Dzhamal Mavliudov', 'Justice Cochran', 'Lightweight'),
+    ('Artur Gadzhikhanov', 'Jacob Wiggins', 'Bantamweight'),
+    ('Adrian Lyons-Lopez', 'Trever Devestern', 'Lightweight'),
+    ('Sidney Blackwood', 'Hadxian King', 'Middleweight'),
+    ('Alberto Romo', 'Michael Jamiyandorj', 'Bantamweight'),
+    ('Cat Pantea', 'Zane Corey', 'Featherweight'),
+)
+LFA_248_CARD_URL = 'https://www.lfa.com/two-titles-and-ufc-hall-of-famer-cub-swanson-at-lfa-248-in-las-vegas/'
+
 COVERAGE = {
+    'nv-lfa-248': {
+        'state': 'nv', 'title': 'LFA 248: Costa vs. Hartshorn', 'category': 'mma',
+        'sport': 'Pro MMA', 'date': '2026-12-18',
+        'venue': 'Pearl Theater at Palms Casino Resort, Las Vegas, NV',
+        'details': 'Pro MMA · Prelims 4:30 p.m. Pacific · Main card 6 p.m.',
+        'starts_at': '2026-12-18T16:30:00-08:00',
+        'official_url': LFA_248_CARD_URL, 'source': 'Official LFA fight card',
+        'bouts': [],
+        'promoter_bouts': [
+            dict(red=red, blue=blue, details=details) for red, blue, details in LFA_248_BOUTS
+        ],
+    },
+    'nv-operation-knockout-15': {
+        'state': 'nv', 'title': 'Operation Knockout: Round 15', 'sport': 'Amateur MMA',
+        'date': '2026-11-07', 'venue': 'SAHARA Las Vegas, Las Vegas, NV',
+        'details': 'Amateur MMA charity card',
+        'official_url': 'https://tuffnuff.com/2026/10/27/operation-knockout-r15/',
+        'source': 'Tuff-N-Uff event announcement',
+        'bouts': [],
+    },
+    'boxing-860643': {
+        'state': 'nv', 'title': 'End of Year Fight Festivus', 'sport': 'Amateur Boxing',
+        'date': '2026-12-11', 'end_date': '2026-12-12',
+        'venue': 'HyperX Arena at Luxor, Las Vegas, NV', 'details': 'Novice and open tournament',
+        'official_url': 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=860643',
+        'source': 'USA Boxing event listing',
+        'bouts': [],
+    },
+    'boxing-931481': {
+        'state': 'nv', 'title': 'José Banales 3rd Annual', 'sport': 'Amateur Boxing',
+        'date': '2027-01-23', 'end_date': '2027-01-24',
+        'venue': 'Center Ring Boxing 2, Las Vegas, NV',
+        'official_url': 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=931481',
+        'source': 'USA Boxing event listing',
+        'bouts': [],
+    },
     'mma-559-fights-129-l1828': {
         'title': '559 Fights 129',
         'sport': 'Amateur MMA',

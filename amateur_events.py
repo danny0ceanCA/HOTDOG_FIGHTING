@@ -1,4 +1,4 @@
-"""Import official California amateur event listings into a local cache."""
+"""Import official Regional fight calendars into a local cache."""
 import json
 import logging
 import re
@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup
 from flask import current_app, has_app_context
 
 from amateur_coverage import COVERAGE, COVERAGE_BY_CARD_URL
+from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_editorial import public_articles
 from ufc_events import fetch_html
 
@@ -21,6 +22,8 @@ CAMO_URL = 'https://camomma.org/events'
 MAX_CAMO_CALENDAR_PAGES = 20
 BOXING_URL = ('https://usaboxing.webpoint.us/wp15/Events2/Events-wp.php'
               '?evtc_CategoryGroup=Sanctioned+Event&evt_State=CA&FRM=Y&RF=ST')
+NV_BOXING_URL = BOXING_URL.replace('evt_State=CA', 'evt_State=NV')
+NEVADA_CALENDAR_KEYS = ('nv-usab', 'nv-nsac-professional', 'nv-nsac-amateur')
 PACIFIC = ZoneInfo('America/Los_Angeles')
 RECENT_PAST_DAYS = 45
 
@@ -58,6 +61,7 @@ AMATEUR_EVENTS = {
     ],
 }
 AMATEUR_SPORTS = {'mma': 'Amateur MMA', 'boxing': 'Amateur Boxing'}
+REGIONAL_STATES = {'ca': 'California', 'nv': 'Nevada'}
 STARTER_CARDS = {card_slug(sport, card['url']): (sport, card)
                  for sport, cards in AMATEUR_EVENTS.items() for card in cards}
 
@@ -109,7 +113,7 @@ def fetch_camo_calendar():
     raise ValueError('CAMO upcoming calendar exceeded the page limit')
 
 
-def parse_usa_boxing(html):
+def parse_usa_boxing(html, state='CA'):
     soup = BeautifulSoup(html, 'html.parser')
     rows = soup.select('.card-body .card-title a')
     if not rows:
@@ -123,12 +127,12 @@ def parse_usa_boxing(html):
         if not summary:
             continue
         text = summary.get_text(' ', strip=True)
-        venue = re.search(r'\(([^()]+,\s*CA)\)$', text)
+        venue = re.search(rf'\(([^()]+,\s*{re.escape(state)})\)$', text, re.I)
         if not venue:
             continue
         days = re.match(r'^(\d{1,2}/\d{1,2}/\d{4})(?:\s*-\s*(\d{1,2}/\d{1,2}/\d{4}))?', text)
         if not days:
-            raise ValueError('Invalid date on a California boxing event')
+            raise ValueError('Invalid date on a USA Boxing event')
         start = datetime.strptime(days[1], '%m/%d/%Y').date()
         end = datetime.strptime(days[2], '%m/%d/%Y').date() if days[2] else start
         url = urljoin(BOXING_URL, path)
@@ -240,7 +244,8 @@ def init_amateur_events(db_file):
 
 
 def card_page_rows(sport, events):
-    return [(card_slug(sport, card['url']), sport, json.dumps(card)) for card in events]
+    return [(card['slug'] if 'slug' in card else card_slug(sport, card['url']),
+             card.get('category', sport), json.dumps(card)) for card in events]
 
 
 def cached_amateur_events(db_file):
@@ -279,12 +284,13 @@ def regional_event(db_file, slug):
     saved = (local.saved_event(slug) if local else None) or cached or starter
     curated = COVERAGE.get(slug, {})
     if saved is None and curated:
-        sport = curated['sport'].casefold().removeprefix('amateur ')
+        sport = curated.get('category') or curated['sport'].casefold().removeprefix('amateur ')
         if sport not in AMATEUR_SPORTS:
             return None
         saved = sport, dict(name=curated['title'], date=curated['date'], venue=curated['venue'],
                             end_date=curated.get('end_date', curated['date']), url=curated['official_url'],
-                            source='Official event listing')
+                            source=curated.get('source', 'Official event listing'),
+                            details=curated.get('details'))
     if saved is None:
         return None
     sport, card = saved
@@ -293,7 +299,8 @@ def regional_event(db_file, slug):
     sources = [card, cached[1] if cached else {}, starter[1] if starter else {}, curated]
     starts_at = next((source['starts_at'] for source in sources if 'starts_at' in source), None)
     return dict(
-        curated, category=sport, sport=AMATEUR_SPORTS[sport],
+        curated, category=sport, sport=card.get('sport_label', curated.get('sport', AMATEUR_SPORTS[sport])),
+        state=card.get('state', curated.get('state', 'ca')),
         title=card['name'], date=day.isoformat(), date_label=day.strftime('%A, %B %d, %Y'),
         starts_at=_start_on_date(starts_at, day),
         end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
@@ -351,7 +358,8 @@ def brief_submission_cards(db_file, *, include_unconfirmed=False):
         else:
             bouts = confirmed_bouts(json.loads(raw_lineup))
         if bouts or include_unconfirmed:
-            cards[slug] = dict(title=event['name'], date=event['date'], sport=AMATEUR_SPORTS[sport], bouts=bouts)
+            cards[slug] = dict(title=event['name'], date=event['date'],
+                               sport=event.get('sport_label', AMATEUR_SPORTS[sport]), bouts=bouts)
         else:
             cards.pop(slug, None)
     return dict(sorted(cards.items(), key=lambda row: (row[1]['date'], row[1]['title']), reverse=True))
@@ -414,4 +422,49 @@ def refresh_amateur_events(db_file):
             counts[sport] = None
             log.warning('Amateur %s calendar refresh failed (%s). Kept previous listings.',
                         sport, type(exc).__name__)
+    return counts
+
+
+def fetch_nevada_boxing():
+    return [dict(event, slug=card_slug('boxing', event['url']), category='boxing', state='nv')
+            for event in parse_usa_boxing(fetch_html(NV_BOXING_URL), state='NV')]
+
+
+def refresh_nevada_events(db_file):
+    init_amateur_events(db_file)
+    today = datetime.now(PACIFIC).date()
+    first_day = today - timedelta(days=RECENT_PAST_DAYS)
+    counts = {}
+    for key, fetch_calendar in zip(NEVADA_CALENDAR_KEYS, (
+        fetch_nevada_boxing,
+        lambda: parse_nsac_calendar(fetch_html(nsac_feed('professional')), 'professional', first_day),
+        lambda: parse_nsac_calendar(fetch_html(nsac_feed('amateur')), 'amateur', first_day),
+    )):
+        try:
+            events = {event['slug']: event for event in fetch_calendar()}
+        except (OSError, ValueError) as exc:
+            log.warning('Nevada calendar %s refresh failed (%s). Kept previous listings.', key, type(exc).__name__)
+            counts[key] = None
+            continue
+        for slug, event in events.items():
+            if curated := COVERAGE.get(slug):
+                event.update(name=curated['title'], venue=curated['venue'], url=curated['official_url'],
+                             source=curated['source'],
+                             details=curated.get('details') if event.get('calendar_visible', True) else event['details'],
+                             starts_at=curated.get('starts_at') or event.get('starts_at'))
+        with closing(sqlite3.connect(db_file, timeout=30)) as conn, conn:
+            conn.execute('BEGIN IMMEDIATE')
+            previous = conn.execute('SELECT events_json FROM amateur_event_cache WHERE sport=?', (key,)).fetchone()
+            for event in json.loads(previous[0]) if previous else ():
+                ended = date.fromisoformat(event['end_date'])
+                if key == 'nv-usab' and first_day <= ended < today:
+                    events.setdefault(event['slug'], event)
+            conn.executemany('''INSERT INTO amateur_event_pages VALUES(?, ?, ?)
+                ON CONFLICT(slug) DO UPDATE SET event_json=excluded.event_json''',
+                card_page_rows(key, events.values()))
+            conn.execute('''INSERT INTO amateur_event_cache VALUES(?, ?)
+                ON CONFLICT(sport) DO UPDATE SET events_json=excluded.events_json''',
+                (key, json.dumps(list(events.values()))))
+        counts[key] = sum(event.get('calendar_visible', True) for event in events.values())
+        log.info('Imported %d Nevada listings from %s', counts[key], key)
     return counts

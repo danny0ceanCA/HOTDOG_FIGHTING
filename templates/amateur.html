@@ -5,7 +5,7 @@
 <script defer src="{{ url_for('static', filename='regional_calendar.js') }}"></script>
 <script defer src="{{ url_for('static', filename='share_link.js') }}"></script>
 {% endblock %}
-{% block title %}California Regional Fights | HOTDOG FIGHTING{% endblock %}
+{% block title %}{{ state_name }} Regional Fights | HOTDOG FIGHTING{% endblock %}
 
 {% macro event_list(cards, section) %}
 <ul class="fight-dates" data-regional-section="{{ section }}">
@@ -46,17 +46,26 @@
 {% endmacro %}
 
 {% block content %}
-<main class="amateur-calendar regional-front" data-regional-page="calendar" data-sport="{{ sport }}">
-    {{ breadcrumbs('MMA' if sport == 'mma' else 'Boxing', calendar=true) }}
+{% set state_query = regional_state if regional_state != 'ca' else none %}
+<main class="amateur-calendar regional-front" data-regional-page="calendar" data-sport="{{ sport }}" data-regional-state="{{ regional_state }}">
+    {{ breadcrumbs('MMA' if sport == 'mma' else 'Boxing', calendar=true, state=regional_state) }}
     <header class="regional-heading" data-regional-section="masthead">
-        <h1>California Regional Fights</h1>
+        <h1>{{ state_name }} Regional Fights</h1>
     </header>
+    <nav class="regional-sports regional-states" aria-label="Choose a Regional state">
+        {% for key, label in regional_states.items() %}
+        <a href="{{ url_for('amateur', sport=sport, state=key if key != 'ca' else none) }}" data-calendar-state="{{ key }}"
+           {% if regional_state == key %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    {% if regional_state == 'ca' %}
     <a class="fight-sheet-strip" href="{{ url_for('latest_fight_sheet') }}" data-regional-action="open_fight_sheet" data-regional-section="coverage">
         <strong>Hotdog’s Friday Fight Sheet</strong><span>California weekend guide <span aria-hidden="true">→</span></span>
     </a>
+    {% endif %}
     <nav class="regional-sports" aria-label="Choose a Regional sport">
         {% for key, label in [('mma', 'MMA'), ('boxing', 'Boxing')] %}
-        <a href="{{ url_for('amateur', sport=key) }}" data-calendar-sport="{{ key }}"
+        <a href="{{ url_for('amateur', sport=key, state=state_query) }}" data-calendar-sport="{{ key }}"
            aria-controls="amateur-{{ key }}"{% if sport == key %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
         {% if config.INTERVIEW_PREVIEW %}<a class="local-desk-link" href="{{ url_for('interview_desk') }}">Open the local interview desk</a>{% endif %}
@@ -64,8 +73,8 @@
     {% for name, calendar in calendars.items() %}
     <section id="amateur-{{ name }}"{% if name != sport %} hidden{% endif %}>
         <nav class="regional-jumps" aria-label="On this page">
-            <a href="{{ url_for('amateur', sport=name, _anchor=name ~ '-interviews') }}" data-regional-action="jump_section" data-regional-section="coverage">Latest coverage</a>
-            <a href="{{ url_for('amateur', sport=name, _anchor=name ~ '-upcoming') }}" data-regional-action="jump_section" data-regional-section="upcoming">Upcoming events</a>
+            <a href="{{ url_for('amateur', sport=name, state=state_query, _anchor=name ~ '-interviews') }}" data-regional-action="jump_section" data-regional-section="coverage">Latest coverage</a>
+            <a href="{{ url_for('amateur', sport=name, state=state_query, _anchor=name ~ '-upcoming') }}" data-regional-action="jump_section" data-regional-section="upcoming">Upcoming events</a>
         </nav>
         <div class="regional-spread">
             <section class="coverage-feed" aria-labelledby="{{ name }}-interviews" data-regional-section="coverage">

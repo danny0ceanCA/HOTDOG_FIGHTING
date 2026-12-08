@@ -106,6 +106,7 @@
     const main = document.querySelector('main[data-regional-page]');
     if (!main) return;
     const page = main.dataset.regionalPage;
+    const nevada = main.dataset.regionalState === 'nv';
     let sport = main.dataset.sport;
     if (page === 'calendar') {
       const selected = main.querySelector('[data-calendar-sport][aria-current="page"]');
@@ -144,8 +145,12 @@
         path += (page === 'article' ? '/stories/' : '/interviews/id/') + storySlug;
       }
       if (page === 'poll') path += '/picks/' + pollKey;
+      if (nevada) {
+        fields.regional_state = 'nv';
+        if (page === 'calendar') path += '?state=nv';
+      }
       fields.page_location = pageUrl.origin + path;
-      fields.page_title = 'California Regional ' + sport.toUpperCase() + ' ' + page;
+      fields.page_title = (nevada ? 'Nevada' : 'California') + ' Regional ' + sport.toUpperCase() + ' ' + page;
       return fields;
     }
     function send(name, fields) {
@@ -194,7 +199,7 @@
       const section = link.closest('[data-regional-section]')?.dataset.regionalSection;
       if (sections.includes(section)) fields.regional_section = section;
       if (['newer', 'older'].includes(link.dataset.direction)) fields.direction = link.dataset.direction;
-      if (['home', 'mma', 'boxing', 'regional', 'back'].includes(link.dataset.destination)) {
+      if (['home', 'fight_news', 'mma', 'boxing', 'regional', 'back'].includes(link.dataset.destination)) {
         fields.destination = link.dataset.destination;
       }
       send('regional_' + action, fields);

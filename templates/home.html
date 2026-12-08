@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='home.css') }}">
 {% endblock %}
 {% block content %}
-<main class="news-container home-feeds">
+<main class="news-container home-feeds" id="fight-news">
     <section class="news-section" id="mma-news" aria-labelledby="mma-heading">
         <h2 id="mma-heading">MMA News</h2>
         {{ article_list(mma_articles, 'MMA') }}
