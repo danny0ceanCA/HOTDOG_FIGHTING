@@ -16,6 +16,19 @@
     --hf-wordmark-font: Impact, 'Arial Narrow', 'Franklin Gothic Heavy', sans-serif;
 }
 
+@font-face {
+    font-family: "Manufacturing Consent";
+    src: url("ManufacturingConsent-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-display: swap;
+}
+.california-blackletter {
+    font-family: "Manufacturing Consent", "Old English Text MT", Georgia, serif;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
 .home-masthead {
     --ink: var(--hf-ink);
     --paper: var(--hf-paper);

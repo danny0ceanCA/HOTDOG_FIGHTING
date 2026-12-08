@@ -10,7 +10,6 @@ function visit(path) {
     const elements = {'calendar-breadcrumb-sport': {textContent: ''}};
     const events = [];
     const listeners = {};
-    const stateLinks = ['', '?state=nv'].map(search => new URL('/regional/mma' + search, location));
     const links = ['mma', 'boxing'].map(sport => {
         const heading = {scrollIntoView() { this.scrolled = true; }};
         elements[sport + '-upcoming'] = heading;
@@ -28,12 +27,12 @@ function visit(path) {
     });
     vm.runInNewContext(script, {
         location, history: {replaceState: (_, title, url) => { location.href = new URL(url, location).href; }},
-        document: {querySelectorAll: selector => selector === '[data-calendar-state]' ? stateLinks : links,
+        document: {querySelectorAll: () => links,
                    getElementById: id => elements[id]},
         CustomEvent,
         window: {addEventListener(type, handler) { listeners[type] = handler; }},
     });
-    return {location, links, stateLinks, elements, events, listeners};
+    return {location, links, elements, events, listeners};
 }
 
 test('choosing Boxing updates the shared address and reopens the same calendar', () => {
@@ -55,13 +54,10 @@ test('previously shared mixed sport links reveal their actual target', () => {
     assert.equal(reader.events.length, 0);
 });
 
-test('changing sport keeps Nevada selected and updates the state links', () => {
+test('changing sport keeps Nevada selected', () => {
     const reader = visit('/regional/mma?state=nv');
     reader.links[1].click({button: 0, preventDefault() {}});
     assert.equal(reader.location.pathname + reader.location.search, '/regional/boxing?state=nv');
-    assert.deepEqual(reader.stateLinks.map(link => link.pathname + link.search), [
-        '/regional/boxing', '/regional/boxing?state=nv',
-    ]);
 });
 
 test('sport changes report once and distinguish a choice from browser history', () => {

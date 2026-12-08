@@ -30,18 +30,6 @@
         const from = publicUrl(location.href);
         const to = publicUrl(link.href);
         if (!from || !to) return;
-        // On phones these two links select panels already in this document.
-        // Preserve the viewport while keeping a shareable URL and a Back entry.
-        if (location.pathname === home && link.dataset?.topic && nav.contains(link) &&
-            link.pathname === home &&
-            window.matchMedia('(max-width: 640px)').matches) {
-            if (from !== to) {
-                window.history.pushState({hotdogBack: from, hotdogTopicEntry: true}, '', to);
-            }
-            event.preventDefault();
-            update();
-            return;
-        }
         if (from === to) return;
         const carryNavPosition = location.pathname === home && link.hasAttribute('data-regional-home') &&
             window.matchMedia('(max-width: 640px)').matches && window.scrollY > 0;
@@ -74,15 +62,8 @@
 
     function update() {
         const onHome = location.pathname === home;
-        const topic = location.hash === '#boxing-news' ? 'boxing' : 'mma';
-        const selectedTopic = onHome && ['#mma-news', '#boxing-news'].includes(location.hash);
-        if (onHome) document.body.dataset.homeSport = topic;
-        if (onHome && !selectedTopic) homeLink.setAttribute('aria-current', 'page');
+        if (onHome) homeLink.setAttribute('aria-current', 'page');
         else homeLink.removeAttribute('aria-current');
-        for (const link of nav.querySelectorAll('[data-topic]')) {
-            if (selectedTopic && topic === link.dataset.topic) link.setAttribute('aria-current', 'location');
-            else link.removeAttribute('aria-current');
-        }
 
         const history = window.navigation;
         const previous = history?.currentEntry && history.entries()[history.currentEntry.index - 1];
@@ -94,7 +75,7 @@
         back.onclick = canReturn ? (event) => {
             if (!ordinaryClick(event)) return;
             event.preventDefault();
-            if (previousUrl === source || window.history.state?.hotdogTopicEntry) window.history.back();
+            if (previousUrl === source) window.history.back();
             else location.replace(source);
         } : null;
     }

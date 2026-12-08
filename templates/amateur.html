@@ -50,14 +50,11 @@
 <main class="amateur-calendar regional-front" data-regional-page="calendar" data-sport="{{ sport }}" data-regional-state="{{ regional_state }}">
     {{ breadcrumbs('MMA' if sport == 'mma' else 'Boxing', calendar=true, state=regional_state) }}
     <header class="regional-heading" data-regional-section="masthead">
-        <h1>{{ state_name }} Regional Fights</h1>
+        <h1>{% if regional_state == 'ca' %}<span class="california-blackletter">{{ state_name }}</span> <span class="california-subtitle">Regional Fights</span>{% else %}{{ state_name }} Regional Fights{% endif %}</h1>
     </header>
-    <nav class="regional-sports regional-states" aria-label="Choose a Regional state">
-        {% for key, label in regional_states.items() %}
-        <a href="{{ url_for('amateur', sport=sport, state=key if key != 'ca' else none) }}" data-calendar-state="{{ key }}"
-           {% if regional_state == key %}aria-current="page"{% endif %}>{{ label }}</a>
-        {% endfor %}
-    </nav>
+    <div class="regional-sports" data-regional-section="navigation">
+        <a class="fight-map-return" href="{{ url_for('amateur') }}" data-regional-action="site_navigation" data-destination="regional"><span aria-hidden="true">←</span> Return to Fight Map</a>
+    </div>
     {% if regional_state == 'ca' %}
     <a class="fight-sheet-strip" href="{{ url_for('latest_fight_sheet') }}" data-regional-action="open_fight_sheet" data-regional-section="coverage">
         <strong>Hotdog’s Friday Fight Sheet</strong><span>California weekend guide <span aria-hidden="true">→</span></span>

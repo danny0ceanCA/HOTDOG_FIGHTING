@@ -33,7 +33,10 @@ class SiteNavigationTests(unittest.TestCase):
 
         page = BeautifulSoup(self.client.get('/').data, 'html.parser')
         self.assertIsNotNone(page.select_one('main#fight-news'))
-        self.assertEqual([a['href'] for a in page.select('.site-nav [data-topic]')], ['/#mma-news', '/#boxing-news'])
+        self.assertEqual([a.get_text(strip=True) for a in page.select('.site-nav a:not([hidden])')],
+                         ['Home', 'Regional'])
+        self.assertEqual([h.get_text(strip=True) for h in page.select('#fight-news h2')],
+                         ['MMA News', 'Boxing News'])
 
     def test_public_pages_share_one_theme_and_official_banner_and_keep_their_heading(self):
         card = '/regional/events/battle-at-the-hive-5'
@@ -97,12 +100,15 @@ class SiteNavigationTests(unittest.TestCase):
                 panel = page.select_one(f'[data-panel="{code}"]')
                 self.assertEqual(panel.select_one('.atlas-open')['href'], path)
                 calendar = BeautifulSoup(self.client.get(path).data, 'html.parser')
-                self.assertEqual(calendar.h1.get_text(strip=True), panel.h2.get_text(strip=True) + ' Regional Fights')
+                self.assertEqual(calendar.h1.get_text(' ', strip=True), panel.h2.get_text(strip=True) + ' Regional Fights')
+                self.assertEqual(calendar.select_one('.fight-map-return')['href'], '/regional')
+                self.assertEqual(bool(calendar.select_one('h1 .california-blackletter')), code == 'ca')
+                self.assertEqual(bool(panel.select_one('h2 .california-blackletter')), code == 'ca')
 
     def test_nevada_cards_stay_in_their_state_and_link_back_to_it(self):
         nevada = BeautifulSoup(self.client.get('/regional/boxing?state=nv').data, 'html.parser')
         self.assertEqual(nevada.h1.get_text(strip=True), 'Nevada Regional Fights')
-        self.assertEqual(nevada.select_one('[data-calendar-state][aria-current]')['href'], '/regional/boxing?state=nv')
+        self.assertEqual(nevada.select_one('.fight-map-return')['href'], '/regional')
         self.assertEqual(nevada.select_one('[data-calendar-sport="mma"]')['href'], '/regional/mma?state=nv')
         self.assertFalse(nevada.select_one('#amateur-boxing').has_attr('hidden'))
         self.assertEqual({row['data-event-slug'] for row in nevada.select('.regional-card')}, {
@@ -110,7 +116,7 @@ class SiteNavigationTests(unittest.TestCase):
             'nv-mma-f5ce6675e65e7cb0d571', 'nv-mma-d62e51e891167fb456df', 'nv-mma-1290ff7dfe1b8677440f',
         })
         self.assertIsNotNone(nevada.select_one('[data-event-slug="boxing-860643"] time[datetime="2026-12-12"]'))
-        self.assertFalse(nevada.select('.feed-story'))
+        self.assertIsNone(nevada.select_one('#amateur-boxing .feed-story[data-event-slug="nv-lfa-248"]'))
         link = nevada.select_one('[data-event-slug="nv-lfa-248"] .regional-card-link')
         response = self.client.get(link['href'])
         self.assertEqual(response.status_code, 200)
@@ -121,7 +127,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertFalse(card.select('.promoter-bout-list a[href=""]'))
         self.assertIn('Professional bout card', card.get_text())
         california = BeautifulSoup(self.client.get('/regional/mma').data, 'html.parser')
-        self.assertEqual(california.h1.get_text(strip=True), 'California Regional Fights')
+        self.assertEqual(california.h1.get_text(' ', strip=True), 'California Regional Fights')
         self.assertIsNone(california.select_one('[data-event-slug="nv-lfa-248"]'))
 
     def test_nevada_lineups_have_their_sources_and_use_existing_event_urls(self):

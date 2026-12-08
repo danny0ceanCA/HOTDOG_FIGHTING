@@ -209,7 +209,7 @@ def create_app(db_file=None, discussion_database_url=None):
                 calendars[category]['coverage'].append(dict(story, event_title=title))
         return render_template('amateur.html', sport=sport, calendars=calendars,
                                regional_state=state, state_name=REGIONAL_STATES[state],
-                               regional_states=REGIONAL_STATES, horizon=horizon, source_register=REGIONAL_SOURCES[state])
+                               horizon=horizon, source_register=REGIONAL_SOURCES[state])
 
     @app.get('/amateur/events/<slug>/stories/<story_slug>')
     @app.get('/regional/events/<slug>/stories/<story_slug>')
