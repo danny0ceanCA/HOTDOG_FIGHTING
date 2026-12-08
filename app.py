@@ -14,9 +14,9 @@ from werkzeug.exceptions import HTTPException
 
 from news import aggregate_news, init_db
 from amateur_events import (
-    AMATEUR_EVENTS, NEVADA_CALENDAR_KEYS, PACIFIC, REGIONAL_STATES, cached_amateur_events,
-    calendar_bout_counts, card_slug, init_amateur_events, refresh_amateur_events,
-    refresh_amateur_lineups, refresh_nevada_events, regional_event,
+    AMATEUR_EVENTS, NEVADA_CALENDAR_KEYS, NEW_REGIONAL_STATES, PACIFIC, REGIONAL_STATES, cached_amateur_events,
+    calendar_bout_counts, calendar_horizon, card_slug, init_amateur_events, refresh_amateur_events,
+    refresh_amateur_lineups, refresh_nevada_events, refresh_regional_boxing, regional_event,
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from regional_editorial import public_articles, publication_time, published_catalog
@@ -45,6 +45,7 @@ def refresh_amateur_data(db_file):
 
 def create_app(db_file=None, discussion_database_url=None):
     app = Flask(__name__)
+    app.jinja_env.globals['regional_state_names'] = REGIONAL_STATES
     app.secret_key = os.getenv('INTERVIEW_SESSION_KEY') or token_urlsafe(32)
     app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
@@ -119,12 +120,14 @@ def create_app(db_file=None, discussion_database_url=None):
         if sport not in AMATEUR_EVENTS or state not in REGIONAL_STATES:
             abort(404)
         today = datetime.now(PACIFIC).date()
+        horizon = calendar_horizon(today) if state in NEW_REGIONAL_STATES else None
         db_file = app.config['DB_FILE']
         imported = cached_amateur_events(db_file)
         state_cards = {name: [] for name in AMATEUR_EVENTS}
         if state != 'ca':
             slugs = {slug for slug, seed in COVERAGE.items() if seed.get('state') == state}
-            slugs.update(card['slug'] for key in NEVADA_CALENDAR_KEYS for card in imported.get(key, ()))
+            keys = NEVADA_CALENDAR_KEYS if state == 'nv' else (state + '-usab',)
+            slugs.update(card['slug'] for key in keys for card in imported.get(key, ()))
             for slug in slugs:
                 event = regional_event(db_file, slug)
                 if event and event['calendar_visible'] and event['state'] == state:
@@ -156,7 +159,8 @@ def create_app(db_file=None, discussion_database_url=None):
                 events[card['slug']] = (name, card['name'])
             cards.sort(key=lambda card: (card['date'], card['name']))
             calendars[name] = {
-                'upcoming': [card for card in cards if card.get('end_date', card['date']) >= today],
+                'upcoming': [card for card in cards if card.get('end_date', card['date']) >= today
+                             and (horizon is None or card['date'] <= horizon)],
                 'past': [card for card in reversed(cards) if card.get('end_date', card['date']) < today],
                 'coverage': [],
             }
@@ -187,7 +191,7 @@ def create_app(db_file=None, discussion_database_url=None):
                 calendars[category]['coverage'].append(dict(story, event_title=title))
         return render_template('amateur.html', sport=sport, calendars=calendars,
                                regional_state=state, state_name=REGIONAL_STATES[state],
-                               regional_states=REGIONAL_STATES)
+                               regional_states=REGIONAL_STATES, horizon=horizon)
 
     @app.get('/amateur/events/<slug>/stories/<story_slug>')
     @app.get('/regional/events/<slug>/stories/<story_slug>')
@@ -218,6 +222,7 @@ def main():
     parser.add_argument('--refresh-events', action='store_true', help='Refresh official UFC event cards and exit')
     parser.add_argument('--refresh-amateur', action='store_true', help='Refresh California amateur calendars and exit')
     parser.add_argument('--refresh-nevada', action='store_true', help='Refresh Nevada fight calendars and exit')
+    parser.add_argument('--refresh-regional-boxing', action='store_true', help='Refresh the five additional state boxing calendars and exit')
     parser.add_argument('--events-status', action='store_true', help='Show cached event source status and exit')
     parser.add_argument('--match-events', action='store_true', help='Tag individual articles with cached UFC events and exit')
     args = parser.parse_args()
@@ -234,8 +239,9 @@ def main():
         if any(count is None for count in counts.values()):
             raise SystemExit(1)
         return
-    if args.refresh_nevada:
-        counts = refresh_nevada_events(app.config['DB_FILE'])
+    if args.refresh_nevada or args.refresh_regional_boxing:
+        refresh = refresh_nevada_events if args.refresh_nevada else refresh_regional_boxing
+        counts = refresh(app.config['DB_FILE'])
         print(counts)
         if any(count is None for count in counts.values()):
             raise SystemExit(1)
@@ -260,6 +266,8 @@ def main():
     scheduler.add_job(refresh_amateur_data, 'interval', hours=6, args=[app.config['DB_FILE']],
                       next_run_time=datetime.now(timezone.utc), max_instances=1, coalesce=True)
     scheduler.add_job(refresh_nevada_events, 'interval', hours=6, args=[app.config['DB_FILE']],
+                      next_run_time=datetime.now(timezone.utc), max_instances=1, coalesce=True)
+    scheduler.add_job(refresh_regional_boxing, 'interval', hours=6, args=[app.config['DB_FILE']],
                       next_run_time=datetime.now(timezone.utc), max_instances=1, coalesce=True)
     scheduler.add_job(aggregate_news, 'interval', minutes=int(os.getenv('REFRESH_MINUTES', '90')),
                       args=[app.config['DB_FILE']], next_run_time=datetime.now(timezone.utc),

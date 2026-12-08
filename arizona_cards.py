@@ -1,0 +1,35 @@
+"""Arizona Regional fight cards with promoter-published lineups."""
+
+CARDS = {
+    'az-rage-in-the-cage-2026-12-11': {
+        'state': 'az',
+        'category': 'mma',
+        'sport': 'MMA & Muay Thai',
+        'title': 'Rage in the Cage',
+        'date': '2026-12-11',
+        'venue': 'Stratus Event Center, Phoenix, AZ',
+        'source': 'Rage in the Cage fight card',
+        'official_url': 'https://rageinthecage.com/fight-card.html',
+        'lineup_note': 'The promoter lists these matchups on a mixed MMA and Muay Thai card. Individual rulesets and weights are unlisted.',
+        'bouts': [
+            ('Edgar Lopez', 'Jackson Holt', None, None),
+            ('Daizang Qiam', 'Nicolas Rosenthal', None, None),
+            ('Thomas McGowan', 'Reno Quilici', None, None),
+            ('Drydoen Pruitt', 'Louis Brewer', None, None),
+            ('David Emmanuel', 'Jose Ramirez', None, None),
+            ('Zach Cardenas', 'Corey Matthews', None, None),
+            ('Victor Gonzalez', 'Antron Petty', None, None),
+            ('Isaiah Solaita', 'Isaiah Jackson', None, None),
+            ('Juan Camarillo', 'Manny Morales', None, None),
+            ('Shallah Harris', 'Mason Monnier', None, None),
+            ('Brody Hicks', 'Joey Drumwright', None, None),
+            ('Jared Montoya', 'Neyland Marcum', None, None),
+            ('Seve Zazueta', 'Ethen Cox', None, None),
+            ('Julian Gonzalez', 'Xavier Rodriguez', None, None),
+            ('Sebastian Bermudez', 'Jesus Parra', None, None),
+            ('Xavier Castillo', 'Jacob Coffey', None, None),
+            ('Josh Marhardy', 'Garrett Munson', None, None),
+            ('Mike Perez', 'David Molinera', None, None),
+        ],
+    },
+}

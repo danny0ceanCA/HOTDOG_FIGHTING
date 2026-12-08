@@ -3,6 +3,7 @@ import json
 import logging
 import re
 import sqlite3
+from calendar import monthrange
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import date, datetime, timedelta
@@ -61,7 +62,8 @@ AMATEUR_EVENTS = {
     ],
 }
 AMATEUR_SPORTS = {'mma': 'Amateur MMA', 'boxing': 'Amateur Boxing'}
-REGIONAL_STATES = {'ca': 'California', 'nv': 'Nevada'}
+NEW_REGIONAL_STATES = {'or': 'Oregon', 'wa': 'Washington', 'id': 'Idaho', 'ut': 'Utah', 'az': 'Arizona'}
+REGIONAL_STATES = {'ca': 'California', 'nv': 'Nevada', **NEW_REGIONAL_STATES}
 STARTER_CARDS = {card_slug(sport, card['url']): (sport, card)
                  for sport, cards in AMATEUR_EVENTS.items() for card in cards}
 
@@ -117,6 +119,8 @@ def parse_usa_boxing(html, state='CA'):
     soup = BeautifulSoup(html, 'html.parser')
     rows = soup.select('.card-body .card-title a')
     if not rows:
+        if soup.find(string=lambda text: text and text.strip() == 'No events match this search criteria.'):
+            return []
         raise ValueError('No event cards found in the USA Boxing calendar')
     events = {}
     for anchor in rows:
@@ -341,8 +345,8 @@ def confirmed_bouts(lineup):
 def brief_submission_cards(db_file, *, include_unconfirmed=False):
     """Research requires named matchups. A promoter can speak for any Regional card."""
     cards = {slug: dict(title=event['title'], date=str(event['date']),
-                        sport=event['sport'], bouts=event['bouts'])
-             for slug, event in COVERAGE.items() if event.get('bouts')}
+                        sport=event['sport'], bouts=event.get('bouts', []))
+             for slug, event in COVERAGE.items() if event.get('bouts') or include_unconfirmed}
     if include_unconfirmed:
         for slug, (sport, card) in STARTER_CARDS.items():
             cards.setdefault(slug, dict(title=card['name'], date=str(card['date']),
@@ -425,25 +429,45 @@ def refresh_amateur_events(db_file):
     return counts
 
 
-def fetch_nevada_boxing():
-    return [dict(event, slug=card_slug('boxing', event['url']), category='boxing', state='nv')
-            for event in parse_usa_boxing(fetch_html(NV_BOXING_URL), state='NV')]
+def calendar_horizon(today):
+    year, month_index = divmod(today.year * 12 + today.month - 1 + 3, 12)
+    month = month_index + 1
+    return date(year, month, min(today.day, monthrange(year, month)[1]))
+
+
+def fetch_state_boxing(state):
+    url = BOXING_URL.replace('evt_State=CA', 'evt_State=' + state.upper())
+    return [dict(event, slug=card_slug('boxing', event['url']), category='boxing', state=state)
+            for event in parse_usa_boxing(fetch_html(url), state=state.upper())]
 
 
 def refresh_nevada_events(db_file):
-    init_amateur_events(db_file)
     today = datetime.now(PACIFIC).date()
     first_day = today - timedelta(days=RECENT_PAST_DAYS)
-    counts = {}
-    for key, fetch_calendar in zip(NEVADA_CALENDAR_KEYS, (
-        fetch_nevada_boxing,
+    return refresh_regional_sources(db_file, zip(NEVADA_CALENDAR_KEYS, (
+        lambda: fetch_state_boxing('nv'),
         lambda: parse_nsac_calendar(fetch_html(nsac_feed('professional')), 'professional', first_day),
         lambda: parse_nsac_calendar(fetch_html(nsac_feed('amateur')), 'amateur', first_day),
-    )):
+    )), today)
+
+
+def refresh_regional_boxing(db_file):
+    today = datetime.now(PACIFIC).date()
+    sources = [(state + '-usab', lambda state=state: fetch_state_boxing(state)) for state in NEW_REGIONAL_STATES]
+    return refresh_regional_sources(db_file, sources, today, last_day=calendar_horizon(today))
+
+
+def refresh_regional_sources(db_file, sources, today, last_day=None):
+    init_amateur_events(db_file)
+    first_day = today - timedelta(days=RECENT_PAST_DAYS)
+    counts = {}
+    for key, fetch_calendar in sources:
         try:
-            events = {event['slug']: event for event in fetch_calendar()}
+            events = {event['slug']: event for event in fetch_calendar()
+                      if last_day is None or (event['date'] <= last_day.isoformat()
+                                              and event['end_date'] >= today.isoformat())}
         except (OSError, ValueError) as exc:
-            log.warning('Nevada calendar %s refresh failed (%s). Kept previous listings.', key, type(exc).__name__)
+            log.warning('Regional calendar %s refresh failed (%s). Kept previous listings.', key, type(exc).__name__)
             counts[key] = None
             continue
         for slug, event in events.items():
@@ -457,7 +481,7 @@ def refresh_nevada_events(db_file):
             previous = conn.execute('SELECT events_json FROM amateur_event_cache WHERE sport=?', (key,)).fetchone()
             for event in json.loads(previous[0]) if previous else ():
                 ended = date.fromisoformat(event['end_date'])
-                if key == 'nv-usab' and first_day <= ended < today:
+                if key.endswith('-usab') and first_day <= ended < today:
                     events.setdefault(event['slug'], event)
             conn.executemany('''INSERT INTO amateur_event_pages VALUES(?, ?, ?)
                 ON CONFLICT(slug) DO UPDATE SET event_json=excluded.event_json''',
@@ -466,5 +490,5 @@ def refresh_nevada_events(db_file):
                 ON CONFLICT(sport) DO UPDATE SET events_json=excluded.events_json''',
                 (key, json.dumps(list(events.values()))))
         counts[key] = sum(event.get('calendar_visible', True) for event in events.values())
-        log.info('Imported %d Nevada listings from %s', counts[key], key)
+        log.info('Imported %d Regional listings from %s', counts[key], key)
     return counts

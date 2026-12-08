@@ -1,0 +1,66 @@
+from datetime import date, datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from bs4 import BeautifulSoup
+
+from amateur_events import (
+    NEW_REGIONAL_STATES, brief_submission_cards, cached_amateur_events, calendar_horizon,
+    parse_usa_boxing, refresh_regional_boxing,
+)
+from app import create_app
+
+
+class RegionalStateTests(TestCase):
+    def setUp(self):
+        self.db = Path(self.enterContext(TemporaryDirectory())) / 'news.db'
+        self.client = create_app(self.db, discussion_database_url='').test_client()
+
+    def test_state_pages_keep_their_sport_and_confirmed_rosters(self):
+        catalog = brief_submission_cards(self.db)
+        for state, name in NEW_REGIONAL_STATES.items():
+            with self.subTest(state=state):
+                for sport in ('mma', 'boxing'):
+                    calendar = self.client.get(f'/regional/{sport}?state={state}')
+                    self.assertEqual(calendar.status_code, 200)
+                    html = BeautifulSoup(calendar.data, 'html.parser')
+                    self.assertEqual(html.h1.get_text(strip=True), name + ' Regional Fights')
+                    self.assertEqual(html.select_one('[data-calendar-state][aria-current]')['data-calendar-state'], state)
+                    self.assertIn('state=' + state, html.select_one('[data-calendar-sport="boxing"]')['href'])
+                slugs = [slug for slug in catalog if slug.startswith(state + '-')]
+                self.assertTrue(slugs)
+                for slug in slugs:
+                    response = self.client.get('/regional/events/' + slug)
+                    self.assertEqual(response.status_code, 200)
+                    html = BeautifulSoup(response.data, 'html.parser')
+                    self.assertIn('state=' + state, html.select_one('[data-back]')['href'])
+                    self.assertNotIn('None lb', html.get_text())
+                    lineup = html.select('.amateur-bout-list .bout-fighters')
+                    self.assertEqual([b.get_text(' ', strip=True) for b in lineup],
+                                     [f'{red} vs. {blue}' for red, blue, *_ in catalog[slug]['bouts']])
+
+    def test_boxing_import_window_and_unavailable_source(self):
+        today = date(2026, 12, 8)
+        self.assertEqual(calendar_horizon(today), date(2027, 3, 8))
+        self.assertEqual(calendar_horizon(date(2026, 11, 30)), date(2027, 2, 28))
+
+        def source(state):
+            if state != 'or':
+                return []
+            return [dict(slug=slug, category='boxing', state=state, name=slug, venue='Portland, OR',
+                         url='https://example.org/card', source='USA Boxing', date=start, end_date=end)
+                    for slug, start, end in [('ongoing', '2026-12-07', '2026-12-09'),
+                                              ('boundary', '2027-03-08', '2027-03-08'),
+                                              ('outside', '2027-03-09', '2027-03-09')]]
+
+        with patch('amateur_events.datetime') as clock, patch('amateur_events.fetch_state_boxing', side_effect=source):
+            clock.now.return_value = datetime.combine(today, datetime.min.time())
+            self.assertEqual(refresh_regional_boxing(self.db)['or-usab'], 2)
+        with patch('amateur_events.fetch_state_boxing', side_effect=OSError()):
+            self.assertIsNone(refresh_regional_boxing(self.db)['or-usab'])
+        self.assertEqual({c['slug'] for c in cached_amateur_events(self.db)['or-usab']}, {'ongoing', 'boundary'})
+        self.assertEqual(parse_usa_boxing('<p>No events match this search criteria.</p>', 'UT'), [])
+        with self.assertRaises(ValueError):
+            parse_usa_boxing('<p>Service unavailable</p>', 'UT')

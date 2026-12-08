@@ -1,6 +1,6 @@
 {% set home = url_for('home') %}
 {% set nav_state = regional_state|default(event.state if event else 'ca') %}
-{% set state_query = 'nv' if on_regional and nav_state == 'nv' else none %}
+{% set state_query = nav_state if on_regional and nav_state in regional_state_names and nav_state != 'ca' else none %}
 {% set regional = url_for('amateur', state=state_query) %}
 {% set back = home %}
 {% if article and not event and article.sport %}

@@ -31,6 +31,11 @@ class LocalCards:
 
     def catalog(self):
         cards = {slug: (sport, card) for slug, (sport, card) in STARTER_CARDS.items()}
+        for slug, seed in COVERAGE.items():
+            if seed.get('state') and seed.get('category') in AMATEUR_SPORTS:
+                cards.setdefault(slug, (seed['category'], dict(
+                    name=seed['title'], date=seed['date'], end_date=seed.get('end_date', seed['date']),
+                    sport_label=seed['sport'])))
         with closing(self.connect()) as conn:
             for query in ('SELECT slug,sport,event_json FROM amateur_event_pages',
                           "SELECT slug,sport,details FROM desk_event_details WHERE details <> 'null'"):
@@ -252,8 +257,8 @@ def register_card_controls(app, cards, require_owner):
                 if sport not in AMATEUR_SPORTS:
                     raise ValueError('Choose MMA or boxing.')
                 details = event_fields(fields)
-                if event.get('state') == 'nv':
-                    details.update(state='nv', sport_label=event['sport'])
+                if event.get('state', 'ca') != 'ca':
+                    details.update(state=event['state'], sport_label=event['sport'])
                 if not slug:
                     # Names, dates and venues may change; public URLs stay fixed.
                     base = re.sub('[^a-z0-9]+', '-', details['name'].casefold()).strip('-')[:60] or sport

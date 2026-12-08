@@ -4,12 +4,13 @@
 {% endmacro %}
 
 {% macro breadcrumbs(current, sport=none, event=none, slug=none, calendar=false, state='ca') -%}
-{% set state_query = 'nv' if (event.state if event else state) == 'nv' else none %}
+{% set current_state = event.state if event else state %}
+{% set state_query = current_state if current_state in regional_state_names and current_state != 'ca' else none %}
 <nav class="regional-breadcrumbs" aria-label="Breadcrumb" data-regional-section="navigation">
     <ol>
         <li><a href="{{ url_for('home') }}" data-regional-action="site_navigation" data-destination="home">Home</a></li>
         <li><a href="{{ url_for('amateur') }}" data-regional-action="site_navigation" data-destination="regional">Regional</a></li>
-        {% if state_query %}<li><a href="{{ url_for('amateur', state=state_query) }}" data-regional-action="site_navigation" data-destination="regional">Nevada</a></li>{% endif %}
+        {% if state_query %}<li><a href="{{ url_for('amateur', state=state_query) }}" data-regional-action="site_navigation" data-destination="regional">{{ regional_state_names[state_query] }}</a></li>{% endif %}
         {% if sport %}
         <li><a href="{{ url_for('amateur', sport=sport, state=state_query) }}" data-regional-action="site_navigation" data-destination="regional">{{ 'MMA' if sport == 'mma' else 'Boxing' }}</a></li>
         {% endif %}

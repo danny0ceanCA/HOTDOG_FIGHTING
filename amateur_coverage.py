@@ -1,6 +1,9 @@
 """Editorial coverage and source-verified bout cards for amateur events."""
 
 from amateur_interview_briefs import BATTLE_AT_THE_HIVE_5_BRIEFS
+from arizona_cards import CARDS as ARIZONA_CARDS
+from mountain_cards import CARDS as MOUNTAIN_CARDS
+from northwest_cards import CARDS as NORTHWEST_CARDS
 
 # Historical numeric interview URLs used this exact order. Keep it fixed when updating a card.
 HIVE_5_ORIGINAL_BOUTS = (
@@ -45,6 +48,7 @@ def archived_bouts(*results):
             for number, (winner, opponent, method) in enumerate(results, 1)]
 
 COVERAGE = {
+    **ARIZONA_CARDS, **MOUNTAIN_CARDS, **NORTHWEST_CARDS,
     'nv-lfa-248': {
         'state': 'nv', 'title': 'LFA 248: Costa vs. Hartshorn', 'category': 'mma',
         'sport': 'Pro MMA', 'date': '2026-12-18',
@@ -706,7 +710,8 @@ ARTICLES_BY_EVENT = {
 def event_bout_lineup(event, official):
     curated = []
     for number, (red, blue, weight, story_slug) in enumerate(event.get('bouts', ()), 1):
-        details = f'{weight} lb'
+        division = event.get('bout_disciplines', {}).get((red, blue))
+        details = ' · '.join(filter(None, (division, f'{weight} lb' if weight is not None else '')))
         if (red, blue) == event.get('club_title_bout'):
             details += ' · Club title'
         curated.append(dict(number=number, red=red, blue=blue, details=details,

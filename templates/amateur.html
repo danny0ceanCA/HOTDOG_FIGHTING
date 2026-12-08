@@ -93,6 +93,7 @@
             </section>
             <section class="fight-schedule" aria-labelledby="{{ name }}-upcoming">
                 <h2 id="{{ name }}-upcoming" tabindex="-1">Upcoming events</h2>
+                {% if horizon %}<p>Through <time datetime="{{ horizon.isoformat() }}">{{ horizon|publication_label }}</time></p>{% endif %}
                 {% if calendar.upcoming %}
                 {{ event_list(calendar.upcoming[:4], 'upcoming') }}
                 {% if calendar.upcoming|length > 4 %}

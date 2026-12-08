@@ -1,0 +1,101 @@
+"""Idaho and Utah regional cards announced by promoters, venues and commissions."""
+
+UTAH_COMMISSION_CALENDAR = (
+    'https://community.utah.gov/wp-content/uploads/2026/12/'
+    'PSUAC_Calendar_Updated_FIERCE_2027-1.pdf'
+)
+
+CARDS = {
+    'ut-fierce-fc-55': {
+        'state': 'ut', 'category': 'mma', 'sport': 'MMA',
+        'title': 'Fierce FC 55', 'date': '2026-12-12',
+        'venue': 'Salt Lake Masonic Temple, Salt Lake City, UT',
+        'official_url': 'https://www.fiercefightingchampionship.com/tickets-dec-12th-masonic-temple',
+        'source': 'Fierce Fighting Championship',
+        'bouts': [
+            ('Kent Mafileo', 'Phillip Latu', None, None),
+            ('Talon Carvalho', 'Victor Flores', None, None),
+            ('Jett Swain', 'Michael Pfeiffer', None, None),
+            ('Brody Gourson', 'Masen Hansen', None, None),
+            ('Hunter Birdsley', 'Dillhan Tiedeman', None, None),
+            ('Brock Labrum', 'Josh Hernandez', None, None),
+            ('Ryker Church', 'Landen Nez', None, None),
+            ('Eric Lazo', 'Agamyrat Atayev', None, None),
+            ('Pouya Bahamin', 'Ben Evans', None, None),
+            ('Carston Olsen', 'Kevin Wilson', None, None),
+            ('Blake Mitchell', 'Mark Gonzalez', None, None),
+            ('Levi Hunick', 'Roman Rowell', None, None),
+        ],
+    },
+    'ut-rival-series-vi': {
+        'state': 'ut', 'category': 'boxing', 'sport': 'Pro Boxing',
+        'title': 'Rival Series VI', 'date': '2026-12-12',
+        'venue': 'Golden Spike Event Center, Ogden, UT',
+        'official_url': 'https://app.fightbook.com/events/c24f18fe-b26b-476c-970a-9d0f87f2cb8c',
+        'source': 'Promoter bout card on FightBook',
+        'lineup_note': 'The promoter has named both boxers in two matchups. Six other bouts await opponents.',
+        'bouts': [
+            ('Bobby Tabile', 'Armando Huerta', None, None),
+            ('Emmanuel Gonzalez', 'Orlando Ambriz', None, None),
+        ],
+    },
+    'id-front-street-fights-37': {
+        'state': 'id', 'category': 'mma', 'sport': 'MMA',
+        'title': 'Front Street Fights 37', 'date': '2026-12-18',
+        'venue': 'Idaho Central Arena, Boise, ID',
+        'official_url': (
+            'https://combatreg.com/events/Front-Street-Fights-37:'
+            '7568e585-f0b8-4ff0-8ea0-5ee7abc7c880'
+        ),
+        'source': 'Combat Registry bout card',
+        'bouts': [
+            ('Derek Meunier', 'Travis Arellano', None, None),
+            ('Reese Bandurraga', 'Marco Martinez', None, None),
+            ('Branden Tupou', 'Kiyren McKee', None, None),
+            ('Dominick Stoff', 'Lance Taylor', None, None),
+            ('Jace Cabana', 'Gavin Hazell', None, None),
+            ('Joe Hippler', 'Nicholas Ruddell', None, None),
+            ('Seth Dempsay', 'Jordan King', None, None),
+            ('Mohammed Neamat', 'Hayden Hazell', None, None),
+            ('Hunter Edwards', 'Eric Hungary', None, None),
+        ],
+    },
+    'ut-steelfist-fight-night-2027-01-23': {
+        'state': 'ut', 'category': 'mma', 'sport': 'Hybrid MMA',
+        'title': 'SteelFist Fight Night', 'date': '2027-01-23',
+        'venue': 'The Union Event Center, Salt Lake City, UT',
+        'official_url': UTAH_COMMISSION_CALENDAR + '#page=2',
+        'source': 'Utah Athletic Commission',
+        'lineup_note': 'The commission has listed the event. Announced matchups will appear here.',
+        'bouts': [],
+    },
+    'ut-fierce-fc-56': {
+        'state': 'ut', 'category': 'mma', 'sport': 'MMA',
+        'title': 'Fierce FC 56', 'date': '2027-02-06',
+        'venue': 'Black Rock Mountain Resort, Heber City, UT',
+        'official_url': 'https://www.fiercefightingchampionship.com/event-calendar/2027/2/6/fierce-fc-56',
+        'source': 'Fierce Fighting Championship',
+        'lineup_note': 'Fierce has announced the date and venue. Matchups are pending.',
+        'bouts': [],
+    },
+    'id-king-of-the-cage-2027-02-18': {
+        'state': 'id', 'category': 'mma', 'sport': 'MMA',
+        'title': 'King of the Cage', 'date': '2027-02-18',
+        'venue': "Coeur d'Alene Casino Resort Hotel, Worley, ID",
+        'official_url': 'https://www.kingofthecage.com/',
+        'source': 'King of the Cage event announcement',
+        'lineup_sources': [('February 18 event poster',
+                            'https://static.wixstatic.com/media/91a7d5_1e3ddcdc0d9742b3a12daf45d86eed26~mv2.png')],
+        'lineup_note': 'King of the Cage has announced the venue. Fighter matchups are pending.',
+        'bouts': [],
+    },
+    'ut-crown-fc-18': {
+        'state': 'ut', 'category': 'mma', 'sport': 'Hybrid MMA',
+        'title': 'CFC 18: Showdown at Legacy', 'date': '2027-02-20',
+        'venue': 'Grafton Building, Washington County Fairgrounds, Hurricane, UT',
+        'official_url': 'https://www.crownfc.net/events/cfc-18',
+        'source': 'Crown Fighting Championships',
+        'lineup_note': 'Crown is finalizing the lineup.',
+        'bouts': [],
+    },
+}
