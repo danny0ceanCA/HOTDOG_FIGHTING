@@ -195,6 +195,19 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertIsNotNone(article.select_one('.article-dateline time[datetime="2026-12-06"]'))
         self.assertIsNotNone(article.select_one('.story-sources a[href="https://www.upnextfighting.com/events/unf-37"]'))
 
+    def test_promoter_announcements_and_archived_camo_lineup_show_on_event_pages(self):
+        for slug, matchup in [
+            ('mma-unf-37-mv5sus8m', 'Sergio Perez vs. Patrick Becker'),
+            ('mma-fxc-mma-mw5k3ndt', 'Ernie Juarez vs. Tsvetomir Todorov'),
+        ]:
+            page = self.page(f'/regional/events/{slug}')
+            row = page.select_one('.promoter-bout-list li')
+            self.assertIn(matchup, row.get_text(' ', strip=True))
+            self.assertTrue(row.a['href'].startswith('https://'))
+            self.assertIsNone(row.find('form'))
+        archive = self.page('/regional/events/mma-559-fights-129-l1828')
+        self.assertEqual(len(archive.select('.amateur-bout-list li')), 5)
+
     def test_event_coverage_and_lineup_precede_the_full_width_community_board(self):
         for path in (EVENT_PATH, '/regional/events/boxing-692278'):
             with self.subTest(path=path):

@@ -40,10 +40,16 @@ CAMO_LINEUP = '''
     <p>Bout <!-- -->2</p>
     <span data-slot="badge">Club Title</span>
     <p>135 lbs · 3 × 2:00</p>
-    <template id="P:2"></template>
+    <a href="/fighters/1234-abcd"><div>
+        <template id="P:2"></template>
+        <p class="italic text-muted-foreground">Blue nickname</p>
+        <template id="P:4"></template>
+    </div></a>
 </div>
 <div hidden id="S:2"><p title="Blue Corner">Blue Fighter</p></div>
+<div hidden id="S:4"><p class="text-muted-foreground">Fresno, CA · <span>2–1–0</span></p></div>
 <script>$RS("S:2","P:2")</script>
+<script>$RS("S:4","P:4")</script>
 <div hidden id="S:3">
     <div data-slot="card">
         <p title="Red Corner">Another Fighter</p>
@@ -229,6 +235,8 @@ class AmateurCalendarTests(unittest.TestCase):
                              ['bout-2', 'bout-5'])
             first = page.select_one('#bout-2').get_text(' ', strip=True)
             self.assertIn('Red Fighter vs. Blue Fighter', first)
+            self.assertIn('2–1–0 · Fresno, CA', first)
+            self.assertIsNotNone(page.select_one('#bout-2 a[href="https://camomma.org/fighters/1234-abcd"]'))
             self.assertIn('135 lbs · 3 × 2:00 · Club Title', first)
             self.assertIn('Another Fighter vs. Other Fighter', page.select_one('#bout-5').get_text(' ', strip=True))
             calendar = BeautifulSoup(client.get('/regional').data, 'html.parser')

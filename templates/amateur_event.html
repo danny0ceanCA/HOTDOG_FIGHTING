@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% from 'coverage_layout.html' import assets, story_card, event_dates, hero, breadcrumbs %}
 {% from 'bout_poll.html' import ballot with context %}
+{% macro fighter_name(name, fighter) -%}
+    {% if fighter.url %}<a href="{{ fighter.url }}" data-regional-action="official_card">{{ name }}</a>{% else %}{{ name }}{% endif %}
+    {%- if fighter.record or fighter.hometown %} <small class="fighter-details">
+        {{- fighter.record or '' }}{% if fighter.record and fighter.hometown %} · {% endif %}{{ fighter.hometown or '' -}}
+    </small>{% endif %}
+{%- endmacro %}
 {% block head %}
 {{ assets() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='regional-corners.css') }}">
@@ -88,6 +94,18 @@
             </section>
             <section aria-labelledby="bout-card-heading" data-regional-section="lineup">
                 <h2 id="bout-card-heading" tabindex="-1">Bout Lineup</h2>
+                {% if event.promoter_bouts %}
+                <h3>Also announced by the promoter</h3>
+                <ul class="promoter-bout-list">
+                    {% for bout in event.promoter_bouts %}
+                    <li>
+                        <span>{{ bout.red }} vs. {{ bout.blue }}</span>
+                        <span class="story-meta">{{ bout.details }}</span>
+                        <a href="{{ bout.url }}" data-regional-action="official_card">{{ bout.source }} &rarr;</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
                 <a class="lineup-source" href="{{ event.official_url }}" data-regional-action="official_card">{{ event.source }} &rarr;</a>
                 {% if lineup %}
                 {% if lineup|length > 4 %}<div class="lineup-scroll" role="region" aria-label="All {{ lineup|length }} bouts" tabindex="0">{% endif %}
@@ -97,7 +115,7 @@
                     <li id="{{ related.bout_anchor if related and related.bout_anchor else bout.anchor }}">
                         <div>
                             <div class="story-meta">Bout {{ bout.number }}</div>
-                            <span>{{ bout.red }} vs. {{ bout.blue }}</span>
+                            <span class="bout-fighters">{{ fighter_name(bout.red, bout.red_fighter|default({})) }} vs. {{ fighter_name(bout.blue, bout.blue_fighter|default({})) }}</span>
                         </div>
                         {% if bout.details %}<span class="story-meta">{{ bout.details }}</span>{% endif %}
                         {% if related %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=bout.story_slug) }}" data-regional-action="open_article" data-story-slug="{{ bout.story_slug }}">Related article</a>{% endif %}
@@ -108,7 +126,8 @@
                 </ul>
                 {% if lineup|length > 4 %}</div>{% endif %}
                 {% else %}
-                <p>No public bout lineup is available for this event.</p>
+                {% if event.promoter_bouts %}<p>No public amateur bout lineup is available yet.</p>
+                {% else %}<p>No public bout lineup is available for this event.</p>{% endif %}
                 {% endif %}
             </section>
         </div>

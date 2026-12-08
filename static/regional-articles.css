@@ -173,9 +173,11 @@
 .amateur-coverage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
 .amateur-coverage-grid h2 { margin: 0 0 12px; font-size: 1.35rem; letter-spacing: -.025em; }
 .lineup-source { display: inline-block; font-size: .87rem; color: var(--ink); }
-.amateur-bout-list { list-style: none; padding: 0; border-top: 3px solid var(--ink); }
-.amateur-bout-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--hf-line); }
-.amateur-bout-list li a { flex-basis: 100%; font-size: .85rem; }
+:is(.amateur-bout-list, .promoter-bout-list) { list-style: none; padding: 0; border-top: 3px solid var(--ink); }
+:is(.amateur-bout-list, .promoter-bout-list) li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--hf-line); }
+:is(.amateur-bout-list, .promoter-bout-list) li a { flex-basis: 100%; font-size: .85rem; }
+.amateur-bout-list .bout-fighters a { font-size: inherit; }
+.bout-fighters .fighter-details { color: var(--hf-muted); }
 .amateur-bout-list li:target { background: var(--hf-ticket); outline: 2px solid var(--ink); scroll-margin: 16px; }
 @media (max-width: 760px) { .amateur-coverage-grid { grid-template-columns: 1fr; } }
 .story-columns { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(195px, 1fr); gap: clamp(24px, 5vw, 62px); }

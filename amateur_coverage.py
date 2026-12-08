@@ -29,6 +29,13 @@ COVERAGE = {
         'venue': 'Eagle Mountain Casino, Porterville, CA',
         'official_url': 'https://camomma.org/events/559-fights-129-l1828',
         'bouts': [],
+        'archived_lineup': [
+            dict(number=1, red='Terry Robinson', blue='Julian Medrano', details='135 lbs · 3 × 2:00'),
+            dict(number=2, red='Nathan Goodman', blue='Jacob Hernandez', details='185 lbs · 3 × 2:00'),
+            dict(number=3, red='Damien Iapichino', blue='Julian Alvarado', details='165 lbs · 3 × 2:00'),
+            dict(number=4, red='Lorenzo Quintana', blue='Joshiah Godinez', details='125 lbs · 3 × 2:00'),
+            dict(number=5, red='Gavin Garcia', blue='Robert Baez', details='135 lbs · 3 × 2:00'),
+        ],
     },
     'battle-at-the-hive-5': {
         'title': 'Battle at the Hive 5',
@@ -49,6 +56,10 @@ COVERAGE = {
         'venue': 'Burbank Marriott, Burbank, CA',
         'official_url': 'https://camomma.org/events/unf-37-mv5sus8m',
         'bouts': [],
+        'promoter_bouts': [
+            dict(red='Sergio Perez', blue='Patrick Becker', details='Grappling match',
+                 source='Bash Boxing event listing', url='https://www.bashboxing.com/unf-37/'),
+        ],
     },
     'mma-ssp-mma-l1919': {
         'title': 'SSP MMA',
@@ -84,6 +95,10 @@ COVERAGE = {
         'venue': 'Hard Rock Live, Wheatland, CA',
         'official_url': 'https://camomma.org/events/fxc-mma-mw5k3ndt',
         'bouts': [],
+        'promoter_bouts': [
+            dict(red='Ernie Juarez', blue='Tsvetomir Todorov', details='Pro main event · Featherweight title',
+                 source='FXC event announcement', url='https://fxc.show/events/6a9db06d39edb467480dc89b'),
+        ],
     },
 }
 
@@ -493,6 +508,8 @@ def event_bout_lineup(event, official):
             details += ' · Club title'
         curated.append(dict(number=number, red=red, blue=blue, details=details,
                             anchor=f'bout-{number}', story_slug=story_slug))
+    if not official and 'archived_lineup' in event:
+        official = event['archived_lineup']
     if official is None:
         return curated
 

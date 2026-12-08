@@ -190,7 +190,7 @@ def _camo_bouts(soup):
         for placeholder in row.select('template[id]'):
             segment = segments.get(placeholder['id'])
             if segment is not None:
-                placeholder.replace_with(segment)
+                placeholder.replace_with(*segment.contents)
         corners = [row.select_one(f'[title="{corner} Corner"]') for corner in ('Red', 'Blue')]
         if any(corner is None for corner in corners):
             raise ValueError('Incomplete CAMO bout row')
@@ -204,7 +204,20 @@ def _camo_bouts(soup):
         number = int(number)
         if number in bouts:
             raise ValueError('Duplicate CAMO bout number')
-        bouts[number] = dict(number=number, red=red, blue=blue, details=' · '.join(details))
+        bout = dict(number=number, red=red, blue=blue, details=' · '.join(details))
+        for side, corner in zip(('red', 'blue'), corners):
+            fighter = {}
+            link = corner.find_parent('a', href=re.compile(r'^/fighters/[a-f0-9-]+$'))
+            if link:
+                fighter['url'] = urljoin(CAMO_URL, link['href'])
+            meta = next((line for line in corner.find_next_siblings('p', class_='text-muted-foreground')
+                         if 'italic' not in line.get('class', ())), None)
+            if meta and (match := re.fullmatch(r'(.*?)\s*(\d+[–-]\d+[–-]\d+)', meta.get_text(' ', strip=True))):
+                fighter['record'] = match[2]
+                fighter['hometown'] = match[1].strip(' ·')
+            if fighter:
+                bout[side + '_fighter'] = fighter
+        bouts[number] = bout
     if not found_bout and soup.select('[title$=" Corner"]'):
         raise ValueError('No CAMO bout rows found')
     return [bouts[number] for number in sorted(bouts)]
