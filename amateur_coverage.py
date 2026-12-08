@@ -166,6 +166,42 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-559-fights-129-l1828': {
+        'adrian-lee-knocks-out-antonio-vasquez-after-leaving-one': {
+            'type': 'Report',
+            'published_on': '2026-12-08',
+            'title': 'Adrian Lee Scores 31-Second Knockout at 559 Fights 129 After Leaving ONE',
+            'summary': (
+                'Adrian Lee knocked out Antonio Vasquez 31 seconds into the first round at '
+                '559 Fights 129 on Dec. 6, days after publicly discussing his departure from '
+                'ONE Championship and his goal of reaching the UFC.'
+            ),
+            'body': (
+                'The lightweight bout at Eagle Mountain Casino in Porterville was Lee’s first '
+                'professional fight outside ONE. Combat Registry lists him at 5–1 after the '
+                'win, with all five victories coming inside the distance. It was also his first '
+                'fight since a first-round TKO of Shozo Isojima in February.\n\n'
+                'Lee made his professional debut with ONE in June 2024, joining the promotion '
+                'where his older siblings Angela and Christian became champions. He won his '
+                'first three fights by submission before Tye Ruotolo handed him his only loss '
+                'in September 2025. The win over Isojima brought his ONE record to 4–1.\n\n'
+                'In a Nov. 27 interview with Alonzo Hernandez, Lee credited ONE with giving him '
+                'a platform and said the promotion had changed since he grew up watching his '
+                'siblings compete there. He said he chose to test free agency because he wanted '
+                'more experience and a busier schedule. His manager’s connections with 559 Fights '
+                'helped land the Vasquez bout.\n\n'
+                'Lee said he hoped to fight four or five times in 2027 and reach the UFC that year. '
+                'He also discussed that goal with MMA Junkie before the fight. In Porterville, '
+                'he got his first win since February and the quickest finish of his pro career.'
+            ),
+            'sources': [
+                ['Combat Registry pro results',
+                 'https://combatreg.com/events/559-Fights-129-Avalos-vs-Garcia:3c2db98f-3f66-43d6-9571-fb9c6e39d591'],
+                ['ONE Championship fight history', 'https://www.onefc.com/athletes/adrian-lee/'],
+                ['Alonzo Hernandez interview transcript',
+                 'https://snap-summary.com/s/adrian-lee-on-leaving-one-championship-and-his-path-to-the-ufc-transcript'],
+                ['MMA Junkie interview with Adrian Lee', 'https://www.youtube.com/watch?v=kpzF8NsYAkY'],
+            ],
+        },
         'seventeen-seconds-for-the-belt': {
             'published_at': '2026-12-07T14:56:00-08:00',
             'type': 'Event recap',
