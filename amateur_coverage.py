@@ -501,6 +501,43 @@ ARTICLES_BY_EVENT = {
         },
     },
     'az-rage-in-the-cage-2026-12-11': {
+        'zazueta-cox-rage-in-the-cage-phoenix': {
+            'published_at': '2026-12-08T23:49:00+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Seve Zazueta Faces Ethen Cox at Rage in the Cage',
+            'summary': (
+                'After an amateur MMA win in Arizona and a UFC BJJ appearance in '
+                'Las Vegas, Zazueta meets Cox in Phoenix on Dec. 11.'
+            ),
+            'body': (
+                'Seve Zazueta began his amateur MMA career at his former high school. '
+                'He won by first-round TKO at Freedom Fight Night 4, according to '
+                'Blaze Radio. On Friday, Dec. 11, he faces Ethen Cox at Stratus '
+                'Event Center in Phoenix, on a Rage in the Cage card that mixes '
+                'MMA and Muay Thai.\n\n'
+                'Zazueta spent part of the year on the grappling circuit as well. In '
+                'September he faced Mason Stritzel at UFC BJJ 11 in Las Vegas '
+                'and lost by second-round submission. Cox is named on both the '
+                'promoter’s card and the Combat Registry listing, which schedules '
+                'the catchweight matchup for three rounds.\n\n'
+                'The Phoenix card also pairs Isaiah Solaita with Isaiah Jackson. '
+                'Solaita stopped Parker Ford in the first round at APFC 25 in '
+                'Albuquerque in August. Rage in the Cage lists doors at 6 p.m. '
+                'and the first fight at 7 p.m. local time.'
+            ),
+            'sources': [
+                ['Rage in the Cage fight card', 'https://rageinthecage.com/fight-card.html'],
+                ['Combat Registry bout listings',
+                 'https://combatreg.com/events/Rage-in-the-cage:33032dd9-9411-49a0-b301-bc27304913dc'],
+                ['Blaze Radio report from Freedom Fight Night 4',
+                 'https://www.blazeradioonline.com/article/2026/04/foster-aims-for-ufc-opportunity-after-electric-performance-at-freedom-fight-night-4'],
+                ['Official UFC BJJ 11 results',
+                 'https://www.ufc.com/news/ufc-bjj-11-musumeci-vs-mitchell-results'],
+                ['Southwest Fight News APFC 25 results',
+                 'https://swfight.com/events/2026-08-30-apfc-mma-at-isleta-in-albuquerque/'],
+            ],
+        },
         'qiam-rosenthal-rage-in-the-cage-phoenix': {
             'published_at': '2026-12-08T23:16:41+00:00',
             'published_on': '2026-12-08',
@@ -539,6 +576,39 @@ ARTICLES_BY_EVENT = {
         },
     },
     'id-front-street-fights-37': {
+        'tupou-mckee-front-street-fights-37': {
+            'published_at': '2026-12-08T23:49:00+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Branden Tupou and Kiyren McKee Meet on the Boise Main Card',
+            'summary': (
+                'Tupou won a five-round amateur title fight in September. '
+                'McKee brings a string of stoppages to their Dec. 18 matchup.'
+            ),
+            'body': (
+                'Branden Tupou went five rounds with Chris Ventura for the amateur '
+                'featherweight title at Fierce FC 52 in September and won a unanimous '
+                'decision. On Friday, Dec. 18, he meets Kiyren McKee on the Front '
+                'Street Fights 37 main card at Idaho Central Arena in Boise. Combat '
+                'Registry lists their featherweight bout for three rounds.\n\n'
+                'McKee, who trains with War Eagles and Wolves Den in Cape Girardeau, '
+                'Missouri, stepped in on short notice against Austin Hayes at Synergy '
+                'FC 29 in June and won by second-round TKO. His amateur results also '
+                'include a first-round stoppage of Nuriel Henry and a unanimous '
+                'decision over Chad Hinton. Those wins give Boise fans a look at a '
+                'fighter who has won both early and on the scorecards.\n\n'
+                'The card is headlined by Derek Meunier and Travis Arellano '
+                'at catchweight. Idaho Central Arena lists a 7 p.m. Mountain start.'
+            ),
+            'sources': [
+                ['Combat Registry Front Street Fights 37 lineup',
+                 'https://combatreg.com/events/Front-Street-Fights-37:7568e585-f0b8-4ff0-8ea0-5ee7abc7c880'],
+                ['Idaho Central Arena event listing',
+                 'https://idahocentralarena.com/events/front-street-fights-37/'],
+                ['Fierce FC 52 results', 'https://mmaelo.com/event?id=ec4216b66d26d1e26fe6d7b91cfd3b22'],
+                ['Synergy FC fighter brief for McKee', 'https://synergy.mmafutures.com/roster/kiyrenmckee'],
+            ],
+        },
         'meunier-arellano-front-street-fights-37': {
             'published_at': '2026-12-08T23:16:41+00:00',
             'published_on': '2026-12-08',
@@ -612,6 +682,43 @@ ARTICLES_BY_EVENT = {
         },
     },
     'or-rumble-at-the-roseland-136': {
+        'shaner-velasquez-rumble-at-the-roseland-136': {
+            'published_at': '2026-12-08T23:49:00+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Jason Shaner Meets Mardin Velasquez in Portland’s Flyweight Co-Main',
+            'summary': (
+                'Shaner returns to the Roseland Theater a year after submitting '
+                'Ryan Kim there. Velasquez has submission wins of his own in Cage Fury.'
+            ),
+            'body': (
+                'Jason Shaner has won in championship bouts at the Roseland Theater '
+                'and as a professional on the same stage. Almost a year after he '
+                'submitted Ryan Kim in the third round at Rumble 130, he returns to '
+                'the Portland venue to face Mardin Velasquez in the flyweight '
+                'co-main event of Rumble at the Roseland 136 on Saturday, Dec. 12.\n\n'
+                'Velasquez submitted Nick Gebhard in the first round at Cage Fury '
+                '129 in 2024 and Nezzar Dimes in the third round at Cage Fury 140 '
+                'in 2025. Shaner also has a late finish on his record at the '
+                'Roseland, so both fighters have shown they can bring a fight to '
+                'a close after it reaches the third round.\n\n'
+                'The co-main event is part of a card that features four amateur '
+                'title fights, including Aiden Favorite against Jeremy Pereira '
+                'for a vacant flyweight belt. The Roseland Theater lists a '
+                '7 p.m. Pacific start.'
+            ),
+            'sources': [
+                ['Updated Roseland 136 lineup', 'https://betnomicsmma.com/news/'],
+                ['Roseland Theater event listing',
+                 'https://roselandpdx.com/event/rumble-at-the-roseland-136/roseland-theater/portland-oregon/'],
+                ['Caged Promotions Rumble at the Roseland 123 results',
+                 'https://www.cagedpromotions.com/_files/ugd/48a966_ea115f0f00b94fdaafa8b24d0d20769d.pdf#page=1'],
+                ['Caged Promotions Rumble at the Roseland 130 results',
+                 'https://www.cagedpromotions.com/_files/ugd/48a966_4d1afc456269482c9d25128b3c639bda.pdf#page=1'],
+                ['Fight Matrix fight history for Velasquez',
+                 'https://www.fightmatrix.com/fighter-profile/Mardin%20Velasquez/254997/'],
+            ],
+        },
         'plympton-conway-rumble-at-the-roseland-136': {
             'published_at': '2026-12-08T23:16:41+00:00',
             'published_on': '2026-12-08',
@@ -757,6 +864,39 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mn-ignite-fights-115': {
+        'fleck-huff-ignite-fights-115-shakopee': {
+            'published_at': '2026-12-08T23:49:00+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Joshua Fleck and Jeremiah Huff Headline Ignite Fights 115',
+            'summary': (
+                'Fleck returns to Canterbury Park after an August win there. '
+                'Huff comes back to Minnesota after fighting on an LFA card in April.'
+            ),
+            'body': (
+                'Joshua Fleck returns to Shakopee four months after edging Garrett '
+                'Carlson by split decision at Ignite Fights 114. The promotion '
+                'pairs Fleck with Jeremiah Huff on Saturday, Dec. 12, at the same '
+                'Canterbury Park Expo Center. Combat Registry schedules their '
+                'main event for three rounds.\n\n'
+                'Huff opened his professional career with a split-decision win '
+                'over Luis Guevara in September 2025. In April, he came to '
+                'Minnesota for LFA 231 in Prior Lake, where Ralph Hernandez III '
+                'stopped him late in the first round. Fleck has seven professional '
+                'bouts on the registry’s card, while Huff enters after two.\n\n'
+                'The lineup also includes a heavyweight matchup between Danyelle '
+                'Williams and Derek Benoit. The ticket listing gives a 1 p.m. '
+                'Central door time and a 1:30 p.m. start for the MMA and Muay Thai card.'
+            ),
+            'sources': [
+                ['Combat Registry Ignite Fights 115 lineup',
+                 'https://combatreg.com/events/IGNITE-FIGHTS-115:6f12a152-24d1-4851-a9f6-0d5002ec8465'],
+                ['Ignite Fights 115 ticket listing', 'https://www.nitrotickets.com/event/1287/ignite-fights-115-1212'],
+                ['Ignite Fights 114 results', 'https://www.nextknockout.com/events/ignite-fights-114-613507'],
+                ['MMAStock fight history for Huff', 'https://mmastock.com/fighter/jeremiah-huff'],
+                ['Sherdog LFA 231 results', 'https://www.sherdog.com/events/LFA-231-Lozej-vs-Ibarra-111871'],
+            ],
+        },
         'cadin-vowels-manny-hernandez-shakopee-preview': {
             'published_at': '2026-12-08T23:01:04+00:00',
             'published_on': '2026-12-08',
