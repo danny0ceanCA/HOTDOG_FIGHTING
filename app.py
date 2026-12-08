@@ -25,7 +25,6 @@ from fight_sheet import register_fight_sheet
 from friday_editions import refresh_weekend_edition
 from regional_discussion import discussion_page, register_event_discussions
 from regional_poll_routes import register_regional_polls
-from regional_sources import REGIONAL_SOURCES
 from ai_grouping import init_schema
 from ufc_events import init_events, refresh_events, cached_events
 from event_coverage import article_feed, event_article_feed, init_coverage, update_event_coverage
@@ -209,7 +208,7 @@ def create_app(db_file=None, discussion_database_url=None):
                 calendars[category]['coverage'].append(dict(story, event_title=title))
         return render_template('amateur.html', sport=sport, calendars=calendars,
                                regional_state=state, state_name=REGIONAL_STATES[state],
-                               horizon=horizon, source_register=REGIONAL_SOURCES[state])
+                               horizon=horizon)
 
     @app.get('/amateur/events/<slug>/stories/<story_slug>')
     @app.get('/regional/events/<slug>/stories/<story_slug>')

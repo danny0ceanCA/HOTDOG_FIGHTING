@@ -113,12 +113,5 @@
         </div>
     </section>
     {% endfor %}
-    {% if source_register %}
-    <details class="more-cards"><summary>{{ state_name }} calendar sources</summary>
-        <ul>{% for label, url in source_register.authority %}
-            <li><a href="{{ url }}">{{ label }}</a></li>
-        {% endfor %}</ul>
-    </details>
-    {% endif %}
 </main>
 {% endblock %}

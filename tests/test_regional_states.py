@@ -11,7 +11,7 @@ from amateur_events import (
     parse_usa_boxing, refresh_regional_boxing,
 )
 from app import create_app
-from regional_sources import REGIONAL_SOURCES, REGIONAL_STATES
+from regional_sources import REGIONAL_STATES
 
 
 class RegionalStateTests(TestCase):
@@ -67,7 +67,7 @@ class RegionalStateTests(TestCase):
         with self.assertRaises(ValueError):
             parse_usa_boxing('<p>Service unavailable</p>', 'UT')
 
-    def test_pilot_states_show_source_evidence_and_bouts_reach_research_catalog(self):
+    def test_pilot_states_show_events_and_bouts_reach_research_catalog(self):
         self.assertEqual(set(REGIONAL_STATES), {'ca', 'nv', 'or', 'wa', 'id', 'ut', 'az', 'tx', 'fl', 'mn', 'mo'})
         for state, sport, slug, count in (
                 ('tx', 'mma', 'tx-elevate-fight-night-23', 14),
@@ -77,8 +77,8 @@ class RegionalStateTests(TestCase):
             with self.subTest(state=state), patch('app.datetime') as clock:
                 clock.now.return_value = datetime(2026, 12, 8)
                 page = BeautifulSoup(self.client.get(f'/regional/{sport}?state={state}').data, 'html.parser')
-                self.assertIsNotNone(page.select_one(f'[data-event-slug="{slug}"]'))
-                self.assertIsNotNone(page.find('a', href=REGIONAL_SOURCES[state].authority[0][1]))
+                self.assertIsNotNone(page.select_one(f'[data-event-slug="{slug}"] .event-links a'))
+                self.assertNotIn('calendar sources', page.get_text(' ', strip=True))
                 details = BeautifulSoup(self.client.get('/regional/events/' + slug).data, 'html.parser')
                 self.assertEqual(len(details.select('.amateur-bout-list li')), count)
                 self.assertIsNotNone(details.find('time', datetime='2026-12-08'))
