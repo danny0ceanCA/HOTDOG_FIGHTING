@@ -29,12 +29,30 @@ COVERAGE = {
         'venue': 'Eagle Mountain Casino, Porterville, CA',
         'official_url': 'https://camomma.org/events/559-fights-129-l1828',
         'bouts': [],
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/149632-559-fights-129',
+        'pro_results_url': 'https://combatreg.com/events/559-Fights-129-Avalos-vs-Garcia:3c2db98f-3f66-43d6-9571-fb9c6e39d591',
+        'pro_results': [
+            ('Cruz Garcia Gonzalez', 'Christian Avalos', 'KO · Round 1, 0:17 · Lightweight title'),
+            ('Joshua Simpson', 'Tony Cortez', 'Unanimous decision · Featherweight title'),
+            ('Kyle Clark', 'Robert Barrios', 'TKO · Round 1, 1:15 · Heavyweight title'),
+            ('Gabi McComb', 'Gabriela Aviña', 'Armbar submission · Round 1'),
+            ('Adrian Lee', 'Antonio Vasquez', 'KO · Round 1, 0:31'),
+            ('Hamzeh Trad', 'Abraham Del Toro', 'Rear-naked choke · Round 2, 4:15'),
+            ('Roman Guillen', 'Trevon Stubbs Ashley', 'Split decision'),
+            ('Jackson Henson', 'Michael Santiago', 'D’Arce choke · Round 1, 1:42'),
+            ('Brandon Betancourt', 'Demetri Clendinen', 'Unanimous decision'),
+        ],
         'archived_lineup': [
-            dict(number=1, red='Terry Robinson', blue='Julian Medrano', details='135 lbs · 3 × 2:00'),
-            dict(number=2, red='Nathan Goodman', blue='Jacob Hernandez', details='185 lbs · 3 × 2:00'),
-            dict(number=3, red='Damien Iapichino', blue='Julian Alvarado', details='165 lbs · 3 × 2:00'),
-            dict(number=4, red='Lorenzo Quintana', blue='Joshiah Godinez', details='125 lbs · 3 × 2:00'),
-            dict(number=5, red='Gavin Garcia', blue='Robert Baez', details='135 lbs · 3 × 2:00'),
+            dict(number=1, red='Terry Robinson', blue='Julian Medrano', details='135 lbs · 3 × 2:00',
+                 result='Listed as canceled by Tapology'),
+            dict(number=2, red='Nathan Goodman', blue='Jacob Hernandez', details='185 lbs · 3 × 2:00',
+                 result='Nathan Goodman won by split decision'),
+            dict(number=3, red='Damien Iapichino', blue='Julian Alvarado', details='165 lbs · 3 × 2:00',
+                 result='Listed as canceled by Tapology'),
+            dict(number=4, red='Lorenzo Quintana', blue='Joshiah Godinez', details='125 lbs · 3 × 2:00',
+                 result='Lorenzo Quintana won by unanimous decision'),
+            dict(number=5, red='Gavin Garcia', blue='Robert Baez', details='135 lbs · 3 × 2:00',
+                 result='Gavin Garcia won by unanimous decision'),
         ],
     },
     'battle-at-the-hive-5': {
@@ -44,6 +62,8 @@ COVERAGE = {
         'date_label': 'Friday, December 11, 2026',
         'venue': 'The Hornets Nest at Sacramento State, Sacramento',
         'official_url': 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/150613-combat-u-batle-at-the-hive-5',
+        'lineup_note': 'The bout lengths and records shown here follow CAMO.',
         'club_title_bout': ('John Parreira', 'Daniel Stonefield'),
         'fighter_briefs': BATTLE_AT_THE_HIVE_5_BRIEFS,
         'bouts': list(HIVE_5_ORIGINAL_BOUTS),
@@ -55,6 +75,7 @@ COVERAGE = {
         'date_label': 'Saturday, December 19, 2026',
         'venue': 'Burbank Marriott, Burbank, CA',
         'official_url': 'https://camomma.org/events/unf-37-mv5sus8m',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/149634-unf-37',
         'bouts': [],
         'promoter_bouts': [
             dict(red='Sergio Perez', blue='Patrick Becker', details='Grappling match',
@@ -85,6 +106,7 @@ COVERAGE = {
         'date_label': 'Friday, January 8, 2027',
         'venue': 'Visalia Convention Center, Visalia, CA',
         'official_url': 'https://camomma.org/events/559-fights-130-mun6f9ok',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/150614-559-fights-130',
         'bouts': [],
     },
     'mma-fxc-mma-mw5k3ndt': {
@@ -94,9 +116,13 @@ COVERAGE = {
         'date_label': 'Saturday, January 23, 2027',
         'venue': 'Hard Rock Live, Wheatland, CA',
         'official_url': 'https://camomma.org/events/fxc-mma-mw5k3ndt',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/150615-fxc',
         'bouts': [],
         'promoter_bouts': [
-            dict(red='Ernie Juarez', blue='Tsvetomir Todorov', details='Pro main event · Featherweight title',
+            dict(red='Ernie Juarez', blue='Tsvetomir Todorov',
+                 details='Pro main event · Featherweight title',
+                 red_fighter=dict(record='10–4', url='https://a1combat.com/Fighters'),
+                 blue_fighter=dict(record='4–0', url='https://www.fightmatrix.com/fighter-profile/Tsvetomir%20Todorov/212481/'),
                  source='FXC event announcement', url='https://fxc.show/events/6a9db06d39edb467480dc89b'),
         ],
     },
@@ -159,13 +185,14 @@ ARTICLES_BY_EVENT = {
                 'Fresno’s Joshiah Godinez by unanimous decision at 125. And Fresno’s Gavin Garcia '
                 'took a unanimous decision over Madera’s Robert Baez at 135, bringing his CAMO record '
                 'to 3–0. All three bouts went the full six minutes.\n\n'
-                'As of December 7, CAMO had yet to post results for Terry Robinson vs. Julian Medrano '
-                'and Damien Iapichino vs. Julian Alvarado.'
+                'CAMO lists Terry Robinson vs. Julian Medrano and Damien Iapichino vs. Julian Alvarado '
+                'without results. Tapology lists both bouts as canceled.'
             ),
             'sources': [
                 ['Combat Registry pro results',
                  'https://combatreg.com/events/559-Fights-129-Avalos-vs-Garcia:3c2db98f-3f66-43d6-9571-fb9c6e39d591'],
                 ['CAMO amateur results', 'https://camomma.org/events/559-fights-129-l1828'],
+                ['Tapology fight card and cancellations', 'https://www.tapology.com/fightcenter/events/149632-559-fights-129'],
             ],
         },
     },
@@ -515,9 +542,12 @@ def event_bout_lineup(event, official):
 
     # Keep published interview links tied to the same pairing if the card is reordered.
     links = {frozenset((bout['red'], bout['blue'])): (bout['anchor'], bout['story_slug']) for bout in curated}
+    results = {frozenset((bout['red'], bout['blue'])): bout['result']
+               for bout in event.get('archived_lineup', ()) if bout.get('result')}
     lineup = []
     for bout in official:
         prefix = 'lineup-bout' if curated else 'bout'
-        anchor, story = links.get(frozenset((bout['red'], bout['blue'])), (f"{prefix}-{bout['number']}", None))
-        lineup.append(dict(bout, anchor=anchor, story_slug=story))
+        pair = frozenset((bout['red'], bout['blue']))
+        anchor, story = links.get(pair, (f"{prefix}-{bout['number']}", None))
+        lineup.append(dict(bout, anchor=anchor, story_slug=story, result=results.get(pair)))
     return lineup

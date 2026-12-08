@@ -202,11 +202,19 @@ class AmateurCoverageTests(unittest.TestCase):
         ]:
             page = self.page(f'/regional/events/{slug}')
             row = page.select_one('.promoter-bout-list li')
-            self.assertIn(matchup, row.get_text(' ', strip=True))
-            self.assertTrue(row.a['href'].startswith('https://'))
+            for name in matchup.split(' vs. '):
+                self.assertIn(name, row.select_one('.bout-fighters').get_text(' ', strip=True))
+            self.assertTrue(row.find_all('a')[-1]['href'].startswith('https://'))
             self.assertIsNone(row.find('form'))
         archive = self.page('/regional/events/mma-559-fights-129-l1828')
         self.assertEqual(len(archive.select('.amateur-bout-list li')), 5)
+        self.assertEqual(len(archive.select('.promoter-bout-list li')), 9)
+        self.assertEqual(len(archive.find_all('strong', string='Listed as canceled by Tapology')), 2)
+        self.assertIsNotNone(archive.find('a', string=lambda label: label and 'Tapology listing' in label))
+        reordered = [dict(number=1, red='Jacob Hernandez', blue='Nathan Goodman', details='185 lbs')]
+        with patch('regional_discussion.cached_amateur_lineup', return_value=reordered):
+            page = self.page('/regional/events/mma-559-fights-129-l1828')
+        self.assertEqual(page.select_one('.bout-result').get_text(strip=True), 'Nathan Goodman won by split decision')
 
     def test_event_coverage_and_lineup_precede_the_full_width_community_board(self):
         for path in (EVENT_PATH, '/regional/events/boxing-692278'):

@@ -99,14 +99,31 @@
                 <ul class="promoter-bout-list">
                     {% for bout in event.promoter_bouts %}
                     <li>
-                        <span>{{ bout.red }} vs. {{ bout.blue }}</span>
+                        <span class="bout-fighters">{{ fighter_name(bout.red, bout.red_fighter|default({})) }} vs. {{ fighter_name(bout.blue, bout.blue_fighter|default({})) }}</span>
                         <span class="story-meta">{{ bout.details }}</span>
                         <a href="{{ bout.url }}" data-regional-action="official_card">{{ bout.source }} &rarr;</a>
                     </li>
                     {% endfor %}
                 </ul>
                 {% endif %}
+                {% if event.pro_results %}
+                <h3>Professional results</h3>
+                <a class="lineup-source" href="{{ event.pro_results_url }}" data-regional-action="official_card">Combat Registry results &rarr;</a>
+                <ul class="promoter-bout-list">
+                    {% for winner, opponent, method in event.pro_results %}
+                    <li>
+                        <span><strong>{{ winner }}</strong> defeated {{ opponent }}</span>
+                        <span class="story-meta">{{ method }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <h3>Amateur bouts</h3>
+                {% endif %}
                 <a class="lineup-source" href="{{ event.official_url }}" data-regional-action="official_card">{{ event.source }} &rarr;</a>
+                {% if event.tapology_url %}
+                <a class="lineup-source" href="{{ event.tapology_url }}" data-regional-action="official_card">Tapology listing &rarr;</a>
+                {% endif %}
+                {% if event.lineup_note %}<p class="story-meta">{{ event.lineup_note }}</p>{% endif %}
                 {% if lineup %}
                 {% if lineup|length > 4 %}<div class="lineup-scroll" role="region" aria-label="All {{ lineup|length }} bouts" tabindex="0">{% endif %}
                 <ul class="amateur-bout-list">
@@ -118,6 +135,7 @@
                             <span class="bout-fighters">{{ fighter_name(bout.red, bout.red_fighter|default({})) }} vs. {{ fighter_name(bout.blue, bout.blue_fighter|default({})) }}</span>
                         </div>
                         {% if bout.details %}<span class="story-meta">{{ bout.details }}</span>{% endif %}
+                        {% if bout.result %}<strong class="bout-result">{{ bout.result }}</strong>{% endif %}
                         {% if related %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=bout.story_slug) }}" data-regional-action="open_article" data-story-slug="{{ bout.story_slug }}">Related article</a>{% endif %}
                         {% if bout.anchor in covered_bouts %}<a href="#corners-{{ bout.anchor }}" data-regional-action="jump_section" data-regional-section="coverage">Both Corners</a>{% endif %}
                         {% if polls and bout.anchor in polls %}{{ ballot(polls[bout.anchor], event_slug) }}{% endif %}
