@@ -11,6 +11,7 @@ from amateur_events import (
     parse_usa_boxing, refresh_regional_boxing,
 )
 from app import create_app
+from regional_sources import REGIONAL_SOURCES, REGIONAL_STATES
 
 
 class RegionalStateTests(TestCase):
@@ -43,8 +44,8 @@ class RegionalStateTests(TestCase):
 
     def test_boxing_import_window_and_unavailable_source(self):
         today = date(2026, 12, 8)
-        self.assertEqual(calendar_horizon(today), date(2027, 3, 8))
-        self.assertEqual(calendar_horizon(date(2026, 11, 30)), date(2027, 2, 28))
+        self.assertEqual(calendar_horizon(today), date(2027, 4, 8))
+        self.assertEqual(calendar_horizon(date(2026, 10, 30)), date(2027, 2, 28))
 
         def source(state):
             if state != 'or':
@@ -52,8 +53,8 @@ class RegionalStateTests(TestCase):
             return [dict(slug=slug, category='boxing', state=state, name=slug, venue='Portland, OR',
                          url='https://example.org/card', source='USA Boxing', date=start, end_date=end)
                     for slug, start, end in [('ongoing', '2026-12-07', '2026-12-09'),
-                                              ('boundary', '2027-03-08', '2027-03-08'),
-                                              ('outside', '2027-03-09', '2027-03-09')]]
+                                              ('boundary', '2027-04-08', '2027-04-08'),
+                                              ('outside', '2027-04-09', '2027-04-09')]]
 
         with patch('amateur_events.datetime') as clock, patch('amateur_events.fetch_state_boxing', side_effect=source):
             clock.now.return_value = datetime.combine(today, datetime.min.time())
@@ -64,3 +65,24 @@ class RegionalStateTests(TestCase):
         self.assertEqual(parse_usa_boxing('<p>No events match this search criteria.</p>', 'UT'), [])
         with self.assertRaises(ValueError):
             parse_usa_boxing('<p>Service unavailable</p>', 'UT')
+
+    def test_pilot_states_show_source_evidence_and_bouts_reach_research_catalog(self):
+        self.assertEqual(set(REGIONAL_STATES), {'ca', 'nv', 'or', 'wa', 'id', 'ut', 'az', 'tx', 'fl', 'mn', 'mo'})
+        for state, sport, slug, count in (
+                ('tx', 'mma', 'tx-elevate-fight-night-23', 14),
+                ('fl', 'boxing', 'fl-probox-kissimmee-2026-12-12', 4),
+                ('mn', 'mma', 'mn-ignite-fights-115', 32),
+                ('mo', 'mma', 'mo-fac-37', 6)):
+            with self.subTest(state=state), patch('app.datetime') as clock:
+                clock.now.return_value = datetime(2026, 12, 8)
+                page = BeautifulSoup(self.client.get(f'/regional/{sport}?state={state}').data, 'html.parser')
+                self.assertIsNotNone(page.select_one(f'[data-event-slug="{slug}"]'))
+                self.assertIsNotNone(page.find('a', href=REGIONAL_SOURCES[state].authority[0][1]))
+                details = BeautifulSoup(self.client.get('/regional/events/' + slug).data, 'html.parser')
+                self.assertEqual(len(details.select('.amateur-bout-list li')), count)
+                self.assertIsNotNone(details.find('time', datetime='2026-12-08'))
+                self.assertEqual(len(brief_submission_cards(self.db)[slug]['bouts']), count)
+
+        catalog = brief_submission_cards(self.db)
+        self.assertEqual(len(catalog['nv-lfa-248']['bouts']), 12)
+        self.assertNotIn('mn-throne-mma-2027-03-05', catalog)

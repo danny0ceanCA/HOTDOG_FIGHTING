@@ -4,6 +4,7 @@ from amateur_interview_briefs import BATTLE_AT_THE_HIVE_5_BRIEFS
 from arizona_cards import CARDS as ARIZONA_CARDS
 from mountain_cards import CARDS as MOUNTAIN_CARDS
 from northwest_cards import CARDS as NORTHWEST_CARDS
+from regional_pilot_cards import CARDS as PILOT_CARDS
 
 # Historical numeric interview URLs used this exact order. Keep it fixed when updating a card.
 HIVE_5_ORIGINAL_BOUTS = (
@@ -48,7 +49,7 @@ def archived_bouts(*results):
             for number, (winner, opponent, method) in enumerate(results, 1)]
 
 COVERAGE = {
-    **ARIZONA_CARDS, **MOUNTAIN_CARDS, **NORTHWEST_CARDS,
+    **ARIZONA_CARDS, **MOUNTAIN_CARDS, **NORTHWEST_CARDS, **PILOT_CARDS,
     'nv-lfa-248': {
         'state': 'nv', 'title': 'LFA 248: Costa vs. Hartshorn', 'category': 'mma',
         'sport': 'Pro MMA', 'date': '2026-12-18',
@@ -56,9 +57,13 @@ COVERAGE = {
         'details': 'Pro MMA · Prelims 4:30 p.m. Pacific · Main card 6 p.m.',
         'starts_at': '2026-12-18T16:30:00-08:00',
         'official_url': LFA_248_CARD_URL, 'source': 'Official LFA fight card',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/149716-lfa-248-las-vegas',
+        'source_checked_on': '2026-12-08', 'verification': 'Commission permit request listed',
+        'lineup_sources': [('Nevada Athletic Commission agenda',
+                            'https://www.boxing.nv.gov/siteassets/schedule/26-agendas/07-29-26-AG.pdf#page=2')],
         'bouts': [],
         'promoter_bouts': [
-            dict(red=red, blue=blue, details=details) for red, blue, details in LFA_248_BOUTS
+            dict(red=red, blue=blue, details=details, research=True) for red, blue, details in LFA_248_BOUTS
         ],
     },
     'nv-operation-knockout-15': {
@@ -88,10 +93,15 @@ COVERAGE = {
         'date': '2026-12-17', 'venue': 'Sam’s Town Live, Las Vegas, NV',
         'official_url': XFC_55_CARD_URL, 'source': 'Official XFC fight card',
         'details': 'Pro MMA · Main card on UFC Fight Pass · Prelims on XFC’s YouTube channel',
-        'lineup_note': 'The promoter announced these matchups on December 2. The card is subject to change.',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/150786-borroka-presents-xfc-54',
+        'lineup_note': 'This is the promoter’s December 2 announcement. Some opponents differ on Tapology and are awaiting reconfirmation.',
+        'research_holds': [('Chris Ocon', 'Jose Ortega'), ('Eric Beck', 'Gavin Rice'), ('Michael Zahn', 'Viliami Kulu')],
+        'source_checked_on': '2026-12-08', 'verification': 'Commission permit request listed',
+        'lineup_sources': [('Nevada Athletic Commission agenda',
+                            'https://www.boxing.nv.gov/siteassets/events/10-21-26-ag.pdf#page=1')],
         'bouts': [],
         'promoter_bouts': [
-            dict(red=red, blue=blue, details=details) for red, blue, details in (
+            dict(red=red, blue=blue, details=details, research=True) for red, blue, details in (
                 ('Abe Alsaghir', 'Jacob Rosales', 'Main event · Lightweight (155 lb)'),
                 ('Anthony DiLemme', 'Matt Jones', 'Co-main event · Featherweight (145 lb)'),
                 ('Alex Bringas', 'Kauã Fernandes', 'Main card · Bantamweight (135 lb)'),
@@ -263,7 +273,7 @@ COVERAGE = {
         'bouts': [],
         'promoter_bouts': [
             dict(red='Ernie Juarez', blue='Tsvetomir Todorov',
-                 details='Pro main event · Featherweight title',
+                 details='Pro main event · Featherweight title', research=True,
                  red_fighter=dict(record='10–4', url='https://a1combat.com/Fighters'),
                  blue_fighter=dict(record='4–0', url='https://www.fightmatrix.com/fighter-profile/Tsvetomir%20Todorov/212481/'),
                  source='FXC event announcement', url='https://fxc.show/events/6a9db06d39edb467480dc89b'),
@@ -732,3 +742,15 @@ def event_bout_lineup(event, official):
         anchor, story = links.get(pair, (f"{prefix}-{bout['number']}", None))
         lineup.append(dict(bout, anchor=anchor, story_slug=story, result=results.get(pair)))
     return lineup
+
+
+def research_promoter_bouts(event, pairs):
+    """Include explicitly sourced promoter pairings in the research roster once."""
+    seen = {frozenset(pair) for pair in pairs}
+    bouts = []
+    for bout in event.get('promoter_bouts', ()):
+        pair = frozenset((bout['red'], bout['blue']))
+        if bout.get('research') and len(pair) == 2 and all(pair) and pair not in seen:
+            bouts.append(bout)
+            seen.add(pair)
+    return bouts

@@ -136,7 +136,10 @@ class RegionalDeskControlsTests(unittest.TestCase):
             release.wait(4)
             return {'mma': 5, 'boxing': None}
         with patch('regional_operations.refresh_amateur_events', side_effect=calendars) as fetch, \
-                patch('regional_operations.refresh_amateur_lineups', side_effect=lambda _db: lineups.set()):
+                patch('regional_operations.refresh_amateur_lineups'), \
+                patch('regional_operations.refresh_nevada_events', return_value={}), \
+                patch('regional_operations.refresh_regional_boxing',
+                      side_effect=lambda _db: lineups.set() or {'tx-usab': 4}):
             try:
                 self.assertEqual(self.post(path, action='refresh').status_code, 303)
                 self.assertTrue(started.wait(2))
@@ -146,10 +149,12 @@ class RegionalDeskControlsTests(unittest.TestCase):
             finally:
                 release.set()
             self.assertTrue(lineups.wait(2))
-            # The refresh publishes its final status immediately after processing lineups.
+            # The refresh publishes its final status after the state sources finish.
             for _ in range(10):
                 response = self.owner.get(path)
                 if b'Last desk refresh' in response.data:
                     break
             self.assertIn(b'5 listings saved', response.data)
+            self.assertIn(b'Texas USA Boxing', response.data)
+            self.assertIn(b'4 listings saved', response.data)
             self.assertIn(b'Source unavailable, cached calendar kept', response.data)

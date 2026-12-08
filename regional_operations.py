@@ -6,7 +6,10 @@ from threading import Lock, Thread
 
 from flask import abort, flash, redirect, render_template, request, url_for
 
-from amateur_events import PACIFIC, cached_amateur_events, refresh_amateur_events, refresh_amateur_lineups
+from amateur_events import (
+    PACIFIC, REGIONAL_STATES, cached_amateur_events, refresh_amateur_events, refresh_amateur_lineups,
+    refresh_nevada_events, refresh_regional_boxing,
+)
 from interview_storage import reserved_fighter_spots
 
 
@@ -27,6 +30,11 @@ def register_operations(app, require_owner, desk_event, get_store, max_slots, ma
     app.extensions['desk_limits'] = limits
     guard = Lock()
     refresh = dict(running=False, started='', finished='', counts={}, error='')
+    source_labels = {'mma': 'CAMO', 'boxing': 'California USA Boxing',
+                     'nv-nsac-professional': 'Nevada commission professional',
+                     'nv-nsac-amateur': 'Nevada commission amateur'}
+    source_labels.update((code + '-usab', name + ' USA Boxing') for code, name in REGIONAL_STATES.items()
+                         if code != 'ca')
 
     def now():
         return datetime.now(PACIFIC).strftime('%b %d, %Y · %I:%M %p %Z')
@@ -37,6 +45,8 @@ def register_operations(app, require_owner, desk_event, get_store, max_slots, ma
         try:
             counts = refresh_amateur_events(db_file)
             refresh_amateur_lineups(db_file)
+            counts.update(refresh_nevada_events(db_file))
+            counts.update(refresh_regional_boxing(db_file))
         except Exception:
             app.logger.exception('Local Regional calendar refresh interrupted')
             error = 'Refresh interrupted. Check the source results below and retry.'
@@ -84,4 +94,4 @@ def register_operations(app, require_owner, desk_event, get_store, max_slots, ma
         cached = {sport: len(cards) for sport, cards in cached_amateur_events(db_file).items()}
         return render_template('local_desk.html', view='operations', slug=slug, event=event,
                                limits=limits(slug), max_slots=max_slots, max_minutes=max_minutes,
-                               refresh=snapshot, cached=cached, error=error), status
+                               refresh=snapshot, cached=cached, source_labels=source_labels, error=error), status

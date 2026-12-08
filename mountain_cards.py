@@ -12,6 +12,8 @@ CARDS = {
         'venue': 'Salt Lake Masonic Temple, Salt Lake City, UT',
         'official_url': 'https://www.fiercefightingchampionship.com/tickets-dec-12th-masonic-temple',
         'source': 'Fierce Fighting Championship',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/150119-fierce-fc-55',
+        'lineup_note': 'The pairing for Talon Carvalho follows the promoter’s poster, which names Victor Flores.',
         'bouts': [
             ('Kent Mafileo', 'Phillip Latu', None, None),
             ('Talon Carvalho', 'Victor Flores', None, None),
@@ -33,6 +35,8 @@ CARDS = {
         'venue': 'Golden Spike Event Center, Ogden, UT',
         'official_url': 'https://app.fightbook.com/events/c24f18fe-b26b-476c-970a-9d0f87f2cb8c',
         'source': 'Promoter bout card on FightBook',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/150112-rival-series-vi',
+        'research_holds': [('Emmanuel Gonzalez', 'Orlando Ambriz')],
         'lineup_note': 'The promoter has named both boxers in two matchups. Six other bouts await opponents.',
         'bouts': [
             ('Bobby Tabile', 'Armando Huerta', None, None),
@@ -48,6 +52,11 @@ CARDS = {
             '7568e585-f0b8-4ff0-8ea0-5ee7abc7c880'
         ),
         'source': 'Combat Registry bout card',
+        'verification': 'Commission listed', 'source_checked_on': '2026-12-08',
+        'lineup_sources': [('Idaho Athletic Commission sanctioned-event calendar', 'https://dopl.idaho.gov/mec-category/athletic-commission/'),
+                           ('Idaho Central Arena event page', 'https://idahocentralarena.com/events/front-street-fights-37/')],
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/146891-front-street-fights-37',
+        'research_holds': [('Mohammed Neamat', 'Hayden Hazell')],
         'bouts': [
             ('Derek Meunier', 'Travis Arellano', None, None),
             ('Reese Bandurraga', 'Marco Martinez', None, None),

@@ -25,7 +25,7 @@ from waitress import serve
 
 from ai_grouping import settings
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, LEGACY_INTERVIEW_PAIRS, event_bout_lineup
-from amateur_events import brief_submission_cards, cached_amateur_lineup, confirmed_bouts, regional_event
+from amateur_events import brief_submission_cards, cached_amateur_lineup, regional_event, research_bouts
 from fighter_brief_submission import register_brief_submission
 from interview_articles import process_articles, queue_article, timestamp
 from interview_desk import card_dashboard
@@ -197,7 +197,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         event = regional_event(app.config['DB_FILE'], slug)
         if event:
             lineup = cached_amateur_lineup(app.config['DB_FILE'], slug)
-            return dict(event, bouts=event.get('bouts', []) if lineup is None else confirmed_bouts(lineup))
+            return dict(event, bouts=research_bouts(event, lineup))
 
     def desk_event(slug):
         if local_cards:

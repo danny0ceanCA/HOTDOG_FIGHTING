@@ -1,0 +1,203 @@
+"""Public events reviewed for the December 8 through April 8 Regional pilot."""
+
+from regional_pilot_lineups import (
+    ELEVATE, FURY_127, IGNITE_115, LONE_STAR, PEAK_56_AMATEUR, PEAK_56_PRO, TEXAS_FIGHT_LEAGUE,
+)
+
+
+CHECKED_ON = '2026-12-08'
+MINNESOTA = ('Minnesota Office of Combative Sports calendar',
+             'https://www.dli.mn.gov/our-areas-service/combative-sports/calendar-combative-sports-events')
+MISSOURI = ('Missouri Office of Athletics calendar', 'https://pr.mo.gov/boards/athletics/Calendar.pdf')
+FLORIDA = ('Florida Athletic Commission professional calendar',
+           'https://www2.myfloridalicense.com/athletic-commission/commission-upcoming-events-professional/')
+FURY = ('Fury FC event announcement', 'https://www.furyfc.tv/events')
+SOCA = ('SOCA Fights schedule', 'https://socafights.com/upcoming-events/')
+FIERCE = ('Fierce Fighting Championship', 'https://www.fiercefightingchampionship.com/event-calendar')
+SHAMROCK = ('Shamrock FC schedule', 'https://shamrockfightingchampionships.com/')
+PEAK = ('Peak Fighting Championship announcement',
+        'https://www.peakfighting.com/news/peak-fighting-championship-makes-its-first-stop-of-2027-in-frisco-texas')
+
+
+def registry(event_id):
+    return 'Combat Registry bout card', f'https://combatreg.com/events/{event_id}'
+
+
+def card(state, title, day, venue, source, *, sport='MMA', starts_at=None,
+         status='Promoter announced', sources=(), bouts=(), tapology=None, note='', holds=()):
+    category = 'mma' if 'MMA' in sport else 'boxing'
+    event = dict(state=state, category=category, sport=sport, title=title, date=day, venue=venue,
+                 source=source[0], official_url=source[1], calendar_pilot=True,
+                 source_checked_on=CHECKED_ON, verification=status, starts_at=starts_at,
+                 details=sport, lineup_sources=sources, lineup_note=note,
+                 research_holds=holds,
+                 bouts=[(red, blue, None, None) for red, blue, _ in bouts],
+                 bout_disciplines={(red, blue): details for red, blue, details in bouts if details})
+    if tapology:
+        event['tapology_url'] = tapology
+    return event
+
+
+CARDS = {
+    'ca-fight-club-oc-2026-12-10': card(
+        'ca', 'Fight Club OC', '2026-12-10', 'The Hangar at OC Fair & Event Center, Costa Mesa, CA',
+        ('SOCA Fights official card', 'https://socafights.com/events/fight-club-oc-december-10-2026/'),
+        sport='Pro MMA & Boxing', status='Commission listed', starts_at='2026-12-10T19:00:00-08:00',
+        sources=(('California State Athletic Commission schedule', 'https://dca.ca.gov/csac/events/events.pdf#page=2'),),
+        tapology='https://www.tapology.com/fightcenter/events/147529-fight-club-oc',
+        bouts=(('Jordan Fuentes', 'Erick Nogueda Araujo', 'Boxing · Flyweight · 6 rounds'),
+               ('Raymon Rivas', 'Bryan Albarran', 'Boxing · Lightweight title · 6 rounds'),
+               ('Johnny Canas', 'Willmank Canonico Brito', 'Boxing · Super lightweight · 6 rounds'),
+               ('Miguel Ceja', 'Jesse Velazquez', 'MMA · Bantamweight · 3 rounds'),
+               ('Nikolai Terteryan', 'Brian Damian Chaves', 'Boxing · Super welterweight · 6 rounds'),
+               ('Keith Berry', 'Mukater Katulusi', 'Boxing · Cruiserweight · 4 rounds'),
+               ('Sebastian Terteryan', 'Cristian Perez Hernandez', 'Boxing · Super welterweight · 4 rounds')),
+        note='Pairings and full names follow the promoter’s current card. Tapology lists abbreviated names for several boxers.'),
+    'ca-fight-club-oc-2027-02-11': card(
+        'ca', 'Fight Club OC', '2027-02-11', 'The Hangar at OC Fair & Event Center, Costa Mesa, CA',
+        SOCA, sport='Pro MMA & Boxing'),
+    'ca-fight-club-oc-2027-04-08': card(
+        'ca', 'Fight Club OC', '2027-04-08', 'The Hangar at OC Fair & Event Center, Costa Mesa, CA',
+        SOCA, sport='Pro MMA & Boxing'),
+    'id-front-street-fights-38': card(
+        'id', 'Front Street Fights 38', '2027-02-12', 'Idaho Central Arena, Boise, ID',
+        ('Idaho Athletic Commission event notice',
+         'https://dopl.idaho.gov/events/idaho-athletic-commission-sanctioned-event-3-844-685-169-283-445/'),
+        status='Commission tentative',
+        sources=(('Idaho Central Arena', 'https://idahocentralarena.com/front-street-fights/'),)),
+    'id-fierce-fc-2027-03-27': card(
+        'id', 'Fierce Fighting Championship', '2027-03-27', 'Mountain America Center, Idaho Falls, ID', FIERCE),
+    'ut-fierce-fc-2027-03-13': card(
+        'ut', 'Fierce Fighting Championship', '2027-03-13', 'Salt Lake Masonic Temple, Salt Lake City, UT', FIERCE),
+    'tx-elevate-fight-night-23': card(
+        'tx', 'Elevate Fight Night 23', '2026-12-11', 'ULH Event Center, Houston, TX',
+        registry('Elevate-Fighting-Championship-Amateur-Series-23:2cd53a05-faf1-46d9-914d-2ecad565cc2e'),
+        sport='Amateur MMA & Muay Thai', status='Commission registry listed',
+        starts_at='2026-12-11T19:30:00-06:00',
+        sources=(('Elevate event registration', 'https://elevate-fc.tv/registration-december-11th-2026/'),),
+        tapology='https://www.tapology.com/fightcenter/events/150622-elevate-fight-night-23', bouts=ELEVATE,
+        note='Pairings follow the commission registry. Tapology also lists 13 of the 14 pairings, with some spelling differences.'),
+    'tx-lone-star-fight-league-7': card(
+        'tx', 'Lone Star Fight League 7', '2026-12-12', 'The Pagoda Event Center, Grand Prairie, TX',
+        registry('Lone-Star-Fight-League-7:6d306f13-8edb-4523-9e03-6be30e0d1eb0'),
+        sport='MMA & Kickboxing', status='Commission registry listed',
+        sources=(('Lone Star Fight League calendar', 'https://www.lonestarfightleague.com/events'),),
+        tapology='https://www.tapology.com/fightcenter/events/149657-lone-star-fight-league-7', bouts=LONE_STAR),
+    'tx-texas-fight-league-7': card(
+        'tx', 'Texas Fight League 7', '2026-12-19', 'Amigoland Event Center, Brownsville, TX',
+        registry('TFL-7:570c64b8-7fe2-4407-bda8-ff047747e001'),
+        sport='Pro-am MMA & kickboxing', status='Commission registry listed',
+        tapology='https://www.tapology.com/fightcenter/events/148986-tfl-7', bouts=TEXAS_FIGHT_LEAGUE,
+        note='The commission registry’s mixed card lists the matchups. Tapology lists the event date.'),
+    'tx-fury-fc-127': card(
+        'tx', 'Fury FC 127', '2027-01-15', 'Gilley’s Dallas, Dallas, TX', FURY,
+        sport='Pro-am MMA', status='Commission registry listed', starts_at='2027-01-15T17:15:00-06:00',
+        sources=(registry('Fury-Fighting-Championship-127-Dallas-TX:1d20443a-bb6d-4ea1-a837-e75384b4e867'),),
+        tapology='https://www.tapology.com/fightcenter/events/149908-fury-fc-127-calderon-vs-jioev',
+        bouts=FURY_127, note='The commission registry and Tapology list these 16 pairings. The promoter also advertises Engbrock vs. Alderete, which is awaiting a matching bout listing.'),
+    'tx-peak-fighting-56': card(
+        'tx', 'Peak Fighting Championship 56', '2027-01-23', 'Fifth Third Arena, Frisco, TX', PEAK,
+        sport='Pro-am MMA', status='Commission registry listed', starts_at='2027-01-23T17:00:00-06:00',
+        sources=(registry('PFC-56:04a983f4-16f3-47f5-a781-e06b78a99ff2'),
+                 registry('PFC-56-Amateur-Series:ad782a2a-ee19-4a3f-807c-4098bea686cf')),
+        tapology='https://www.tapology.com/fightcenter/events/150127-peak-fighting-56',
+        bouts=(*PEAK_56_PRO, *PEAK_56_AMATEUR),
+        note='The commission registry has professional and amateur listings for the same show. Tapology covers the professional card.'),
+    'tx-fury-amateur-series-63': card(
+        'tx', 'Fury Amateur Series 63', '2027-01-31', 'Imagen Venues, Houston, TX', FURY,
+        sport='Amateur MMA', starts_at='2027-01-31T13:00:00-06:00',
+        note='Fury lists Nguyen vs. Aboodi and Ortega vs. Vasquez. Full names are pending verification.'),
+    'tx-texas-clash-30': card(
+        'tx', 'Texas Clash XXX', '2027-02-27', 'San Patricio County Fairgrounds, Sinton, TX',
+        registry('Texas-Clash-XXX:7378b606-cdc8-4973-84a0-d9bb99bf2aa8'),
+        sport='MMA & other combat sports', status='Commission registry listed',
+        starts_at='2027-02-27T19:00:00-06:00'),
+    'fl-boxlab-project-series-2026-12-10': card(
+        'fl', 'Project Series: Diaz vs. Chaves', '2026-12-10', 'Caribe Royale Orlando, Orlando, FL',
+        ('Matchroom Boxing card announcement',
+         'https://www.matchroomboxing.com/news/chaves-fights-diaz-in-latest-project-series-event-in-orlando/'),
+        sport='Pro Boxing', status='Commission listed', sources=(FLORIDA,),
+        tapology='https://www.tapology.com/fightcenter/events/150225-barrientes-vs-vallecillo',
+        bouts=(('Christopher Diaz', 'Alan Chaves', 'WBO International lightweight title'),
+               ('Angel Barrientes', 'Alex Vallecillo', 'Junior featherweight title · 10 rounds'),
+               ('Roberto Gomez', 'Jeremy Adorno', 'Junior lightweight · 8 rounds'),
+               ('Quincey Williams', 'Eric Sanchez', 'Super welterweight · 8 rounds'),
+               ('Brandon Ortiz', 'Martel Washpun', 'Junior featherweight · 4 rounds'),
+               ('Pedro Veitia', 'Willie Jones', 'Middleweight · 6 rounds'))),
+    'fl-probox-kissimmee-2026-12-12': card(
+        'fl', 'ProBox TV Championship Series: Lopez vs. Garcia', '2026-12-12',
+        'Osceola Heritage Park Events Center, Kissimmee, FL',
+        ('ProBox TV official card', 'https://proboxtv.com/luis-venado-lopez-vs-angel-daniel-garcia-december-12-2026-en/'),
+        sport='Pro Boxing', status='Commission listed', starts_at='2026-12-12T18:00:00-05:00', sources=(FLORIDA,),
+        bouts=(('Luis Alberto Lopez', 'Angel Daniel Garcia', 'Junior lightweight · 10 rounds'),
+               ('Dominic Valle', 'Frency Fortunato Saya', 'Junior lightweight · 10 rounds'),
+               ('Amador Méndez', 'Moisés Zenteno', '8 rounds'),
+               ('Ramón Ordóñez', 'Francisco Guadalupe', '4 rounds'))),
+    'fl-trauma-fight-league-6': card(
+        'fl', 'Trauma Fight League 6', '2026-12-19', 'Four Smokes BBQ, Tampa, FL',
+        ('ISKA event listing', 'https://iskaworldhq.com/events/trauma-fight-league-6-2026-12-19/'),
+        sport='Amateur MMA, kickboxing & boxing', status='Sanctioner listed'),
+    'fl-miccosukee-fight-night-2': card(
+        'fl', 'Fight Night 2 at the Casino', '2027-01-09', 'Miccosukee Casino & Resort, Miami, FL',
+        ('Miccosukee Casino & Resort', 'https://miccosukee.com/events/'),
+        sport='Amateur MMA & Boxing', status='Venue announced', starts_at='2027-01-09T17:00:00-05:00'),
+    'mn-ignite-fights-115': card(
+        'mn', 'Ignite Fights 115', '2026-12-12', 'Canterbury Park, Shakopee, MN',
+        registry('IGNITE-FIGHTS-115:6f12a152-24d1-4851-a9f6-0d5002ec8465'),
+        sport='MMA & Muay Thai', status='Commission listed', starts_at='2026-12-12T13:00:00-06:00',
+        sources=(MINNESOTA, ('Explore Minnesota event listing',
+                            'https://www.exploreminnesota.com/event/mma-muay-thai-ignite-fights-115/46073')),
+        tapology='https://www.tapology.com/fightcenter/events/145454-ignite-fights-115', bouts=IGNITE_115,
+        note='Pairings and divisions follow the commission registry. Tapology uses alternate spellings for several fighters.'),
+    'mn-lfa-249': card(
+        'mn', 'LFA 249', '2027-01-15', 'Mystic Lake Showroom, Prior Lake, MN',
+        ('Legacy Fighting Alliance schedule', 'https://www.lfa.com/events/'),
+        sport='Pro MMA', status='Commission listed', starts_at='2027-01-15T16:00:00-06:00',
+        sources=(MINNESOTA,)),
+    'mn-ignite-fights-116': card(
+        'mn', 'Ignite Fights 116', '2027-02-27', 'Canterbury Park Expo Center, Shakopee, MN', MINNESOTA,
+        sport='MMA & Muay Thai', status='Commission listed', starts_at='2027-02-27T13:00:00-06:00',
+        tapology='https://www.tapology.com/fightcenter/events/149621-ignite-fights-116'),
+    'mn-throne-mma-2027-03-05': card(
+        'mn', 'Throne MMA', '2027-03-05', 'Treasure Island Casino, Welch, MN',
+        ('Treasure Island event listing', 'https://www.ticasino.com/events/throne-mma'),
+        status='Commission listed', starts_at='2027-03-05T19:00:00-06:00', sources=(MINNESOTA,),
+        tapology='https://www.tapology.com/fightcenter/events/150992-throne-mma'),
+    'mo-carriage-club-2026-12-09': card(
+        'mo', 'Carriage Club Boxing', '2026-12-09', 'Carriage Club, Kansas City, MO',
+        (MISSOURI[0], MISSOURI[1] + '#page=2'), sport='Boxing', status='Commission listed',
+        starts_at='2026-12-09T19:00:00-06:00',
+        tapology='https://www.tapology.com/fightcenter/events/151711-gentlemen-s-fight-night'),
+    'mo-fac-37': card(
+        'mo', 'Fighting Alliance Championship 37', '2026-12-12', 'Cable Dahmer Arena, Independence, MO',
+        ('Fighting Alliance Championship event page', 'https://facmma.com/events'),
+        sport='Pro-am MMA', status='Commission listed', starts_at='2026-12-12T19:00:00-06:00',
+        sources=((MISSOURI[0], MISSOURI[1] + '#page=3'),
+                 registry('FAC-37:82cc7962-0d24-4f92-a658-505e82f7ff30')),
+        tapology='https://www.tapology.com/fightcenter/events/149098-fac-37',
+        bouts=(('Alfred Walker', 'Muhammad Zwolak', '145 lb championship main event'),
+               ('Ira Lukowsky', 'Jonah Andrews', 'Pro MMA · Co-main event'),
+               ('Ralph Hernandez', 'Davi Young', 'Pro MMA'),
+               ('Micaiah Noel', 'Josh Davis', 'Heavyweight'),
+               ('Adam Ammerman', 'Jesse Totten', 'MMA · Featherweight · 3 rounds'),
+               ('Ayden Dolt', 'Ethan Huffman', 'Promoter-announced bout')),
+        holds=(('Alfred Walker', 'Muhammad Zwolak'), ('Ayden Dolt', 'Ethan Huffman')),
+        note='This is the promoter’s posted card. Tapology lists different opponents for Zwolak and Huffman, so those bouts are flagged for review.'),
+    'mo-shamrock-fc-2027-01-23': card(
+        'mo', 'Shamrock FC', '2027-01-23', 'Ameristar Casino, St. Charles, MO', SHAMROCK,
+        status='Commission listed', starts_at='2027-01-23T19:30:00-06:00',
+        sources=((MISSOURI[0], MISSOURI[1] + '#page=3'),)),
+    'mo-dnb-mma-2027-01-30': card(
+        'mo', 'DNB Promotions MMA', '2027-01-30', 'Sunset Hill, MO',
+        (MISSOURI[0], MISSOURI[1] + '#page=3'), status='Commission listed',
+        starts_at='2027-01-30T18:00:00-06:00'),
+    'mo-shamrock-fc-2027-02-20': card(
+        'mo', 'Shamrock FC', '2027-02-20', 'Ameristar Casino, Kansas City, MO', SHAMROCK,
+        status='Commission listed', starts_at='2027-02-20T19:30:00-06:00',
+        sources=((MISSOURI[0], MISSOURI[1] + '#page=4'),)),
+    'mo-shamrock-fc-2027-03-27': card(
+        'mo', 'Shamrock FC', '2027-03-27', 'Ameristar Casino, St. Charles, MO',
+        ('Ameristar official ticket listing', 'https://www.axs.com/events/1712480/shamrock-fc-mixed-martial-arts-tickets'),
+        status='Commission listed', starts_at='2027-03-27T19:30:00-05:00',
+        sources=((MISSOURI[0], MISSOURI[1] + '#page=4'),)),
+}

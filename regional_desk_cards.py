@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from flask import abort, flash, redirect, render_template, request, url_for
 
-from amateur_coverage import COVERAGE, event_bout_lineup
+from amateur_coverage import COVERAGE, event_bout_lineup, research_promoter_bouts
 from amateur_events import AMATEUR_SPORTS, PACIFIC, STARTER_CARDS, cached_amateur_lineup, regional_event
 
 
@@ -88,6 +88,10 @@ class LocalCards:
         if not event:
             abort(404)
         lineup = event_bout_lineup(event, cached_amateur_lineup(self.db_file, slug))
+        next_number = max((bout['number'] for bout in lineup), default=0) + 1
+        promoter_bouts = research_promoter_bouts(event, ((bout['red'], bout['blue']) for bout in lineup))
+        lineup.extend(dict(bout, number=number, anchor=f'promoter-bout-{number}')
+                      for number, bout in enumerate(promoter_bouts, next_number))
         bouts = []
         for bout in lineup:
             weight = re.search(r'\b(\d+(?:\.\d+)?)\s*(?:lbs?|pounds?)\b', bout['details'], flags=re.I)

@@ -14,7 +14,7 @@ from werkzeug.exceptions import HTTPException
 
 from news import aggregate_news, init_db
 from amateur_events import (
-    AMATEUR_EVENTS, NEVADA_CALENDAR_KEYS, NEW_REGIONAL_STATES, PACIFIC, REGIONAL_STATES, cached_amateur_events,
+    AMATEUR_EVENTS, NEVADA_CALENDAR_KEYS, PACIFIC, REGIONAL_STATES, cached_amateur_events,
     calendar_bout_counts, calendar_horizon, card_slug, init_amateur_events, refresh_amateur_events,
     refresh_amateur_lineups, refresh_nevada_events, refresh_regional_boxing, regional_event,
 )
@@ -24,6 +24,7 @@ from fight_sheet import register_fight_sheet
 from friday_editions import refresh_weekend_edition
 from regional_discussion import discussion_page, register_event_discussions
 from regional_poll_routes import register_regional_polls
+from regional_sources import REGIONAL_SOURCES
 from ai_grouping import init_schema
 from ufc_events import init_events, refresh_events, cached_events
 from event_coverage import article_feed, event_article_feed, init_coverage, update_event_coverage
@@ -111,6 +112,37 @@ def create_app(db_file=None, discussion_database_url=None):
                 mma_articles=article_feed(app.config['DB_FILE'], conn, 'MMA'),
                 boxing_articles=article_feed(app.config['DB_FILE'], conn, 'Boxing'))
 
+    def regional_calendar_cards(db_file, imported, state):
+        state_cards = {name: [] for name in AMATEUR_EVENTS}
+        slugs = {slug for slug, seed in COVERAGE.items() if seed.get('state') == state
+                 and (state != 'ca' or seed.get('calendar_pilot'))}
+        if state != 'ca':
+            keys = NEVADA_CALENDAR_KEYS if state == 'nv' else (state + '-usab',)
+            slugs.update(card['slug'] for key in keys for card in imported.get(key, ()))
+        for slug in slugs:
+            event = regional_event(db_file, slug)
+            if event and event['calendar_visible'] and event['state'] == state:
+                state_cards[event['category']].append(dict(
+                    name=event['title'], slug=slug, date=date.fromisoformat(event['date']),
+                    end_date=date.fromisoformat(event['end_date']), venue=event['venue'],
+                    details=event['details'], url=event['official_url'], source=event['source'],
+                    verification=event.get('verification'),
+                ))
+        for name, starter in AMATEUR_EVENTS.items():
+            if state == 'ca':
+                cards = starter
+                if name in imported:
+                    cards = [dict(card, date=date.fromisoformat(card['date']),
+                                  end_date=date.fromisoformat(card.get('end_date', card['date'])))
+                             for card in imported[name]]
+                cards = [dict(card, slug=card_slug(name, card['url'])) for card in cards]
+                imported_slugs = {card['slug'] for card in cards}
+                cards.extend(card for card in state_cards[name] if card['slug'] not in imported_slugs)
+                if 'local_regional_cards' in app.extensions:
+                    cards = app.extensions['local_regional_cards'].calendar(name, cards)
+                state_cards[name] = cards
+        return state_cards
+
     @app.get('/amateur')
     @app.get('/amateur/<sport>')
     @app.get('/regional')
@@ -120,47 +152,25 @@ def create_app(db_file=None, discussion_database_url=None):
         if sport not in AMATEUR_EVENTS or state not in REGIONAL_STATES:
             abort(404)
         today = datetime.now(PACIFIC).date()
-        horizon = calendar_horizon(today) if state in NEW_REGIONAL_STATES else None
+        horizon = calendar_horizon(today)
         db_file = app.config['DB_FILE']
         imported = cached_amateur_events(db_file)
-        state_cards = {name: [] for name in AMATEUR_EVENTS}
-        if state != 'ca':
-            slugs = {slug for slug, seed in COVERAGE.items() if seed.get('state') == state}
-            keys = NEVADA_CALENDAR_KEYS if state == 'nv' else (state + '-usab',)
-            slugs.update(card['slug'] for key in keys for card in imported.get(key, ()))
-            for slug in slugs:
-                event = regional_event(db_file, slug)
-                if event and event['calendar_visible'] and event['state'] == state:
-                    state_cards[event['category']].append(dict(
-                        name=event['title'], slug=slug, date=date.fromisoformat(event['date']),
-                        end_date=date.fromisoformat(event['end_date']), venue=event['venue'],
-                        details=event['details'], url=event['official_url'], source=event['source'],
-                    ))
         calendars = {}
         events = {}
-        for name, starter in AMATEUR_EVENTS.items():
-            cards = state_cards[name]
-            if state == 'ca':
-                cards = starter
-                if name in imported:
-                    cards = [dict(card, date=date.fromisoformat(card['date']),
-                                  end_date=date.fromisoformat(card.get('end_date', card['date'])))
-                             for card in imported[name]]
-                cards = [dict(card, slug=card_slug(name, card['url'])) for card in cards]
-                if 'local_regional_cards' in app.extensions:
-                    cards = app.extensions['local_regional_cards'].calendar(name, cards)
+        for name, cards in regional_calendar_cards(db_file, imported, state).items():
             counts = calendar_bout_counts(db_file, [card['slug'] for card in cards])
             for card in cards:
                 card['bout_count'] = counts[card['slug']]
-                if state != 'ca':
-                    curated = COVERAGE.get(card['slug'], {})
+                curated = COVERAGE.get(card['slug'], {})
+                if curated:
                     card['bout_count'] = (card['bout_count'] or len(curated.get('archived_lineup', ())))
                     card['bout_count'] += len(curated.get('promoter_bouts', ()))
                 events[card['slug']] = (name, card['name'])
             cards.sort(key=lambda card: (card['date'], card['name']))
             calendars[name] = {
                 'upcoming': [card for card in cards if card.get('end_date', card['date']) >= today
-                             and (horizon is None or card['date'] <= horizon)],
+                             and card['date'] <= horizon],
+                'later': [card for card in cards if card['date'] > horizon],
                 'past': [card for card in reversed(cards) if card.get('end_date', card['date']) < today],
                 'coverage': [],
             }
@@ -191,7 +201,7 @@ def create_app(db_file=None, discussion_database_url=None):
                 calendars[category]['coverage'].append(dict(story, event_title=title))
         return render_template('amateur.html', sport=sport, calendars=calendars,
                                regional_state=state, state_name=REGIONAL_STATES[state],
-                               regional_states=REGIONAL_STATES, horizon=horizon)
+                               regional_states=REGIONAL_STATES, horizon=horizon, source_register=REGIONAL_SOURCES[state])
 
     @app.get('/amateur/events/<slug>/stories/<story_slug>')
     @app.get('/regional/events/<slug>/stories/<story_slug>')
@@ -222,7 +232,7 @@ def main():
     parser.add_argument('--refresh-events', action='store_true', help='Refresh official UFC event cards and exit')
     parser.add_argument('--refresh-amateur', action='store_true', help='Refresh California amateur calendars and exit')
     parser.add_argument('--refresh-nevada', action='store_true', help='Refresh Nevada fight calendars and exit')
-    parser.add_argument('--refresh-regional-boxing', action='store_true', help='Refresh the five additional state boxing calendars and exit')
+    parser.add_argument('--refresh-regional-boxing', action='store_true', help='Refresh the additional pilot state boxing calendars and exit')
     parser.add_argument('--events-status', action='store_true', help='Show cached event source status and exit')
     parser.add_argument('--match-events', action='store_true', help='Tag individual articles with cached UFC events and exit')
     args = parser.parse_args()

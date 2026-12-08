@@ -7,6 +7,7 @@ CARDS = {
         'venue': 'Roseland Theater, Portland, OR',
         'official_url': 'https://www.combatreg.com/events/Rumble-the-Roseland-136:b5b8418a-98b9-43fa-90e6-ce460d7d74fa',
         'source': 'Combat Registry bout card',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/149168-rumble-at-the-roseland-136',
         'lineup_sources': [('Roseland Theater event', 'https://roselandpdx.com/event/rumble-at-the-roseland-136/roseland-theater/portland-oregon/')],
         'lineup_note': 'The registry lists the main card first, followed by the preliminaries.',
         'bouts': [
@@ -35,6 +36,7 @@ CARDS = {
         'title': 'COGA 95: Battle at the Bay', 'date': '2026-12-19',
         'venue': 'Suquamish Clearwater Casino Resort, Suquamish, WA',
         'official_url': 'https://www.coga.tv/events/coga-95', 'source': 'Combat Games',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/149800-coga-95',
         'lineup_sources': [('Clearwater Casino fight card', 'https://clearwatercasino.com/wp-content/uploads/2026/11/121926_Fightcard.pdf')],
         'lineup_note': 'Cameron Cartier and Angelina Calpito meet for the amateur flyweight title. A lightweight pro matchup is awaiting an opponent update.',
         'bouts': [
@@ -57,6 +59,7 @@ CARDS = {
         'venue': 'ilani Casino Resort, Ridgefield, WA',
         'official_url': 'https://www.wfcfights.com/events/wfc-200-ilani',
         'source': 'World Fighting Championships',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/147549-wfc-200',
         'lineup_note': 'Jose Garcia and Isaac Gill meet for the amateur MMA title. Mitch Reed and Wayne Williams contest the amateur Muay Thai title.',
         'bouts': [
             ('Jimmy Jennett', 'Steve Banks', 300, None),

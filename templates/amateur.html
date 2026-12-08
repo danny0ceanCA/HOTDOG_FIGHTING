@@ -19,7 +19,7 @@
             {% if is_friday %}<span class="friday-mark">Hotdog Friday</span>{% endif %}
             <h3><a class="regional-card-link" href="{{ url_for('amateur_event_page', slug=card.slug) }}" data-regional-action="open_event">{{ card.name }}</a></h3>
             <p>{{ card.venue }}</p>
-            <p>{{ card.date.strftime('%a, %b %d, %Y') }}{% if card.end_date and card.end_date != card.date %} – <time datetime="{{ card.end_date.isoformat() }}">{{ card.end_date.strftime('%b %d, %Y') }}</time>{% endif %}{% if card.details %} · {{ card.details }}{% endif %}</p>
+            <p>{{ card.date.strftime('%a, %b %d, %Y') }}{% if card.end_date and card.end_date != card.date %} – <time datetime="{{ card.end_date.isoformat() }}">{{ card.end_date.strftime('%b %d, %Y') }}</time>{% endif %}{% if card.details %} · {{ card.details }}{% endif %}{% if card.verification %} · {{ card.verification }}{% endif %}</p>
             <div class="event-links">
                 {% if card.bout_count %}<a href="{{ url_for('amateur_event_page', slug=card.slug, _anchor='bout-card-heading') }}" data-regional-action="open_event">{{ card.bout_count }} listed {{ 'bout' if card.bout_count == 1 else 'bouts' }}</a>{% endif %}
                 <a href="{{ card.url }}" data-regional-action="official_card">{{ card.source }} <span aria-hidden="true">↗</span></a>
@@ -102,6 +102,11 @@
                 </details>
                 {% endif %}
                 {% else %}<p>No upcoming events listed.</p>{% endif %}
+                {% if calendar.later %}
+                <details class="more-cards"><summary>Events beyond this window ({{ calendar.later|length }})</summary>
+                    {{ event_list(calendar.later, 'upcoming') }}
+                </details>
+                {% endif %}
                 {% if calendar.past %}
                 <details class="past-cards"><summary>Past events ({{ calendar.past|length }})</summary>
                     {{ event_list(calendar.past, 'past') }}
@@ -111,5 +116,12 @@
         </div>
     </section>
     {% endfor %}
+    {% if source_register %}
+    <details class="more-cards"><summary>{{ state_name }} calendar sources</summary>
+        <ul>{% for label, url in source_register.authority %}
+            <li><a href="{{ url }}">{{ label }}</a></li>
+        {% endfor %}</ul>
+    </details>
+    {% endif %}
 </main>
 {% endblock %}

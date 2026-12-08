@@ -35,11 +35,15 @@ def register_owner_research(app, get_store, desk_event, roster, require_owner, *
         require_owner()
         event = desk_event(slug)
         pairs = roster(slug)
+        holds = {frozenset(pair) for pair in event.get('research_holds', ())}
+        request_pairs = [pair for pair in pairs if frozenset(pair) not in holds]
         raw = request.form.get('briefs', '')
 
         def render(error='', status=200):
             return render_template('local_desk.html', view='research', slug=slug, event=event,
-                                   pairs=pairs, raw=raw, error=error), status
+                                   pairs=pairs, request_pairs=request_pairs,
+                                   held_count=(len(pairs) - len(request_pairs)) // 2,
+                                   raw=raw, error=error), status
 
         if request.method == 'GET':
             return render()

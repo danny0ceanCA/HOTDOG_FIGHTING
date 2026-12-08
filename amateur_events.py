@@ -13,8 +13,9 @@ from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 from flask import current_app, has_app_context
 
-from amateur_coverage import COVERAGE, COVERAGE_BY_CARD_URL
+from amateur_coverage import COVERAGE, COVERAGE_BY_CARD_URL, research_promoter_bouts
 from nevada_calendar import nsac_feed, parse_nsac_calendar
+from regional_sources import REGIONAL_SOURCES, REGIONAL_STATES
 from regional_editorial import public_articles
 from ufc_events import fetch_html
 
@@ -63,7 +64,6 @@ AMATEUR_EVENTS = {
 }
 AMATEUR_SPORTS = {'mma': 'Amateur MMA', 'boxing': 'Amateur Boxing'}
 NEW_REGIONAL_STATES = {'or': 'Oregon', 'wa': 'Washington', 'id': 'Idaho', 'ut': 'Utah', 'az': 'Arizona'}
-REGIONAL_STATES = {'ca': 'California', 'nv': 'Nevada', **NEW_REGIONAL_STATES}
 STARTER_CARDS = {card_slug(sport, card['url']): (sport, card)
                  for sport, cards in AMATEUR_EVENTS.items() for card in cards}
 
@@ -270,14 +270,16 @@ def cached_amateur_event(db_file, slug):
     return row[0], card
 
 
-def _start_on_date(value, day):
+def _start_on_date(value, day, state='ca'):
     if not isinstance(value, str) or not re.match(r'^\d{4}-\d\d-\d\d[T ]\d\d:\d\d', value):
         return None
     try:
         when = datetime.fromisoformat(value)
     except ValueError:
         return None
-    when = when.astimezone(PACIFIC) if when.tzinfo else when.replace(tzinfo=PACIFIC)
+    sources = REGIONAL_SOURCES.get(state)
+    zone = ZoneInfo(sources.zone) if sources else PACIFIC
+    when = when.astimezone(zone) if when.tzinfo else when.replace(tzinfo=zone)
     return when.isoformat() if when.date() == day else None
 
 
@@ -302,11 +304,12 @@ def regional_event(db_file, slug):
     end = date.fromisoformat(str(card.get('end_date', card['date'])))
     sources = [card, cached[1] if cached else {}, starter[1] if starter else {}, curated]
     starts_at = next((source['starts_at'] for source in sources if 'starts_at' in source), None)
+    state = card.get('state', curated.get('state', 'ca'))
     return dict(
         curated, category=sport, sport=card.get('sport_label', curated.get('sport', AMATEUR_SPORTS[sport])),
-        state=card.get('state', curated.get('state', 'ca')),
+        state=state,
         title=card['name'], date=day.isoformat(), date_label=day.strftime('%A, %B %d, %Y'),
-        starts_at=_start_on_date(starts_at, day),
+        starts_at=_start_on_date(starts_at, day, state),
         end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
         venue=card['venue'], official_url=card['url'],
         source=card['source'], details=card.get('details'), calendar_visible=card.get('calendar_visible', True),
@@ -342,11 +345,18 @@ def confirmed_bouts(lineup):
             if bout.get('red') and bout.get('blue') and bout['red'] != bout['blue']]
 
 
+def research_bouts(event, lineup):
+    current = list(event.get('bouts', ())) if lineup is None else confirmed_bouts(lineup)
+    return current + confirmed_bouts(research_promoter_bouts(event, (row[:2] for row in current)))
+
+
 def brief_submission_cards(db_file, *, include_unconfirmed=False):
     """Research requires named matchups. A promoter can speak for any Regional card."""
-    cards = {slug: dict(title=event['title'], date=str(event['date']),
-                        sport=event['sport'], bouts=event.get('bouts', []))
-             for slug, event in COVERAGE.items() if event.get('bouts') or include_unconfirmed}
+    cards = {}
+    for slug, event in COVERAGE.items():
+        bouts = research_bouts(event, None)
+        if bouts or include_unconfirmed:
+            cards[slug] = dict(title=event['title'], date=str(event['date']), sport=event['sport'], bouts=bouts)
     if include_unconfirmed:
         for slug, (sport, card) in STARTER_CARDS.items():
             cards.setdefault(slug, dict(title=card['name'], date=str(card['date']),
@@ -357,10 +367,8 @@ def brief_submission_cards(db_file, *, include_unconfirmed=False):
             LEFT JOIN amateur_bout_lineups AS lineups ON pages.slug = lineups.slug''').fetchall()
     for slug, sport, raw_event, raw_lineup in rows:
         event = json.loads(raw_event)
-        if raw_lineup is None:
-            bouts = cards.get(slug, {}).get('bouts', [])
-        else:
-            bouts = confirmed_bouts(json.loads(raw_lineup))
+        lineup = json.loads(raw_lineup) if raw_lineup is not None else None
+        bouts = research_bouts(COVERAGE.get(slug, {}), lineup)
         if bouts or include_unconfirmed:
             cards[slug] = dict(title=event['name'], date=event['date'],
                                sport=event.get('sport_label', AMATEUR_SPORTS[sport]), bouts=bouts)
@@ -430,7 +438,7 @@ def refresh_amateur_events(db_file):
 
 
 def calendar_horizon(today):
-    year, month_index = divmod(today.year * 12 + today.month - 1 + 3, 12)
+    year, month_index = divmod(today.year * 12 + today.month - 1 + 4, 12)
     month = month_index + 1
     return date(year, month, min(today.day, monthrange(year, month)[1]))
 
@@ -453,7 +461,8 @@ def refresh_nevada_events(db_file):
 
 def refresh_regional_boxing(db_file):
     today = datetime.now(PACIFIC).date()
-    sources = [(state + '-usab', lambda state=state: fetch_state_boxing(state)) for state in NEW_REGIONAL_STATES]
+    sources = [(state + '-usab', lambda state=state: fetch_state_boxing(state))
+               for state in REGIONAL_STATES if state not in {'ca', 'nv'}]
     return refresh_regional_sources(db_file, sources, today, last_day=calendar_horizon(today))
 
 

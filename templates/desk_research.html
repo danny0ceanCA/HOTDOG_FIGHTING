@@ -9,14 +9,21 @@
     <div class="dr-research-grid">
         <section class="dr-research-panel">
             <h2>Research request for Dot</h2>
-            {% if pairs %}
+            {% if request_pairs %}
             <p>Copy the current roster and instructions into Dot. Return the completed JSON here.</p>
+            {% if held_count %}<p>{{ held_count }} {{ 'matchup is' if held_count == 1 else 'matchups are' }} awaiting source review.</p>{% endif %}
             <label for="dot-request">Dot research request</label>
             <textarea id="dot-request" rows="10" readonly>Research the fighters for {{ event.title }} ({{ slug }}). Use public sources. Verify each fighter's identity against the opponent on the current roster. Turn uncertain details into interview questions. Return only a JSON object with "event": "{{ slug }}" and a "briefs" array. For each fighter include fighter and opponent exactly as listed, verified_on (YYYY-MM-DD), background (up to 1,200 characters), questions (1–2 short questions) and sources (1–5 public HTTPS URLs). Use up to 40 fighters per batch.
-{% for fighter, opponent in pairs %}
+Event: {{ event.date }} | {{ event.venue }} | {{ event.sport }}
+Lineup: {{ event.official_url }}
+{% for label, url in event.lineup_sources|default([]) %}{{ label }} {{ url }}
+{% endfor %}{% if event.tapology_url %}Tapology cross-check {{ event.tapology_url }}
+{% endif %}
+{% for fighter, opponent in request_pairs %}
 Fighter: {{ fighter }} | Opponent: {{ opponent }}{% endfor %}</textarea>
             <button type="button" class="desk-ed-button" id="copy-dot-request" hidden>Copy roster for Dot</button>
             <p role="status" id="dot-copy-status"></p>
+            {% elif held_count %}<p>The lineup is awaiting source review.</p>
             {% else %}<p>Add a bout lineup to this event to prepare its research roster.</p>{% endif %}
         </section>
         <section class="dr-research-panel">

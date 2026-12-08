@@ -10,6 +10,7 @@ CARDS = {
         'venue': 'Stratus Event Center, Phoenix, AZ',
         'source': 'Rage in the Cage fight card',
         'official_url': 'https://rageinthecage.com/fight-card.html',
+        'tapology_url': 'https://www.tapology.com/fightcenter/events/149297-rage-in-the-cage',
         'lineup_note': 'The promoter lists these matchups on a mixed MMA and Muay Thai card. Individual rulesets and weights are unlisted.',
         'bouts': [
             ('Edgar Lopez', 'Jackson Holt', None, None),

@@ -35,6 +35,7 @@
                 <div>{{ event_dates(event) }}</div>
                 <div>{{ event.venue }}</div>
                 {% if event.details %}<div>{{ event.details }}</div>{% endif %}
+                {% if event.verification %}<div>{{ event.verification }}{% if event.source_checked_on %} · Checked <time datetime="{{ event.source_checked_on }}">{{ event.source_checked_on|publication_label }}</time>{% endif %}</div>{% endif %}
             </div>
             {% with share_path = url_for('amateur_event_page', slug=event_slug), share_label = 'Copy event link' %}
                 {% include 'share_link.html' %}

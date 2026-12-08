@@ -15,10 +15,10 @@
             </form>
         </section>
         <section id="source-calendars" class="desk-ed-panel"><header class="desk-ed-panel-heading"><h2>Regional calendar imports</h2></header>
-            <p class="ld-help">Refresh the California MMA and boxing listings and the available CAMO bout lineups for all cards.</p>
+            <p class="ld-help">Refresh CAMO dates and bout lineups, Nevada commission dates, and USA Boxing calendars across the pilot states.</p>
             <dl class="ld-settings">
-                {% for sport, label in [('mma','CAMO'),('boxing','USA Boxing')] %}
-                <dt>{{ label }}</dt><dd>{{ cached[sport] ~ ' cached events' if sport in cached else 'Starter calendar' }}</dd>
+                {% for key, label in source_labels.items() %}
+                <dt>{{ label }}</dt><dd>{{ cached[key] ~ ' cached events' if key in cached else 'Awaiting first import' }}</dd>
                 {% endfor %}
             </dl>
             {% if refresh.running %}<p role="status">Refresh started {{ refresh.started }}.</p>
@@ -26,7 +26,7 @@
             {% else %}
             {% if refresh.finished %}<p class="ld-help">Last desk refresh {{ refresh.finished }}.</p>
                 {% if refresh.error %}<p role="alert">{{ refresh.error }}</p>{% endif %}
-                {% for sport,count in refresh.counts.items() %}<p class="ld-help">{{ 'MMA' if sport == 'mma' else 'Boxing' }} · {{ 'Source unavailable, cached calendar kept' if count is none else count|string ~ ' listings saved' }}</p>{% endfor %}
+                {% for key,count in refresh.counts.items() %}<p class="ld-help">{{ source_labels.get(key, key) }} · {{ 'Source unavailable, cached calendar kept' if count is none else count|string ~ ' listings saved' }}</p>{% endfor %}
             {% endif %}
             <form method="post">{{ form_token() }}<button class="desk-ed-button" name="action" value="refresh">Refresh Regional calendars</button></form>
             {% endif %}
