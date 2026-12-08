@@ -51,6 +51,9 @@ class AmateurCoverageTests(unittest.TestCase):
             ('boxing', 'boxing-930710', 'california-silver-gloves-weekend-guide', '2026-12-07'),
             ('mma', 'mma-559-fights-129-l1828', 'seventeen-seconds-for-the-belt', '2026-12-07'),
             ('mma', 'mma-unf-37-mv5sus8m', 'nine-wins-no-losses-one-california-flyweight-title', '2026-12-08'),
+            ('mma', 'mma-unf-37-mv5sus8m', 'eleven-seconds-to-make-a-case-for-the-heavyweight-belt', '2026-12-08'),
+            ('mma', 'mma-unf-37-mv5sus8m', 'kismetollayev-ramirez-the-first-minute', '2026-12-08'),
+            ('boxing', 'boxing-692278', 'the-name-on-the-door-at-stone-boxing', '2026-12-08'),
         ]
         calendar = self.page('/regional')
         for sport, slug, story_key, published_on in cards:

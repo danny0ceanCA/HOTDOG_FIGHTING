@@ -90,6 +90,40 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'boxing-692278': {
+        'the-name-on-the-door-at-stone-boxing': {
+            'published_at': '2026-12-08T19:33:14+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Feature',
+            'title': 'The Name on the Door: Why Andy Vences Built Stone Boxing',
+            'summary': (
+                'Andy Vences fought 29 times as a pro. When he opened a gym in San Jose, he put his '
+                'former manager’s name on the door. On Saturday, December 12, Stone Boxing is scheduled '
+                'to host its first amateur show at the gym on East Taylor Street.'
+            ),
+            'body': (
+                'Herb Stone met Vences at Third Street Gym while Vences was sparring with Jonathan '
+                'Chicas, another fighter Stone would manage. Vences later signed with Stone and '
+                'retired with a 23–5–1 record, including 12 knockouts. When it came time to name '
+                'the gym, Vences told BoxingScene it was his trainer, Angel Cordon, who had first '
+                'suggested honoring Stone. His wife reminded him of the idea.\n\n'
+                'The gym was a team job right down to the ring. Vences told BoxingScene that parents '
+                'from his fight team helped install the mats, hang the brackets and set up the ring. '
+                'He planned space for regular classes and a separate area for the fighters preparing '
+                'to compete. Now that room has a date on the USA Boxing calendar.\n\n'
+                'Stone Boxing is calling the show War In The Bay 2 and capping it at 12 bouts. The '
+                'public listing gives a noon-to-10 p.m. event window at 385 East Taylor Street, '
+                'but it doesn’t list individual matchups or the first bell. Check with the host '
+                'before heading over. If you go, tell us which boxer you’d come back to see. '
+                'Someone on that card could be the reason you buy a ticket next time.'
+            ),
+            'sources': [
+                ['USA Boxing event listing', 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=692278'],
+                ['BoxingScene’s interview with Andy Vences',
+                 'https://www.boxingscene.com/articles/andy-vences-launch-stone-boxing-memory-herb-stone-on-november-9'],
+            ],
+        },
+    },
     'mma-559-fights-129-l1828': {
         'seventeen-seconds-for-the-belt': {
             'published_at': '2026-12-07T14:56:00-08:00',
@@ -237,6 +271,71 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-unf-37-mv5sus8m': {
+        'eleven-seconds-to-make-a-case-for-the-heavyweight-belt': {
+            'published_at': '2026-12-08T19:33:14+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Eleven Seconds to Make a Case for the Heavyweight Belt',
+            'poll_pair': ['John McCain', 'Joseph Nava'],
+            'summary': (
+                'Joseph Nava’s last fight was over in 11 seconds. John McCain’s last fight ended '
+                'in the second round of a state-title bout. On December 19, they’re booked for '
+                'three three-minute rounds for the California amateur heavyweight title at UNF 37.'
+            ),
+            'body': (
+                'Nava, who trains at San Clemente Fight House MMA, knocked out Jovan Houston in '
+                'July at Gladiator Challenge. That was his first recorded bout since 2022. His '
+                'other win came in 49 seconds against Anthony Perez, and the only man to beat '
+                'him, Travon Lee, needed a split decision. CAMO lists Nava at 2–1.\n\n'
+                'McCain is 2–0 out of San Diego. He won a unanimous decision over Ephraim Ash at '
+                '230 pounds in 2024. In October, he stopped Callum Bisping 1:06 into the second '
+                'round of a 265-pound state-title bout at Sundown Fights. He’s already shown he '
+                'can win after the first horn at the weight he’ll fight at in Burbank.\n\n'
+                'The first minute is where the records give you something to watch. If the horn '
+                'sounds to end round one, Nava will already have gone longer than in either of '
+                'his wins. He’s been there in the Lee fight. What we haven’t seen on his CAMO '
+                'record is him getting his hand raised after a fight goes that far.\n\n'
+                'UNF 37 is scheduled for 5 p.m. Pacific on Saturday, December 19, at the Burbank Marriott.'
+            ),
+            'sources': [
+                ['Official UNF 37 bout card', 'https://camomma.org/events/unf-37-mv5sus8m'],
+                ['Joseph Nava’s CAMO record', 'https://camomma.org/fighters/9e483460-8f13-43d5-b0bd-7e117babefb9'],
+                ['John McCain’s CAMO record', 'https://camomma.org/fighters/dae3a981-3f9c-42d0-90e9-aaf6d1088c36'],
+            ],
+        },
+        'kismetollayev-ramirez-the-first-minute': {
+            'published_at': '2026-12-08T19:33:14+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': '99 Seconds, Two Wins: Kismetollayev Meets Ramirez at UNF 37',
+            'poll_pair': ['Brayan Ramirez', 'Nurlan Kismetollayev'],
+            'summary': (
+                'Nurlan Kismetollayev has needed a combined 99 seconds to win two fights. Brayan '
+                'Ramirez has won his last two on the scorecards, but his first win took just 38 '
+                'seconds. The unbeaten middleweights meet for the 185-pound club title at UNF 37.'
+            ),
+            'body': (
+                'Kismetollayev trains out of Black House in Los Angeles. He stopped Esteban '
+                'Aguilar III in 32 seconds at Regime Fight League in August, then took 1:07 to '
+                'stop Ruslan Gabaraev on another Regime card in October. That’s the full fight '
+                'history CAMO lists for the 2–0 middleweight.\n\n'
+                'Ramirez, from Midway City, has seen a few more horns. After his quick TKO over '
+                'Jaidon Vo at SparStar MMA, he went three two-minute rounds with Blake Bernard '
+                'and won unanimously. Then he went three three-minute rounds with Kevin Qose '
+                'at Up Next Fighting in July and won another unanimous decision. He’s 3–0 in '
+                'CAMO’s records.\n\n'
+                'The title bout is scheduled for three two-minute rounds. If the first round '
+                'ends, Kismetollayev will have already been in the cage longer than he was in '
+                'those two wins combined. That’s when the corner breaks become worth watching. '
+                'Who comes back out having figured something out?\n\n'
+                'UNF 37 is scheduled for 5 p.m. Pacific on Saturday, December 19, at the Burbank Marriott.'
+            ),
+            'sources': [
+                ['Official UNF 37 bout card', 'https://camomma.org/events/unf-37-mv5sus8m'],
+                ['Nurlan Kismetollayev’s CAMO record', 'https://camomma.org/fighters/6ef5b0e9-dc8e-4aba-b5af-5168a635dd9b'],
+                ['Brayan Ramirez’s CAMO record', 'https://camomma.org/fighters/463a247e-af98-4d94-b005-be98acd54326'],
+            ],
+        },
         'nine-wins-no-losses-one-california-flyweight-title': {
             'published_at': '2026-12-08T19:24:02+00:00',
             'published_on': '2026-12-08',
