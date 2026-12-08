@@ -284,6 +284,222 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'mo-carriage-club-2026-12-09': {
+        'moore-thrall-kansas-city-carriage-club': {
+            'published_at': '2026-12-08T23:24:05+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Andre Moore Puts His Unbeaten Record on the Line Against Jacob Thrall',
+            'summary': (
+                'Moore is 6–0 and Thrall has stopped every opponent he has beaten in '
+                'pro boxing. They meet Dec. 9 at the Carriage Club in Kansas City.'
+            ),
+            'body': (
+                'Andre Moore won a close four-round decision over Nasser Matrane '
+                'in Kansas City in April. He took another close one in September '
+                'against Stephen Barbee, winning on two scorecards with the third '
+                'even. His next scheduled bout is another four-rounder, this time '
+                'against Jacob Thrall at the Carriage Club on Wednesday.\n\n'
+                'FightAnnex lists the southpaw Moore at 6–0 and Thrall at 3–1–1 in '
+                'pro boxing. Thrall has three stoppage wins, including a 15-second '
+                'finish of Printice Canada in Topeka in May 2025. His last recorded '
+                'boxing bout ended in a third-round loss to Dakoda Eighmy. With '
+                'four rounds scheduled, a single close round could make the '
+                'difference on the cards again for Moore.\n\n'
+                'Published bout listings also pair Roger Carranco with Benito '
+                'Mayorga and Josh Martin with Hayden Ferry. The Missouri Office '
+                'of Athletics lists the Danger-Fire Promotions show for 7 p.m. Central.'
+            ),
+            'sources': [
+                ['Missouri Office of Athletics calendar', 'https://pr.mo.gov/boards/athletics/Calendar.pdf#page=2'],
+                ['FightAnnex matchup and fighter records',
+                 'https://fightannex.com/en/fights/2026-12-09-jacob-thrall-vs-andre-moore'],
+                ['Moore’s bout history', 'https://fightannex.com/en/fighters/andre-moore'],
+                ['Thrall’s bout history', 'https://fightannex.com/en/fighters/jacob-thrall'],
+                ['WISI Record Carriage Club bout listings', 'https://wisirec.com/events/carriage-club-2026-12-09'],
+            ],
+        },
+    },
+    'fl-boxlab-project-series-2026-12-10': {
+        'chaves-diaz-orlando-wbo-international-preview': {
+            'published_at': '2026-12-08T23:24:05+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Alan Chaves Meets Christopher Díaz for the WBO International Title in Orlando',
+            'summary': (
+                'Chaves returns from his first pro loss against a three-time world '
+                'title challenger at Caribe Royale on Dec. 10.'
+            ),
+            'body': (
+                'Alan Chaves won his first 22 pro fights, 19 by knockout. In '
+                'September, Eridson Garcia took him ten rounds in Newark and won '
+                'a unanimous decision. Chaves is back on Thursday against '
+                'Christopher Díaz, with the WBO International lightweight title '
+                'at stake on Matchroom and Boxlab’s Project Series card.\n\n'
+                'Díaz brings 36 pro fights to the meeting. In September 2025, he '
+                'went all 12 rounds with Eduardo Núñez in Los Mochis and lost on '
+                'the cards in his third shot at a world title. This bout is at '
+                '135 pounds, five pounds above the junior lightweight limit for '
+                'that title fight. For Chaves, it is a chance to beat an opponent '
+                'who has already spent twelve rounds with a reigning champion.\n\n'
+                'On the same card, Dade City’s Roberto Gomez puts his 9–0 record '
+                'up against Kissimmee’s Jeremy Adorno (11–1) in an eight-round '
+                'junior lightweight bout. Matchroom lists the Orlando card live on DAZN.'
+            ),
+            'sources': [
+                ['Matchroom Boxing event announcement',
+                 'https://www.matchroomboxing.com/news/chaves-fights-diaz-in-latest-project-series-event-in-orlando/'],
+                ['New Jersey commission result for Chaves vs. Garcia',
+                 'https://www.nj.gov/oag/sacb/results/2026-0904_Official_Show_Results_Pro_Boxing-Prudential_Center_Newark_Matchroom.pdf#page=2'],
+                ['BoxingScene results for Díaz vs. Núñez',
+                 'https://www.boxingscene.com/events/eduardo-nunez-vs-christopher-diaz'],
+            ],
+        },
+    },
+    'ut-rival-series-vi': {
+        'tabile-huerta-rival-series-vi-ogden': {
+            'published_at': '2026-12-08T23:24:05+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Bobby Tabile Brings a 5–0 Record to Rival Series VI in Ogden',
+            'summary': (
+                'Tabile boxes Armando Huerta at 154 pounds on Dec. 12 at the Golden '
+                'Spike Event Center.'
+            ),
+            'body': (
+                'Bobby Tabile beat Eligio Hernandez Jr. twice on points in Ogden, '
+                'most recently by majority decision in June. The 5–0 boxer faces '
+                'Armando Huerta on Saturday at the same venue, where '
+                'All Heart Promotions is bringing Rival Series VI to the Golden '
+                'Spike Event Center. The bout is listed at 154 pounds.\n\n'
+                'Huerta is 3–2 and has won twice by stoppage. One came in the first '
+                'round against Najee Belcher in Salt Lake City. His most recent '
+                'recorded bout ended in a unanimous decision loss to Dillan Nguyen '
+                'in South Jordan in September. Tabile is trying to finish the year '
+                'unbeaten against someone who has boxed on Utah cards since 2023 '
+                'and already has a first-round finish in the state.\n\n'
+                'Fight listings also pair Emmanuel Gonzalez with Orlando Ambriz '
+                'on the Dec. 12 Ogden card.'
+            ),
+            'sources': [
+                ['Rival Series VI event listing',
+                 'https://app.fightbook.com/events/c24f18fe-b26b-476c-970a-9d0f87f2cb8c'],
+                ['Fajador Rival Series VI card',
+                 'https://fajador.com/rival-series-vi-devon-young-vs-john-castro-showdown/'],
+                ['Utah fight reporting on Tabile',
+                 'https://utahfightgame.blogspot.com/2026/12/'],
+                ['FightAnnex bout history for Tabile', 'https://fightannex.com/en/fighters/bobby-tabile'],
+                ['FightAnnex bout history for Huerta',
+                 'https://fightannex.com/en/fighters/armando-huerta'],
+            ],
+        },
+    },
+    'nv-mma-f5ce6675e65e7cb0d571': {
+        'alsaghir-rosales-xfc-55-las-vegas': {
+            'published_at': '2026-12-08T23:24:05+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Unbeaten Abe Alsaghir Returns to XFC Against Jacob Rosales',
+            'summary': (
+                'Alsaghir made his amateur debut with XFC in 2021. He returns as a '
+                '9–0 pro for the Dec. 17 lightweight main event at Sam’s Town Live.'
+            ),
+            'body': (
+                'Abe Alsaghir earned his ninth professional win by split decision '
+                'over Fabrizio Escarrega at the UFC Apex in August. It was only the '
+                'second time he had needed the judges as a pro. On Dec. 17 he fights '
+                'in Las Vegas again, headlining XFC 55 against Jacob Rosales at '
+                'Sam’s Town Live.\n\n'
+                'The promotion is familiar to Alsaghir. He made his amateur debut '
+                'at XFC Young Guns 4 in 2021 and went 6–0 before turning pro. '
+                'Rosales comes in at 17–10 and appeared on Dana White’s Contender '
+                'Series in 2019 and 2021. XFC says Rosales has picked up four '
+                'stoppage wins since his second appearance and has trained with '
+                'Cub Swanson’s Bloodline Combat Sports team since 2024.\n\n'
+                'XFC also has Anthony DiLemme against Matt Jones at featherweight '
+                'in the co-main event. The Sam’s Town show is the promotion’s '
+                'first card on UFC Fight Pass.'
+            ),
+            'sources': [
+                ['XFC 55 announcement and fight card',
+                 'https://www.globenewswire.com/news-release/2026/12/02/3413888/0/en/xfc-55-features-killer-fight-card-big-finish-to-the-year.html'],
+                ['UFC Contender Series result for Alsaghir',
+                 'https://jp.ufc.com/news/dana-whites-contender-series-season-10-week-1-results'],
+                ['Fight Matrix record for Rosales',
+                 'https://www.fightmatrix.com/fighter-profile/Jacob%20Rosales/125803/'],
+            ],
+        },
+    },
+    'wa-wfc-202-emerald-queen': {
+        'cadena-singson-wfc-202-tacoma-boxing': {
+            'published_at': '2026-12-08T23:24:05+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Josue Cadena and Sandro Singson Return to Emerald Queen Casino',
+            'summary': (
+                'Both boxers fought at Emerald Queen in August. They are now '
+                'scheduled to meet over six rounds at WFC 202 on Jan. 9.'
+            ),
+            'body': (
+                'Josue Cadena needed one round to knock out Khary Williams at '
+                'Emerald Queen Casino in August. Sandro Singson went four rounds '
+                'on the same card. The two are now scheduled to face each other '
+                'on Jan. 9 when World Fighting Championships brings pro boxing '
+                'back to Tacoma.\n\n'
+                'Weekly Volcano reported that the Williams knockout moved Cadena '
+                'to 9–1 with six knockouts. He has already won a six-round '
+                'decision at the same venue, against David Reyes in June 2025. '
+                'Singson beat Augustin Tovar by majority decision in August, '
+                'with two judges scoring the bout 39–37 and one scoring it even.\n\n'
+                'The announced card also pairs heavyweights Nick Mills and Ryan '
+                'Bailey in a four-round bout. Emerald Queen’s ticket listing '
+                'gives a 7 p.m. Pacific start on Saturday, Jan. 9.'
+            ),
+            'sources': [
+                ['WFC upcoming events', 'https://www.wfcfights.com/events'],
+                ['Emerald Queen event listing', 'https://www.ticketmaster.com/event/0F006565C397BE9B'],
+                ['WFC 202 matchup reporting', 'https://betnomicsmma.com/research/mma-fighter-pay-history/'],
+                ['Weekly Volcano reporting from the August card',
+                 'https://weekly-volcano.com/hernandez-scores-second-round-technical-knockout-at-eqc/'],
+                ['FightAnnex record for Cadena', 'https://fightannex.com/fighters/josue-cadena'],
+                ['FightAnnex record for Singson', 'https://fightannex.com/en/fighters/sandro-singson'],
+            ],
+        },
+    },
+    'tx-peak-fighting-56': {
+        'lopes-mcdaniel-peak-fighting-56-frisco': {
+            'published_at': '2026-12-08T23:24:05+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Rodrigo Lopes Faces Aaron McDaniel at Peak Fighting 56 in Frisco',
+            'summary': (
+                'Lopes scored a 55-second submission at Peak 51. He meets McDaniel '
+                'on the Jan. 23 card at Fifth Third Arena.'
+            ),
+            'body': (
+                'Rodrigo Lopes Martins will fight for Peak in Frisco again on '
+                'Jan. 23. He previously faced Achraf Abdeddine there on Peak 50, '
+                'then submitted Abbas Mounshed in 55 seconds at Peak 51. Peak '
+                'Fighting has announced Aaron McDaniel as his opponent for PFC 56.\n\n'
+                'McDaniel got his first professional win by stopping Edward '
+                'Lavallie in the first round at CFFC 146 in September 2025. He '
+                'then lost a unanimous decision to Quincy Evans at Fury FC 113. '
+                'Fight Matrix lists McDaniel at 1–2. Lopes has two recorded '
+                'pro wins by submission, while McDaniel’s pro win came by strikes.\n\n'
+                'The promotion lists a 5 p.m. Central start at Fifth Third Arena. '
+                'Combat Registry also lists separate professional and amateur '
+                'cards for the Frisco show.'
+            ),
+            'sources': [
+                ['Peak Fighting matchup announcement and start time', 'https://www.peakfighting.com/'],
+                ['Peak Fighting Frisco event announcement',
+                 'https://www.peakfighting.com/news/peak-fighting-championship-makes-its-first-stop-of-2027-in-frisco-texas'],
+                ['Sherdog results for Lopes Martins', 'https://www.sherdog.com/fighter/Rodrigo-Lopes-Martins-449172'],
+                ['Fight Matrix record for McDaniel', 'https://www.fightmatrix.com/fighter-profile/Aaron%20McDaniel/281161/'],
+                ['Combat Registry pro card', 'https://combatreg.com/events/PFC-56:04a983f4-16f3-47f5-a781-e06b78a99ff2'],
+            ],
+        },
+    },
     'az-rage-in-the-cage-2026-12-11': {
         'qiam-rosenthal-rage-in-the-cage-phoenix': {
             'published_at': '2026-12-08T23:16:41+00:00',
