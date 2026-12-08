@@ -35,9 +35,7 @@
     width: 0;
     min-width: 100%;
     color: var(--hf-ink);
-    font: 700 calc(var(--california-title-size) * .365)/1.15 Arial, sans-serif;
-    text-align: justify;
-    text-align-last: justify;
+    font: 700 calc(var(--california-title-size) * .398)/1.15 Arial, sans-serif;
 }
 .fight-sheet-strip { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; padding: 12px clamp(16px, 4vw, 48px); color: var(--hf-ink); background: var(--hf-ticket); border-bottom: 1px solid var(--hf-navy); text-decoration: none; }
 .fight-sheet-strip:hover { background: var(--hf-hover); }
