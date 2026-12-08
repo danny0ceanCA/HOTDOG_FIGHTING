@@ -124,6 +124,12 @@ CARDS = {
                ('Quincey Williams', 'Eric Sanchez', 'Super welterweight · 8 rounds'),
                ('Brandon Ortiz', 'Martel Washpun', 'Junior featherweight · 4 rounds'),
                ('Pedro Veitia', 'Willie Jones', 'Middleweight · 6 rounds'))),
+    'fl-bkfc-97-hollywood': card(
+        'fl', 'BKFC 97 Hollywood: Henry vs. Collard', '2026-12-11',
+        'Hard Rock Live, Hollywood, FL',
+        ('Bare Knuckle Fighting Championship official card', 'https://www.bkfc.com/events/bkfc-hollywood-3'),
+        sport='Pro Bare-Knuckle Boxing', starts_at='2026-12-11T19:00:00-05:00',
+        bouts=(('Bryce Henry', 'Clay Collard', 'Welterweight · Main event'),)),
     'fl-probox-kissimmee-2026-12-12': card(
         'fl', 'ProBox TV Championship Series: Lopez vs. Garcia', '2026-12-12',
         'Osceola Heritage Park Events Center, Kissimmee, FL',

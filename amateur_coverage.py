@@ -284,6 +284,43 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'fl-bkfc-97-hollywood': {
+        'henry-collard-bkfc-97-hollywood': {
+            'published_at': '2026-12-08T23:59:21+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Unbeaten Bryce Henry Faces Clay Collard at BKFC 97 in Hollywood',
+            'summary': (
+                'Henry is 8–0 in bare-knuckle boxing. Collard brings years of pro boxing and '
+                'MMA experience to the Dec. 11 main event.'
+            ),
+            'body': (
+                'Bryce Henry knocked out Carlos Trinidad-Snake in the second round at Mohegan '
+                'Sun in August, taking his bare-knuckle record to 8–0. BKFC lists Henry as its '
+                'No. 1 welterweight contender. He puts that unbeaten record on the line '
+                'against Clay Collard on Friday, Dec. 11, at Hard Rock Live in Hollywood, '
+                'Florida.\n\n'
+                'Collard has fought in the UFC and the PFL and put together a professional '
+                'boxing career alongside his MMA bouts. His PFL wins include decisions over '
+                'Anthony Pettis and Shane Burgos. His first BKFC appearance came in August '
+                'against Daniel Keepers, whom he stopped in the third round. Henry has had '
+                'seven more bare-knuckle bouts, while Collard brings experience from years '
+                'across all three formats.\n\n'
+                'The welterweight matchup headlines BKFC 97. The promotion lists the opening '
+                'bouts at 7 p.m. Eastern and the main card at 8 p.m.'
+            ),
+            'sources': [
+                ['BKFC 97 official fight card',
+                 'https://www.bkfc.com/events/bkfc-hollywood-3'],
+                ['Official BKFC rankings',
+                 'https://www.bkfc.com/rankings'],
+                ['BKFC fight history for Collard',
+                 'https://www.bkfc.com/fighters/clay-collard'],
+                ['August results for Henry and Collard',
+                 'https://bareandbrawl.com/network/bareknuckle/events/bkfc-hollywood-3/'],
+            ],
+        },
+    },
     'mo-carriage-club-2026-12-09': {
         'moore-thrall-kansas-city-carriage-club': {
             'published_at': '2026-12-08T23:24:05+00:00',
@@ -431,6 +468,44 @@ ARTICLES_BY_EVENT = {
         },
     },
     'wa-wfc-202-emerald-queen': {
+        'sevilla-rivera-sanchez-wfc-202-tacoma': {
+            'published_at': '2026-12-08T23:59:21+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Cameron Sevilla-Rivera and Alonzo Sanchez Get a New Date in Tacoma',
+            'summary': (
+                'A 2025 booking fell through. The two boxers are now listed to meet at Emerald '
+                'Queen Casino on Jan. 9.'
+            ),
+            'body': (
+                'Cameron Sevilla-Rivera and Alonzo “Rocky” Sanchez were booked for a WFC '
+                'boxing card in Auburn in November 2025. That bout was canceled. They’re now '
+                'listed to meet at WFC 202 on Saturday, Jan. 9, at Emerald Queen Casino in '
+                'Tacoma.\n\n'
+                'Sevilla-Rivera went the distance with Anthony Alvarado at Rogue Valley Rumble '
+                '16 in September, losing a unanimous decision. Sanchez, a light heavyweight '
+                'from Monmouth, Oregon, trained with Jason Davis at Young Guns Boxing in '
+                'Vancouver, Washington, according to The Boxing Hour’s profile of his early '
+                'professional career. He also has a recorded stoppage win over Idrees Wasi.\n\n'
+                'The Jan. 9 card brings pro boxing back to Emerald Queen, where Josue Cadena '
+                'and Sandro Singson are also scheduled to meet. The venue lists a 7 p.m. '
+                'Pacific start.'
+            ),
+            'sources': [
+                ['WFC 202 matchup reporting',
+                 'https://fajador.com/wfc-202-tacoma-sevilla-rivera-battles-sanchez-live/'],
+                ['Emerald Queen Casino event listing',
+                 'https://emeraldqueen.com/entertainment/the-main-event-wfc'],
+                ['Alonzo Sanchez bout history and canceled 2025 booking',
+                 'https://www.nextknockout.com/fighters/alonzo-sanchez-291225'],
+                ['Sevilla-Rivera’s boxing record',
+                 'https://greyball.com/fighters/cameron-sevilla-rivera-63945?from=cagesport-52-31644'],
+                ['The Boxing Hour’s Sanchez profile',
+                 'https://theboxinghour.com/2025/08/promising-prospect-rocky-sanchez/'],
+                ['The Boxing Hour’s report of the Wasi stoppage',
+                 'https://theboxinghour.com/author/mario-ortega-jr/?print=print-search'],
+            ],
+        },
         'cadena-singson-wfc-202-tacoma-boxing': {
             'published_at': '2026-12-08T23:24:05+00:00',
             'published_on': '2026-12-08',
@@ -501,6 +576,43 @@ ARTICLES_BY_EVENT = {
         },
     },
     'az-rage-in-the-cage-2026-12-11': {
+        'solaita-jackson-rage-in-the-cage-phoenix': {
+            'published_at': '2026-12-08T23:59:21+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Isaiah Solaita Meets Isaiah Jackson After Two Wins in New Mexico',
+            'summary': (
+                'Solaita went the distance in March and won by first-round knockout in August. '
+                'He faces Jackson in Phoenix on Dec. 11.'
+            ),
+            'body': (
+                'Isaiah Solaita’s two wins on Anthony Pettis FC cards this year tested him '
+                'over very different distances. In March, he went the distance to beat Juwan '
+                'Williams-Smith by unanimous decision at APFC 22. In August, he knocked out '
+                'Parker Ford in the first round at APFC 25 in Albuquerque. Next comes a trip '
+                'to Phoenix to face Isaiah Jackson at Rage in the Cage on Friday, Dec. 11.\n\n'
+                'Solaita’s amateur record also includes a first-round TKO on a Kingdom Fight '
+                'League card in El Paso. The Texas commission lists him out of Alamogordo, New '
+                'Mexico, for that bout. A win in Phoenix would add a third state to that run '
+                'of documented results.\n\n'
+                'Rage in the Cage lists Jackson on its official card, and Combat Registry '
+                'lists their catchweight bout for three rounds. The show at Stratus Event '
+                'Center features MMA and Muay Thai, with the first fight scheduled for 7 p.m. '
+                'Arizona time.'
+            ),
+            'sources': [
+                ['Rage in the Cage fight card',
+                 'https://rageinthecage.com/fight-card.html'],
+                ['Combat Registry Phoenix lineup',
+                 'https://combatreg.com/events/Rage-in-the-cage:33032dd9-9411-49a0-b301-bc27304913dc'],
+                ['Sherdog’s Solaita fight history',
+                 'https://www.sherdog.com/fighter/Isaiah-Solaita-457361'],
+                ['Combat Registry APFC 22 results',
+                 'https://combatreg.com/events/APFC-22-New-Mexico-Fight-Night-III:703a11a6-a6c6-4edf-9608-230f28734936'],
+                ['Texas commission results',
+                 'https://www.tdlr.texas.gov/sports/results/08-23-25-3525-kingdom-fight-league-el-paso.pdf#page=3'],
+            ],
+        },
         'zazueta-cox-rage-in-the-cage-phoenix': {
             'published_at': '2026-12-08T23:49:00+00:00',
             'published_on': '2026-12-08',
@@ -576,6 +688,38 @@ ARTICLES_BY_EVENT = {
         },
     },
     'id-front-street-fights-37': {
+        'stoff-taylor-front-street-fights-37': {
+            'published_at': '2026-12-08T23:59:21+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Dominick Stoff and Lance Taylor Meet After Winning on the Same Boise Card',
+            'summary': (
+                'Stoff and Taylor each won at Front Street Fights 31. They meet in a '
+                'lightweight bout on Dec. 18.'
+            ),
+            'body': (
+                'Dominick Stoff and Lance Taylor shared the Idaho Central Arena card at Front '
+                'Street Fights 31 in May 2025. Stoff submitted Levi Nanney in the second '
+                'round. Taylor followed him onto the card and beat Dosamn Liam by split '
+                'decision. On Friday, Dec. 18, they return to the Boise arena to fight each '
+                'other at Front Street Fights 37.\n\n'
+                'Combat Registry lists the new booking as a three-round lightweight bout on '
+                'the preliminaries. Sherdog listed Taylor’s win over Liam at welterweight, a '
+                'division above the one he’s booked at in Boise. Stoff’s win over Nanney came '
+                'at lightweight, the same division as this matchup.\n\n'
+                'The arena lists doors at 6 p.m. Mountain and a 7 p.m. start. The card also '
+                'includes Derek Meunier against Travis Arellano and a featherweight matchup '
+                'between Branden Tupou and Kiyren McKee.'
+            ),
+            'sources': [
+                ['Combat Registry Front Street Fights 37 lineup',
+                 'https://combatreg.com/events/Front-Street-Fights-37:7568e585-f0b8-4ff0-8ea0-5ee7abc7c880'],
+                ['Sherdog Front Street Fights 31 results',
+                 'https://www.sherdog.com/events/FSF-Front-Street-Fights-31-107321'],
+                ['Idaho Central Arena event listing',
+                 'https://idahocentralarena.com/events/front-street-fights-37/'],
+            ],
+        },
         'tupou-mckee-front-street-fights-37': {
             'published_at': '2026-12-08T23:49:00+00:00',
             'published_on': '2026-12-08',
@@ -647,6 +791,42 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mo-fac-37': {
+        'hernandez-young-fac-37-independence': {
+            'published_at': '2026-12-08T23:59:21+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Ralph Hernandez III Faces FAC Veteran Davi Young in Independence',
+            'summary': (
+                'The unbeaten Hernandez meets an experienced FAC fighter in the Dec. 12 '
+                'professional opener.'
+            ),
+            'body': (
+                'Ralph Hernandez III has already won on an LFA card this year. He stopped '
+                'Jeremiah Huff late in the first round at LFA 231 in April, then stopped '
+                'Raymond Bushnell in the second at Midwest Fight League in June. The unbeaten '
+                'Hernandez meets Davi Young in the professional opener of FAC 37 on Saturday, '
+                'Dec. 12, at Cable Dahmer Arena in Independence.\n\n'
+                'Young has already fought near the top of an FAC card. He met Zach Long in the '
+                'FAC 27 co-main event and has ten recorded professional bouts. Hernandez has '
+                'made his own run through Midwest shows. Saturday brings him to the same '
+                'promotion where he fought as an amateur.\n\n'
+                'Fighting Alliance Championship lists the first bell at 7 p.m. Central. Jonah '
+                'Andrews and Ira Lukowsky are also scheduled to meet on the professional card, '
+                'with Spectation Sports carrying the event.'
+            ),
+            'sources': [
+                ['FAC 37 official lineup',
+                 'https://facmma.com/events'],
+                ['Hernandez’s professional fight history',
+                 'https://fightrec.com/fighters/ra/ralph-hernandez-iii.html'],
+                ['Young’s professional fight history',
+                 'https://www.sherdog.com/fighter/Davi-Young-293711'],
+                ['LFA 231 results',
+                 'https://www.sherdog.com/events/LFA-231-Lozej-vs-Ibarra-111871'],
+                ['Spectation Sports’ FAC 27 bout order',
+                 'https://spectationsports.com/articles/betting-picks-fac-27-young-vs-grant'],
+            ],
+        },
         'andrews-lukowsky-fac-37-independence': {
             'published_at': '2026-12-08T23:16:41+00:00',
             'published_on': '2026-12-08',
@@ -682,6 +862,40 @@ ARTICLES_BY_EVENT = {
         },
     },
     'or-rumble-at-the-roseland-136': {
+        'alshujery-davtyan-roseland-lightweight-title': {
+            'published_at': '2026-12-08T23:59:21+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Bilal Alshujery and Michael Davtyan Fight for Portland’s Amateur Lightweight Belt',
+            'summary': (
+                'Alshujery returns to the Roseland after an August stoppage. Davtyan brings an '
+                'extensive grappling background to the Dec. 12 bout.'
+            ),
+            'body': (
+                'Bilal Alshujery stopped Gabriel Teran in the third round at the Roseland '
+                'Theater in August. On Saturday, Dec. 12, he returns to the same Portland '
+                'venue to face Michael Davtyan for the vacant amateur lightweight title at '
+                'Rumble at the Roseland 136.\n\n'
+                'Davtyan trains with Mutual Combat Sports in Mountlake Terrace, Washington. In '
+                'January, he beat Zizi Smith on points at GRAP Washington State, one of '
+                'several no-gi wins in his published grappling record. The title bout takes '
+                'him to the theater where Alshujery has already won in MMA.\n\n'
+                'The lightweight belt is one of four amateur titles on the updated card. The '
+                'Roseland Theater lists doors at 6 p.m. Pacific and fights at 7 p.m.'
+            ),
+            'sources': [
+                ['Updated Roseland 136 fight card',
+                 'https://betnomicsmma.com/news/'],
+                ['Roseland Theater event listing',
+                 'https://roselandpdx.com/event/rumble-at-the-roseland-136/roseland-theater/portland-oregon/'],
+                ['Alshujery’s August result against Teran',
+                 'https://allcombats.com/fighter/gabriel-teran'],
+                ['Davtyan’s grappling results',
+                 'https://jits.gg/fighter/michael-davtyan-161776'],
+                ['Sway City interview with Davtyan',
+                 'https://www.youtube.com/watch?v=QI57HzuEUFs'],
+            ],
+        },
         'shaner-velasquez-rumble-at-the-roseland-136': {
             'published_at': '2026-12-08T23:49:00+00:00',
             'published_on': '2026-12-08',
@@ -755,6 +969,42 @@ ARTICLES_BY_EVENT = {
         },
     },
     'tx-fury-fc-127': {
+        'engbrock-alderete-fury-127-dallas': {
+            'published_at': '2026-12-08T23:59:21+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Ian Engbrock and Jay Alderete Meet for Fury’s Bantamweight Title',
+            'summary': (
+                'Engbrock comes off a September win. Alderete brings experience from Fury’s '
+                'Challenger Series to Jan. 15 in Dallas.'
+            ),
+            'body': (
+                'Ian Engbrock spent three rounds with Eduardo Anaya at Fury FC 124 in '
+                'September and took a unanimous decision. The promotion has now paired him '
+                'with Jay Alderete for its bantamweight belt at Fury FC 127. The fight is '
+                'scheduled for Friday, Jan. 15, at Gilley’s Dallas.\n\n'
+                'Alderete has already won under the Fury banner. His record includes a victory '
+                'over Isaac Vasquez at Challenger Series 15. Engbrock fought his September '
+                'matchup at featherweight, so the Dallas booking puts him in a lighter '
+                'division with a belt at stake. Both fighters have experience on Fury cards '
+                'heading into the title bout.\n\n'
+                'Fury also advertises the flyweight title fight between Ricky Rojas and '
+                'Roybert Echeverria on the Dallas card. The promoter lists preliminaries at '
+                '5:15 p.m. Central and the main card at 8 p.m.'
+            ),
+            'sources': [
+                ['Fury FC official schedule',
+                 'https://www.furyfc.tv/events'],
+                ['Fury’s bantamweight title announcement',
+                 'https://www.furyfc.tv/'],
+                ['Fury FC 124 results',
+                 'https://www.furyfc.tv/past'],
+                ['Engbrock–Anaya result and weight class',
+                 'https://mmaelo.com/fighters/3432706'],
+                ['Sherdog’s Alderete fight history',
+                 'https://www.sherdog.com/fighter/Jay-Alderete-445686'],
+            ],
+        },
         'rojas-echeverria-fury-127-dallas': {
             'published_at': '2026-12-08T23:16:41+00:00',
             'published_on': '2026-12-08',
@@ -864,6 +1114,42 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mn-ignite-fights-115': {
+        'rodriguez-chapek-ignite-fights-115': {
+            'published_at': '2026-12-08T23:59:21+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Ricky Rodriguez Welcomes Unbeaten Thomas Chapek to Ignite Fights',
+            'summary': (
+                'Chapek comes into his Ignite debut at 3–0. Rodriguez is back on the Shakopee '
+                'card Dec. 12.'
+            ),
+            'body': (
+                'Thomas Chapek earned his third amateur MMA win in September at 3 River '
+                'Throwdown 27. His first-round submission of Edward Montes kept him unbeaten '
+                'and set up his Ignite Fights debut. On Saturday, Dec. 12, the promotion has '
+                'him facing Ricky Rodriguez in a featherweight bout at Canterbury Park Expo '
+                'Center in Shakopee.\n\n'
+                'Greyball lists Rodriguez at 2–1 and credits Chapek with three submission '
+                'wins. Rodriguez has prior experience at Ignite, while Chapek comes from '
+                'Chippewa Falls, Wisconsin, for the promotion’s three-round featherweight '
+                'matchup.\n\n'
+                'The matchup is part of Ignite Fights 115, a mixed MMA and Muay Thai card '
+                'headlined by Joshua Fleck and Jeremiah Huff. The ticket listing puts doors at '
+                '1 p.m. Central and the start at 1:30 p.m.'
+            ),
+            'sources': [
+                ['Combat Registry Ignite Fights 115 lineup',
+                 'https://combatreg.com/events/IGNITE-FIGHTS-115:6f12a152-24d1-4851-a9f6-0d5002ec8465'],
+                ['Ignite Fights announcements',
+                 'https://www.findglocal.com/US/Shakopee/139187959493791/Ignite-Fights'],
+                ['Chapek’s amateur record',
+                 'https://greyball.com/fighters/thomas-chapek-307865?from=ignite-fights-115-70836'],
+                ['Rodriguez’s amateur record',
+                 'https://greyball.com/fighters/ricky-rodriguez-306793?from=ignite-fights-115-70836'],
+                ['Ignite Fights 115 ticket listing',
+                 'https://www.nitrotickets.com/event/1287/ignite-fights-115-1212'],
+            ],
+        },
         'fleck-huff-ignite-fights-115-shakopee': {
             'published_at': '2026-12-08T23:49:00+00:00',
             'published_on': '2026-12-08',
@@ -935,6 +1221,42 @@ ARTICLES_BY_EVENT = {
         },
     },
     'ut-fierce-fc-55': {
+        'swain-pfeiffer-fierce-fc-55-salt-lake-city': {
+            'published_at': '2026-12-08T23:59:21+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Jett Swain and Michael Pfeiffer Get Five Rounds at Fierce FC 55',
+            'summary': (
+                'Two amateurs with experience on Fierce cards meet Dec. 12 at the Salt Lake '
+                'Masonic Temple.'
+            ),
+            'body': (
+                'Michael Pfeiffer already has a win on a Fierce Fighting Championship card, '
+                'beating Santiago Izucar at Fierce FC 46. He meets Jett Swain on the Fierce FC '
+                '55 on Saturday, Dec. 12, at the Salt Lake Masonic Temple. Combat Registry '
+                'lists the bout for five rounds.\n\n'
+                'Swain has also competed on Fierce’s amateur circuit. His recorded bout '
+                'against Garrett Buckalew came at Fierce Challenger Series 18, where Buckalew '
+                'took the win. The matchup puts two fighters already familiar with the '
+                'promotion on the same card as heavyweight headliners Kent Mafileo and Phillip '
+                'Latu.\n\n'
+                'Fierce also advertises Brody Gourson against Masen Hansen. Doors at the '
+                'Masonic Temple open at 4 p.m. Mountain, and the promotion lists the first '
+                'fight for 5 p.m.'
+            ),
+            'sources': [
+                ['Fierce FC 55 official lineup',
+                 'https://www.fiercefightingchampionship.com/tickets-dec-12th-masonic-temple'],
+                ['Combat Registry scheduled bouts',
+                 'https://combatreg.com/events/Fierce-Fighting-Championship-55:a3ef0593-9238-4733-ba63-6f404c6baafe'],
+                ['Sherdog’s Pfeiffer amateur fight history',
+                 'https://www.sherdog.com/fighter/Michael-Pfeiffer-440265'],
+                ['Sherdog’s Swain amateur fight history',
+                 'https://www.sherdog.com/fighter/Jett-Swain-484909'],
+                ['Fierce FC 55 bout order',
+                 'https://next-fight.com/en/event/fierce-fc-55-fierce-fighting-championship-55'],
+            ],
+        },
         'kent-mafileo-phillip-latu-fierce-55-preview': {
             'published_at': '2026-12-08T23:01:04+00:00',
             'published_on': '2026-12-08',
@@ -973,6 +1295,38 @@ ARTICLES_BY_EVENT = {
         },
     },
     'nv-lfa-248': {
+        'hernandez-mecate-lfa-248-las-vegas': {
+            'published_at': '2026-12-08T23:59:21+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Roberto Hernandez and Chris Mecate Meet on LFA’s Las Vegas Card',
+            'summary': (
+                'Both featherweights won on the scorecards in 2026. They meet Dec. 18 at the '
+                'Pearl Theater.'
+            ),
+            'body': (
+                'Chris Mecate headlined LFA 239 in August and left with a unanimous decision '
+                'over Manuel Exposito. That card was in Ventura. His next LFA appearance takes '
+                'him to the Pearl Theater at Palms Casino Resort in Las Vegas, where he faces '
+                'Roberto Hernandez in a featherweight bout on Friday, Dec. 18.\n\n'
+                'Hernandez edged Andrew Coyne by split decision at A1 Combat 34 in March. '
+                'Sherdog records six decisions among his ten professional wins, including a '
+                'unanimous decision over former UFC fighter Trevin Jones in Cage Warriors. The '
+                'Las Vegas bout pairs two featherweights whose last recorded wins both went '
+                'the full three rounds.\n\n'
+                'LFA 248 also has vacant championships at flyweight and light heavyweight. The '
+                'promotion lists the preliminaries at 4:30 p.m. Pacific and the main card at 6 '
+                'p.m.'
+            ),
+            'sources': [
+                ['Official LFA 248 card',
+                 'https://www.lfa.com/two-titles-and-ufc-hall-of-famer-cub-swanson-at-lfa-248-in-las-vegas/'],
+                ['Sherdog LFA 239 results',
+                 'https://www.sherdog.com/events/LFA-239-Mecate-vs-Exposito-113687'],
+                ['Sherdog’s Hernandez fight history',
+                 'https://www.sherdog.com/fighter/Roberto-Hernandez-144519'],
+            ],
+        },
         'costa-hartshorn-two-vacant-titles-lfa-248': {
             'published_at': '2026-12-08T23:01:04+00:00',
             'published_on': '2026-12-08',
