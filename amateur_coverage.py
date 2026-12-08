@@ -284,6 +284,159 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'fl-probox-kissimmee-2026-12-12': {
+        'lopez-garcia-kissimmee-preview': {
+            'published_at': '2026-12-08T23:01:04+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Luis Alberto López Faces Ángel Daniel García in Kissimmee',
+            'summary': (
+                'The former IBF featherweight champion meets a fellow Mexican puncher in a '
+                '10-round junior lightweight main event on Dec. 12.'
+            ),
+            'body': (
+                'Luis Alberto López showed in September how quickly a body attack can change '
+                'a fight. He dropped Daniel Lugo in the second round in Oceanside and stopped '
+                'him in the third. On Saturday, López makes his second appearance for ProBox '
+                'against Ángel Daniel García at the Events Center at Osceola Heritage Park.\n\n'
+                'López held the IBF title at 126 pounds and enters Kissimmee at 33–3. García, '
+                'from Ensenada, is 20–2 with 16 knockouts. That finishing record is the reason '
+                'to watch the early rounds closely. García has power of his own when López '
+                'comes forward, and the bout is scheduled for ten rounds if both can take '
+                'the other’s best shots.\n\n'
+                'Dominic Valle also returns after a September win on the same Oceanside card. '
+                'He and Francois Scarboro Jr. were both unbeaten going in, and Valle took a '
+                'unanimous decision over ten rounds. Now 14–0, he is scheduled for another '
+                'ten-round bout against Frency Fortunato Saya. ProBox lists a 6 p.m. Eastern '
+                'start for the Kissimmee card.'
+            ),
+            'sources': [
+                ['ProBox TV fight card and event information',
+                 'https://proboxtv.com/luis-venado-lopez-vs-angel-daniel-garcia-december-12-2026-en/'],
+                ['The Ring report on López vs. Lugo',
+                 'https://www.ringmagazine.com/news/luis-alberto-lopez-stops-daniel-lugo-in-three-rounds-5azdFXmW17ElCIhceouTO2'],
+                ['BoxingScene fighter profile for García', 'https://www.boxingscene.com/fighters/angel-garcia'],
+                ['BoxingScene result for Valle vs. Scarboro',
+                 'https://www.boxingscene.com/fights/dominic-valle-vs-francois-scarboro'],
+            ],
+        },
+    },
+    'mn-ignite-fights-115': {
+        'cadin-vowels-manny-hernandez-shakopee-preview': {
+            'published_at': '2026-12-08T23:01:04+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Cadin Vowels and Manny Hernandez Get Five Rounds at Ignite Fights 115',
+            'summary': (
+                'Vowels comes off a first-round knockout. Hernandez has already won by '
+                'submission on an Ignite card. They meet at middleweight in Shakopee on Dec. 12.'
+            ),
+            'body': (
+                'Cadin Vowels needed 2:08 to stop Kaden Moon at LFA 242 in September. On '
+                'Saturday at Canterbury Park, he draws an amateur opponent with a history '
+                'of quick finishes of his own. Combat Registry lists Vowels and Manny '
+                'Hernandez for five rounds at middleweight.\n\n'
+                'Hernandez already has a win under the Ignite banner. He submitted Tremaine '
+                'Jackson in the first round at Mecca 24 in February 2025. His amateur record '
+                'also includes a second-round submission of Nicholas Freeze on an Anthony '
+                'Pettis FC card in Milwaukee. Those results give Vowels a different matchup '
+                'from September. This time, a quick exchange on the feet could be only the '
+                'start of the round.\n\n'
+                'The Shakopee event includes MMA and Muay Thai. Combat Registry also lists '
+                'Joshua Fleck against Jeremiah Huff in a three-round MMA bout at '
+                'super welterweight. Minnesota’s Office of Combative Sports lists the event '
+                'for 1 p.m. Central at Canterbury Park on Saturday.'
+            ),
+            'sources': [
+                ['Minnesota Office of Combative Sports calendar',
+                 'https://www.dli.mn.gov/our-areas-service/combative-sports/calendar-combative-sports-events'],
+                ['Combat Registry bout card',
+                 'https://combatreg.com/events/IGNITE-FIGHTS-115:6f12a152-24d1-4851-a9f6-0d5002ec8465'],
+                ['LFA 242 results for Vowels',
+                 'https://www.lfa.com/bittencourt-delivers-knockout-in-lfa-242-main-event/'],
+                ['Sherdog amateur fight history for Hernandez',
+                 'https://www.sherdog.com/fighter/Manny-Hernandez-442973'],
+            ],
+        },
+    },
+    'ut-fierce-fc-55': {
+        'kent-mafileo-phillip-latu-fierce-55-preview': {
+            'published_at': '2026-12-08T23:01:04+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Kent Mafileo and Phillip Latu Headline Fierce FC 55 in Salt Lake City',
+            'summary': (
+                'Mafileo has won three straight at Fierce. Latu moves back to heavyweight '
+                'for their Dec. 12 main event at the Salt Lake Masonic Temple.'
+            ),
+            'body': (
+                'Kent Mafileo’s September fight against Jarome Hatch ended in a way none of '
+                'his previous professional wins had. The judges decided it. Mafileo won '
+                'unanimously at Fierce FC 52 after stopping A.J. Perez and Reuben Roundstone '
+                'in the first round in his previous two appearances. He returns to the '
+                'Salt Lake Masonic Temple on Saturday to face Phillip Latu in a scheduled '
+                'three-round heavyweight bout.\n\n'
+                'Latu has already won at heavyweight in LFA, taking a unanimous decision '
+                'over Joe Taylor in February 2025. His most recent outing was at light '
+                'heavyweight, where Isaac Muluh beat him by unanimous decision at Fury FC '
+                '124 in September. FightRec credits Latu with six stoppages in seven pro '
+                'wins, so both men bring a record of ending fights early as well as a '
+                'recent example of going the distance.\n\n'
+                'Fierce also advertises Jett Swain against Michael Pfeiffer and Brody '
+                'Gourson against Masen Hansen. Combat Registry lists both bouts for five '
+                'rounds. The promotion lists doors at 4 p.m. and the first fight at 5 p.m. Mountain.'
+            ),
+            'sources': [
+                ['Fierce Fighting Championship event listing',
+                 'https://www.fiercefightingchampionship.com/tickets-dec-12th-masonic-temple'],
+                ['Combat Registry bout card',
+                 'https://www.combatreg.com/events/Fierce-Fighting-Championship-55:a3ef0593-9238-4733-ba63-6f404c6baafe'],
+                ['Sherdog fight history for Mafileo', 'https://www.sherdog.com/fighter/Kent-Mafileo-224705'],
+                ['FightRec fight history for Latu', 'https://fightrec.com/fighters/ph/phillip-latu.html'],
+                ['RingCageMat bout history for Latu', 'https://www.ringcagemat.com/fighters/phillip-latu'],
+            ],
+        },
+    },
+    'nv-lfa-248': {
+        'costa-hartshorn-two-vacant-titles-lfa-248': {
+            'published_at': '2026-12-08T23:01:04+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Davi Costa Fights for the Vacant LFA Flyweight Title in Las Vegas',
+            'summary': (
+                'Costa faces Mason Hartshorn at Palms on Dec. 18. Shealor Ladd and Wildemar '
+                'Santos meet for the vacant light heavyweight belt on the same card.'
+            ),
+            'body': (
+                'Davi Bittencourt Costa was fighting in Minnesota when he stopped Devon '
+                'Lozej in the second round at LFA 242. His next fight is for a belt in '
+                'the city he now calls home. Costa meets Mason Hartshorn for the vacant '
+                'flyweight title at the Pearl Theater at Palms Casino Resort on Dec. 18.\n\n'
+                'Hartshorn, 8–2, stopped Kelvin Martinez in 30 seconds at LFA 243. '
+                'Costa’s finish came more than four minutes into the second round, '
+                'when he caught Lozej with a head kick. Sherdog credits Costa with '
+                'seven wins by knockout or TKO and seven by submission in a 17–4 career.\n\n'
+                'Shealor Ladd and Wildemar Santos each won by submission at LFA 245. '
+                'Ladd finished Matt Adams in the first round, and Santos submitted '
+                'Sharaf Davlatmurodov in the third. Ladd has finished all five of his '
+                'pro wins. Santos has ten submission victories. Their next fight '
+                'decides the vacant light heavyweight championship.\n\n'
+                'UFC veteran Themba Gorimbo is also booked against unbeaten Yusuf '
+                'Esembaev at middleweight. LFA lists the main card for 6 p.m. Pacific.'
+            ),
+            'sources': [
+                ['LFA 248 official card and start times',
+                 'https://www.lfa.com/two-titles-and-ufc-hall-of-famer-cub-swanson-at-lfa-248-in-las-vegas/'],
+                ['LFA 242 results for Costa',
+                 'https://www.lfa.com/bittencourt-delivers-knockout-in-lfa-242-main-event/'],
+                ['LFA 243 results for Hartshorn',
+                 'https://www.lfa.com/maximov-earns-unanimous-decision-over-santos-in-lfa-243/'],
+                ['Sherdog fight history for Costa', 'https://www.sherdog.com/fighter/Davi-Bittencourt-263121'],
+                ['LFA 245 results for Ladd and Santos',
+                 'https://www.lfa.com/khamzaev-submits-prescendo-to-claim-lfa-lightweight-world-title-at-lfa-245/'],
+            ],
+        },
+    },
     'boxing-692278': {
         'the-name-on-the-door-at-stone-boxing': {
             'published_at': '2026-12-08T19:33:14+00:00',
