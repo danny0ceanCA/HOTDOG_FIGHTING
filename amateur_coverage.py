@@ -237,6 +237,41 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-unf-37-mv5sus8m': {
+        'nine-wins-no-losses-one-california-flyweight-title': {
+            'published_at': '2026-12-08T19:24:02+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Nine Wins, No Losses, One California Flyweight Title',
+            'poll_pair': ['Eduard Zohrabyan', 'Jovani Castaneda'],
+            'summary': (
+                'Eduard Zohrabyan has stopped opponents in all three rounds. Jovani Castaneda has gone '
+                'to the judges five times, and every time all three picked him. On Saturday, December 19, '
+                'the unbeaten flyweights meet at UNF 37 in Burbank for the California amateur state title. '
+                'They’re booked for three three-minute rounds at 125 pounds.'
+            ),
+            'body': (
+                'Zohrabyan is 4–0 out of Glendale Fighting Club, and his three TKOs came at three very '
+                'different points in a fight. He stopped Elijah Duke 53 seconds into the first round in '
+                'March. In July, he put away Andrew Gamboa in the second. Against Jovonny Corona last '
+                'year, the stoppage came in the third. He’s won on the scorecards, too, taking a '
+                'unanimous decision over Daved Marquez in his first recorded bout.\n\n'
+                'Castaneda comes in 5–0 from Team Quest in Temecula. His latest win was a unanimous '
+                'decision over Raul Zazueta at King of the Cage in October. He’s already won over '
+                'three three-minute rounds, too. He did it against Christian Lanca in June at '
+                'Hendo’s Fight Night.\n\n'
+                'If this one reaches the third, keep your seat. Castaneda has spent plenty of time '
+                'winning rounds with the judges watching, and Zohrabyan has already shown he can end '
+                'a fight after the first two horns. If you’re scoring it from your chair, write down '
+                'who you have after two. Then see what the last three minutes do to your pick.\n\n'
+                'UNF 37 is scheduled to start at 5 p.m. Pacific on Saturday, December 19, '
+                'at the Burbank Marriott.'
+            ),
+            'sources': [
+                ['Official UNF 37 bout card', 'https://camomma.org/events/unf-37-mv5sus8m'],
+                ['Eduard Zohrabyan’s CAMO record', 'https://camomma.org/fighters/dfb012d0-4370-4449-9e23-9cda459b81aa'],
+                ['Jovani Castaneda’s CAMO record', 'https://camomma.org/fighters/30523f07-7b0c-47e0-907e-da1dbe93b3d4'],
+            ],
+        },
         'sanchez-farnsworth-fifteen-pounds-and-a-state-title': {
             'published_at': '2026-12-06T22:31:48-08:00',
             'type': 'Card preview',
