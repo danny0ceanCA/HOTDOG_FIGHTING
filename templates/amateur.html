@@ -30,6 +30,21 @@
 </ul>
 {% endmacro %}
 
+{% macro story_list(stories) %}
+    {% for story in stories %}
+    <article class="feed-story regional-story-card" data-event-slug="{{ story.event_slug }}" data-story-slug="{{ story.story_slug }}">
+        <div class="feed-byline"><strong>{{ story.kind }}</strong>{% if story.published_on %}<time datetime="{{ story.published_on }}">{{ story.published_on|publication_label }}</time>{% endif %}</div>
+        {% set action = 'open_interview' if story.interview else 'open_article' %}
+        <h3><a class="story-title" href="{{ story.path }}" data-regional-action="{{ action }}">{{ story.title }}</a></h3>
+        {% if story.summary %}<p class="feed-summary">{{ story.summary }}</p>{% endif %}
+        <div class="feed-actions"><a href="{{ story.path }}" data-regional-action="{{ action }}">Read {{ 'interview' if story.interview and story.kind != 'Promoter Preview' else 'article' }} <span aria-hidden="true">→</span></a>
+            {% with share_label = 'Copy article link', share_path = story.path %}{% include 'share_link.html' %}{% endwith %}
+        </div>
+        {% if story.event_title %}<p class="story-card-event">Event page · <a href="{{ url_for('amateur_event_page', slug=story.event_slug) }}" data-regional-action="open_event">{{ story.event_title }}</a></p>{% endif %}
+    </article>
+    {% endfor %}
+{% endmacro %}
+
 {% block content %}
 <main class="amateur-calendar regional-front" data-regional-page="calendar" data-sport="{{ sport }}">
     {{ breadcrumbs('MMA' if sport == 'mma' else 'Boxing', calendar=true) }}
@@ -55,20 +70,17 @@
         <div class="regional-spread">
             <section class="coverage-feed" aria-labelledby="{{ name }}-interviews" data-regional-section="coverage">
                 <h2 id="{{ name }}-interviews" tabindex="-1">Latest coverage</h2>
-                {% for story in calendar.coverage %}
-                <article class="feed-story regional-story-card" data-event-slug="{{ story.event_slug }}" data-story-slug="{{ story.story_slug }}">
-                    <div class="feed-byline"><strong>{{ story.kind }}</strong>{% if story.published_on %}<time datetime="{{ story.published_on }}">{{ story.published_on|publication_label }}</time>{% endif %}</div>
-                    {% set action = 'open_interview' if story.interview else 'open_article' %}
-                    <h3><a class="story-title" href="{{ story.path }}" data-regional-action="{{ action }}">{{ story.title }}</a></h3>
-                    {% if story.summary %}<p class="feed-summary">{{ story.summary }}</p>{% endif %}
-                    <div class="feed-actions"><a href="{{ story.path }}" data-regional-action="{{ action }}">Read {{ 'interview' if story.interview and story.kind != 'Promoter Preview' else 'article' }} <span aria-hidden="true">→</span></a>
-                        {% with share_label = 'Copy article link', share_path = story.path %}{% include 'share_link.html' %}{% endwith %}
-                    </div>
-                    {% if story.event_title %}<p class="story-card-event">Event page · <a href="{{ url_for('amateur_event_page', slug=story.event_slug) }}" data-regional-action="open_event">{{ story.event_title }}</a></p>{% endif %}
-                </article>
+                {% if calendar.coverage %}
+                {{ story_list(calendar.coverage[:6]) }}
+                {% if calendar.coverage|length > 6 %}
+                <details class="older-articles">
+                    <summary>Older articles ({{ calendar.coverage|length - 6 }})</summary>
+                    {{ story_list(calendar.coverage[6:]) }}
+                </details>
+                {% endif %}
                 {% else %}
                 <p class="no-coverage">No {{ 'MMA' if name == 'mma' else 'boxing' }} stories have been published yet.</p>
-                {% endfor %}
+                {% endif %}
             </section>
             <section class="fight-schedule" aria-labelledby="{{ name }}-upcoming">
                 <h2 id="{{ name }}-upcoming" tabindex="-1">Upcoming events</h2>

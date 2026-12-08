@@ -43,7 +43,10 @@
 .feed-byline { color: var(--hf-muted); font-size: .8rem; font-weight: 600; }
 .feed-byline strong { text-transform: uppercase; font-size: .72rem; letter-spacing: .12em; color: var(--hf-red); }
 .feed-story h3 { margin: 10px 0; font: 850 clamp(1.5rem, 3vw, 2.2rem)/1.08 Arial, sans-serif; letter-spacing: -.045em; text-wrap: balance; }
-.feed-story:first-of-type h3 { font-size: clamp(1.9rem, 3.8vw, 3.15rem); }
+.coverage-feed > .feed-story:first-of-type h3 { font-size: clamp(1.9rem, 3.8vw, 3.15rem); }
+.older-articles { border-top: 1px solid var(--hf-line); }
+.older-articles > summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
+.older-articles[open] > summary { border-bottom: 1px solid var(--hf-line); }
 .feed-story h3 a.story-title { font: inherit; color: var(--hf-ink); text-decoration: none; }
 .feed-summary { font: 1.08rem/1.5 Georgia, serif; max-width: 65ch; margin: 12px 0; }
 .feed-actions { margin-top: 12px; }

@@ -249,7 +249,7 @@ class AmateurCalendarTests(unittest.TestCase):
             boxing_path = '/regional/events/boxing-101'
             links = regional.select('.regional-card h3 a[data-regional-action="open_event"]')
             self.assertEqual({link['href'] for link in links}, {mma_path, boxing_path})
-            self.assertIsNotNone(regional.select_one('#amateur-mma details:not([open])').find('a', href=mma_path))
+            self.assertIsNotNone(regional.select_one('#amateur-mma .past-cards:not([open])').find('a', href=mma_path))
             self.assertIsNotNone(regional.select_one(
                 f'#amateur-boxing [data-regional-section="upcoming"] .regional-card a[href="{boxing_path}"]'))
 

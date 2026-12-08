@@ -112,6 +112,28 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertEqual(revised['published_at'], first['published_at'])
         self.assertEqual(revised['published_on'], first['published_on'])
 
+    def test_regional_feed_collapses_older_stories_for_each_sport(self):
+        stories = {
+            slug: {
+                f'story-{number}': dict(title=f'Story {number}', type='Report',
+                                        published_on=f'2026-12-{number:02d}')
+                for number in range(1, count + 1)
+            }
+            for slug, count in [('battle-at-the-hive-5', 8), ('boxing-692278', 6)]
+        }
+        with patch('app.published_catalog', return_value=stories):
+            calendar = self.page('/regional')
+        mma = calendar.select_one('#amateur-mma .coverage-feed')
+        boxing = calendar.select_one('#amateur-boxing .coverage-feed')
+        self.assertEqual([a.get_text(strip=True) for a in mma.select(':scope > article h3 a')],
+                         [f'Story {number}' for number in range(8, 2, -1)])
+        older = mma.select_one('details.older-articles')
+        self.assertFalse(older.has_attr('open'))
+        self.assertEqual(older.summary.get_text(strip=True), 'Older articles (2)')
+        self.assertEqual([a.get_text(strip=True) for a in older.select('article h3 a')], ['Story 2', 'Story 1'])
+        self.assertEqual(len(boxing.select(':scope > article')), 6)
+        self.assertIsNone(boxing.select_one('details.older-articles'))
+
     def test_regional_navigation_and_legacy_urls(self):
         home_nav = self.page('/').select_one('nav[aria-label="Main navigation"]')
         self.assertEqual([link.get_text(strip=True) for link in home_nav.select('a:not([hidden])')],
