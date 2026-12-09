@@ -55,7 +55,10 @@
     {% for item in demos %}
     <section class="dr-invite" id="demo-{{ item.guest_id }}">
         <h3>{{ item.participant_name }}</h3>
-        <p>{{ 'Expired' if item.expired else item.status }}{% if item.demo_reusable %} · Reusable{% endif %}</p>
+        <p>{{ 'Expired' if item.expired else ('Opened · awaiting acceptance' if item.demo_first_opened_at and item.status == 'Invited' else item.status) }}{% if item.demo_reusable %} · Reusable{% endif %}</p>
+        {% if item.demo_first_opened_at %}
+        <p>First opened <time datetime="{{ item.demo_first_opened_at }}">{{ demo_open_label(item.demo_first_opened_at) }}</time>{% if item.demo_last_opened_at != item.demo_first_opened_at %}<br>Last opened <time datetime="{{ item.demo_last_opened_at }}">{{ demo_open_label(item.demo_last_opened_at) }}</time>{% endif %}</p>
+        {% else %}<p>No opens recorded.</p>{% endif %}
         {% if (item.status == 'Invited' or item.demo_reusable) and not item.expired %}
         {% set invite = interview_invite_url(slug, demo_number, item) %}
         <label for="demo-link-{{ item.guest_id }}">Private demo link for {{ item.participant_name }}</label>

@@ -110,7 +110,7 @@
         {% else %}
         <p>Speak with Hotdog, the AI interviewer from Hotdog Fighting, for up to {{ voice_minutes|default(5) }} {{ 'minute' if voice_minutes == 1 else 'minutes' }}. Hotdog Fighting saves the transcript privately as you talk. If the call drops, reopen this invite in the same browser to review your saved answers.</p>
         {% endif %}
-        <form method="post">
+        <form method="post"{% if demo_open_url %} data-demo-open-url="{{ demo_open_url }}"{% endif %}>
             {{ form_token() }}
             <label><input type="checkbox" name="consent" value="yes" required> I agree to share my microphone audio with Hotdog Fighting’s voice service provider for this {% if demo %}AI interview demo{% if item.demo_reusable %} and let Hotdog Fighting save the conversation for future sessions using this private link{% endif %}{% else %}AI interview and allow Hotdog Fighting to keep the transcript for editorial review{% if auto_articles %} and use my answers in an article that may quote me{% endif %}{% endif %}.</label>
             {% if auto_articles %}
@@ -121,6 +121,7 @@
             {% endif %}
             <p><button type="submit">{{ 'Accept demo invite' if demo else 'Continue to interview' }}</button></p>
         </form>
+        {% if demo_open_url %}<script defer src="{{ url_for('static', filename='demo_invite_open.js') }}"></script>{% endif %}
     </div>
     {% elif view == 'voice' %}
     {% set demo = item.interview_kind == 'demo' %}

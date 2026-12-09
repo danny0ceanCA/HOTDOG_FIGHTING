@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
@@ -141,6 +141,36 @@ class StandaloneInterviewTests(unittest.TestCase):
         self.assertEqual(self.post(self.owner, expire['action'], csrf=token).status_code, 303)
         self.assertEqual(self.guest.get(invite, base_url=self.base).status_code, 410)
         self.assertEqual(self.post(self.guest, invite, csrf=consent, consent='yes').status_code, 410)
+
+    def test_demo_open_timestamps_distinguish_guest_views_from_previews_and_consent(self):
+        slug = 'ut-fierce-fc-55'
+        desk = '/interview-desk?event=' + slug
+        owner_csrf = self.page(self.owner, desk).select_one('form[action$="/demo-invite"] [name=csrf]')['value']
+        self.post(self.owner, f'/interview-desk/{slug}/demo-invite', csrf=owner_csrf, name='Zack Partridge')
+        row = self.page(self.owner, desk).select_one('section[id^="demo-"]')
+        self.assertIn('No opens recorded.', row.get_text())
+        invite = urlsplit(row.select_one('textarea').get_text(strip=True)).path
+        guest_form = self.page(self.guest, invite).select_one('form[data-demo-open-url]')
+        guest_csrf = guest_form.select_one('[name=csrf]')['value']
+        opened = guest_form['data-demo-open-url']
+        self.assertEqual(self.app.test_client().get(opened, base_url=self.base).status_code, 405)
+        self.assertEqual(self.post(self.guest, opened, csrf='wrong').status_code, 400)
+        self.assertEqual(self.post(self.owner, opened, csrf=owner_csrf).status_code, 204)
+        self.assertFalse(self.page(self.owner, desk).select('section[id^="demo-"] time'))
+        first = datetime(2026, 12, 9, 18, 10, tzinfo=timezone.utc)
+        later = first + timedelta(minutes=12)
+        with patch('interview_preview.datetime', wraps=datetime) as clock:
+            clock.now.side_effect = [first, later]
+            for _ in range(2):
+                self.assertEqual(self.post(self.guest, opened, csrf=guest_csrf).status_code, 204)
+        row = self.page(self.owner, desk).select_one('section[id^="demo-"]')
+        self.assertIn('Opened · awaiting acceptance', row.get_text())
+        self.assertEqual([time['datetime'] for time in row.select('time')],
+                         [item.isoformat(timespec='microseconds') for item in (first, later)])
+        with self.store.card(slug) as entries:
+            item, = entries.values()
+            self.assertEqual(item.status, 'Invited')
+            self.assertFalse(item.consented_at or item.voice_session_id)
 
     def test_reusable_demo_loads_both_corners_and_carries_conversation_only_on_its_own_link(self):
         slug = 'ut-fierce-fc-55'

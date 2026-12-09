@@ -28,7 +28,7 @@ from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, LEGACY_INTERVIEW_PAIRS
 from amateur_events import brief_submission_cards, cached_amateur_lineup, regional_event, research_bouts
 from fighter_brief_submission import register_brief_submission
 from interview_articles import process_articles, queue_article, timestamp
-from interview_desk import card_dashboard
+from interview_desk import card_dashboard, recorded_time, time_label
 from interview_storage import (Interview, InterviewStore, MAX_STANDALONE_MINUTES, STANDALONE_SLUG,
                                preview_storage_settings, reserved_fighter_spots)
 from local_interview_store import LocalInterviewStore
@@ -74,7 +74,7 @@ def fighter_pair_guard(fighter, opponent):
 
 PRIVATE_ENDPOINTS = {
     'interview_login', 'interview_logout', 'interview_desk', 'interview_invites',
-    'interview_accept', 'interview_questions', 'interview_checkpoint', 'interview_voice_session',
+    'interview_accept', 'record_demo_open', 'interview_questions', 'interview_checkpoint', 'interview_voice_session',
     'interview_thanks', 'interview_demo_thanks', 'interview_review', 'fighter_briefs_submission',
     'event_comment_queue', 'review_event_comment',
     'desk_articles', 'desk_article_new', 'desk_article_edit', 'desk_article_preview',
@@ -627,6 +627,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                matched_brief_count=len(briefs), brief_records=briefs, fighter_numbers=numbers,
                                promoters=promoters, promoter_number=PROMOTER_NUMBER,
                                demos=demos, demo_number=DEMO_NUMBER,
+                               demo_open_label=lambda value: time_label(recorded_time(value)),
                                coaches=coaches, coach_number=COACH_NUMBER,
                                promoter_call_lengths=PROMOTER_CALL_LENGTHS)
 
@@ -801,6 +802,17 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         session['invite_batch'] = batches
         return desk_redirect(slug)
 
+    @app.post('/interview-invite/<slug>/demo/<token>/opened')
+    def record_demo_open(slug, token):
+        if owner_signed_in():
+            return '', 204
+        with store().card(slug, write=True) as entries:
+            item = invite_recipient(slug, entries, None, token, guest_kind='demo', recover=True)
+            now = datetime.now(timezone.utc).isoformat(timespec='microseconds')
+            item.demo_first_opened_at = item.demo_first_opened_at or now
+            item.demo_last_opened_at = max(item.demo_last_opened_at or now, now)
+        return '', 204
+
     @app.route('/interview-invite/<slug>/<int:number>/<token>', methods=['GET', 'POST'])
     @app.route('/interview-invite/<slug>/promoter/<token>', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])
     @app.route('/interview-invite/<slug>/coach/<token>', defaults={'number': COACH_NUMBER}, methods=['GET', 'POST'])
@@ -845,6 +857,9 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             if kind in ('fighter', 'coach') and not current_matchup(item, roster_pairs):
                 abort(404 if kind == 'fighter' else 410, 'The matchup for this interview has changed.')
             if accepting:
+                accepted_at = datetime.now(timezone.utc).isoformat(timespec='microseconds')
+                if kind == 'demo' and not owner_signed_in() and not item.demo_first_opened_at:
+                    item.demo_first_opened_at = item.demo_last_opened_at = accepted_at
                 if item.demo_reusable and item.status != 'Invited':
                     if item.transcript:
                         prior_call = '\n'.join(f'{speaker}: {line}' for speaker, line in item.transcript)
@@ -856,7 +871,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                     item.voice_session_id = ''
                 item.promoter_briefing = briefing
                 item.status = 'In progress'
-                item.consented_at = datetime.now(timezone.utc).isoformat()
+                item.consented_at = accepted_at
                 item.recovery_browser = browser_proof(item)
                 item.auto_publish_consent = kind != 'demo' and auto_articles and request.form.get('publication_notice') == 'auto-v1'
                 last_claim = session.get('fighter_interview')
@@ -865,7 +880,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 return redirect(url_for('interview_questions'))
         return render_template('interview_preview.html', view='invite', item=item, event=event,
                                voice_minutes=item.interview_minutes if kind in ('standalone', 'promoter', 'demo') else regional_limits(slug)['minutes'],
-                               auto_articles=auto_articles and kind != 'demo')
+                               auto_articles=auto_articles and kind != 'demo',
+                               demo_open_url=url_for('record_demo_open', slug=slug, token=token) if kind == 'demo' else None)
 
     @app.post('/interview/checkpoint')
     def interview_checkpoint():
