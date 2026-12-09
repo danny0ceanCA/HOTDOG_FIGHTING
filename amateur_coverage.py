@@ -50,6 +50,32 @@ def archived_bouts(*results):
 
 COVERAGE = {
     **ARIZONA_CARDS, **MOUNTAIN_CARDS, **NORTHWEST_CARDS, **PILOT_CARDS,
+    'az-pbc-benavidez-cieslak-2026-12-05': {
+        'state': 'az', 'category': 'boxing', 'sport': 'Pro Boxing',
+        'title': 'PBC Fight Night: Benavidez vs. Cieslak', 'date': '2026-12-05',
+        'venue': 'Desert Diamond Arena, Glendale, AZ',
+        'official_url': 'https://www.premierboxingchampions.com/events/391735',
+        'source': 'Premier Boxing Champions fight results',
+        'lineup_sources': [
+            ('Arizona Department of Gaming event listing',
+             'https://gaming.az.gov/events/boxing-event-desert-diamond-arena-glendale-az-5'),
+        ],
+        'lineup_note': 'Selected results from the Glendale card.',
+        'bouts': [],
+        'archived_lineup': archived_bouts(
+            ('David Benavidez', 'Michał Cieślak', 'TKO in round 3'),
+            ('Vergil Ortiz Jr.', 'Brian Mendoza', 'majority decision'),
+            ('Elijah Garcia', 'Thomas O’Toole', 'TKO in round 5'),
+        ),
+    },
+    'boxing-931820': {
+        'state': 'az', 'category': 'boxing', 'sport': 'Amateur Boxing',
+        'title': 'Rise of the Warriors', 'date': '2027-02-13',
+        'venue': 'NFL YET College Prep Academy, Phoenix, AZ',
+        'official_url': 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=931820',
+        'source': 'USA Boxing event listing',
+        'bouts': [],
+    },
     'nv-lfa-248': {
         'state': 'nv', 'title': 'LFA 248: Costa vs. Hartshorn', 'category': 'mma',
         'sport': 'Pro MMA', 'date': '2026-12-18',
@@ -284,6 +310,108 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'az-pbc-benavidez-cieslak-2026-12-05': {
+        'benavidez-cieslak-three-cruiserweight-titles-glendale': {
+            'published_at': '2026-12-09T21:32:58+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Report',
+            'title': 'David Benavidez Unifies Three Cruiserweight Titles in Glendale',
+            'summary': (
+                'Benavidez stopped Michał Cieślak in the third round to add the WBC belt to '
+                'his WBA and WBO titles.'
+            ),
+            'body': (
+                'David Benavidez stopped Michał Cieślak at 2:19 of the third round on Dec. 5 '
+                'at Desert Diamond Arena. The Phoenix native added Cieślak’s WBC '
+                'cruiserweight title to the WBA and WBO belts he already held and improved to '
+                '33–0 with 27 knockouts.\n\n'
+                'Cieślak took the fight to Benavidez early. By the third, Benavidez had '
+                'dropped him twice. The referee stepped in after Benavidez trapped Cieślak in '
+                'a corner and landed another series of punches. The Glendale win was '
+                'Benavidez’s second at cruiserweight after his sixth-round knockout of '
+                'Gilberto “Zurdo” Ramírez in May, the fight that brought him his first two '
+                'belts at 200 pounds.\n\n'
+                'In the co-main event, Vergil Ortiz Jr. earned a ten-round majority decision '
+                'over Brian Mendoza in his middleweight debut. Mendoza took the fight after '
+                'Keith Thurman was injured. Two judges scored it 98–92 for Ortiz, and the '
+                'third had it 95–95.'
+            ),
+            'sources': [
+                ['Premier Boxing Champions’ Glendale results',
+                 'https://www.premierboxingchampions.com/events/391735'],
+                ['Associated Press report from Glendale',
+                 'https://abcnews.com/Sports/wireStory/benavidez-stays-undefeated-earns-wbc-cruiserweight-title-after-138699153'],
+                ['Ramírez–Benavidez result',
+                 'https://presscenter.premierboxingchampions.com/press-releases/341066'],
+            ],
+        },
+        'elijah-garcia-thomas-otoole-glendale': {
+            'published_at': '2026-12-09T21:32:58+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Report',
+            'title': 'Phoenix’s Elijah Garcia Hands Thomas O’Toole His First Defeat',
+            'summary': (
+                'The Phoenix southpaw stopped previously unbeaten Thomas O’Toole in the fifth '
+                'round at Desert Diamond Arena.'
+            ),
+            'body': (
+                'Elijah Garcia gave the home crowd a stoppage of its own before David '
+                'Benavidez took the ring in Glendale on Dec. 5. The Phoenix southpaw stopped '
+                'previously unbeaten Thomas O’Toole at 2:15 of the fifth round in a scheduled '
+                'ten-round super-middleweight bout.\n\n'
+                'The finish followed several rounds of work to the body. CompuBox credited '
+                'Garcia with 47 landed body punches and recorded the shot that dropped '
+                'O’Toole in the fifth as a body punch. For O’Toole, it was the first loss of '
+                'his professional career. For Garcia, it was a win in front of the same '
+                'Arizona boxing community that saw him make his U.S. pro debut in Phoenix in '
+                '2021.\n\n'
+                'Garcia’s earlier step up in opposition included two close fights at '
+                'middleweight, a split-decision loss to Kyrone Davis and a split-decision win '
+                'over Terrell Gausha. Against O’Toole at super middleweight, Garcia ended the '
+                'bout before it reached the judges.'
+            ),
+            'sources': [
+                ['Premier Boxing Champions’ official result',
+                 'https://www.premierboxingchampions.com/events/391735'],
+                ['CompuBox round data',
+                 'https://app2.compuboxdata.com/round-stats/17068#page=1'],
+                ['Garcia’s fighter profile',
+                 'https://www.premierboxingchampions.com/fighters/309006'],
+                ['Garcia’s bout history',
+                 'https://fightannex.com/en/fighters/elijah-garcia'],
+            ],
+        },
+    },
+    'boxing-931820': {
+        'rise-of-the-warriors-south-phoenix-boxing-guide': {
+            'published_at': '2026-12-09T21:32:58+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Event guide',
+            'title': 'South Phoenix Boxing Sets Rise of the Warriors for Feb. 13',
+            'summary': (
+                'The Feb. 13 amateur show is scheduled for NFL YET College Prep Academy in '
+                'Phoenix. Pairings are pending.'
+            ),
+            'body': (
+                'South Phoenix Boxing will host Rise of the Warriors on Saturday, Feb. 13, '
+                '2027, at NFL YET College Prep Academy. USA Boxing lists the amateur event at '
+                '222 E. Olympic Drive in Phoenix under sanction 27-48-931820.\n\n'
+                'The public schedule gives a 7 a.m. to 9 p.m. local event window. Individual '
+                'bout times and pairings are pending. Spectators looking for a particular '
+                'boxer or club will need the bout sheet for the session and ring order.\n\n'
+                'The February event follows a slate of late-2026 amateur shows that included '
+                'Fright Night Fights in Phoenix and the Gene Lewis Invitational in Mesa. Rise '
+                'of the Warriors adds another date for fans who follow club boxing in the '
+                'Valley.'
+            ),
+            'sources': [
+                ['USA Boxing’s Rise of the Warriors listing',
+                 'https://usab.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=931820'],
+                ['Old School Boxing’s Arizona amateur event archive',
+                 'https://www.oldschoolbc.com/events/'],
+            ],
+        },
+    },
     'fl-bkfc-97-hollywood': {
         'henry-collard-bkfc-97-hollywood': {
             'published_at': '2026-12-08T23:59:21+00:00',
