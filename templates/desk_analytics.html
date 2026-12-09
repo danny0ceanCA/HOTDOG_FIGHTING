@@ -1,0 +1,35 @@
+<section class="desk-analytics" aria-labelledby="desk-analytics-title">
+    <header class="ld-title-row">
+        <h1 id="desk-analytics-title">Regional analytics</h1>
+        <a class="ld-control-link" href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener noreferrer">Audience analytics ↗</a>
+    </header>
+    <nav class="desk-analytics-filter" aria-label="Filter coverage by sport">
+        {% for key, label in [(none, 'All sports'), ('mma', 'MMA'), ('boxing', 'Boxing')] %}
+        <a href="{{ url_for('desk_analytics', sport=key) }}"{% if sport == key %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    <dl class="desk-analytics-totals">
+        {% for key, label in [('events', 'Total events'), ('upcoming', 'Upcoming events'), ('fighters', 'Listed fighters'), ('bouts', 'Listed bouts')] %}
+        <div><dt>{{ label }}</dt><dd>{{ '{:,}'.format(totals[key]) }}</dd></div>
+        {% endfor %}
+    </dl>
+    <h2 id="state-coverage-heading">Coverage by state</h2>
+    <div class="desk-analytics-scroll" role="region" aria-labelledby="state-coverage-heading" tabindex="0">
+        <table class="desk-analytics-table" aria-describedby="desk-analytics-method">
+            <thead>
+                <tr><th scope="col">State</th><th scope="col">Events</th><th scope="col">Upcoming</th><th scope="col">With matchups</th><th scope="col">Bouts</th><th scope="col">Fighters</th></tr>
+            </thead>
+            <tbody>
+                {% for row in states %}
+                <tr>
+                    <th scope="row"><a href="{{ url_for('amateur', sport=sport or 'mma', state=row.code if row.code != 'ca' else none) }}">{{ row.state }}</a></th>
+                    {% for key in ('events', 'upcoming', 'with_lineups', 'bouts', 'fighters') %}
+                    <td>{{ '{:,}'.format(row[key]) }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="ld-help" id="desk-analytics-method">Counts include listed Regional cards across all dates. State means where the event takes place, and upcoming counts use that state’s local date. Fighter counts deduplicate listed names within each state and across the site for the overall total. A fighter who appears in more than one state can count in each state’s row.</p>
+</section>

@@ -18,7 +18,7 @@ from time import monotonic, time
 from unicodedata import normalize
 from urllib.error import HTTPError, URLError
 
-from flask import abort, flash, g, redirect, render_template, request, session, url_for
+from flask import abort, after_this_request, flash, g, redirect, render_template, request, session, url_for
 from itsdangerous import BadData, URLSafeSerializer
 from psycopg import Error as PostgresError
 from waitress import serve
@@ -40,6 +40,7 @@ from regional_editorial import public_articles, register_local_editorial
 from regional_share_kit import share_kit_copy
 from regional_desk_cards import LocalCards, register_card_controls
 from regional_polls import matchup_for
+from regional_metrics import regional_coverage_stats
 
 DEMO_PASSCODE = 'frank-preview'
 INVITES_PER_CARD = 6
@@ -49,6 +50,8 @@ PROMOTER_CALL_LENGTHS = ('5', '6', '7', '10')
 PROMOTER_NUMBER = 1 << 130
 COACH_NUMBER = PROMOTER_NUMBER + 1
 STANDALONE_NUMBER = PROMOTER_NUMBER + 2
+DEMO_NUMBER = PROMOTER_NUMBER + 3
+DEMO_MINUTES = 2
 
 
 def card_promoters(entries):
@@ -71,7 +74,7 @@ def fighter_pair_guard(fighter, opponent):
 PRIVATE_ENDPOINTS = {
     'interview_login', 'interview_logout', 'interview_desk', 'interview_invites',
     'interview_accept', 'interview_questions', 'interview_checkpoint', 'interview_voice_session',
-    'interview_thanks', 'interview_review', 'fighter_briefs_submission',
+    'interview_thanks', 'interview_demo_thanks', 'interview_review', 'fighter_briefs_submission',
     'event_comment_queue', 'review_event_comment',
     'desk_articles', 'desk_article_new', 'desk_article_edit', 'desk_article_preview',
 }
@@ -228,10 +231,17 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 item = entries.get(pair)
                 if item and item.voice_session_id == provider_id:
                     item.voice_hangup_at = None
+                    if item.interview_kind == 'demo' and item.status == 'In progress':
+                        item.status = 'Demo ended'
 
     def end_overdue_voice_sessions():
         for job in store().due_voice_sessions(time()):
             end_due_voice(*job)
+
+    def schedule_voice_hangup(delay, slug, pair, provider_id):
+        timer = Timer(delay, end_due_voice, args=(slug, *pair, provider_id))
+        timer.daemon = True
+        timer.start()
 
     if api_key:
         app.extensions['end_overdue_voice_sessions'] = end_overdue_voice_sessions
@@ -392,6 +402,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     def current_interview(entries, fighter, opponent, nonce, *, allow_submitted=False):
         item = entries.get((fighter, opponent))
         statuses = ('In progress', 'Draft ready', 'Published') if allow_submitted else ('In progress',)
+        if item and allow_submitted and item.interview_kind == 'demo':
+            statuses = ('In progress', 'Demo ended', 'Demo interrupted', 'Demo complete')
         if item is None or item.nonce != nonce or item.expired or item.status not in statuses:
             abort(410)
         return item
@@ -410,7 +422,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                      compare_digest(invite_token(slug, row).encode(), token.encode())), None)
         if item is None:
             abort(404)
-        if (recover and item.status == 'In progress' and not item.expired and item.transcript_sequence
+        recoverable = item.can_release_unstarted if guest_kind == 'demo' else item.transcript_sequence
+        if (recover and item.status == 'In progress' and not item.expired and recoverable
                 and session.get('csrf') and compare_digest(item.recovery_browser, browser_proof(item))):
             return item
         if item.status != 'Invited' or item.expired:
@@ -580,6 +593,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                   and item.status in ('Draft ready', 'Published') and pair not in current_pairs)
                 previous_articles = {number: interviews[pair] for number, pair in numbered_roster(slug, previous).items()}
             promoters = sorted(card_promoters(interviews), key=lambda row: row.invited_at or '', reverse=True)
+            demos = sorted((item for item in interviews.values() if item.interview_kind == 'demo'),
+                           key=lambda row: row.invited_at or '', reverse=True)
             coaches = sorted((item for item in interviews.values() if item.interview_kind == 'coach'),
                              key=lambda row: row.invited_at or '', reverse=True)
             used = reserved_fighter_spots(interviews)
@@ -604,8 +619,22 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                limit=limits['slots'], batch=batch,
                                matched_brief_count=len(briefs), brief_records=briefs, fighter_numbers=numbers,
                                promoters=promoters, promoter_number=PROMOTER_NUMBER,
+                               demos=demos, demo_number=DEMO_NUMBER,
                                coaches=coaches, coach_number=COACH_NUMBER,
                                promoter_call_lengths=PROMOTER_CALL_LENGTHS)
+
+    @app.get('/interview-desk/analytics')
+    def desk_analytics():
+        if not owner_signed_in():
+            return redirect(url_for('interview_login'))
+        sport = request.args.get('sport')
+        if sport not in (None, 'mma', 'boxing'):
+            abort(404)
+        slugs = set(live_cards())
+        if local_cards:
+            slugs.update(local_cards.catalog())
+        totals, states = regional_coverage_stats(app.config['DB_FILE'], slugs, datetime.now(timezone.utc), sport)
+        return render_template('local_desk.html', view='analytics', totals=totals, states=states, sport=sport)
 
     @app.route('/interview-desk/standalone', methods=['GET', 'POST'])
     def standalone_desk():
@@ -692,6 +721,38 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                               invited_at=datetime.now(timezone.utc).isoformat())
         return desk_redirect(slug)
 
+    @app.post('/interview-desk/<slug>/demo-invite')
+    def demo_invite(slug):
+        require_owner()
+        desk_event(slug)
+        name = normalize('NFC', request.form.get('name', '').strip())
+        if not name or not name.isprintable() or len(name) > 100:
+            abort(400, 'Enter the demo guest’s name.')
+        name = ' '.join(name.split())
+        name_key = promoter_name_key(name)
+        with store().card(slug, write=True) as entries:
+            item = next((row for row in entries.values() if row.interview_kind == 'demo'
+                         and row.status == 'Invited' and not row.expired
+                         and promoter_name_key(row.participant_name) == name_key), None)
+            if item is None:
+                item = Interview(name, '', interview_kind='demo', interview_minutes=DEMO_MINUTES,
+                                 guest_id=token_urlsafe(24), invited_at=datetime.now(timezone.utc).isoformat())
+                entries[item.storage_pair] = item
+        return redirect(url_for('interview_desk', event=slug, _anchor='demo-' + item.guest_id), code=303)
+
+    @app.post('/interview-desk/<slug>/demo-invite/<key>/expire')
+    def expire_demo_invite(slug, key):
+        require_owner()
+        desk_event(slug)
+        with store().card(slug, write=True) as entries:
+            item = entries.get(('', key))
+            if not item or item.interview_kind != 'demo':
+                abort(404)
+            if item.status != 'Invited' and not item.can_release_unstarted:
+                abort(409, 'This demo invite has already been used.')
+            item.revoked_at = item.revoked_at or datetime.now(timezone.utc).isoformat()
+        return redirect(url_for('interview_desk', event=slug, _anchor='demo-' + key), code=303)
+
     @app.post('/interview-desk/<slug>/invites')
     def interview_invites(slug):
         require_owner()
@@ -732,6 +793,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     @app.route('/interview-invite/<slug>/<int:number>/<token>', methods=['GET', 'POST'])
     @app.route('/interview-invite/<slug>/promoter/<token>', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])
     @app.route('/interview-invite/<slug>/coach/<token>', defaults={'number': COACH_NUMBER}, methods=['GET', 'POST'])
+    @app.route('/interview-invite/<slug>/demo/<token>', defaults={'number': DEMO_NUMBER}, methods=['GET', 'POST'])
     @app.route('/interview-invite/standalone/<token>',
                defaults={'slug': STANDALONE_SLUG, 'number': STANDALONE_NUMBER}, methods=['GET', 'POST'])
     def interview_accept(slug, number, token):
@@ -740,7 +802,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             abort(404)
         event = None if standalone else desk_event(slug)
         is_promoter = number == PROMOTER_NUMBER
-        kind = {STANDALONE_NUMBER: 'standalone', PROMOTER_NUMBER: 'promoter', COACH_NUMBER: 'coach'}.get(number, 'fighter')
+        kind = {STANDALONE_NUMBER: 'standalone', PROMOTER_NUMBER: 'promoter', COACH_NUMBER: 'coach',
+                DEMO_NUMBER: 'demo'}.get(number, 'fighter')
         roster_pairs = [] if standalone else roster(slug, event)
         accepting = request.method == 'POST' and request.form.get('consent') == 'yes'
         briefing = ''
@@ -765,7 +828,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                     abort(404)
             item = invite_recipient(slug, entries, pair, token, guest_kind=kind, recover=request.method == 'GET')
             if item.status == 'In progress':
-                # Recovery is restricted to the consenting browser with a saved transcript.
+                # Only the consenting browser can resume setup or recover an interview.
                 session['fighter_interview'] = [slug, *item.storage_pair, item.nonce]
                 return redirect(url_for('interview_questions'))
             if kind in ('fighter', 'coach') and not current_matchup(item, roster_pairs):
@@ -775,20 +838,22 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 item.status = 'In progress'
                 item.consented_at = datetime.now(timezone.utc).isoformat()
                 item.recovery_browser = browser_proof(item)
-                item.auto_publish_consent = auto_articles and request.form.get('publication_notice') == 'auto-v1'
+                item.auto_publish_consent = kind != 'demo' and auto_articles and request.form.get('publication_notice') == 'auto-v1'
                 last_claim = session.get('fighter_interview')
                 session.setdefault('first_interview_nonce', last_claim[-1] if last_claim else item.nonce)
                 session['fighter_interview'] = [slug, *item.storage_pair, item.nonce]
                 return redirect(url_for('interview_questions'))
         return render_template('interview_preview.html', view='invite', item=item, event=event,
-                               voice_minutes=item.interview_minutes if standalone or is_promoter else regional_limits(slug)['minutes'],
-                               auto_articles=auto_articles)
+                               voice_minutes=item.interview_minutes if kind in ('standalone', 'promoter', 'demo') else regional_limits(slug)['minutes'],
+                               auto_articles=auto_articles and kind != 'demo')
 
     @app.post('/interview/checkpoint')
     def interview_checkpoint():
         slug, *claim = claimed_bout()
         with store().card(slug, write=True) as entries:
             item = current_interview(entries, *claim)
+            if item.interview_kind == 'demo':
+                abort(409, 'Demos do not save transcripts.')
             turns, sequence = submitted_transcript(item)
             if sequence >= item.transcript_sequence:
                 store_transcript(item, turns, sequence)
@@ -800,6 +865,27 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         event = None if slug == STANDALONE_SLUG else desk_event(slug)
         with store().card(slug, write=request.method == 'POST') as entries:
             item = current_interview(entries, *claim, allow_submitted=True)
+            demo = item.interview_kind == 'demo'
+            if demo and request.method == 'POST':
+                if not item.voice_session_id:
+                    abort(409, 'Start the demo first.')
+                outcome = request.form.get('demo_outcome')
+                if outcome not in ('complete', 'interrupted'):
+                    abort(400, 'Choose a demo outcome.')
+                if item.status == 'In progress':
+                    item.status = 'Demo complete' if outcome == 'complete' else 'Demo interrupted'
+                    if item.voice_hangup_at is not None:
+                        item.voice_hangup_at = min(item.voice_hangup_at, time())
+                        @after_this_request
+                        def close_finished_demo(response):
+                            schedule_voice_hangup(0, slug, item.storage_pair, item.voice_session_id)
+                            return response
+                elif item.status == 'Demo ended' and outcome == 'complete':
+                    # The server cutoff may arrive just before the browser's completion report.
+                    item.status = 'Demo complete'
+                return redirect(url_for('interview_demo_thanks'), code=303)
+            if demo and item.status in ('Demo complete', 'Demo interrupted'):
+                return redirect(url_for('interview_demo_thanks'))
             participant = item.speaker
             if request.method == 'POST':
                 transcript, sequence = submitted_transcript(item)
@@ -866,10 +952,15 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 return {'error': 'Your interview could not be prepared yet. Refresh this page and try again.'}, 503
         with store().card(slug, write=True) as entries:
             item = current_interview(entries, *claim)
+            if item.voice_start_requested or item.voice_session_id:
+                return {'error': 'This invite has already requested a voice interview.'}, 409
             options = regional_limits(slug)
             if options['paused']:
-                return {'error': 'The owner paused new voice interviews for this card. Try again later.'}, 409
-            if item.interview_kind == 'standalone':
+                return {'error': 'The owner paused new voice interviews for this card. Try again later.',
+                        'retryable': item.interview_kind == 'demo'}, 409
+            if item.interview_kind == 'demo':
+                event.update(interview_kind='demo', voice_minutes=DEMO_MINUTES)
+            elif item.interview_kind == 'standalone':
                 event.update(interview_kind='standalone', guest_role=item.guest_role, topic=item.topic,
                              voice_minutes=item.interview_minutes)
             elif item.interview_kind == 'promoter':
@@ -883,12 +974,19 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 return {'error': 'Voice interviews are unavailable until the organizer configures the voice service.'}, 503
             sdp = request.form.get('sdp', '')
             if not sdp.startswith('v=0') or not 0 < len(sdp) <= 24000:
-                return {'error': 'The browser could not prepare the microphone connection.'}, 400
-            if item.voice_start_requested or item.voice_session_id:
-                return {'error': 'This invite has already requested a voice interview.'}, 409
+                return {'error': 'The browser could not prepare the microphone connection.',
+                        'retryable': item.interview_kind == 'demo'}, 400
             item.voice_start_requested = True
         started = monotonic()
         cutoff = time() + event['voice_minutes'] * 60
+
+        def unconfirmed_setup(message):
+            if item.interview_kind == 'demo':
+                with store().card(slug, write=True) as entries:
+                    current_interview(entries, *claim).status = 'Demo interrupted'
+                message += ' Ask the organizer for a fresh demo link.'
+            return {'error': message}, 502
+
         try:
             provider_id, answer = create_voice_session(api_key, sdp, item.fighter, item.opponent, event)
         except HTTPError as error:
@@ -906,41 +1004,57 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                         details.append(f'{label} {value}')
             description = ' · '.join(details)
             app.logger.warning('%s', description)
-            if 400 <= error.code < 500 and error.code != 408:
-                # A definitive refusal created no session. Keep the one-call reservation for ambiguous outcomes.
-                with store().card(slug, write=True) as entries:
-                    current_interview(entries, *claim).voice_start_requested = False
-                if error.code == 429:
-                    return {'error': 'The voice service is busy. Wait a moment and refresh this page to try again.'}, 429
-                description += '. After the setup issue is resolved, refresh this page to try again.'
-            return {'error': description}, 502
+            if not 400 <= error.code < 500 or error.code == 408:
+                return unconfirmed_setup(description)
+            # A definitive refusal created no session. Keep the one-call reservation for ambiguous outcomes.
+            with store().card(slug, write=True) as entries:
+                current_interview(entries, *claim).voice_start_requested = False
+            retryable = item.interview_kind == 'demo'
+            if error.code == 429:
+                return {'error': ('The voice service is busy. Wait a moment and try again.' if retryable else
+                                  'The voice service is busy. Wait a moment and refresh this page to try again.'),
+                        'retryable': retryable}, 429
+            description += ('. Try again after the setup issue is resolved.' if retryable else
+                            '. After the setup issue is resolved, refresh this page to try again.')
+            return {'error': description, 'retryable': retryable}, 502
         except OSError as error:
             reason = error.reason if isinstance(error, URLError) else error
             if isinstance(reason, (gaierror, ConnectionRefusedError)):
                 with store().card(slug, write=True) as entries:
                     current_interview(entries, *claim).voice_start_requested = False
-                return {'error': 'The server could not connect to the voice service. Refresh this page to try again.'}, 502
-            return {'error': 'The server could not reach the voice service.'}, 502
+                retryable = item.interview_kind == 'demo'
+                return {'error': ('The server could not connect to the voice service. Try again shortly.' if retryable else
+                                  'The server could not connect to the voice service. Refresh this page to try again.'),
+                        'retryable': retryable}, 502
+            return unconfirmed_setup('The server could not confirm the voice connection.')
         except (ValueError, KeyError, TypeError):
-            return {'error': 'The voice service returned an incomplete connection.'}, 502
+            return unconfirmed_setup('The voice service returned an incomplete connection.')
+        incomplete_answer = answer is None
         try:
             with store().card(slug, write=True) as entries:
                 current = current_interview(entries, *claim)
                 current.voice_session_id = provider_id
-                current.voice_hangup_at = cutoff
+                current.voice_hangup_at = time() if incomplete_answer else cutoff
+                if incomplete_answer and current.interview_kind == 'demo':
+                    current.status = 'Demo interrupted'
         except Exception:
             # No answer was delivered. An untracked provider session should be ended immediately.
             hang_up(api_key, provider_id)
             raise
+        if incomplete_answer:
+            schedule_voice_hangup(0, slug, item.storage_pair, provider_id)
+            return {'error': 'The voice service returned an incomplete connection.'}, 502
         remaining = max(0, event['voice_minutes'] * 60 - (monotonic() - started))
-        timer = Timer(remaining, end_due_voice, args=(slug, *item.storage_pair, provider_id))
-        timer.daemon = True
-        timer.start()
+        schedule_voice_hangup(remaining, slug, item.storage_pair, provider_id)
         return {'sdp': answer, 'seconds_remaining': remaining}
 
     @app.get('/interview/thanks')
     def interview_thanks():
         return render_template('interview_preview.html', view='thanks', receipt_nonce=session.get('interview_receipt'))
+
+    @app.get('/interview/demo-complete')
+    def interview_demo_thanks():
+        return render_template('interview_preview.html', view='demo_thanks')
 
     @app.route('/interview-desk/<slug>/<int:number>/review', methods=['GET', 'POST'])
     @app.route('/interview-desk/<slug>/promoter/review', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])

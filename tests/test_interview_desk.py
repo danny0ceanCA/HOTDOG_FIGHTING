@@ -1,3 +1,4 @@
+from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 import json
 from pathlib import Path
@@ -13,6 +14,7 @@ from flask import template_rendered
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from interview_preview import create_preview_app
 from interview_storage import FighterBrief, Interview, InterviewStore
+from regional_sources import REGIONAL_STATES
 
 
 class LocalInterviewDeskTests(unittest.TestCase):
@@ -60,6 +62,44 @@ class LocalInterviewDeskTests(unittest.TestCase):
                 self.assertEqual(page.select('h1'), [page.main.h1])
                 self.assertFalse(page.select('script[src*="analytics"], script[src^="http"]'))
                 self.assertEqual(bool(page.select('.ld-workspace-nav')), client is self.client)
+
+    def test_analytics_is_private_and_filters_deduplicated_regional_coverage(self):
+        url = '/interview-desk/analytics'
+        self.assertEqual(self.app.test_client().get(url).location, '/interview-desk/login')
+        cards = [
+            ('summary-ca', 'mma', 'ca', True, [['Alex Rivera', 'Morgan Lee'], ['Morgan Lee', 'Alex Rivera']]),
+            ('summary-az', 'mma', 'az', True, [[' alex  rivera ', 'Taylor Jones']]),
+            ('summary-az-boxing', 'boxing', 'az', True, [['Sam Young', 'Opponent: T.B.D.'], ['—', 'Fighter pending']]),
+            ('summary-hidden', 'mma', 'az', False, [['Hidden Name', 'Other Name']]),
+        ]
+        with closing(sqlite3.connect(self.app.config['DB_FILE'])) as conn, conn:
+            for slug, sport, state, visible, bouts in cards:
+                day = '2026-12-08' if sport == 'mma' else '2099-12-01'
+                event = dict(name=slug, date=day, venue='Test arena', state=state,
+                             url='https://example.test/card', source='Test card', calendar_visible=visible)
+                conn.execute('INSERT INTO amateur_event_pages (slug, sport, event_json) VALUES (?,?,?)',
+                             (slug, sport, json.dumps(event)))
+                lineup = [dict(number=number, red=red, blue=blue, details='')
+                          for number, (red, blue) in enumerate(bouts, 1)]
+                conn.execute('INSERT INTO amateur_bout_lineups VALUES (?,?)', (slug, json.dumps(lineup)))
+        with patch('interview_preview.brief_submission_cards', return_value=dict.fromkeys(row[0] for row in cards)), patch.object(
+                self.app.extensions['local_regional_cards'], 'catalog', return_value={}), patch('interview_preview.datetime') as clock:
+            clock.now.return_value = datetime(2026, 12, 9, 7, 30, tzinfo=timezone.utc)
+            for query, totals, az in [
+                ('', ['3', '2', '4', '2'], ['2', '1', '1', '1', '3']),
+                ('?sport=boxing', ['1', '1', '1', '0'], ['1', '1', '0', '0', '1']),
+            ]:
+                with self.subTest(query=query):
+                    response = self.client.get(url + query)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(response.headers['Cache-Control'], 'no-store')
+                    page = BeautifulSoup(response.data, 'html.parser')
+                    self.assertIsNotNone(page.select_one('.home-masthead .home-brand'))
+                    self.assertEqual([el.get_text(strip=True) for el in page.select('.desk-analytics-totals dd')], totals)
+                    rows = {row.th.get_text(strip=True): [cell.get_text(strip=True) for cell in row.select('td')]
+                            for row in page.select('.desk-analytics-table tbody tr')}
+                    self.assertEqual(set(rows), set(REGIONAL_STATES.values()))
+                    self.assertEqual(rows['Arizona'], az)
 
     def test_card_totals_and_activity_cover_previous_matchups_and_only_this_cards_threads(self):
         published_at = '2026-12-04T02:00:00+00:00'

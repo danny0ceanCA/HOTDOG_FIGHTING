@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../static/analytics.js'), 'utf8');
 
-function browser({query = '', stored = false, cookie = '', blocked = false, main = null,
+function browser({query = '', stored = false, cookie = '', blocked = false, main = null, stateNames = {},
                   referrer = '', windowOverrides = {}} = {}) {
   const values = new Map(stored ? [['hotdog_analytics_opt_out', '1']] : []);
   const listeners = {}, scripts = [], timers = [], navigations = [];
@@ -18,7 +18,8 @@ function browser({query = '', stored = false, cookie = '', blocked = false, main
       listeners[name] = previous ? event => {previous(event); fn(event);} : fn;
     },
     removeEventListener(name, fn) {if (listeners[name] === fn) delete listeners[name];},
-    querySelector: () => main,
+    querySelector: selector => selector === 'meta[name="hf-regional-states"]'
+      ? {content: JSON.stringify(stateNames)} : main,
     referrer,
     getElementById: () => status,
     get cookie() {return cookieText;},
@@ -145,6 +146,22 @@ test('restored calendar sport and each actual switch are measured once', () => {
   assert.deepEqual(b.events('regional_sport_switch').map(e => e.previous_sport), ['boxing', 'mma']);
   assert.deepEqual(b.events('page_view'), []);
   assert.ok(b.window.dataLayer.filter(call => call[2]?.update).every(call => call[2].send_page_view === false));
+});
+
+test('the public state registry drives map click and state page attribution', () => {
+  const stateNames = {ca: 'California', nj: 'New Jersey', co: 'Colorado'};
+  for (const state of ['nj', 'co', 'ca']) {
+    const calendar = regional({regionalPage: 'calendar', sport: 'mma', regionalState: state}, {}, {stateNames});
+    const [view] = calendar.events('regional_view');
+    assert.equal(view.regional_state, state);
+    assert.equal(view.page_location, 'https://hotdogfighting.com/regional/mma' + (state === 'ca' ? '' : '?state=' + state));
+  }
+  const map = regional({regionalPage: 'map', sport: 'regional'}, {}, {stateNames});
+  const link = {dataset: {regionalAction: 'open_state', pick: 'nj'},
+    closest: selector => selector === 'a[data-regional-action]' ? link : null};
+  map.listeners.click({type: 'click', button: 0, target: link});
+  assert.equal(map.events('regional_open_state')[0].target_state, 'nj');
+  assert.equal(map.events('regional_view')[0].regional_state, undefined);
 });
 
 test('link, share and comment actions emit only bounded metadata and preserve native navigation', () => {

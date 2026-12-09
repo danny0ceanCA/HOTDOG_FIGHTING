@@ -102,6 +102,25 @@
 .desk-ed-header .desk-ed-kicker { margin-bottom: 11px; }
 .desk-ed-header .desk-ed-subtitle { margin-top: 11px; line-height: 1.45; color: var(--ed-muted); }
 .desk-ed-subtitle strong { color: var(--ed-ink); }
+.desk-analytics-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.desk-analytics-filter a {
+    display: inline-flex; align-items: center; padding: 5px 14px; min-height: 42px;
+    border: 1px solid var(--ink); background: var(--panel); text-decoration: none; font-weight: 650;
+}
+.desk-analytics-filter a[aria-current], .desk-analytics-filter a:hover { background: var(--gold); }
+.desk-analytics-totals {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 20px 0 30px;
+}
+.desk-analytics-totals > div { border: 1px solid var(--rule); border-top: 3px solid var(--gold); background: var(--panel); padding: 12px 16px; }
+.desk-analytics-totals dt { font-weight: 650; }
+.desk-analytics-totals dd { margin: 0; font: 800 2rem/1.25 var(--display); font-variant-numeric: tabular-nums; }
+.desk-analytics h2 { margin: 0 0 8px; }
+.desk-analytics-scroll { overflow-x: auto; border: 1px solid var(--rule); }
+.desk-analytics-table { width: 100%; min-width: 530px; border-collapse: collapse; background: var(--panel); font-variant-numeric: tabular-nums; }
+.desk-analytics-table :is(th, td) { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--rule); }
+.desk-analytics-table th:first-child { text-align: left; }
+.desk-analytics-table thead { background: var(--ink); color: white; }
+.desk-analytics-table tbody tr:nth-child(even) { background: var(--paper); }
 .desk-ed-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .desk-ed-panel { min-width: 0; background: var(--ed-paper); border: 1px solid var(--ed-rule); border-radius: 9px; overflow: hidden; }
 .desk-ed-panel-heading, .desk-ed-pagination {

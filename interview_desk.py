@@ -79,6 +79,8 @@ def card_dashboard(slug, event, fighters, interviews, briefs, articles, communit
             record('brief', 'Brief verified', fighter, brief.verified_on, f'#fighter-{number}')
 
     for item in interviews.values():
+        if item.interview_kind == 'demo':
+            continue
         number = pair_numbers.get((item.fighter, item.opponent))
         status = 'Invite revoked' if item.revoked_at else 'Invite expired' if item.expired else item.status
         if item.interview_kind == 'promoter':

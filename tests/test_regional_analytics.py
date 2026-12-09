@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -10,6 +11,7 @@ from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from app import create_app
 from interview_preview import interview_article_key, register_interview_desk
 from interview_storage import Interview, InterviewStore
+from regional_sources import REGIONAL_STATES
 
 
 class RegionalAnalyticsMarkupTests(unittest.TestCase):
@@ -36,6 +38,7 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
             with self.subTest(path=path):
                 page = self.page(path)
                 self.assertEqual(len(page.select('script[src*="/analytics.js"]')), 1)
+                self.assertEqual(json.loads(page.select_one('meta[name="hf-regional-states"]')['content']), REGIONAL_STATES)
                 self.assertIsNotNone(page.select_one('.home-masthead[data-regional-section="masthead"] a[data-destination="home"][data-regional-action="site_navigation"]'))
                 main = page.select_one('main[data-regional-page="calendar"]')
                 self.assertEqual(main['data-sport'], sport)

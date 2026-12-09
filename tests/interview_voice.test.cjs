@@ -81,7 +81,7 @@ test('a space sent on its own survives pauses between words and final submission
     assert.equal(call.posts[0].transcript.map(([, text]) => text).join(''), 'Every Tuesday.');
 });
 
-function interview({auto = true, connect, upload, acquireReplacement, storage = new Map(), nonce = 'first-call',
+function interview({auto = true, demo = false, connect, upload, acquireReplacement, createRetryPeer, storage = new Map(), nonce = 'first-call',
                     recovery = false, receipt = false, checkpoint, serverCheckpoint, speaker = 'Promoter'} = {}) {
     const elements = new Map();
     const document = {getElementById(id) {
@@ -102,6 +102,10 @@ function interview({auto = true, connect, upload, acquireReplacement, storage = 
     form.action = '/interview';
     form.querySelector = () => get('submit');
     if (auto) form.dataset.thanks = '/interview/thanks';
+    if (demo) {
+        form.dataset = {demo: nonce, receiptUrl: '/interview/demo-complete'};
+        form.elements.demo_outcome = {value: 'interrupted'};
+    }
     const channel = {...element(), readyState: 'open', sent: [], close() { this.readyState = 'closed'; },
         send(message) { this.sent.push(JSON.parse(message)); }};
     const media = {...element(), readyState: 'live', stopped: false, stop() { this.stopped = true; this.readyState = 'ended'; }};
@@ -112,7 +116,10 @@ function interview({auto = true, connect, upload, acquireReplacement, storage = 
         createOffer: async () => ({sdp: 'v=0'}), async setLocalDescription(offer) { this.localDescription = offer; },
         async setRemoteDescription(answer) { this.answer = answer; }, getStats: async () => new Map(),
         addTrack() { return sender; }, close() { this.closed = true; }};
-    window.RTCPeerConnection = function () { return peer; };
+    let peerRequests = 0;
+    window.RTCPeerConnection = function () {
+        return ++peerRequests > 1 && createRetryPeer ? createRetryPeer(peer, channel) : peer;
+    };
     const timers = new Map();
     let timerId = 0, now = 0;
     const timer = (handler, delay) => { timers.set(++timerId, {handler, delay}); return timerId; };
@@ -127,9 +134,10 @@ function interview({auto = true, connect, upload, acquireReplacement, storage = 
             if (checkpoint) return checkpoint(options);
             return {ok: true, status: 204};
         }
-        posts.push({options, transcript: JSON.parse(get('voice-transcript').value)});
+        posts.push(demo ? {outcome: options.body.get('demo_outcome'), transcript: options.body.get('transcript')}
+            : {options, transcript: JSON.parse(get('voice-transcript').value)});
         if (upload) return upload();
-        return {ok: true, redirected: true, url: 'https://example.test/interview/thanks'};
+        return {ok: true, redirected: true, url: 'https://example.test' + form.dataset.receiptUrl};
     };
     window.location = {assign(url) { this.assigned = url; }};
     window.sessionStorage = {getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v),
@@ -137,6 +145,7 @@ function interview({auto = true, connect, upload, acquireReplacement, storage = 
     get('interview-receipt').dataset.receiptKey = nonce;
     const rendered = {...element(), getElementById(id) {
         if (id === 'interview-receipt') return receipt ? get(id) : null;
+        if (demo && id === 'voice-transcript') return null;
         if (receipt || recovery && !['voice-interview', 'voice-submission', 'voice-transcript', 'voice-status',
             'voice-checkpoint', 'captured-answers', 'captured-turns'].includes(id)) return null;
         return get(id);
@@ -146,7 +155,14 @@ function interview({auto = true, connect, upload, acquireReplacement, storage = 
     }},
         RTCPeerConnection: window.RTCPeerConnection, fetch, AbortController, DOMException, Blob,
         CustomEvent: class { constructor(type, init) { this.type = type; Object.assign(this, init); } },
-        FormData: class { fields = new Map(); set(k,v) { this.fields.set(k,v); } get(k) { return this.fields.get(k); } },
+        FormData: class {
+            fields = new Map();
+            constructor(source) {
+                for (const [key, input] of Object.entries(source?.elements ?? {})) this.set(key, input.value);
+            }
+            set(key, value) { this.fields.set(key, value); }
+            get(key) { return this.fields.get(key); }
+        },
         performance: {now: () => now}, setTimeout: timer, setInterval: timer,
         clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id)};
     vm.runInNewContext(script, environment);
@@ -159,6 +175,151 @@ function interview({auto = true, connect, upload, acquireReplacement, storage = 
             scheduled.handler();
         }};
 }
+
+test('a broken demo connection reports interruption without submitting any speech', async () => {
+    const storage = new Map();
+    const call = interview({demo: true, storage, speaker: 'Demo'});
+    await call.start();
+    call.event('session.started');
+    call.event('session.output_transcript.delta', {delta: 'Welcome!', start_ms: 0, end_ms: 300});
+    call.event('session.input_transcript.delta', {delta: 'Test answer', start_ms: 310, end_ms: 500});
+    call.peer.connectionState = 'failed';
+    call.peer.connectionstatechange();
+    await new Promise(setImmediate);
+    assert.deepEqual(call.posts, [{outcome: 'interrupted', transcript: undefined}]);
+    assert.equal(storage.size, 0);
+    assert.equal(call.checkpoints.length, 0);
+});
+
+test('demo start can retry a confirmed refusal but stays locked on an uncertain setup failure', async () => {
+    for (const retryable of [true, false]) {
+        const call = interview({demo: true, connect: async () => ({
+            ok: false, status: retryable ? 429 : 502,
+            json: async () => ({error: 'Voice setup failed.', retryable}),
+        })});
+        await call.start();
+        assert.equal(call.get('start-voice').disabled, !retryable);
+        assert.equal(call.media.stopped, true);
+        assert.equal(call.posts.length, 0);
+    }
+});
+
+test('a late close event from a refused setup cannot end the replacement call', async () => {
+    let attempts = 0;
+    let newPeer, newChannel;
+    const newTrack = {...element(), readyState: 'live', stop() {}};
+    const call = interview({demo: true, connect: async () => ++attempts === 1 ?
+        {ok: false, status: 429, json: async () => ({retryable: true})} :
+        {ok: true, json: async () => ({seconds_remaining: 120, sdp: 'answer'})},
+    acquireReplacement: async () => ({getAudioTracks: () => [newTrack], getTracks: () => [newTrack]}),
+    createRetryPeer(peer, channel) {
+        newChannel = {...channel, readyState: 'open'};
+        newPeer = {...peer, closed: false, createDataChannel: () => newChannel, addTrack: track => ({track})};
+        return newPeer;
+    }});
+    await call.start();
+    await call.start();
+    const closed = call.channel.close;
+    closed.call(call.channel, {type: 'close'});
+    assert.equal(newPeer.closed, false);
+    assert.equal(newChannel.readyState, 'open');
+    assert.equal(call.posts.length, 0);
+});
+
+test('a demo ends as interrupted if Hotdog stays silent after one greeting retry', async () => {
+    const call = interview({demo: true, speaker: 'Demo'});
+    await call.start();
+    call.event('session.started');
+    call.fire(8000, 8000);
+    assert.equal(call.channel.sent.length, 1);
+    call.fire(10000, 18000);
+    await new Promise(setImmediate);
+    assert.equal(call.media.stopped, true);
+    assert.deepEqual(call.posts, [{outcome: 'interrupted', transcript: undefined}]);
+});
+
+test('a stalled demo startup closes the microphone and reports an interruption', async () => {
+    const call = interview({demo: true});
+    await call.start();
+    call.fire(15000, 15000);
+    await new Promise(setImmediate);
+    assert.equal(call.media.stopped, true);
+    assert.equal(call.peer.closed, true);
+    assert.deepEqual(call.posts, [{outcome: 'interrupted', transcript: undefined}]);
+});
+
+test('Hotdog speaking makes the demo ready even when the start event was missed', async () => {
+    const call = interview({demo: true, speaker: 'Demo'});
+    call.get('end-voice').disabled = true;
+    await call.start();
+    call.event('session.output_transcript.delta', {delta: 'Welcome!', start_ms: 0, end_ms: 300});
+    assert.equal(call.get('end-voice').disabled, false);
+    call.fire(250, 15000);
+    assert.equal(call.media.stopped, false);
+    assert.equal(call.posts.length, 0);
+});
+
+test('a demo setup that succeeds after the peer fails is still finalized as interrupted', async () => {
+    let answer;
+    let setupRequested;
+    const requested = new Promise(resolve => { setupRequested = resolve; });
+    const call = interview({demo: true, connect: () => new Promise(resolve => {
+        answer = resolve;
+        setupRequested();
+    })});
+    const starting = call.start();
+    await requested;
+    call.peer.connectionState = 'failed';
+    call.peer.connectionstatechange();
+    assert.equal(call.media.stopped, true);
+    assert.equal(call.posts.length, 0);
+    answer({ok: true, json: async () => ({seconds_remaining: 120, sdp: 'answer'})});
+    await starting;
+    assert.deepEqual(call.posts, [{outcome: 'interrupted', transcript: undefined}]);
+});
+
+test('a reasonless server hangup just before the demo clock expires counts as normal completion', async () => {
+    const call = interview({demo: true, connect: async () => ({
+        ok: true, json: async () => ({seconds_remaining: 120, sdp: 'answer'}),
+    })});
+    await call.start();
+    call.event('session.started');
+    call.event('session.output_transcript.delta', {delta: 'Welcome!', start_ms: 0, end_ms: 300});
+    call.event('session.input_transcript.delta', {delta: 'Thanks!', start_ms: 400, end_ms: 600});
+    call.fire(250, 119300);
+    call.channel.dispatchEvent({type: 'close'});
+    await new Promise(setImmediate);
+    assert.deepEqual(call.posts, [{outcome: 'complete', transcript: undefined}]);
+});
+
+test('reloading retries an unconfirmed demo finish without retaining any speech', async () => {
+    const storage = new Map();
+    const call = interview({demo: true, storage, upload: async () => ({ok: false, status: 503})});
+    await call.start();
+    call.event('session.started');
+    call.event('session.output_transcript.delta', {delta: 'Welcome!', start_ms: 0, end_ms: 300});
+    call.event('session.input_transcript.delta', {delta: 'Thanks!', start_ms: 400, end_ms: 600});
+    call.get('end-voice').click();
+    call.event('session.closed');
+    await new Promise(setImmediate);
+    assert.deepEqual([...storage.values()], ['complete']);
+
+    const reloaded = interview({demo: true, storage});
+    await new Promise(setImmediate);
+    assert.deepEqual(reloaded.posts, [{outcome: 'complete', transcript: undefined}]);
+    assert.equal(storage.size, 0);
+});
+
+test('ending after a greeting alone does not count as a completed demo', async () => {
+    const call = interview({demo: true, speaker: 'Demo'});
+    await call.start();
+    call.event('session.started');
+    call.event('session.output_transcript.delta', {delta: 'Welcome!', start_ms: 0, end_ms: 300});
+    call.get('end-voice').click();
+    call.event('session.closed', {reason: 'close_requested'});
+    await new Promise(setImmediate);
+    assert.deepEqual(call.posts, [{outcome: 'interrupted', transcript: undefined}]);
+});
 
 test('coach greeting retry, checkpoints and final submission retain the coaching guest role', async () => {
     const call = interview({speaker: 'Coach'});
@@ -260,53 +421,62 @@ test('manual recovery waits for an explicit submit and a receipt clears only its
     assert.equal(storage.size, 0);
 });
 
-test('a ten-minute promoter call stays open past seven minutes and cues the wrap in its final 45 seconds', async () => {
+test('a ten-minute promoter call starts wrapping up a minute before the limit and stays open for the final answer', async () => {
     const call = interview({connect: async () => ({ok: true, json: async () => ({seconds_remaining: 600, sdp: 'answer'})})});
     await call.start();
     call.event('session.started');
     call.fire(250, 420000);
-    call.fire(250, 554000);
+    call.fire(250, 539000);
     assert.deepEqual(call.channel.sent, []);
     assert.equal(call.media.stopped, false);
-    call.fire(250, 555000);
+    call.fire(250, 540000);
+    assert.match(call.channel.sent[0].content, /Let the guest finish.*one short final question/);
+    assert.match(call.get('voice-time').textContent, /^Wrapping up/);
+    assert.equal(call.media.stopped, false);
+    call.fire(250, 588000);
     call.fire(250, 599000);
-    assert.deepEqual(call.channel.sent.map(message => message.type), ['session.thinking.append']);
+    assert.deepEqual(call.channel.sent.map(message => message.type), ['session.instructions.append', 'session.instructions.append']);
+    assert.match(call.channel.sent[1].content, /brief thank-you.*Ask no more questions/);
+    assert.equal(call.media.stopped, false);
     call.fire(250, 600000);
-    assert.deepEqual(call.channel.sent.map(message => message.type), ['session.thinking.append', 'session.close']);
+    assert.deepEqual(call.channel.sent.map(message => message.type), [
+        'session.instructions.append', 'session.instructions.append', 'session.close',
+    ]);
     assert.ok(call.media.stopped);
 });
 
-test('standalone calls follow the selected deadline and give short calls time before the wrap', async () => {
-    for (const [minutes, wrapSeconds] of [[1, 15], [120, 45]]) {
+test('standalone calls and demos get a wrap window scaled to their duration', async () => {
+    for (const [minutes, wrapSeconds, demo] of [[1, 18, false], [2, 36, true], [120, 60, false]]) {
         const duration = minutes * 60;
-        const call = interview({speaker: 'Guest', connect: async () => ({
+        const call = interview({demo, speaker: demo ? 'Demo' : 'Guest', connect: async () => ({
             ok: true, json: async () => ({seconds_remaining: duration, sdp: 'answer'}),
         })});
         await call.start();
-        call.channel.open();
+        if (demo) call.event('session.started');
+        else call.channel.open();
         call.fire(250, (duration - wrapSeconds - 1) * 1000);
         assert.deepEqual(call.channel.sent, []);
         call.fire(250, (duration - wrapSeconds) * 1000);
-        assert.equal(call.channel.sent[0].type, 'session.thinking.append');
+        assert.equal(call.channel.sent[0].type, 'session.instructions.append');
         assert.ok(call.channel.sent[0].content.includes(`${wrapSeconds} seconds left`));
         call.fire(250, duration * 1000);
-        assert.deepEqual(call.channel.sent.map(message => message.type), ['session.thinking.append', 'session.close']);
+        assert.deepEqual(call.channel.sent.map(message => message.type), ['session.instructions.append', 'session.close']);
         assert.ok(call.media.stopped);
     }
 });
 
-test('a six-minute promoter call cues the wrap once, captures both speakers and submits once', async () => {
+test('a six-minute promoter call captures dialogue during the wrap and submits once', async () => {
     const call = interview();
     await call.start();
     assert.equal(call.peer.answer.sdp, 'answer');
     call.event('session.started');
     call.event('session.output_transcript.delta', {delta: 'Which bout?', start_ms: 1, end_ms: 950});
     call.event('session.input_transcript.delta'); // Ignore an empty update and keep the valid turns.
-    call.event('session.input_transcript.delta', {delta: 'The opener.', start_ms: 2300, end_ms: 3400});
     call.fire(250, 316000);
     call.fire(250, 317000);
+    call.event('session.input_transcript.delta', {delta: 'The opener.', start_ms: 2300, end_ms: 3400});
     call.fire(250, 360000);
-    assert.deepEqual(call.channel.sent.map(message => message.type), ['session.thinking.append', 'session.close']);
+    assert.deepEqual(call.channel.sent.map(message => message.type), ['session.instructions.append', 'session.close']);
     assert.ok(call.media.stopped);
     call.event('session.closed');
     call.channel.close();

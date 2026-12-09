@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
@@ -57,6 +58,134 @@ class StandaloneInterviewTests(unittest.TestCase):
         self.assertIn(response.status_code, (302, 303))
         desk = self.page(self.owner, self.desk_path)
         return {urlsplit(a['href']).path for a in desk.select('a[href*="/interview-invite/standalone/"]')}
+
+    def test_card_demo_is_single_use_and_cannot_create_an_article(self):
+        slug = 'ut-fierce-fc-55'
+        desk = '/interview-desk?event=' + slug
+        create = '/interview-desk/' + slug + '/demo-invite'
+        csrf = self.page(self.owner, desk).select_one('form[action$="/demo-invite"] [name=csrf]')['value']
+        first = self.post(self.owner, create, csrf=csrf, name='Zack Partridge')
+        repeated = self.post(self.owner, create, csrf=csrf, name='zack   partridge')
+        self.assertEqual((first.status_code, repeated.status_code), (303, 303))
+        self.assertEqual(first.location, repeated.location)
+        page = self.page(self.owner, desk)
+        invite = urlsplit(page.select_one('textarea[id^="demo-link-"]').get_text(strip=True)).path
+        self.assertIn('/demo/', invite)
+        with self.store.card(slug, write=True) as entries:
+            item, = entries.values()
+            item.expires -= timedelta(days=30)
+        consent = self.page(self.guest, invite)
+        self.assertIn('Fierce FC 55', consent.get_text())
+        self.assertIsNone(consent.select_one('[name=publication_notice]'))
+        token = consent.select_one('[name=csrf]')['value']
+        self.assertEqual(self.post(self.guest, invite, csrf=token, consent='yes',
+                                   publication_notice='auto-v1').status_code, 302)
+        self.assertEqual(self.reader.get(invite, base_url=self.base).status_code, 410)
+        self.assertEqual(self.guest.get(invite, base_url=self.base).location, '/interview')
+        self.assertEqual(self.post(self.guest, invite, csrf=token, consent='yes').status_code, 410)
+        form = self.page(self.guest, '/interview').select_one('#voice-submission[data-demo]')
+        self.assertIsNone(form.select_one('[name=transcript]'))
+        token = form.select_one('[name=csrf]')['value']
+        self.assertEqual(self.post(self.guest, '/interview', csrf=token).status_code, 409)
+        clock = 1_800_000_000
+        busy = HTTPError('https://example.test', 429, 'Busy', {}, None)
+        with patch('interview_preview.create_voice_session', side_effect=[busy, ('demo-call', 'answer')]) as voice, patch(
+                'interview_preview.Timer'), patch('interview_preview.time', return_value=clock):
+            path = '/interview/voice-session'
+            refusal = self.post(self.guest, path, csrf=token, sdp='v=0')
+            self.assertEqual(refusal.status_code, 429)
+            self.assertTrue(refusal.json['retryable'])
+            self.assertEqual(self.post(self.guest, path, csrf=token, sdp='v=0').status_code, 200)
+            duplicate = self.post(self.guest, path, csrf=token, sdp='v=0')
+            self.assertEqual(duplicate.status_code, 409)
+            self.assertFalse(duplicate.json.get('retryable'))
+            self.assertEqual(voice.call_count, 2)
+            self.assertEqual(voice.call_args.args[-1]['voice_minutes'], 2)
+        with self.store.card(slug) as entries:
+            item, = entries.values()
+            self.assertEqual(item.voice_hangup_at, clock + 120)
+        transcript = json.dumps([['Demo', 'Sample answer']])
+        self.assertEqual(self.post(self.guest, '/interview/checkpoint', csrf=token,
+                                   transcript=transcript, sequence='1').status_code, 409)
+        self.assertEqual(self.guest.get(invite, base_url=self.base).status_code, 410)
+        with patch('interview_preview.time', return_value=clock + 121), patch(
+                'interview_preview.hang_up', return_value=True):
+            self.app.extensions['end_overdue_voice_sessions']()
+        with self.store.card(slug) as entries:
+            item, = entries.values()
+            self.assertEqual(item.status, 'Demo ended')
+        self.assertIsNotNone(self.page(self.guest, '/interview').select_one('#voice-submission[data-demo]'))
+        for _ in range(2):
+            result = self.post(self.guest, '/interview', csrf=token, transcript=transcript, demo_outcome='complete')
+            self.assertEqual((result.status_code, result.location), (303, '/interview/demo-complete'))
+        with self.store.card(slug) as entries:
+            item, = entries.values()
+            self.assertEqual(item.status, 'Demo complete')
+            self.assertFalse(item.transcript or item.title or item.body or item.auto_publish_consent or item.article_state)
+            self.assertIsNone(item.published_at)
+        self.assertEqual(self.store.publications(slug), [])
+        self.assertIn('Demo complete', self.page(self.owner, desk).get_text())
+
+    def test_owner_can_expire_an_unused_demo(self):
+        slug = 'ut-fierce-fc-55'
+        desk = '/interview-desk?event=' + slug
+        create = '/interview-desk/' + slug + '/demo-invite'
+        token = self.page(self.owner, desk).select_one('form[action$="/demo-invite"] [name=csrf]')['value']
+        self.assertEqual(self.post(self.owner, create, csrf=token, name='Zack Partridge').status_code, 303)
+        page = self.page(self.owner, desk)
+        invite = urlsplit(page.select_one('textarea[id^="demo-link-"]').get_text(strip=True)).path
+        expire = page.select_one('form[action$="/expire"]')
+        consent = self.page(self.guest, invite).select_one('[name=csrf]')['value']
+        self.assertEqual(self.post(self.guest, expire['action'], csrf=consent).status_code, 403)
+        self.assertEqual(self.post(self.owner, expire['action'], csrf=token).status_code, 303)
+        self.assertEqual(self.guest.get(invite, base_url=self.base).status_code, 410)
+        self.assertEqual(self.post(self.guest, invite, csrf=consent, consent='yes').status_code, 410)
+
+    def test_demo_closes_immediately_after_finish_or_an_incomplete_provider_response(self):
+        slug = 'ut-fierce-fc-55'
+        desk = '/interview-desk?event=' + slug
+        for name, answer, expected in (('Guest one', 'answer', 'Demo complete'),
+                                       ('Guest two', None, 'Demo interrupted')):
+            with self.subTest(name=name), patch('interview_preview.create_voice_session', return_value=(name, answer)), patch(
+                    'interview_preview.Timer') as timers, patch('interview_preview.hang_up', return_value=True) as hangup:
+                token = self.page(self.owner, desk).select_one('form[action$="/demo-invite"] [name=csrf]')['value']
+                response = self.post(self.owner, '/interview-desk/' + slug + '/demo-invite', csrf=token, name=name)
+                section = self.page(self.owner, desk).find(id=urlsplit(response.location).fragment)
+                invite = urlsplit(section.select_one('textarea').get_text(strip=True)).path
+                consent = self.page(self.guest, invite).select_one('[name=csrf]')['value']
+                self.assertEqual(self.post(self.guest, invite, csrf=consent, consent='yes').status_code, 302)
+                form = self.page(self.guest, '/interview').select_one('#voice-submission')
+                token = form.select_one('[name=csrf]')['value']
+                voice = self.post(self.guest, '/interview/voice-session', csrf=token, sdp='v=0')
+                self.assertEqual(voice.status_code, 200 if answer else 502)
+                if answer:
+                    self.assertEqual(self.post(self.guest, '/interview', csrf=token, demo_outcome='complete').status_code, 303)
+                delay, callback = timers.call_args.args
+                self.assertEqual(delay, 0)
+                callback(*timers.call_args.kwargs['args'])
+                hangup.assert_called_once_with('test-voice', name)
+                with self.store.card(slug) as entries:
+                    item = next(row for row in entries.values() if row.participant_name == name)
+                    self.assertEqual(item.status, expected)
+                    self.assertIsNone(item.voice_hangup_at)
+
+    def test_uncertain_demo_setup_is_interrupted_and_requires_a_new_link(self):
+        slug = 'ut-fierce-fc-55'
+        desk = '/interview-desk?event=' + slug
+        create = f'/interview-desk/{slug}/demo-invite'
+        token = self.page(self.owner, desk).select_one('form[action$="/demo-invite"] [name=csrf]')['value']
+        first = self.post(self.owner, create, csrf=token, name='Zack Partridge')
+        invite = urlsplit(self.page(self.owner, desk).select_one('textarea[id^="demo-link-"]').get_text()).path
+        consent = self.page(self.guest, invite).select_one('[name=csrf]')['value']
+        self.assertEqual(self.post(self.guest, invite, csrf=consent, consent='yes').status_code, 302)
+        path = '/interview/voice-session'
+        with patch('interview_preview.create_voice_session', side_effect=TimeoutError) as voice:
+            self.assertEqual(self.post(self.guest, path, csrf=consent, sdp='v=0').status_code, 502)
+            self.assertEqual(self.post(self.guest, path, csrf=consent, sdp='v=0').status_code, 410)
+            voice.assert_called_once()
+        self.assertIn('Demo interrupted', self.page(self.owner, desk).get_text())
+        replacement = self.post(self.owner, create, csrf=token, name='Zack Partridge')
+        self.assertNotEqual(first.location, replacement.location)
 
     def test_only_owner_creates_links_and_repeat_guests_have_independent_interviews(self):
         fields = self.owner_form()

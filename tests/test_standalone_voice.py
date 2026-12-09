@@ -7,6 +7,11 @@ from interview_voice import create_voice_session
 
 
 class StandaloneVoiceTests(TestCase):
+    def test_missing_answer_preserves_the_provider_id_for_cleanup(self):
+        demo = dict(interview_kind='demo', title='Fierce FC 55')
+        with patch('interview_voice.urlopen', return_value=BytesIO(b'{"session":{"id":"unfinished-demo"}}')):
+            self.assertEqual(create_voice_session('test', 'offer', 'Zack', '', demo), ('unfinished-demo', None))
+
     def test_guest_is_interviewed_about_the_topic_without_a_matchup_or_card(self):
         interview = dict(interview_kind='standalone', guest_role='Ringside photographer',
                          topic='Documenting a gym across three generations', voice_minutes=37)

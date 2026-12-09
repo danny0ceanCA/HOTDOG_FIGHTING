@@ -1,5 +1,5 @@
 const panel = document.getElementById('voice-interview');
-const guestSpeaker = ['Coach', 'Promoter', 'Guest'].includes(panel?.dataset.speaker) ? panel.dataset.speaker : 'Fighter';
+const guestSpeaker = ['Coach', 'Promoter', 'Guest', 'Demo'].includes(panel?.dataset.speaker) ? panel.dataset.speaker : 'Fighter';
 const start = document.getElementById('start-voice');
 const end = document.getElementById('end-voice');
 const audio = document.getElementById('interviewer-audio');
@@ -10,6 +10,10 @@ const status = document.getElementById('voice-status');
 const time = document.getElementById('voice-time');
 const submission = document.getElementById('voice-submission');
 const transcriptField = document.getElementById('voice-transcript');
+const demo = submission?.dataset.demo !== undefined;
+const demoOutcomeKey = demo && 'hotdog.pending-demo.' + submission.dataset.demo;
+let demoSessionAccepted = false;
+let demoPageLeaving = false;
 const diagnostics = document.getElementById('voice-diagnostics');
 const diagnosticLog = document.getElementById('voice-log');
 const mediaStats = document.getElementById('voice-media-stats');
@@ -26,12 +30,12 @@ let boosted = false;
 let speechReceived = false;
 let reportedSilence = false;
 let modelReady = false;
-let wrapCueSent = false;
+let wrapStage = 0;
 let greetingTimer;
 let replyTimer;
 let sessionTimer;
 let deadline;
-let wrapCueSeconds = 45;
+let wrapCueSeconds = 60;
 let clock;
 let mediaClock;
 let forceClose;
@@ -168,6 +172,7 @@ function safeCode(value) {
 }
 
 function noteResponse() {
+    if (demo) markVoiceReady();
     speechReceived = true;
     clearTimeout(greetingTimer);
     clearTimeout(replyTimer);
@@ -188,6 +193,7 @@ function stopConnection() {
     microphone?.getTracks().forEach(track => track.stop());
     channel?.close();
     peer?.close();
+    peer = undefined;
     audio.srcObject = null;
     playbackContext?.close().catch(() => {});
     playbackContext = null;
@@ -282,7 +288,7 @@ async function reportMedia(connection) {
                 micEnergy = stat.totalAudioEnergy;
             }
         }
-        if (finished) return;
+        if (finished || connection !== peer) return;
         const energy = value => value == null ? 'unknown' : value > 0 ? 'detected' : 'none yet';
         mediaStats.textContent = `Incoming audio packets: ${packets} · Hotdog audio: ${energy(incomingEnergy)} · Microphone signal: ${energy(micEnergy)}`;
         if (incomingEnergy > 0 && !speechReceived) {
@@ -340,6 +346,10 @@ function finish(leavingPage = false, interrupted = false) {
     finished = true;
     clearTimeout(checkpointTimer);
     stopConnection();
+    if (demo) {
+        if (demoSessionAccepted) reportDemoOutcome(interrupted || !speechReceived || !hasGuestWords, leavingPage);
+        return;
+    }
     const transcript = transcriptTurns(fragments);
     if (!transcript.some(([speaker]) => speaker === guestSpeaker)) {
         clearPendingTranscript();
@@ -361,6 +371,20 @@ function finish(leavingPage = false, interrupted = false) {
     if (submission.dataset.thanks) void sendTranscript(leavingPage);
 }
 
+function reportDemoOutcome(interrupted, leavingPage) {
+    const outcome = interrupted ? 'interrupted' : 'complete';
+    submission.elements.demo_outcome.value = outcome;
+    try { window.sessionStorage.setItem(demoOutcomeKey, outcome); }
+    catch { /* The Finish demo button can still retry. */ }
+    submission.hidden = false;
+    void sendTranscript(leavingPage);
+}
+
+function nearDemoCutoff() {
+    // A server hangup can arrive before the client clock accounts for the response transit time.
+    return demo && deadline !== undefined && deadline - performance.now() <= 1500;
+}
+
 function rememberCompletedTranscript() {
     if (!pendingKey) return;
     try {
@@ -370,27 +394,31 @@ function rememberCompletedTranscript() {
 }
 
 async function sendTranscript(leavingPage = false) {
-    if (sendingTranscript || transcriptDelivered || !transcriptField.value) return;
+    if (sendingTranscript || transcriptDelivered || (!demo && !transcriptField.value)) return;
     sendingTranscript = true;
     const button = submission.querySelector('button[type="submit"]');
     button.disabled = true;
-    status.textContent = 'Sending the interview transcript…';
+    status.textContent = demo ? 'Finishing the demo…' : 'Sending the interview transcript…';
     const upload = new AbortController();
     const timer = setTimeout(() => upload.abort(), 20000);
     try {
         const response = await fetch(submission.action, {
             method: 'POST', body: new FormData(submission),
-            keepalive: canKeepUploadAlive(leavingPage, transcriptField.value), signal: upload.signal
+            keepalive: demo ? leavingPage : canKeepUploadAlive(leavingPage, transcriptField.value), signal: upload.signal
         });
         const receiptUrl = submission.dataset.receiptUrl || submission.dataset.thanks;
         if (response.ok && response.redirected && new URL(response.url).pathname === receiptUrl) {
             transcriptDelivered = true;
             clearPendingTranscript();
-            if (leavingPage) status.textContent = 'Interview transcript sent.';
+            if (demo) {
+                try { window.sessionStorage.removeItem(demoOutcomeKey); }
+                catch { /* The server has already recorded the result. */ }
+            }
+            if (leavingPage) status.textContent = demo ? 'Demo complete.' : 'Interview transcript sent.';
             else window.location.assign(response.url);
             return;
         }
-        if (response.status === 409) {
+        if (!demo && response.status === 409) {
             partialRecovery = true;
             status.textContent = 'The desk has a different saved version. Reload this interview to check the latest answers.';
             button.disabled = false;
@@ -402,7 +430,8 @@ async function sendTranscript(leavingPage = false) {
         clearTimeout(timer);
         sendingTranscript = false;
     }
-    status.textContent = 'Your transcript has not been confirmed. Keep this tab open and use Submit interview to try again.';
+    status.textContent = demo ? 'Use Finish demo to try again.'
+        : 'Your transcript has not been confirmed. Keep this tab open and use Submit interview to try again.';
     button.disabled = false;
 }
 
@@ -410,21 +439,30 @@ if (submission?.dataset.receiptUrl) {
     submission.addEventListener('submit', event => {
         event.preventDefault();
         partialRecovery = false;
-        rememberCompletedTranscript();
+        if (!demo) rememberCompletedTranscript();
         void sendTranscript();
     });
-    window.addEventListener('online', () => {
+    if (!demo) window.addEventListener('online', () => {
         if (!partialRecovery && submission.dataset.thanks && transcriptField.value) void sendTranscript();
         else scheduleCheckpoint();
     });
-    document.addEventListener('visibilitychange', () => {
+    if (!demo) document.addEventListener('visibilitychange', () => {
         // Backgrounding can be the last observable event before a phone discards the tab.
         if (document.visibilityState !== 'hidden' || finished || checkpointInFlight) return;
         clearTimeout(checkpointTimer);
         checkpointTimer = null;
         void saveCheckpoint(true);
     });
-    restoreTranscript();
+    if (demo) {
+        let outcome;
+        try { outcome = window.sessionStorage.getItem(demoOutcomeKey); }
+        catch { /* Browser storage is optional. */ }
+        if (outcome === 'complete' || outcome === 'interrupted') {
+            submission.elements.demo_outcome.value = outcome;
+            submission.hidden = false;
+            void sendTranscript();
+        }
+    } else restoreTranscript();
 } else if (receipt?.dataset.receiptKey) {
     clearPendingTranscript();
 }
@@ -438,7 +476,7 @@ function endInterview() {
     clearTimeout(replyTimer);
     log('Ending the interview.');
     microphone?.getTracks().forEach(track => track.stop());
-    status.textContent = 'Finishing the transcript…';
+    status.textContent = demo ? 'Ending the demo…' : 'Finishing the transcript…';
     if (channel?.readyState !== 'open') {
         finish();
         return;
@@ -449,16 +487,27 @@ function endInterview() {
 
 function updateInterviewClock() {
     const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
-    time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} remaining`;
+    const prefix = seconds <= wrapCueSeconds ? 'Wrapping up · ' : '';
+    time.textContent = `${prefix}${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} remaining`;
     if (seconds === 0) {
         endInterview();
         return;
     }
-    if (seconds > wrapCueSeconds || wrapCueSent || closing || finished || !modelReady || channel?.readyState !== 'open') return;
-    channel.send(JSON.stringify({ type: 'session.thinking.append', event_id: 'hotdog-wrap-cue', delegation_id: null,
-        content: `The interview has about ${seconds} seconds left before the scheduled cutoff.` }));
-    wrapCueSent = true;
-    log('Closing cue sent to Hotdog.');
+    if (seconds > wrapCueSeconds || closing || finished || !modelReady || channel?.readyState !== 'open') return;
+    const finalSeconds = Math.max(1, Math.min(12, Math.floor(wrapCueSeconds / 2)));
+    const stage = seconds <= finalSeconds ? 2 : 1;
+    if (stage <= wrapStage) return;
+    const guidance = stage === 1
+        ? 'Begin wrapping up now. Let the guest finish their thought. If there is room, ask one short final question and listen to the answer. Then thank them by name and say goodbye.'
+        : 'The call is nearly over. Let the guest finish their sentence. At the next pause, give a brief thank-you and say goodbye. Ask no more questions. If you already said goodbye, stay quiet.';
+    try {
+        channel.send(JSON.stringify({ type: 'session.instructions.append', event_id: `hotdog-wrap-${stage}`,
+            delegation_id: null, content: `About ${seconds} seconds left. ${guidance}` }));
+    } catch {
+        return; // The connection can close between checking the channel and sending.
+    }
+    wrapStage = stage;
+    log(stage === 1 ? 'Wrap-up cue sent to Hotdog.' : 'Final goodbye cue sent to Hotdog.');
 }
 
 function markVoiceReady() {
@@ -478,8 +527,12 @@ function markVoiceReady() {
             content: `Greet the ${guestSpeaker.toLowerCase()} aloud now as Hotdog from Hotdog Fighting, and ask the first question.` }));
         replyTimer = setTimeout(() => {
             if (closing || finished || speechReceived) return;
-            status.textContent = 'Hotdog has not responded. Open Troubleshoot audio to check your microphone and speakers, or end the interview.';
             log('No Hotdog audio or transcript arrived after the greeting retry.', true);
+            if (demo) {
+                finish(false, true);
+                return;
+            }
+            status.textContent = 'Hotdog has not responded. Open Troubleshoot audio to check your microphone and speakers, or end the interview.';
         }, 10000);
     }, 8000);
 }
@@ -505,6 +558,7 @@ start?.addEventListener('click', async () => {
     start.disabled = true;
     finished = false;
     let attempted = false;
+    let retryable = false;
     let stage = 'microphone';
     log('Requesting microphone access.');
     status.textContent = 'Waiting for microphone access…';
@@ -519,16 +573,20 @@ start?.addEventListener('click', async () => {
         }
         log('Microphone access granted.');
         stage = 'WebRTC setup';
-        peer = new RTCPeerConnection();
-        peer.addEventListener('connectionstatechange', () => {
-            if (finished) return;
-            log(`WebRTC connection: ${peer.connectionState}.`, peer.connectionState === 'failed');
-            if (peer.connectionState === 'failed') {
-                finish(false, !closing);
-                if (!speechReceived && !hasGuestWords) status.textContent = 'The browser could not establish the voice connection.';
+        const connection = new RTCPeerConnection();
+        peer = connection;
+        connection.addEventListener('connectionstatechange', () => {
+            if (finished || connection !== peer) return;
+            log(`WebRTC connection: ${connection.connectionState}.`, connection.connectionState === 'failed');
+            if (connection.connectionState === 'failed') {
+                finish(false, !closing && !nearDemoCutoff());
+                if (!speechReceived && !hasGuestWords && !demoSessionAccepted) {
+                    status.textContent = 'The browser could not establish the voice connection.';
+                }
             }
         });
-        peer.addEventListener('track', ({ track }) => {
+        connection.addEventListener('track', ({ track }) => {
+            if (finished || connection !== peer) return;
             remoteTrack = track;
             playbackButton.disabled = false;
             log('Hotdog’s audio track arrived.');
@@ -536,23 +594,26 @@ start?.addEventListener('click', async () => {
         });
         const inputTrack = microphone.getAudioTracks()[0];
         if (!inputTrack || inputTrack.readyState === 'ended') throw new DOMException('Microphone unavailable.', 'NotFoundError');
-        micSender = peer.addTrack(inputTrack, microphone);
+        micSender = connection.addTrack(inputTrack, microphone);
         watchMicrophone(inputTrack);
-        channel = peer.createDataChannel('oai-events');
+        channel = connection.createDataChannel('oai-events');
         channel.addEventListener('open', () => {
+            if (finished || connection !== peer) return;
             log('Interview event channel opened.');
             // Standalone guests receive transcript events only. Session snapshots carry private notes.
             if (guestSpeaker === 'Guest') markVoiceReady();
         });
         channel.addEventListener('message', ({ data }) => {
+            if (finished || connection !== peer) return;
             let event;
             try { event = JSON.parse(data); } catch { return; }
-            if (finished || !event || typeof event.type !== 'string') return;
+            if (!event || typeof event.type !== 'string') return;
             if (event.type === 'session.started') {
                 markVoiceReady();
             } else if (event.type === 'session.closed') {
                 log(`Voice session ended (${safeCode(event.reason) || 'reason unavailable'}).`);
-                const normalClose = event.reason === 'close_requested' || event.reason === 'expired';
+                const normalClose = event.reason === 'close_requested' || event.reason === 'expired' ||
+                    (!event.reason && nearDemoCutoff());
                 finish(false, !closing && !normalClose);
             } else if (event.type === 'error') {
                 log(`Voice session error (${safeCode(event.error?.code) || 'code unavailable'}).`, true);
@@ -563,26 +624,29 @@ start?.addEventListener('click', async () => {
                     log(`First ${speaker === guestSpeaker ? 'microphone' : 'Hotdog'} transcript received.`);
                 }
                 if (speaker === 'Interviewer' && !speechReceived) noteResponse();
+                if (speaker === guestSpeaker && event.delta.trim()) hasGuestWords = true;
+                if (demo) return;
                 fragments.push({ speaker, text: event.delta, start: event.start_ms, end: event.end_ms });
                 journalFragment();
-                if (speaker === guestSpeaker && event.delta.trim()) hasGuestWords = true;
                 scheduleCheckpoint();
             }
         });
         channel.addEventListener('close', () => {
-            if (!finished) log('Interview event channel disconnected.', !closing);
-            const reachedGuestDeadline = guestSpeaker === 'Guest' && performance.now() >= deadline;
+            if (finished || connection !== peer) return;
+            log('Interview event channel disconnected.', !closing);
+            const reachedGuestDeadline = nearDemoCutoff() || (guestSpeaker === 'Guest' && performance.now() >= deadline);
             finish(false, !closing && !reachedGuestDeadline);
         });
         status.textContent = 'Connecting to the AI interviewer…';
-        await peer.setLocalDescription(await peer.createOffer());
-        await waitForIce(peer);
+        await connection.setLocalDescription(await connection.createOffer());
+        if (finished) return;
+        await waitForIce(connection);
         if (finished) return;
         if (micSender.track.readyState === 'ended') throw new DOMException('Microphone disconnected.', 'NotFoundError');
         log('Browser prepared its voice connection.');
         const form = new FormData();
         form.set('csrf', submission.elements.csrf.value);
-        form.set('sdp', peer.localDescription.sdp);
+        form.set('sdp', connection.localDescription.sdp);
         attempted = true;
         stage = 'voice session setup';
         const setup = new AbortController();
@@ -598,28 +662,45 @@ start?.addEventListener('click', async () => {
         } finally {
             clearTimeout(timeout);
         }
-        if (finished) return;
+        if (finished) {
+            // The browser can disconnect while the server is still creating its voice session.
+            if (demo && response.ok && typeof result?.sdp === 'string') {
+                reportDemoOutcome(true, demoPageLeaving);
+            }
+            return;
+        }
         if (!response.ok) {
+            retryable = demo && result?.retryable === true;
             const message = typeof result?.error === 'string' && result.error && !providerBrand.test(result.error)
                 ? result.error : `The interview service returned HTTP ${response.status}.`;
             throw new Error(message);
         }
         log('Voice session request accepted.');
+        demoSessionAccepted = demo;
         stage = 'WebRTC negotiation';
         deadline = performance.now() + result.seconds_remaining * 1000;
-        if (guestSpeaker === 'Guest') wrapCueSeconds = Math.min(45, Math.ceil(result.seconds_remaining / 4));
+        wrapCueSeconds = Math.max(1, Math.min(60, Math.ceil(result.seconds_remaining * 0.3)));
         clock = setInterval(updateInterviewClock, 250);
         sessionTimer = setTimeout(() => {
             if (modelReady || finished) return;
             log('The browser is still waiting for the voice session to start.', true);
+            if (demo) {
+                finish(false, true);
+                return;
+            }
             status.textContent = 'The voice connection did not finish starting.';
             end.disabled = false;
         }, 15000);
-        await peer.setRemoteDescription({ type: 'answer', sdp: result.sdp });
+        await connection.setRemoteDescription({ type: 'answer', sdp: result.sdp });
         if (finished) return;
-        void reportMedia(peer);
-        mediaClock = setInterval(() => void reportMedia(peer), 2000);
+        void reportMedia(connection);
+        mediaClock = setInterval(() => void reportMedia(connection), 2000);
     } catch (error) {
+        if (demoSessionAccepted) {
+            log('The demo voice connection could not be established.', true);
+            finish(false, true);
+            return;
+        }
         finished = true;
         stopConnection();
         const message = error.name === 'NotAllowedError' ? 'Microphone access was declined.'
@@ -628,7 +709,7 @@ start?.addEventListener('click', async () => {
                 : `Could not complete ${stage} (${safeCode(error.name) || 'unknown error'}).`;
         log(message, true);
         status.textContent = message;
-        start.disabled = attempted;
+        start.disabled = attempted && !retryable;
     }
 });
 
@@ -681,5 +762,6 @@ document.getElementById('voice-copy-log')?.addEventListener('click', async () =>
     }
 });
 window.addEventListener('pagehide', () => {
-    if (start && !transcriptField.value) finish(true, !closing);
+    if (demo) demoPageLeaving = true;
+    if (start && !transcriptField?.value) finish(true, !closing);
 });

@@ -106,9 +106,8 @@
     const main = document.querySelector('main[data-regional-page]');
     if (!main) return;
     const page = main.dataset.regionalPage;
-    const stateNames = {nv: 'Nevada', or: 'Oregon', wa: 'Washington', id: 'Idaho', ut: 'Utah', az: 'Arizona',
-      tx: 'Texas', fl: 'Florida', mn: 'Minnesota', mo: 'Missouri'};
-    const state = Object.hasOwn(stateNames, main.dataset.regionalState) ? main.dataset.regionalState : 'ca';
+    const stateNames = JSON.parse(document.querySelector('meta[name="hf-regional-states"]')?.content || '{}');
+    const state = Object.hasOwn(stateNames, main.dataset.regionalState) ? main.dataset.regionalState : null;
     let sport = main.dataset.sport;
     if (page === 'calendar') {
       const selected = main.querySelector('[data-calendar-sport][aria-current="page"]');
@@ -150,12 +149,12 @@
         path += (page === 'article' ? '/stories/' : '/interviews/id/') + storySlug;
       }
       if (page === 'poll') path += '/picks/' + pollKey;
-      if (state !== 'ca') {
+      if (state) {
         fields.regional_state = state;
-        if (page === 'calendar') path += '?state=' + state;
+        if (page === 'calendar' && state !== 'ca') path += '?state=' + state;
       }
       fields.page_location = pageUrl.origin + path;
-      fields.page_title = atlas ? 'Regional Fight Map' : (stateNames[state] || 'California') + ' Regional ' + sport.toUpperCase() + ' ' + page;
+      fields.page_title = atlas ? 'Regional Fight Map' : [stateNames[state], 'Regional', sport.toUpperCase(), page].filter(Boolean).join(' ');
       return fields;
     }
     function send(name, fields) {
@@ -201,7 +200,7 @@
       const action = link.dataset.regionalAction;
       const fields = ['open_event', 'open_article', 'open_interview', 'open_poll', 'official_card'].includes(action)
         ? targetFields(link, action === 'open_article' || action === 'open_interview') : {};
-      if (action === 'open_state' && (link.dataset.pick === 'ca' || Object.hasOwn(stateNames, link.dataset.pick))) {
+      if (action === 'open_state' && Object.hasOwn(stateNames, link.dataset.pick)) {
         fields.target_state = link.dataset.pick;
       }
       const section = link.closest('[data-regional-section]')?.dataset.regionalSection;

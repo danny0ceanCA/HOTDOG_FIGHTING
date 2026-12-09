@@ -6,13 +6,14 @@
     <title>{% block title %}HOTDOG FIGHTING{% endblock %}</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='flying-frank.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='site-banner.css') }}">
-    {% set public_theme = not g.private_interview_page or view in ('invite', 'voice', 'thanks') %}
+    {% set public_theme = not g.private_interview_page or view in ('invite', 'voice', 'thanks', 'demo_thanks') %}
     {% if public_theme %}
     <meta name="theme-color" content="#ffcb55">
     <link rel="stylesheet" href="{{ url_for('static', filename='public-site.css') }}">
     {% endif %}
     {% if not navigation_error and not config.INTERVIEW_PREVIEW and not g.private_interview_page %}
     <!-- Google Analytics -->
+    <meta name="hf-regional-states" content="{{ regional_state_names|tojson|forceescape }}">
     <script src="{{ url_for('static', filename='analytics.js') }}"></script>
     <!-- Google Ads -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2588231783119866" crossorigin="anonymous"></script>

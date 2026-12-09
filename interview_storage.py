@@ -62,7 +62,7 @@ class InterviewIdentity:
 
     @property
     def storage_pair(self):
-        if self.interview_kind == 'standalone':
+        if self.interview_kind in ('standalone', 'demo'):
             return '', self.guest_id
         if self.interview_kind == 'coach':
             name = ' '.join(normalize('NFKC', self.coach_name).split()).casefold()
@@ -141,11 +141,13 @@ class Interview(InterviewIdentity):
     def storage_details(self):
         details = asdict(self)
         del details['expires']
-        if self.interview_kind not in ('coach', 'standalone'):
+        if self.interview_kind not in ('coach', 'standalone', 'demo'):
             del details['fighter'], details['opponent']
         if self.interview_kind != 'standalone':
-            for field_name in ('guest_id', 'guest_role', 'topic', 'sport'):
+            for field_name in ('guest_role', 'topic', 'sport'):
                 del details[field_name]
+            if self.interview_kind != 'demo':
+                del details['guest_id']
         return details
 
     @property
@@ -168,7 +170,8 @@ class Interview(InterviewIdentity):
 
     @property
     def expired(self):
-        return self.revoked_at is not None or (self.status == 'Invited' and datetime.now(timezone.utc) >= self.expires)
+        return self.revoked_at is not None or (
+            self.interview_kind != 'demo' and self.status == 'Invited' and datetime.now(timezone.utc) >= self.expires)
 
 
 def reserved_fighter_spots(entries):

@@ -238,7 +238,19 @@ def _guest_context(name, interview):
 
 
 def create_voice_session(key, sdp, fighter, opponent, event):
-    if event.get('interview_kind') == 'promoter':
+    if event.get('interview_kind') == 'demo':
+        instructions = (
+            'You are Hotdog from Hotdog Fighting. This is a two-minute AI interview demo, with no article. '
+            'Introduce yourself and say this is a demo, then ask what matchup fans should watch for on this card. '
+            'Listen to the answer and ask one specific follow-up. Keep it upbeat and conversational. '
+            'Avoid personal information and do not invent facts. Thank the guest when the app cues the wrap.'
+        )
+        opening_context = [{'role': 'user', 'type': 'message', 'content': [
+            {'type': 'input_text', 'text': json.dumps({'card': event['title'], 'guest': fighter}, ensure_ascii=False)}
+        ]}, {'role': 'developer', 'type': 'message', 'content': [
+            {'type': 'input_text', 'text': 'Start speaking now. Welcome the guest and ask your first question.'}
+        ]}]
+    elif event.get('interview_kind') == 'promoter':
         instructions, opening_context = _promoter_context(event)
     elif event.get('interview_kind') == 'coach':
         instructions, opening_context = _coach_context(fighter, opponent, event)
@@ -250,7 +262,11 @@ def create_voice_session(key, sdp, fighter, opponent, event):
         'session': {
             'model': 'gpt-live-1.1',
             'audio': {'output': {'voice': 'meridian'}},
-            'instructions': instructions,
+            'instructions': instructions + (
+                ' Treat the app’s wrap-up cues as the start of a natural closing. Do not interrupt a guest who is '
+                'answering. Ask at most one short final question while there is enough time to listen. At the final '
+                'cue, ask no more questions. Thank the guest and give a short goodbye. Say goodbye once.'
+            ),
             'input': opening_context,
             'client': {'data_channel': {'allowed_client_events': [
                 'session.close', 'session.instructions.append', 'session.thinking.append',
@@ -268,7 +284,14 @@ def create_voice_session(key, sdp, fighter, opponent, event):
                   headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'})
     with urlopen(req, timeout=20) as response:
         result = json.load(response)
-    return result['session']['id'], result['transport']['sdp']
+    session_id = result['session']['id']
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise ValueError('The provider did not identify its voice session.')
+    transport = result.get('transport')
+    answer = transport.get('sdp') if isinstance(transport, dict) else None
+    if not isinstance(answer, str) or not answer.strip():
+        return session_id, None
+    return session_id, answer
 
 
 def hang_up(key, session_id):
