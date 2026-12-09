@@ -1041,7 +1041,228 @@ ARTICLES_BY_EVENT = {
             ],
         },
     },
+    'wa-coga-95': {
+        'cartier-calpito-coga-95-flyweight-title': {
+            'published_at': '2026-12-09T21:22:22+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Cameron Cartier and Angelina Calpito Meet for the COGA Flyweight Title',
+            'summary': (
+                'Cartier and Calpito meet for the amateur flyweight belt on Dec. 19 at '
+                'Suquamish Clearwater Casino Resort.'
+            ),
+            'body': (
+                'Cameron Cartier won her amateur MMA debut in Salt Lake City. Angelina '
+                'Calpito has already picked up wins on Hawaii’s X-1 circuit. The two '
+                'flyweights meet for the Combat Games amateur title on Saturday, Dec. 19, at '
+                'Suquamish Clearwater Casino Resort.\n\n'
+                'Cartier’s debut came against Nakia August at Fierce Challenger Series 18 in '
+                'November 2025. She won by second-round TKO. The promotion’s event program '
+                'listed her with Muay Thai experience going into that bout, and she has since '
+                'competed at the UFC BJJ Open in Phoenix. Calpito, who has represented '
+                'Prodigy Training Center, took a unanimous decision over Mahina Denis at X-1 '
+                '63 and beat Thalia Lewi-Ohashi at X-1 67. Those results give the title bout '
+                'two distinct backstories, one from the Utah regional circuit and the other '
+                'from Hawaii.\n\n'
+                'Combat Games lists doors at 4 p.m. Pacific and the first in-person fights at '
+                '6 p.m. for COGA 95, also billed as Battle at the Bay.'
+            ),
+            'sources': [
+                ['COGA 95 event times',
+                 'https://www.coga.tv/events/coga-95'],
+                ['Washington bout lineup',
+                 'https://hotdogfighting.com/regional/events/wa-coga-95'],
+                ['Cartier’s amateur debut result',
+                 'https://www.nextknockout.com/events/fierce-challenger-series-18-285774'],
+                ['Cartier’s grappling results',
+                 'https://www.trackbjj.net/athlete/1137127'],
+                ['X-1 63 results',
+                 'https://x1events.com/x1-63-battle-at-the-barracks-7/'],
+                ['X-1 67 results',
+                 'https://x1events.com/x-1-67-battle-at-the-barracks-11-official-results/'],
+            ],
+        },
+        'smith-moerchen-coga-95-suquamish': {
+            'published_at': '2026-12-09T21:22:22+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Jassiah Smith and Leonard Moerchen Return to Clearwater for COGA 95',
+            'summary': (
+                'Two Combat Games veterans meet at 170 pounds on the Dec. 19 Battle at the '
+                'Bay card.'
+            ),
+            'body': (
+                'Jassiah Smith went all three rounds with Kevin Gutierrez at Suquamish '
+                'Clearwater Casino Resort in September. The judges split, and Gutierrez took '
+                'the decision. Smith returns to the same venue on Saturday, Dec. 19, to meet '
+                'Leonard “Lenny” Moerchen in an amateur welterweight bout at COGA 95.\n\n'
+                'Smith fights out of Bremerton and has a prior Combat Games win over Landon '
+                'Allen. Moerchen also has a result to build on at Clearwater. He took a '
+                'unanimous decision over Chevy Walker there at COGA 89 in November 2025. His '
+                'record also includes a third-round stoppage of Abdel El Khaoudi at COGA 81. '
+                'Both fighters have already had to go the distance on Combat Games cards, and '
+                'both have won in the promotion.\n\n'
+                'Their 170-pound bout is part of Battle at the Bay, which also features '
+                'Cameron Cartier against Angelina Calpito for the amateur flyweight title. '
+                'Combat Games lists the first in-person fights at 6 p.m. Pacific.'
+            ),
+            'sources': [
+                ['COGA 95 bout lineup',
+                 'https://hotdogfighting.com/regional/events/wa-coga-95'],
+                ['Combat Games event schedule',
+                 'https://www.coga.tv/events/coga-95'],
+                ['Smith’s amateur fight history',
+                 'https://www.sherdog.com/fighter/Jassiah-Smith-425422'],
+                ['Smith’s Bremerton profile',
+                 'https://greyball.com/fighters/jassiah-smith-47583'],
+                ['Moerchen’s COGA 89 result',
+                 'https://www.sherdog.com/events/COGA-89-Combat-Games-110171'],
+                ['Moerchen’s COGA 81 result',
+                 'https://www.clinchteam.com/en/event/coga-81-battle-at-the-bay-887t2SMmcxvi'],
+            ],
+        },
+        'andalis-sekrieru-coga-95-suquamish': {
+            'published_at': '2026-12-09T21:22:22+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Matt Andalis Brings a Grappling Résumé to His COGA 95 Bout With Martin Sekrieru',
+            'summary': (
+                'The British Columbia grappling competitor meets Sekrieru in a 170-pound '
+                'amateur MMA bout on Dec. 19.'
+            ),
+            'body': (
+                'Matt Andalis and Martin Sekrieru are listed for a 170-pound amateur MMA bout '
+                'on Dec. 19 at COGA 95 in Suquamish. Andalis competes out of Gibson MMA in '
+                'British Columbia and brings several years of tournament grappling experience '
+                'to the Washington card.\n\n'
+                'At a Grappling Industries event in Vancouver, British Columbia, Andalis '
+                'submitted Braeden Arbour in a 170-pound no-gi match. He also submitted Von '
+                'Riches at the 2025 ADCC Canada Vancouver Open. Those results come from '
+                'grappling tournaments, where his record is more extensive than his published '
+                'amateur MMA history. Sekrieru’s prior results are sparse in the public '
+                'listings, so the bout is an early look at how he handles an opponent with '
+                'recorded wins on the mat.\n\n'
+                'The fight is scheduled for Suquamish Clearwater Casino Resort. Combat Games '
+                'lists doors at 4 p.m. Pacific and the first in-person bouts at 6 p.m.'
+            ),
+            'sources': [
+                ['COGA 95 bout lineup',
+                 'https://hotdogfighting.com/regional/events/wa-coga-95'],
+                ['Combat Games event schedule',
+                 'https://www.coga.tv/events/coga-95'],
+                ['Smoothcomp’s Andalis–Arbour result',
+                 'https://grapplingindustries.smoothcomp.com/jp/event/8866/schedule/matchlist?embedView=true&page=18'],
+                ['Andalis’s grappling record',
+                 'https://jitsdex.com/competitor/766615/matt-andalis'],
+                ['Published amateur bout-history notes',
+                 'https://betnomicsmma.com/regional-picks/'],
+            ],
+        },
+    },
+    'wa-northwest-championship-32': {
+        'northwest-championship-32-vancouver-january-guide': {
+            'published_at': '2026-12-09T21:22:22+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Event guide',
+            'title': 'NorthWest Championship 32 Brings MMA Back to Vancouver on Jan. 9',
+            'summary': (
+                'Fortitude Fitness Gym hosts an evening of MMA and jiu-jitsu on Jan. 9. '
+                'Individual matchups are pending.'
+            ),
+            'body': (
+                'NorthWest Championship 32 is scheduled for Saturday, Jan. 9, 2027, at '
+                'Fortitude Fitness Gym in Vancouver. Vancouver Elite MMA lists doors at 5 '
+                'p.m. Pacific and the first action at 6 p.m. The promoter has announced MMA, '
+                'tag-team jiu-jitsu and combat jiu-jitsu for the evening. The individual '
+                'matchups are pending.\n\n'
+                'Fortitude Fitness also hosted NorthWest Championship 31 on Nov. 14. It’s '
+                'home to Vancouver Elite MMA, whose owner and coach Austin Springer competed '
+                'professionally in Bellator and the UFC. The January event brings competition '
+                'back to the gym that hosts the series and gives Vancouver-area fans a local '
+                'date on the winter MMA calendar.\n\n'
+                'The promoter bills the show as family-friendly. With several disciplines on '
+                'the same card, the final bout order will show where the MMA bouts fall in '
+                'the evening.'
+            ),
+            'sources': [
+                ['NorthWest Championship 32 event page',
+                 'https://vancouverelitemma.net/event/northwest-championship-32/'],
+                ['November’s NorthWest Championship 31 listing',
+                 'https://vancouverelitemma.net/event/northwest-championship-31/'],
+                ['Vancouver Elite MMA’s Austin Springer profile',
+                 'https://vancouverelitemma.net/coach/austin-springer/'],
+            ],
+        },
+    },
     'wa-wfc-200-ilani': {
+        'garcia-gill-wfc-200-welterweight-title': {
+            'published_at': '2026-12-09T21:22:22+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Jose Garcia and Isaac Gill Return to ilani With a WFC Belt on the Line',
+            'summary': (
+                'Both won at ilani in March. They return on Dec. 19 to meet for the WFC '
+                'amateur welterweight title.'
+            ),
+            'body': (
+                'Jose Garcia and Isaac Gill each won at ilani in March. On Saturday, Dec. 19, '
+                'they return to the Ridgefield venue as opponents in the amateur welterweight '
+                'title fight at WFC 200.\n\n'
+                'Garcia stopped Timothy Collins 41 seconds into the second round at WFC 187. '
+                'Gill, listed as Isaac Gil in fight records, submitted Nick Tarabochia in the '
+                'first round on the same card. The Washougal High School graduate later '
+                'submitted Wyatt Perkins at WFC 196 in August. That gives him two first-round '
+                'submission wins on WFC cards this year, while Garcia has already shown he '
+                'can get a stoppage in the room where the title will be decided.\n\n'
+                'The 170-pound bout is the amateur MMA championship on a show that also '
+                'includes bare-knuckle boxing and Muay Thai. The promoter lists doors at 6 '
+                'p.m. Pacific and the first fight at 7 p.m. at the ilani Cowlitz Ballroom.'
+            ),
+            'sources': [
+                ['WFC 200 official fight card',
+                 'https://www.wfcfights.com/events/wfc-200-ilani'],
+                ['WFC 187 results for both fighters',
+                 'https://www.sherdog.com/events/WFC-World-Fighting-Championships-187-111433'],
+                ['Gill’s amateur fight record',
+                 'https://www.sherdog.com/fighter/Isaac-Gil-477851'],
+                ['Washougal fighter profile',
+                 'https://washington-mail.com/washougal-grad-isaac-gil-drawn-to-excessive-stakes-of-combined-martial-arts-combating/'],
+            ],
+        },
+        'nelson-krider-wfc-200-ridgefield': {
+            'published_at': '2026-12-09T21:22:22+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Abraham Nelson Takes on Isaiah Krider in a WFC 200 Featherweight Bout',
+            'summary': (
+                'Nelson and Krider bring experience from Portland’s Roseland Theater to their '
+                'Dec. 19 amateur featherweight bout.'
+            ),
+            'body': (
+                'Abraham Nelson returns to ilani on Saturday, Dec. 19, to face Isaiah Krider '
+                'at WFC 200. The promoter lists the matchup at 145 pounds on its amateur MMA '
+                'card in Ridgefield.\n\n'
+                'Nelson, listed as Abram Nelson in fight records, went all three rounds with '
+                'David Stevens at WFC 187 in March and lost a unanimous decision. He followed '
+                'that with a second-round submission of Angel Urena at Rumble at the Roseland '
+                '134 in August. Krider has an amateur win over Christopher Smith on an '
+                'ExciteFight card. He also fought at the Roseland, where Noe Angel-Ortiz '
+                'stopped him in the second round in December 2025.\n\n'
+                'Both fighters have competed at Portland’s Roseland Theater. Their Ridgefield '
+                'matchup shares the bill with an amateur welterweight title fight between '
+                'Jose Garcia and Isaac Gill. WFC lists the first fight at 7 p.m. Pacific.'
+            ),
+            'sources': [
+                ['WFC 200 official fight card',
+                 'https://www.wfcfights.com/events/wfc-200-ilani'],
+                ['WFC 187 results',
+                 'https://www.sherdog.com/events/WFC-World-Fighting-Championships-187-111433'],
+                ['Nelson’s August result',
+                 'https://allcombats.com/fighter/abram-nelson'],
+                ['Krider’s amateur fight record',
+                 'https://www.sherdog.com/fighter/Isaiah-Krider-483952'],
+            ],
+        },
         'jennett-banks-wfc-200-ridgefield': {
             'published_at': '2026-12-08T23:16:41+00:00',
             'published_on': '2026-12-08',
