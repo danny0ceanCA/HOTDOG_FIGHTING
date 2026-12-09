@@ -133,6 +133,8 @@ class Interview(InterviewIdentity):
     guest_role: str = ''
     topic: str = ''
     sport: str = ''
+    demo_reusable: bool = False
+    demo_memory: str = ''
 
     @classmethod
     def from_storage(cls, fighter, opponent, expires, details):
@@ -148,6 +150,8 @@ class Interview(InterviewIdentity):
                 del details[field_name]
             if self.interview_kind != 'demo':
                 del details['guest_id']
+        if not self.demo_reusable:
+            del details['demo_reusable'], details['demo_memory']
         return details
 
     @property

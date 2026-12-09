@@ -11,6 +11,7 @@ const time = document.getElementById('voice-time');
 const submission = document.getElementById('voice-submission');
 const transcriptField = document.getElementById('voice-transcript');
 const demo = submission?.dataset.demo !== undefined;
+const reusableDemo = demo && Boolean(submission?.dataset.checkpointUrl);
 const demoOutcomeKey = demo && 'hotdog.pending-demo.' + submission.dataset.demo;
 let demoSessionAccepted = false;
 let demoPageLeaving = false;
@@ -373,6 +374,10 @@ function finish(leavingPage = false, interrupted = false) {
 
 function reportDemoOutcome(interrupted, leavingPage) {
     const outcome = interrupted ? 'interrupted' : 'complete';
+    if (reusableDemo && hasGuestWords) {
+        transcriptField.value = JSON.stringify(transcriptTurns(fragments));
+        submission.elements.sequence.value = String(fragments.length);
+    }
     submission.elements.demo_outcome.value = outcome;
     try { window.sessionStorage.setItem(demoOutcomeKey, outcome); }
     catch { /* The Finish demo button can still retry. */ }
@@ -404,7 +409,8 @@ async function sendTranscript(leavingPage = false) {
     try {
         const response = await fetch(submission.action, {
             method: 'POST', body: new FormData(submission),
-            keepalive: demo ? leavingPage : canKeepUploadAlive(leavingPage, transcriptField.value), signal: upload.signal
+            keepalive: demo && !reusableDemo ? leavingPage :
+                canKeepUploadAlive(leavingPage, transcriptField.value), signal: upload.signal
         });
         const receiptUrl = submission.dataset.receiptUrl || submission.dataset.thanks;
         if (response.ok && response.redirected && new URL(response.url).pathname === receiptUrl) {
@@ -446,7 +452,7 @@ if (submission?.dataset.receiptUrl) {
         if (!partialRecovery && submission.dataset.thanks && transcriptField.value) void sendTranscript();
         else scheduleCheckpoint();
     });
-    if (!demo) document.addEventListener('visibilitychange', () => {
+    if (!demo || reusableDemo) document.addEventListener('visibilitychange', () => {
         // Backgrounding can be the last observable event before a phone discards the tab.
         if (document.visibilityState !== 'hidden' || finished || checkpointInFlight) return;
         clearTimeout(checkpointTimer);
@@ -625,7 +631,7 @@ start?.addEventListener('click', async () => {
                 }
                 if (speaker === 'Interviewer' && !speechReceived) noteResponse();
                 if (speaker === guestSpeaker && event.delta.trim()) hasGuestWords = true;
-                if (demo) return;
+                if (demo && !reusableDemo) return;
                 fragments.push({ speaker, text: event.delta, start: event.start_ms, end: event.end_ms });
                 journalFragment();
                 scheduleCheckpoint();

@@ -52,6 +52,7 @@ COACH_NUMBER = PROMOTER_NUMBER + 1
 STANDALONE_NUMBER = PROMOTER_NUMBER + 2
 DEMO_NUMBER = PROMOTER_NUMBER + 3
 DEMO_MINUTES = 2
+DEMO_MEMORY_LIMIT = 8000
 
 
 def card_promoters(entries):
@@ -409,7 +410,9 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         return item
 
     def invite_token(slug, item):
-        identity = json.dumps([slug, *item.storage_pair, item.nonce]).encode()
+        # Reusable demo links retain their identity while each call gets a fresh claim.
+        identity = json.dumps([slug, *item.storage_pair,
+                               item.guest_id if item.demo_reusable else item.nonce]).encode()
         return hmac.new(app.secret_key.encode(), identity, 'sha256').hexdigest()
 
     def browser_proof(item):
@@ -422,9 +425,13 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                      compare_digest(invite_token(slug, row).encode(), token.encode())), None)
         if item is None:
             abort(404)
-        recoverable = item.can_release_unstarted if guest_kind == 'demo' else item.transcript_sequence
+        recoverable = (item.demo_reusable or item.can_release_unstarted
+                       if guest_kind == 'demo' else item.transcript_sequence)
         if (recover and item.status == 'In progress' and not item.expired and recoverable
                 and session.get('csrf') and compare_digest(item.recovery_browser, browser_proof(item))):
+            return item
+        if (item.demo_reusable and not item.expired and item.voice_hangup_at is None
+                and item.status in ('Demo ended', 'Demo interrupted', 'Demo complete')):
             return item
         if item.status != 'Invited' or item.expired:
             abort(410, 'This invite has been used or has expired.')
@@ -730,13 +737,16 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             abort(400, 'Enter the demo guest’s name.')
         name = ' '.join(name.split())
         name_key = promoter_name_key(name)
+        reusable = request.form.get('reusable') == 'yes'
         with store().card(slug, write=True) as entries:
             item = next((row for row in entries.values() if row.interview_kind == 'demo'
-                         and row.status == 'Invited' and not row.expired
+                         and row.demo_reusable == reusable
+                         and (reusable or row.status == 'Invited') and not row.expired
                          and promoter_name_key(row.participant_name) == name_key), None)
             if item is None:
                 item = Interview(name, '', interview_kind='demo', interview_minutes=DEMO_MINUTES,
-                                 guest_id=token_urlsafe(24), invited_at=datetime.now(timezone.utc).isoformat())
+                                 guest_id=token_urlsafe(24), invited_at=datetime.now(timezone.utc).isoformat(),
+                                 demo_reusable=reusable)
                 entries[item.storage_pair] = item
         return redirect(url_for('interview_desk', event=slug, _anchor='demo-' + item.guest_id), code=303)
 
@@ -748,7 +758,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             item = entries.get(('', key))
             if not item or item.interview_kind != 'demo':
                 abort(404)
-            if item.status != 'Invited' and not item.can_release_unstarted:
+            if (item.status != 'Invited' and not item.can_release_unstarted
+                    and not (item.demo_reusable and item.status != 'In progress')):
                 abort(409, 'This demo invite has already been used.')
             item.revoked_at = item.revoked_at or datetime.now(timezone.utc).isoformat()
         return redirect(url_for('interview_desk', event=slug, _anchor='demo-' + key), code=303)
@@ -834,6 +845,15 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             if kind in ('fighter', 'coach') and not current_matchup(item, roster_pairs):
                 abort(404 if kind == 'fighter' else 410, 'The matchup for this interview has changed.')
             if accepting:
+                if item.demo_reusable and item.status != 'Invited':
+                    if item.transcript:
+                        prior_call = '\n'.join(f'{speaker}: {line}' for speaker, line in item.transcript)
+                        item.demo_memory = '\n\n'.join(filter(None, (item.demo_memory, prior_call)))[-DEMO_MEMORY_LIMIT:]
+                    item.nonce = token_urlsafe(24)
+                    item.transcript = []
+                    item.transcript_sequence = 0
+                    item.voice_start_requested = False
+                    item.voice_session_id = ''
                 item.promoter_briefing = briefing
                 item.status = 'In progress'
                 item.consented_at = datetime.now(timezone.utc).isoformat()
@@ -852,7 +872,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         slug, *claim = claimed_bout()
         with store().card(slug, write=True) as entries:
             item = current_interview(entries, *claim)
-            if item.interview_kind == 'demo':
+            if item.interview_kind == 'demo' and not item.demo_reusable:
                 abort(409, 'Demos do not save transcripts.')
             turns, sequence = submitted_transcript(item)
             if sequence >= item.transcript_sequence:
@@ -872,6 +892,10 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 outcome = request.form.get('demo_outcome')
                 if outcome not in ('complete', 'interrupted'):
                     abort(400, 'Choose a demo outcome.')
+                if item.demo_reusable and request.form.get('transcript'):
+                    turns, sequence = submitted_transcript(item)
+                    if sequence >= item.transcript_sequence:
+                        store_transcript(item, turns, sequence)
                 if item.status == 'In progress':
                     item.status = 'Demo complete' if outcome == 'complete' else 'Demo interrupted'
                     if item.voice_hangup_at is not None:
@@ -950,6 +974,14 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             except STORAGE_ERRORS as error:
                 app.logger.warning('Interview brief unavailable (%s)', type(error).__name__)
                 return {'error': 'Your interview could not be prepared yet. Refresh this page and try again.'}, 503
+        if recipient.demo_reusable:
+            try:
+                briefs = store().brief_records(slug, opponents=dict(roster(slug, event)))
+            except STORAGE_ERRORS as error:
+                app.logger.warning('Demo research unavailable (%s)', type(error).__name__)
+                return {'error': 'The card research is temporarily unavailable.', 'retryable': True}, 503
+            event['demo_card_research'] = build_promoter_briefing(event, briefs, include_missing=True)
+            event['demo_memory'] = recipient.demo_memory
         with store().card(slug, write=True) as entries:
             item = current_interview(entries, *claim)
             if item.voice_start_requested or item.voice_session_id:

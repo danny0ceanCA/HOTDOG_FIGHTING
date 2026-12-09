@@ -15,8 +15,9 @@ from amateur_coverage import COVERAGE
 from app import create_app
 from interview_articles import process_articles
 from interview_preview import enable_production_interview_desk, interview_article_key
-from interview_storage import Interview, InterviewStore
+from interview_storage import FighterBrief, Interview, InterviewStore
 from local_interview_store import LocalInterviewStore
+from mountain_cards import CARDS
 
 
 class StandaloneInterviewTests(unittest.TestCase):
@@ -140,6 +141,54 @@ class StandaloneInterviewTests(unittest.TestCase):
         self.assertEqual(self.post(self.owner, expire['action'], csrf=token).status_code, 303)
         self.assertEqual(self.guest.get(invite, base_url=self.base).status_code, 410)
         self.assertEqual(self.post(self.guest, invite, csrf=consent, consent='yes').status_code, 410)
+
+    def test_reusable_demo_loads_both_corners_and_carries_conversation_only_on_its_own_link(self):
+        slug = 'ut-fierce-fc-55'
+        desk = '/interview-desk?event=' + slug
+        create = '/interview-desk/' + slug + '/demo-invite'
+        owner_token = self.page(self.owner, desk).select_one('form[action$="/demo-invite"] [name=csrf]')['value']
+        briefs = {fighter: FighterBrief(opponent, f'Research for {fighter}')
+                  for red, blue, _, _ in CARDS[slug]['bouts']
+                  for fighter, opponent in ((red, blue), (blue, red))}
+        self.assertEqual(self.store.submit_briefs(slug, briefs), 24)
+
+        def create_demo(name):
+            result = self.post(self.owner, create, csrf=owner_token, name=name, reusable='yes')
+            card = self.page(self.owner, desk).find(id=urlsplit(result.location).fragment)
+            return urlsplit(card.select_one('textarea').get_text(strip=True)).path
+
+        def accept(client, link):
+            token = self.page(client, link).select_one('[name=csrf]')['value']
+            self.assertEqual(self.post(client, link, csrf=token, consent='yes').location, '/interview')
+            form = self.page(client, '/interview').select_one('#voice-submission[data-checkpoint-url]')
+            return form.select_one('[name=csrf]')['value']
+
+        invite = create_demo('Zack Partridge')
+        other = create_demo('Other Guest')
+        token = accept(self.guest, invite)
+        with patch('interview_preview.create_voice_session', side_effect=[
+            ('demo-first', 'answer'), ('demo-returning', 'answer'), ('demo-other', 'answer'),
+        ]) as voice, patch('interview_preview.Timer'), patch('interview_preview.hang_up', return_value=True):
+            path = '/interview/voice-session'
+            self.assertEqual(self.post(self.guest, path, csrf=token, sdp='v=0').status_code, 200)
+            first = voice.call_args.args[-1]
+            for fighter in briefs:
+                self.assertIn(f'Research for {fighter}', first['demo_card_research'])
+            self.assertEqual(first['demo_memory'], '')
+            transcript = json.dumps([['Demo', 'Watch the late takedown defense.']])
+            self.assertEqual(self.post(self.guest, '/interview/checkpoint', csrf=token,
+                                       transcript=transcript, sequence='1').status_code, 204)
+            self.assertEqual(self.post(self.guest, '/interview', csrf=token,
+                                       demo_outcome='complete').status_code, 303)
+            self.app.extensions['end_overdue_voice_sessions']()
+            again = accept(self.guest, invite)
+            self.assertEqual(self.post(self.guest, '/interview/checkpoint', csrf=token,
+                                       transcript=transcript, sequence='2').status_code, 410)
+            self.assertEqual(self.post(self.guest, path, csrf=again, sdp='v=0').status_code, 200)
+            self.assertIn('Watch the late takedown defense.', voice.call_args.args[-1]['demo_memory'])
+            self.assertEqual(self.post(self.reader, path, csrf=accept(self.reader, other), sdp='v=0').status_code, 200)
+            self.assertEqual(voice.call_args.args[-1]['demo_memory'], '')
+        self.assertEqual(self.store.publications(slug), [])
 
     def test_demo_closes_immediately_after_finish_or_an_incomplete_provider_response(self):
         slug = 'ut-fierce-fc-55'

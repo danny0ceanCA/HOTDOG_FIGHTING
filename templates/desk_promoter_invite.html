@@ -44,24 +44,25 @@
 </section>
 <section class="dr-batch story-card narrow-panel" aria-labelledby="demo-heading">
     <h2 id="demo-heading">AI interview demos</h2>
-    <p>Each link allows one two-minute demo. It stays valid until the guest accepts it or you expire it. Demos never create articles.</p>
+    <p>Demos run for two minutes. A reusable link includes the card’s research and remembers previous demo conversations. Demos never create articles.</p>
     <form method="post" action="{{ url_for('demo_invite', slug=slug) }}">
         {{ form_token() }}
         <label for="demo-name">Demo guest name</label>
         <input id="demo-name" name="name" type="text" maxlength="100" required>
+        <label><input type="checkbox" name="reusable" value="yes"> Reusable demo with card research and conversation memory</label>
         <p><button type="submit" class="dr-button dr-primary">Create demo invite</button></p>
     </form>
     {% for item in demos %}
     <section class="dr-invite" id="demo-{{ item.guest_id }}">
         <h3>{{ item.participant_name }}</h3>
-        <p>{{ 'Expired' if item.expired else item.status }}</p>
-        {% if item.status == 'Invited' and not item.expired %}
+        <p>{{ 'Expired' if item.expired else item.status }}{% if item.demo_reusable %} · Reusable{% endif %}</p>
+        {% if (item.status == 'Invited' or item.demo_reusable) and not item.expired %}
         {% set invite = interview_invite_url(slug, demo_number, item) %}
         <label for="demo-link-{{ item.guest_id }}">Private demo link for {{ item.participant_name }}</label>
         <textarea id="demo-link-{{ item.guest_id }}" rows="2" readonly>{{ invite }}</textarea>
         <p class="dr-actions"><button type="button" class="dr-button" data-copy="demo-link-{{ item.guest_id }}">Copy demo link</button></p>
         {% endif %}
-        {% if (item.status == 'Invited' and not item.expired) or item.can_release_unstarted %}
+        {% if not item.expired and (item.status == 'Invited' or item.can_release_unstarted or (item.demo_reusable and item.status != 'In progress')) %}
         <form method="post" action="{{ url_for('expire_demo_invite', slug=slug, key=item.guest_id) }}">
             {{ form_token() }}
             <button type="submit" class="dr-button">Expire link</button>
