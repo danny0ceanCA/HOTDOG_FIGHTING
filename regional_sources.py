@@ -91,6 +91,38 @@ REGIONAL_SOURCES = {
         ('Fighting Alliance Championship', 'https://facmma.com/events'),
         ('Shamrock Fighting Championships', 'https://shamrockfightingchampionships.com/'),
     ), 'USA Boxing import. Reconcile the dated state PDF with the venue and promoter, then check the lineup.'),
+    'nj': StateSources('New Jersey', 'America/New_York', (
+        ('New Jersey State Athletic Control Board schedule and results',
+         'https://www.njoag.gov/about/divisions-and-offices/state-athletic-control-board-home/event-schedule/'),
+    ), (
+        ('Cage Fury Fighting Championships', 'https://cffc.tv/'),
+    ), 'Check the board schedule and the latest promoter bout card. Cross-check pairings against Tapology.'),
+    'oh': StateSources('Ohio', 'America/New_York', (
+        ('Ohio Athletic Commission events', 'https://aco.ohio.gov/home/news-and-events/all-news/boxing_events_2026'),
+    ), (
+        ('Made Men Promotions', 'https://www.mademenpromotions.com/'),
+        ('Caged Thunder', 'https://cagedthundermma.com/upcoming-fights/'),
+    ), 'Check the commission schedule, promoter and broadcast bout cards, and Tapology.'),
+    'pa': StateSources('Pennsylvania', 'America/New_York', (
+        ('Pennsylvania State Athletic Commission calendar',
+         'https://www.pa.gov/content/dam/copapwp-pagov/en/dos/programs/state-athletics/calendar_of_events.pdf'),
+    ), (
+        ('247 Fighting Championships', 'https://www.247fighting.com/'),
+        ('Sunny Days Arena', 'https://www.sunnydaysarena.com/'),
+    ), 'Verify the current date and venue. Review the promoter card and cross-check each matchup against Tapology.'),
+    'co': StateSources('Colorado', 'America/Denver', (
+        ('Colorado Combative Sports Commission in Combat Registry',
+         'https://combatreg.com/events/upcoming/commission/CSBC'),
+    ), (
+        ('Colorado Combat Club', 'https://www.instagram.com/cocombatclub/'),
+        ('Sparta Sports and Entertainment', 'https://www.spartase.com/upcoming-events'),
+    ), 'Check the commission registry and the promoter lineup. Cross-check the dates and exact opponents against Tapology.'),
+    'ga': StateSources('Georgia', 'America/New_York', (
+        ('Georgia Athletic and Entertainment Commission', 'https://sos.ga.gov/georgia-athletic-and-entertainment-commission'),
+        ('Georgia commission agendas', 'https://sos.ga.gov/events/board/39'),
+    ), (
+        ('National Fighting Championship', 'https://www.nfcfighting.com/'),
+    ), 'Check event permits in the commission agendas, then compare the promoter bout card with Tapology.'),
 }
 
 REGIONAL_STATES = {code: entry.name for code, entry in REGIONAL_SOURCES.items()}

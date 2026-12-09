@@ -81,7 +81,7 @@ Decisions are cached per article in `event_story_links`, validated against known
 
 ## California amateur calendar
 
-The Regional page (`/regional`) covers 11 pilot states and shows a rolling four-month window. Later dates already published by a source are available under **Events beyond this window**. `regional_sources.py` records the authorities, promoters and review method for each state. `regional_pilot_cards.py` and `regional_pilot_lineups.py` hold dated checks of sources that the desk reviews manually. Keep the event slug when a date, venue or matchup changes and update the dated source evidence with the card.
+The Regional page (`/regional`) covers 16 states and shows a rolling four-month window. Later dates already published by a source are available under **Events beyond this window**. `regional_sources.py` records the authorities, promoters and review method for each state. `regional_pilot_cards.py` and `regional_pilot_lineups.py` hold dated checks of sources that the desk reviews manually. Keep the event slug when a date, venue or matchup changes and update the dated source evidence with the card.
 
 The launcher refreshes CAMO, Nevada’s commission calendars and the pilot states’ USA Boxing listings at startup and every six hours. Independently cached feeds retain the last successful listings after a failed refresh. The local desk’s **Refresh Regional calendars** button runs the same calendar imports. Recent past listings that drop out of a source calendar are retained for 45 days.
 

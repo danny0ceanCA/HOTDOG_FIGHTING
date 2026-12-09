@@ -68,12 +68,19 @@ class RegionalStateTests(TestCase):
             parse_usa_boxing('<p>Service unavailable</p>', 'UT')
 
     def test_pilot_states_show_events_and_bouts_reach_research_catalog(self):
-        self.assertEqual(set(REGIONAL_STATES), {'ca', 'nv', 'or', 'wa', 'id', 'ut', 'az', 'tx', 'fl', 'mn', 'mo'})
+        self.assertEqual(set(REGIONAL_STATES), {
+            'ca', 'nv', 'or', 'wa', 'id', 'ut', 'az', 'tx', 'fl', 'mn', 'mo', 'nj', 'oh', 'pa', 'co', 'ga',
+        })
         for state, sport, slug, count in (
                 ('tx', 'mma', 'tx-elevate-fight-night-23', 14),
                 ('fl', 'boxing', 'fl-probox-kissimmee-2026-12-12', 4),
                 ('mn', 'mma', 'mn-ignite-fights-115', 32),
-                ('mo', 'mma', 'mo-fac-37', 6)):
+                ('mo', 'mma', 'mo-fac-37', 6),
+                ('nj', 'mma', 'nj-cffc-163', 13),
+                ('oh', 'mma', 'oh-penguin-city-13', 12),
+                ('pa', 'mma', 'pa-247-mma-at-the-venue-9', 1),
+                ('co', 'mma', 'co-colorado-combat-club-35', 3),
+                ('ga', 'mma', 'ga-nfc-195', 0)):
             with self.subTest(state=state), patch('app.datetime') as clock:
                 clock.now.return_value = datetime(2026, 12, 8)
                 page = BeautifulSoup(self.client.get(f'/regional/{sport}?state={state}').data, 'html.parser')
@@ -81,8 +88,12 @@ class RegionalStateTests(TestCase):
                 self.assertNotIn('calendar sources', page.get_text(' ', strip=True))
                 details = BeautifulSoup(self.client.get('/regional/events/' + slug).data, 'html.parser')
                 self.assertEqual(len(details.select('.amateur-bout-list li')), count)
-                self.assertIsNotNone(details.find('time', datetime='2026-12-08'))
-                self.assertEqual(len(brief_submission_cards(self.db)[slug]['bouts']), count)
+                catalog = brief_submission_cards(self.db)
+                if count:
+                    self.assertIsNotNone(details.find('time', datetime='2026-12-08'))
+                    self.assertEqual(len(catalog[slug]['bouts']), count)
+                else:
+                    self.assertNotIn(slug, catalog)
 
         catalog = brief_submission_cards(self.db)
         self.assertEqual(len(catalog['nv-lfa-248']['bouts']), 12)
