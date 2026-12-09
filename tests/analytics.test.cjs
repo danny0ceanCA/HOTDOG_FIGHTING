@@ -148,6 +148,32 @@ test('restored calendar sport and each actual switch are measured once', () => {
   assert.ok(b.window.dataLayer.filter(call => call[2]?.update).every(call => call[2].send_page_view === false));
 });
 
+test('Regional share and outreach arrivals keep campaign fields without sending arbitrary URL data', () => {
+  const data = {regionalPage: 'event', sport: 'mma', eventSlug: 'example'};
+  const id = '01234567-89ab-4cde-8123-456789abcdef';
+  const share = regional(data, {}, {
+    query: 'regional/events/example?utm_campaign=regional_share&utm_source=hotdog_share&utm_medium=shared_link&utm_content=promoter&utm_id=' + id + '&private=secret',
+    referrer: 'https://l.instagram.com/private?target=secret'
+  });
+  const [, , config] = share.window.dataLayer.find(call => call[0] === 'config');
+  const [arrival] = share.events('regional_share_visit');
+  assert.equal(config.page_location, 'https://hotdogfighting.com/regional/events/example');
+  assert.equal(config.campaign_source, 'l.instagram.com');
+  assert.equal(config.campaign_content, 'promoter');
+  assert.equal(config.campaign_id, id);
+  assert.equal(arrival.share_id, id);
+  assert.equal(arrival.share_referrer, 'l.instagram.com');
+  assert.doesNotMatch(JSON.stringify(share.window.dataLayer), /secret|private/);
+
+  const outreach = regional({regionalPage: 'calendar', sport: 'mma'}, {}, {
+    query: 'regional/mma?utm_campaign=regional_outreach&utm_source=regional_outreach&utm_medium=dm&utm_content=fighter'
+  });
+  assert.equal(outreach.window.dataLayer.find(call => call[0] === 'config')[2].campaign_name, 'regional_outreach');
+  assert.equal(outreach.events('regional_share_visit')[0].share_role, 'fighter');
+  const unrecognized = regional(data, {}, {query: 'regional/events/example?utm_campaign=unrecognized'});
+  assert.equal(unrecognized.events('regional_share_visit').length, 0);
+});
+
 test('the public state registry drives map click and state page attribution', () => {
   const stateNames = {ca: 'California', nj: 'New Jersey', co: 'Colorado'};
   for (const state of ['nj', 'co', 'ca']) {

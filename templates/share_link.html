@@ -3,6 +3,17 @@
 {% if config.INTERVIEW_PREVIEW and public_url == request.url_root.rstrip('/') ~ share_path %}{% set share_label = 'Copy local preview link' %}{% endif %}
 <div class="share-link" data-share-path="{{ share_path }}">
     <a href="{{ public_url }}">{{ share_label.removeprefix('Copy ')|capitalize }}</a>
+    {% if not config.INTERVIEW_PREVIEW and not g.private_interview_page and share_path.startswith('/regional/events/') and '/picks/' not in share_path %}
+    <label class="story-meta" hidden data-share-role-control>
+        Share as
+        <select data-share-role>
+            <option value="reader">Fan</option>
+            <option value="fighter">Fighter</option>
+            <option value="promoter">Promoter</option>
+            <option value="gym">Gym</option>
+        </select>
+    </label>
+    {% endif %}
     <button type="button" class="section-tab" hidden>{{ share_label }}</button>
     <input type="url" aria-label="Link to share" readonly hidden>
     <div class="story-meta" role="status"></div>

@@ -160,9 +160,42 @@
     function send(name, fields) {
       window.gtag('event', name, Object.assign({send_to: measurementId}, context(), fields));
     }
+    const shareRoles = ['reader', 'fighter', 'promoter', 'gym'];
+    const validShareId = value => typeof value === 'string' &&
+      /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value);
+    const params = pageUrl.searchParams;
+    const campaign = params.get('utm_campaign');
+    const source = params.get('utm_source');
+    const medium = params.get('utm_medium');
+    const role = params.get('utm_content');
+    const shareId = params.get('utm_id');
+    const copiedLink = campaign === 'regional_share' && source === 'hotdog_share' && medium === 'shared_link';
+    const outreachLink = campaign === 'regional_outreach' &&
+      ['regional_outreach', 'instagram', 'facebook', 'email'].includes(source) &&
+      ['dm', 'email', 'social'].includes(medium);
+    const referrer = referrerOrigin();
+    const referrerHost = referrer ? new URL(referrer).hostname : '';
+    const externalReferrer = referrerHost && !['hotdogfighting.com', 'www.hotdogfighting.com', pageUrl.hostname].includes(referrerHost)
+      ? referrerHost.slice(0, 100) : '';
+    const campaignFields = {};
+    if (copiedLink || outreachLink) {
+      campaignFields.campaign_name = campaign;
+      campaignFields.campaign_source = copiedLink && externalReferrer ? externalReferrer : source;
+      campaignFields.campaign_medium = medium;
+      if (shareRoles.includes(role)) campaignFields.campaign_content = role;
+      if (copiedLink && validShareId(shareId)) campaignFields.campaign_id = shareId;
+    }
     // Keep only the referring site. Paths can include private desk or invite credentials.
-    startTag(Object.assign({page_referrer: referrerOrigin()}, context()));
+    startTag(Object.assign({page_referrer: referrer}, context(), campaignFields));
     send('regional_view', {view_method: 'load'});
+    if (copiedLink || outreachLink) {
+      send('regional_share_visit', {
+        share_campaign: campaign,
+        share_role: campaignFields.campaign_content || 'unknown',
+        share_referrer: externalReferrer || 'unknown',
+        ...(campaignFields.campaign_id ? {share_id: campaignFields.campaign_id} : {})
+      });
+    }
 
     document.addEventListener('hotdog:regional-sport', event => {
       const detail = event.detail;
@@ -217,7 +250,10 @@
       const control = event.target.closest('[data-share-path]');
       const result = event.detail?.result;
       if (control && ['copied', 'fallback'].includes(result)) {
-        send('regional_share', Object.assign(targetFields(control, true), {share_result: result}));
+        const fields = Object.assign(targetFields(control, true), {share_result: result});
+        if (shareRoles.includes(event.detail.shareRole)) fields.share_role = event.detail.shareRole;
+        if (validShareId(event.detail.shareId)) fields.share_id = event.detail.shareId;
+        send('regional_share', fields);
       }
     });
 
