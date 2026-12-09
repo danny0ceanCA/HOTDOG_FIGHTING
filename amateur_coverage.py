@@ -310,6 +310,685 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'co-colorado-combat-club-35': {
+        'rego-natividad-colorado-combat-club-35': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Alex Rego and Jimi Natividad Meet at Colorado Combat Club 35',
+            'summary': (
+                'Two professional flyweights with regional experience meet in Westminster on '
+                'Dec. 18.'
+            ),
+            'body': (
+                'Alex Rego and Jimi Natividad are scheduled to meet in a professional '
+                'flyweight bout when Colorado Combat Club returns to the Rodeo Convention '
+                'Center in Westminster on Friday, Dec. 18. Both bring experience from outside '
+                'the promotion to a card that mixes professional and amateur bouts.\n\n'
+                'Rego has already fought for Colorado Combat Club. He went three rounds with '
+                'Mario Suazo at CCC 27 last December and lost a decision. Natividad, also '
+                'listed as Jhimuel Natividad, fought Oscar Garcia Jr. on a RUF MMA card in '
+                'February and lost by first-round TKO. Westminster gives both flyweights a '
+                'chance to get back in the win column on a card that also pairs Tyree '
+                'Woolfolk and Dalton Quintana at 125 pounds.\n\n'
+                'The card also has an amateur lightweight title fight between Elijah Peck and '
+                'Bruno Nicoletti. For fans following the smaller weight classes, Rego and '
+                'Natividad offer a look at the professional side of a card with prospects at '
+                'several stages of their careers.'
+            ),
+            'sources': [
+                ['Event tickets and venue',
+                 'https://www.purplepass.com/events/388453-colorado-combat-club-35-dec-18th-2026'],
+                ['Rego’s bout history',
+                 'https://mmastock.com/fighter/alex-rego'],
+                ['Natividad’s bout history',
+                 'https://www.clinchteam.com/en/player/natividad-jhimuel-uCs0uXcQ6dyx'],
+                ['Announced flyweight pairings',
+                 'https://fightplan.team/articles/colorado-combat-club-35-mountains-mayhem-and-a-massive-december-18-fight-card'],
+            ],
+        },
+        'peck-nicoletti-colorado-combat-club-35': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Elijah Peck and Bruno Nicoletti Fight for the Vacant Amateur Lightweight Belt',
+            'summary': (
+                'Peck and unbeaten Nicoletti meet for the vacant amateur lightweight title.'
+            ),
+            'body': (
+                'Colorado Combat Club has a vacant amateur lightweight championship to fill '
+                'on Dec. 18. Elijah Peck meets Bruno Nicoletti for the belt at Colorado '
+                'Combat Club 35 in Westminster. The published lineup credits Peck with a 3–1 '
+                'amateur record and Nicoletti with a 2–0 start.\n\n'
+                'Peck has four amateur MMA appearances behind him going into the title fight. '
+                'Nicoletti has competed in both MMA and Brazilian jiu-jitsu, with tournament '
+                'results listed by the International Brazilian Jiu-Jitsu Federation. The two '
+                'records tell different parts of the story. Peck has more time in amateur '
+                'MMA, while Nicoletti has competition experience outside the cage as well.\n\n'
+                'Their title fight sits on the same card as professional flyweight bouts '
+                'featuring Alex Rego and Jimi Natividad, and Tyree Woolfolk and Dalton '
+                'Quintana. The show is at the Rodeo Convention Center.'
+            ),
+            'sources': [
+                ['Colorado Combat Club 35 lineup',
+                 'https://fightplan.team/articles/colorado-combat-club-35-mountains-mayhem-and-a-massive-december-18-fight-card'],
+                ['Peck fighter brief',
+                 'https://fightplan.team/articles/elijah-peck-colorado-combat-club-lightweight-championship-opportunity-awaits'],
+                ['Nicoletti’s IBJJF results',
+                 'https://ibjjf.com/athletes/bruno-nicoletti'],
+            ],
+        },
+    },
+    'co-young-guns-boxing-2026-12-17': {
+        'troy-nash-colorado-springs-homecoming': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Troy Nash Brings His Unbeaten Record Home to Colorado Springs',
+            'summary': (
+                'The unbeaten Colorado Springs boxer makes his hometown professional debut on '
+                'Dec. 17.'
+            ),
+            'body': (
+                'Troy Nash has boxed at Madison Square Garden. On Thursday, Dec. 17, the '
+                '21-year-old will fight in Colorado Springs for the first time as a '
+                'professional. He enters at 8–0 and is listed opposite Adan Gonzales at the '
+                'Norris Penrose Event Center.\n\n'
+                'One of Nash’s eight wins came over Bryan Nabor Rodriguez in Nevada in April. '
+                'That bout went eight rounds and ended by majority decision. Nash told KKTV '
+                'he is aiming for his first stoppage win since December 2024. He also plans '
+                'to walk out to a song that reminds him of a cousin who died several years '
+                'ago.\n\n'
+                'Gonzales is listed as the opponent for the Young Guns Pro Boxing Showcase. '
+                'The local booking brings Nash back after a year in which he appeared on the '
+                'first Zuffa Boxing show and boxed in New York. His next audience includes '
+                'the people who followed him before those cards.'
+            ),
+            'sources': [
+                ['KKTV interview with Nash',
+                 'https://www.kktv.com/undefeated-boxer-troy-nash-continues-training-ahead-of-colorado-springs-fight'],
+                ['Nash–Gonzales listing',
+                 'https://fightannex.com/en/fights/2026-12-17-troy-nash-vs-adan-gonzales'],
+                ['Nevada commission result',
+                 'https://www.boxing.nv.gov/siteassets/results2/2026-results/04-05-26_Boxing_REDACTED.pdf#page=2'],
+            ],
+        },
+    },
+    'boxing-931486': {
+        'colorado-state-silver-gloves-windsor-guide': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Event guide',
+            'title': 'Colorado’s State Silver Gloves Come to Windsor',
+            'summary': (
+                'The state tournament runs Dec. 18–20 in Windsor, with separate matched bouts '
+                'on the program.'
+            ),
+            'body': (
+                'Colorado’s State Silver Gloves tournament runs Dec. 18–20 at Centennial '
+                'Leasing & Sales in Windsor. USA Boxing lists the tournament for boxers ages '
+                '8 through 17. The event also allows matched bouts for other ages as a '
+                'separate part of the weekend.\n\n'
+                'That distinction matters when reading the final program. Tournament bouts '
+                'belong to the Silver Gloves draws. A matched bout gives two boxers a contest '
+                'on the same weekend without placing them in one of those draws. Fans looking '
+                'for a particular club or boxer should check the session schedule when it is '
+                'posted, since the sanction listing gives the tournament dates rather than '
+                'individual ring times.\n\n'
+                'The Windsor tournament follows Troy Nash’s Dec. 17 professional homecoming '
+                'in Colorado Springs. For fans who want to see where local boxers get their '
+                'first competition experience, the two events offer different sides of the '
+                'sport within the same week.'
+            ),
+            'sources': [
+                ['USA Boxing’s Windsor event notice',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=931486'],
+                ['Nash’s Colorado Springs event',
+                 'https://www.kktv.com/undefeated-boxer-troy-nash-continues-training-ahead-of-colorado-springs-fight'],
+            ],
+        },
+    },
+    'ga-nfc-195': {
+        'nfc-195-battery-atlanta-january-guide': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Event guide',
+            'title': 'NFC 195 Is Set for Jan. 22 at The Battery Atlanta',
+            'summary': (
+                'National Fighting Championship returns to The Battery on Jan. 22. Individual '
+                'bouts are pending.'
+            ),
+            'body': (
+                'National Fighting Championship returns to Live! at The Battery Atlanta on '
+                'Friday, Jan. 22, for NFC 195. The promoter has announced the date and venue. '
+                'Individual opponents and bout order are pending.\n\n'
+                'The same venue hosted NFC 194 in November. Flyweight Shameek Harvey '
+                'submitted C.J. Hamilton in the second round of that main event, and Pablo '
+                'Hernandez stopped Ben Rainwater in the first round of another flyweight '
+                'bout. Kyle Zimick also took a unanimous bantamweight decision over Akeem '
+                'Bashir. Those results give returning fans a reference point for where the '
+                'promotion left off in Atlanta.\n\n'
+                'The event listing puts NFC 195 on the calendar for 6 p.m. Eastern. Fans '
+                'following a particular division can use the promoter’s event page for the '
+                'announced bout sheet as it becomes available.'
+            ),
+            'sources': [
+                ['NFC 195 event listing',
+                 'https://www.freshtix.com/events/nfc-january-22-live-at-the-battery-atlanta'],
+                ['NFC promotion calendar',
+                 'https://www.nfcfighting.com/'],
+                ['NFC 194 results',
+                 'https://www.sherdog.com/events/NFC-194-National-Fighting-Championship-194-115590'],
+            ],
+        },
+    },
+    'ga-nfc-194': {
+        'harvey-mang-nfc-194-atlanta-results': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Report',
+            'title': 'Shameek Harvey and Bruce Mang Left NFC 194 With Different Kinds of Finishes',
+            'summary': (
+                'Shameek Harvey won by submission and Bruce Mang stopped Anthony Angell in '
+                'the fourth at The Battery.'
+            ),
+            'body': (
+                'Shameek Harvey finished C.J. Hamilton in the second round of the NFC 194 '
+                'main event at The Battery Atlanta on Nov. 13. The flyweight won by '
+                'arm-triangle submission at 3:16. National Fighting Championship lists Harvey '
+                'as its professional flyweight champion.\n\n'
+                'Bruce Mang had to go into the fourth round in the featherweight title bout '
+                'earlier that night. He stopped Anthony Angell 22 seconds into the round. It '
+                'was the latest finish on a card where fellow flyweight Pablo Hernandez '
+                'stopped Ben Rainwater in the first and bantamweight T.J. Holt stopped James '
+                'Agee late in the third.\n\n'
+                'The results made NFC 194 a night worth remembering at two weights. Harvey '
+                'closed the flyweight main event by submission, while Mang’s championship '
+                'bout was the only listed contest that reached a fourth round. NFC returns to '
+                'The Battery for its next announced Atlanta show in January.'
+            ),
+            'sources': [
+                ['NFC 194 full results',
+                 'https://www.sherdog.com/events/NFC-194-National-Fighting-Championship-194-115590'],
+                ['NFC champions',
+                 'https://www.nfcfighting.com/nfcchampions'],
+                ['NFC schedule',
+                 'https://www.nfcfighting.com/'],
+            ],
+        },
+    },
+    'ga-ennis-kelly-2027-02-27': {
+        'ennis-kelly-atlanta-world-title-unification': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Jaron Ennis and Josh Kelly Bring Three World Belts to Atlanta',
+            'summary': (
+                'Ennis and Kelly meet for the WBA, WBO and IBF belts at 154 pounds on Feb. '
+                '27.'
+            ),
+            'body': (
+                'Jaron “Boots” Ennis and Josh Kelly will meet on Saturday, Feb. 27, at State '
+                'Farm Arena in Atlanta. Ennis brings the WBA and WBO super-welterweight '
+                'belts, and Kelly brings the IBF belt. The winner will hold three of the four '
+                'major titles at 154 pounds.\n\n'
+                'Ennis moved up after unifying two belts at welterweight. At 154, he stopped '
+                'Xander Zayas in the seventh round in Brooklyn to become a unified champion '
+                'in a second division. Matchroom lists the Philadelphia fighter at 36–0 with '
+                '32 knockouts.\n\n'
+                'Kelly took the IBF title from Bakhram Murtazaliev in Newcastle, then '
+                'defended against Caoimhin Agyarko in Saudi Arabia. The Atlanta fight brings '
+                'the 2016 British Olympian back to the United States, where he has previously '
+                'boxed in New York and Arizona. Matchroom lists the U.S. broadcast on TNT, '
+                'truTV and DAZN.'
+            ),
+            'sources': [
+                ['Matchroom fight announcement and fighter records',
+                 'https://www.matchroomboxing.com/news/boots-kelly-meet-in-unification-blockbuster-on-feb-27-in-atlanta/'],
+                ['State Farm Arena ticket listing',
+                 'https://www.ticketmaster.com/matchroom-boxing-usa-vs-jaron-ennis-atlanta-02-27-2027/event/0E00656DEA6747A5'],
+            ],
+        },
+    },
+    'boxing-754936': {
+        'buddy-davis-invitational-atlanta-guide': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Event guide',
+            'title': 'The Buddy Davis Invitational Brings Amateur Boxing to Atlanta in February',
+            'summary': (
+                'Atlanta hosts two days of amateur boxing at Anderson Park Gymnasium on Feb. '
+                '6–7.'
+            ),
+            'body': (
+                'Atlanta’s Buddy Davis Invitational runs Feb. 6–7 at Anderson Park Gymnasium, '
+                'according to USA Boxing. The two-day tournament is open to Georgia boxers '
+                'and other USA Boxing members. The public listing gives a Saturday noon '
+                'opening for the event and a Sunday evening close.\n\n'
+                'The invitational offers an amateur card in the same month that Atlanta hosts '
+                'a professional world-title unification between Jaron Ennis and Josh Kelly. '
+                'At the invitational, the pairings and session schedule are the details to '
+                'check before heading out. The sanction listing establishes the weekend, '
+                'while the final program will show when each division is due in the ring.\n\n'
+                'For fans who follow local gyms, an open invitational offers a chance to see '
+                'Georgia boxers against entrants from other clubs. The event falls three '
+                'weeks before the State Farm Arena show, giving Atlanta two separate boxing '
+                'dates in February.'
+            ),
+            'sources': [
+                ['USA Boxing’s Buddy Davis Invitational listing',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=754936'],
+                ['Matchroom’s February Atlanta announcement',
+                 'https://www.matchroomboxing.com/news/boots-kelly-meet-in-unification-blockbuster-on-feb-27-in-atlanta/'],
+            ],
+        },
+    },
+    'nj-cffc-163': {
+        'bobe-blockhus-cffc-163-atlantic-city': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Christian Bobe and Michael Blockhus Fight for Featherweight Gold in Atlantic City',
+            'summary': (
+                'A former amateur MMA champion meets a Minnesota college wrestler for the '
+                'Cage Fury featherweight belt.'
+            ),
+            'body': (
+                'Christian Bobe went three rounds with Adamu Isah in August and won a '
+                'unanimous decision at CFFC 159. His next Cage Fury booking is a '
+                'featherweight title fight against Michael Blockhus on Saturday, Dec. 19, at '
+                'Hard Rock Hotel & Casino in Atlantic City.\n\n'
+                'Bobe was already familiar with the regional title scene before turning '
+                'professional. He won an amateur featherweight belt with Art of War and has '
+                'competed in submission grappling. Blockhus came through college wrestling at '
+                'Minnesota after winning three Iowa high school state championships. The '
+                'Atlantic City fight brings together two athletes whose paths into '
+                'professional MMA included serious competition outside it.\n\n'
+                'The featherweight bout is part of a CFFC 163 card that also features title '
+                'matches at bantamweight and flyweight. Cage Fury lists the event at Hard '
+                'Rock Live at Etess Arena.'
+            ),
+            'sources': [
+                ['Cage Fury’s CFFC 163 lineup',
+                 'https://cagefury.squarespace.com/tickets/cage-fury-163-december-19-2026-hard-rock-casino-atlantic-city-mma-fights-show-fan-experience'],
+                ['Bobe’s professional record',
+                 'https://www.sherdog.com/fighter/Christian-Bobe-322319'],
+                ['Bobe’s grappling profile',
+                 'https://bjj.space/people/christian-bobe'],
+                ['Blockhus’s Minnesota wrestling biography',
+                 'https://gophersports.com/sports/wrestling/roster/michael-blockhus/21834'],
+            ],
+        },
+        'seibert-fischer-cffc-163-atlantic-city': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Lucas Seibert Puts His Cage Fury Momentum on the Line Against Greg Fischer',
+            'summary': (
+                'Cage Fury bantamweight champion Lucas Seibert meets Greg Fischer at Hard '
+                'Rock on Dec. 19.'
+            ),
+            'body': (
+                'Lucas Seibert won the interim CFFC bantamweight title in April by stopping '
+                'Sebastian Ruiz in the opening round in Philadelphia. Cage Fury now lists '
+                'Seibert as its bantamweight champion. He faces Greg Fischer on Dec. 19 at '
+                'CFFC 163 in Atlantic City.\n\n'
+                'Fischer has already shown he can win in Cage Fury. He took a unanimous '
+                'decision over Ricardo Fuentes at CFFC 116 and has since added a submission '
+                'win over Mo Miller at FightWorld 44. Seibert’s title win came quickly. '
+                'Fischer’s finish of Miller came in the third round, after more than two full '
+                'rounds of work.\n\n'
+                'Their fight is one of three professional title matchups on the Hard Rock '
+                'card. The same show has Christian Bobe against Michael Blockhus at '
+                'featherweight and Moshe Aladi against Xhelal Lleshi in a flyweight '
+                'unification bout.'
+            ),
+            'sources': [
+                ['Official card',
+                 'https://cagefury.squarespace.com/tickets/cage-fury-163-december-19-2026-hard-rock-casino-atlantic-city-mma-fights-show-fan-experience'],
+                ['CFFC champions',
+                 'https://cffc.tv/champions'],
+                ['Seibert’s interim title result',
+                 'https://cffc.tv/news/2026/4/18/cffc-153-results-lucas-seibert-makes-quick-work-of-sebastian-ruiz-to-claim-interim-title-calls-for-contender-series-invite'],
+                ['Fischer’s fight history',
+                 'https://fightrec.com/fighters/gr/greg-fischer.html'],
+            ],
+        },
+    },
+    'boxing-930479': {
+        'williams-edwards-forked-river-seasons-beatings': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Jahzair Williams and Michael Edwards Meet on Forked River Amateur Card',
+            'summary': (
+                'The 125-pound amateurs meet on Team Gladiator’s Dec. 12 card in Forked '
+                'River.'
+            ),
+            'body': (
+                'Jahzair Williams of Adam & Eve Boxing Clinic meets Michael Edwards of '
+                'Parabellum Boxing on Saturday, Dec. 12, at Team Gladiator’s Seasons Beatings '
+                'show in Forked River. The published amateur bout sheet lists both at 125 '
+                'pounds.\n\n'
+                'Williams has logged 19 contests on the sheet, with 13 wins. Edwards is '
+                'listed at 9–1. Both have won enough amateur bouts to bring experience into '
+                'this pairing, though Williams has nearly twice as many listed outings. The '
+                'card also pairs Team Gladiator teammates Damien Wright and Nick Murdoch, '
+                'giving the host gym an unusual matchup between boxers from the same club.\n\n'
+                'The show lists a 1 p.m. Eastern start. The posted card includes boxers from '
+                'New Jersey and visiting clubs, giving fans several chances to see how local '
+                'fighters fare against opponents outside their gyms.'
+            ),
+            'sources': [
+                ['Sanctioned event and announced bout sheet',
+                 'https://www.matchmyboxer.com/bout_sheet/5148'],
+            ],
+        },
+    },
+    'nj-brick-city-fight-night-8': {
+        'brick-city-fight-night-8-newark-guide': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Event guide',
+            'title': 'Brick City Fight Night Returns to Newark’s Robert Treat Hotel',
+            'summary': (
+                'Rising Star returns to the Robert Treat Hotel on Jan. 30 after its November '
+                'Newark show.'
+            ),
+            'body': (
+                'Rising Star Promotions has booked Brick City Fight Night Round 8 for '
+                'Saturday, Jan. 30, at Newark’s Robert Treat Hotel. It follows a November '
+                'show at the same hotel that featured Newark’s Keith Colon in the main event.\n\n'
+                'One of the most closely contested bouts on that November card belonged to '
+                'Gabriel Gerena and Rani Jalomo. Gerena won an eight-round majority decision, '
+                'moving to 10–1 according to Canvas Culture Media. A majority decision means '
+                'two judges had Gerena ahead and the third scored it even. The result gives '
+                'Newark fans a recent example of the kind of competitive regional fight the '
+                'series can deliver.\n\n'
+                'Rising Star has announced the January date and venue. The next update to '
+                'watch for is the bout sheet, which will identify the headliner and the local '
+                'prospects booked for Round 8.'
+            ),
+            'sources': [
+                ['Rising Star’s January announcement',
+                 'https://www.rspboxing.com/'],
+                ['November Newark card and Gerena result',
+                 'https://www.canvasculturemedia.com/news'],
+            ],
+        },
+    },
+    'oh-penguin-city-13': {
+        'armstrong-miller-penguin-city-13-youngstown': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Wes Armstrong and Noah Miller Headline Youngstown’s Penguin City 13',
+            'summary': (
+                'Armstrong and Miller headline the Dec. 12 Youngstown card with the amateur '
+                'heavyweight belt at stake.'
+            ),
+            'body': (
+                'Wes Armstrong and Noah Miller meet for the Made Men Promotions amateur '
+                'heavyweight title on Saturday, Dec. 12. Their bout headlines Penguin City 13 '
+                'at Penguin City Brewing Company in Youngstown.\n\n'
+                'Armstrong discussed the weight loss that preceded his start in MMA on the '
+                'Ohio-based podcast Forged in Ohio earlier this year. His amateur record '
+                'includes a submission win over Alfred Danso at American Fight Promotions. A '
+                'title in Youngstown would give him a new milestone in a career that has '
+                'already produced wins by submission, stoppage and decision.\n\n'
+                'Made Men has booked two belts on the same show. Before the heavyweights '
+                'headline, Zavier Banks and Marlon Ridley meet for the amateur light '
+                'heavyweight title. Combat Sports Now lists the live broadcast for 7 p.m. '
+                'Eastern.'
+            ),
+            'sources': [
+                ['Made Men broadcast card',
+                 'https://combatsportsnow.com/event/live-mma-at-penguin-city-brewing-company-13'],
+                ['Forged in Ohio interview with Armstrong',
+                 'https://music.amazon.co.uk/podcasts/94be5192-a4fa-45f3-ae6a-04cce1288a79/episodes/14eaf78f-44b7-4564-affd-b224fe74bb1d/forged-in-ohio-wesley-armstrong'],
+                ['Armstrong’s amateur fight record',
+                 'https://www.sherdog.com/fighter/Wesley-Armstrong-472536'],
+            ],
+        },
+        'banks-ridley-penguin-city-13-youngstown': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Zavier Banks and Marlon Ridley Meet for the Amateur Light Heavyweight Title',
+            'summary': (
+                'Banks and Ridley are scheduled for the amateur light heavyweight title on '
+                'Dec. 12.'
+            ),
+            'body': (
+                'Zavier Banks and Marlon Ridley get the co-main event at Penguin City 13 on '
+                'Dec. 12. Made Men Promotions has matched them for its amateur light '
+                'heavyweight title on the Youngstown card.\n\n'
+                'Banks earned a first-round TKO over Dillon Hill on a Michigan card in '
+                'January. Michigan’s commission recorded the finish at 1:38. Ridley has a win '
+                'over Kevin Dziubek on his amateur record from a Made Men show in Morgantown, '
+                'West Virginia, giving him experience with the promotion before this title '
+                'booking.\n\n'
+                'The two 205-pounders are scheduled to fight before Wes Armstrong and Noah '
+                'Miller meet for the amateur heavyweight championship. The co-main is its own '
+                'title fight, giving the amateur light heavyweights a featured spot on the '
+                'regional card.'
+            ),
+            'sources': [
+                ['Official broadcast card',
+                 'https://combatsportsnow.com/event/live-mma-at-penguin-city-brewing-company-13/fight-card'],
+                ['Michigan commission results for Banks',
+                 'https://www.michigan.gov/lara/-/media/Project/Websites/lara/ucc/2026-Event-results/Event-Results-11026_Redacted.pdf#page=2'],
+                ['Ridley’s amateur history',
+                 'https://www.sherdog.com/fighter/Marlon-Ridley-458357'],
+            ],
+        },
+    },
+    'oh-night-to-remember-iii': {
+        'mason-brothers-westlake-night-to-remember-iii': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Three Mason Brothers Are Billed for Westlake’s A Night to Remember III',
+            'summary': (
+                'Amir, Ibrahim and Adel Mason are billed in three divisions on the Dec. 11 '
+                'Westlake card.'
+            ),
+            'body': (
+                'Newhouse Boxing and Mason Brothers Boxing bring professional boxing to '
+                'LaCentre in Westlake on Friday, Dec. 11. The advertised lineup includes '
+                'three members of the Mason family, with Amir, Ibrahim and Adel Mason listed '
+                'in three different divisions.\n\n'
+                'The event listing has Amir at 4–1 with three knockouts at welterweight. '
+                'Ibrahim is listed at 3–0 with all three wins by stoppage at super '
+                'featherweight. Adel is listed at 3–0 with two stoppages at featherweight. '
+                'The show also lists Gavin Richard, who won his pro debut by first-round '
+                'knockout in Toledo.\n\n'
+                'The ticket listing advertises up to ten professional bouts and lists the '
+                'event from 5:30 p.m. Eastern. The draw for Cleveland-area fans is a chance '
+                'to see fighters from the same family compete at several weights on one '
+                'night.'
+            ),
+            'sources': [
+                ['Promoter’s event and fighter listings',
+                 'https://www.eventbrite.com/e/a-night-to-remember-iii-professional-boxing-at-lacentre-westlake-tickets-2002303382317'],
+                ['News 5 Cleveland’s Mason family profile',
+                 'https://www.news5cleveland.com/news/local-news/cleveland-siblings-find-success-in-boxing-making-hometown-pro-debut-this-weekend'],
+                ['Gavin Richard’s pro record',
+                 'https://fightannex.com/fighters/gavin-richard'],
+            ],
+        },
+    },
+    'boxing-930105': {
+        'alexander-father-son-zanesville-the-awakening': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'A Father and Son Share the Bill as Boxing Returns to Zanesville',
+            'summary': (
+                'Brandon and Keyshawn Alexander are scheduled for separate bouts at the '
+                'Muskingum County Fairgrounds on Dec. 19.'
+            ),
+            'body': (
+                'Brandon Alexander and Keyshawn Alexander are set to box on the same show '
+                'when The Awakening comes to the Muskingum County Fairgrounds on Saturday, '
+                'Dec. 19. WHIZ reports that the family booking accompanies Zanesville’s first '
+                'boxing show in more than half a century.\n\n'
+                'The Alexanders are father and son. Each is due to have his own bout on the '
+                'Zanesville bill. That gives the show a local story beyond the return of '
+                'boxing itself. The same audience gets to see two generations of one family '
+                'take their turns in the ring in a city that has gone decades without a show '
+                'like it.\n\n'
+                'The event announcement lists professional and amateur bouts. For local '
+                'clubs, the amateur portion puts newer boxers on the same card as experienced '
+                'pros, with the fairgrounds giving the show a venue close to home.'
+            ),
+            'sources': [
+                ['WHIZ reporting on the Alexanders and Zanesville’s return',
+                 'https://www.whiznews.com/father-and-son-step-into-squared-circle-as-the-awakening-brings-boxing-back-to-zanesville/'],
+                ['Pro-am event listing',
+                 'https://stayhappening.com/e/the-awakening-boxing-event-E2IT002WJ8Q'],
+            ],
+        },
+    },
+    'pa-247-mma-at-the-venue-9': {
+        'goss-cantolina-trilogy-north-versailles': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Ethan Goss and Richie Cantolina Take Their Rivalry Into the Pro Ranks',
+            'summary': (
+                'Cantolina won both amateur meetings. Their first pro fight headlines the '
+                'Jan. 30 North Versailles card.'
+            ),
+            'body': (
+                'Richie Cantolina and Ethan Goss fought twice as amateurs, and Cantolina won '
+                'both bouts on the judges’ cards. More than a decade later, they’re scheduled '
+                'to fight as professionals for the first time when they headline 247 MMA at '
+                'the Venue 9 on Saturday, Jan. 30, at Sunny Days Arena in North Versailles.\n\n'
+                'Goss fights out of Petersburg, Pennsylvania, and has since competed for the '
+                'PFL. The two amateur losses still give the January fight a particular '
+                'history. One was a split decision at Pinnacle FC in November 2013. Another '
+                'was a split decision at CDMMA. Fans who saw only Goss’s professional run '
+                'will get a look at a rivalry that began before either man was fighting for a '
+                'paycheck.\n\n'
+                'The listing gives the show a 7 p.m. Eastern start. Cantolina comes in with '
+                'two close decisions over Goss. The third meeting will be entered on their '
+                'professional records.'
+            ),
+            'sources': [
+                ['247 Fighting Championships event listing',
+                 'https://www.tixr.com/groups/247fighting/events/247-mma-at-the-venue-9-214677'],
+                ['Promoter’s description of the trilogy',
+                 'https://www.townplanner.com/event/899148/'],
+                ['Goss’s amateur and pro record',
+                 'https://fullfightcard.com/fighter/ethan-goss'],
+                ['PFL fighter profile',
+                 'https://pflmma.com/index.php/wt-fighter/ethan-goss'],
+            ],
+        },
+    },
+    'pa-art-of-war-50': {
+        'kennedy-foster-art-of-war-50-middleweight-title': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Mikeal Kennedy and Travis Foster Meet for the Middleweight Belt at Art of War 50',
+            'summary': (
+                'Kennedy returns to Valley Forge Casino Resort to meet Foster for the vacant '
+                'middleweight title.'
+            ),
+            'body': (
+                'Mikeal Kennedy returns to Valley Forge Casino Resort on Saturday, Dec. 12, '
+                'to meet Travis Foster for the vacant middleweight title at Art of War Cage '
+                'Fighting 50. The commission registry lists the event in King of Prussia, and '
+                'the promotion has advertised the matchup.\n\n'
+                'Kennedy won a title bout on the Art of War 48 card at the same venue in '
+                "June. Foster's pro record includes a previous appearance for Art of War "
+                'against Ian Allston. His career began in 2016, giving Kennedy a veteran '
+                'opponent for the promotion’s 50th numbered show.\n\n'
+                'Kennedy has already won a championship bout in this building. Foster has '
+                'experience on Art of War cards and years of professional competition '
+                'elsewhere. Their paths intersect in a fight that will give the promotion a '
+                'new middleweight titleholder.'
+            ),
+            'sources': [
+                ['Promoter’s matchup announcement',
+                 'https://imginn.com/p/DgG_XtXhYtC/'],
+                ['Combat Registry event details',
+                 'https://www.combatreg.com/events/ART-OF-WAR-50:b6e50a5a-c011-4c87-af3e-03737b1bc3e0'],
+                ['Art of War 48 results',
+                 'https://www.sherdog.com/events/AOW-48-Art-of-War-Cage-Fighting-48-112299'],
+                ['Foster’s record',
+                 'https://www.sherdog.com/fighter/Travis-Foster-132609'],
+            ],
+        },
+    },
+    'pa-south-philly-showdown-3': {
+        'maestre-bunch-south-philly-showdown-3': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Gabriel Maestre and Shinard Bunch Top South Philly Showdown Round 3',
+            'summary': (
+                'Former interim champion Maestre meets Trenton’s Bunch over eight rounds on '
+                'Dec. 11.'
+            ),
+            'body': (
+                'Former WBA interim champion Gabriel Maestre meets Shinard Bunch in an '
+                'eight-round welterweight bout at 2300 Arena on Friday, Dec. 11. The fight '
+                'headlines Rising Star Promotions’ third South Philly Showdown, following two '
+                'earlier shows in the city this year.\n\n'
+                'Maestre, from Barcelona, Venezuela, brings a 7–1–1 record with six '
+                'knockouts. Bunch, from Trenton, New Jersey, is listed at 22–4–1 with 18 '
+                'knockouts. Maestre has the higher title credential, while Bunch has three '
+                'times as many recorded professional fights. Philadelphia fans get to see '
+                'them over a scheduled eight rounds.\n\n'
+                'The card also features Thomas Blumenfeld, who is listed opposite Oscar '
+                'Barajas, and Kahshad Elliott, who is listed against Demarcus Layton. The '
+                'promoter lists 7 p.m. Eastern for the show at 2300 Arena.'
+            ),
+            'sources': [
+                ['Rising Star’s official matchup announcement',
+                 'https://www.rspboxing.com/'],
+                ['Maestre–Bunch records and bout listing',
+                 'https://fightannex.com/fights/2026-12-11-gabriel-maestre-vs-shinard-bunch'],
+                ['Undercard pairings',
+                 'https://fightannex.com/en/fights/later/2026-12'],
+            ],
+        },
+    },
+    'pa-brown-ramirez-payan-2027-01-09': {
+        'brown-ramirez-payan-philadelphia-2300-arena': {
+            'published_at': '2026-12-09T21:37:43+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Rasheen Brown Meets Unbeaten Andy Ramirez Payan at 2300 Arena',
+            'summary': (
+                'Brown meets an unbeaten opponent in the reported Jan. 9 super-featherweight '
+                'headliner.'
+            ),
+            'body': (
+                'Rasheen Brown is listed to face Andy Ramirez Payan at Philadelphia’s 2300 '
+                'Arena on Saturday, Jan. 9. The super-featherweight matchup gives the city '
+                'another boxing headliner less than a month after the venue hosts South '
+                'Philly Showdown.\n\n'
+                'Brown enters with 16 wins in 17 recorded bouts, ten of them by knockout. '
+                'Ramirez Payan is listed at 11–0 with nine knockouts. Brown has six more '
+                'recorded bouts, while Ramirez Payan has stopped nine of the eleven men he '
+                'has beaten. Each has ended more than half of his wins inside the distance.\n\n'
+                'The pairing is listed at 130 pounds, with Blue Corner Promotions and King’s '
+                'Promotions associated with the event. It gives Ramirez Payan a chance to '
+                'carry his unbeaten record through a headliner in Philadelphia against a '
+                'fighter with more professional rounds behind him.'
+            ),
+            'sources': [
+                ['Brown–Ramirez Payan fight listing and records',
+                 'https://fightannex.com/en/fights/2027-01-09-rasheen-brown-vs-andy-ramirez-payan'],
+                ['Promoter and weight listing',
+                 'https://betnomicsmma.com/boxing/promotions/'],
+            ],
+        },
+    },
     'az-pbc-benavidez-cieslak-2026-12-05': {
         'benavidez-cieslak-three-cruiserweight-titles-glendale': {
             'published_at': '2026-12-09T21:32:58+00:00',
