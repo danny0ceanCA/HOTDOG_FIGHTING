@@ -65,7 +65,7 @@ class AmateurCoverageTests(unittest.TestCase):
                 self.assertIsNotNone(event.select_one('[aria-labelledby="coverage-heading"]').find('a', href=story_path))
                 story = self.page(story_path)
                 self.assertIsNotNone(story.select_one(f'.article-dateline time[datetime="{published_on}"]'))
-                self.assertTrue(story.select('.story-sources a[href^="https://"]'))
+                self.assertNotIn('Reporting sources', story.article.get_text(' ', strip=True))
 
     def test_title_story_is_linked_from_card_and_mma_feed_and_opens_its_bout_poll(self):
         event = self.page(EVENT_PATH)
@@ -75,7 +75,6 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertIsNone(region.select_one('#amateur-boxing .coverage-feed').find('a', href=TITLE_STORY_PATH))
         story = self.page(TITLE_STORY_PATH)
         self.assertIsNotNone(story.select_one('.article-dateline time[datetime="2026-12-06"]'))
-        self.assertTrue(story.select('.story-sources a[href^="https://"]'))
         poll_path = story.select_one('.story-prose [data-regional-action="open_poll"]')['href']
         self.assertEqual(self.page(poll_path).h1.get_text(' ', strip=True), 'John Parreira vs. Daniel Stonefield')
 
@@ -137,7 +136,7 @@ class AmateurCoverageTests(unittest.TestCase):
     def test_regional_navigation_and_legacy_urls(self):
         home_nav = self.page('/').select_one('nav[aria-label="Main navigation"]')
         self.assertEqual([link.get_text(strip=True) for link in home_nav.select('a:not([hidden])')],
-                         ['Home', 'MMA', 'Boxing', 'Regional'])
+                         ['Home', 'Regional'])
         self.assertEqual(home_nav.find('a', string='Regional')['href'], '/regional')
         event = self.page('/amateur/events/battle-at-the-hive-5')
         self.assertEqual(event.select_one('[data-share-path]')['data-share-path'], EVENT_PATH)
@@ -193,7 +192,6 @@ class AmateurCoverageTests(unittest.TestCase):
         article = self.page(story)
         self.assertIn('UNF 37', article.h1.get_text(strip=True))
         self.assertIsNotNone(article.select_one('.article-dateline time[datetime="2026-12-06"]'))
-        self.assertIsNotNone(article.select_one('.story-sources a[href="https://www.upnextfighting.com/events/unf-37"]'))
 
     def test_promoter_announcements_and_archived_camo_lineup_show_on_event_pages(self):
         for slug, matchup in [

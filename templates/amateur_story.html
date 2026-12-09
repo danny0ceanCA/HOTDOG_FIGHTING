@@ -56,16 +56,6 @@
                 <p><a class="section-tab" href="{{ related_poll.path }}" data-regional-action="open_poll">{{ 'Who ya got? Pick' if related_poll.is_open else 'See the final picks for' }} {{ related_poll.red }} {{ 'or' if related_poll.is_open else 'vs.' }} {{ related_poll.blue }} &rarr;</a></p>
                 {% endif %}
                 {% endif %}
-                {% if article.sources %}
-                <details class="story-sources">
-                    <summary>Reporting sources</summary>
-                    <ul>
-                        {% for label, link in article.sources if link.startswith('https://') %}
-                        <li><a href="{{ link }}">{{ label }}</a></li>
-                        {% endfor %}
-                    </ul>
-                </details>
-                {% endif %}
             </div>
             {% if event %}
             <aside class="story-event" aria-label="Event details" data-regional-section="event_details">
