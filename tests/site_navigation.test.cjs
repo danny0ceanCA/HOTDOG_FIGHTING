@@ -13,7 +13,8 @@ function openPage(href, storage, mobile = false) {
     const location = new URL(href);
     location.replace = href => { location.href = href; };
     const home = {pathname: '/', setAttribute() {}, removeAttribute() {}};
-    const back = {href: href === event ? origin + '/regional/mma' : origin + '/'};
+    const back = ['/', '/regional'].includes(location.pathname) ? null
+        : {href: href === event ? origin + '/regional/mma' : origin + '/'};
     const nav = {getBoundingClientRect: () => ({top: 127}), querySelector: key => key === '[data-back]' ? back : home};
     const history = {state: null, replaceState(value) { this.state = value; }};
     const window = {history, scrollY: 0, scrollBy({top}) { this.scrollY += top; }, matchMedia: () => ({matches: mobile}),
@@ -28,15 +29,14 @@ function openPage(href, storage, mobile = false) {
     return {back, document, location, window, nav};
 }
 
-test('Back from the Boxing feed returns to the originating event board and anchor', () => {
+test('arriving at the homepage from an event consumes the navigation intent without a Back control', () => {
     const storage = new Map();
     const source = openPage(event, storage);
     const link = {href: boxing, hasAttribute: () => false};
     source.document.click({button: 0, target: {closest: () => link}});
     const destination = openPage(boxing, storage);
-    assert.equal(destination.back.href, event);
-    destination.back.onclick({button: 0, preventDefault() {}});
-    assert.equal(destination.location.href, event);
+    assert.equal(destination.back, null);
+    assert.equal(destination.location.href, boxing);
     assert.equal(storage.size, 0);
 });
 
@@ -64,7 +64,7 @@ test('Regional preserves the phone menu position and its clean URL on first arri
         page.window.scrollY = scroll;
         page.document.click({button: 0, target: {closest: () => link}});
         const arrival = openPage(href, storage, mobile);
-        assert.equal(arrival.back.href, boxing);
+        assert.equal(arrival.back, null);
         assert.equal(arrival.window.scrollY, expectedScroll);
         arrival.window.pageshow();
         assert.equal(arrival.window.scrollY, expectedScroll);

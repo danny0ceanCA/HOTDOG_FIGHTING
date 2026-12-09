@@ -17,7 +17,7 @@ class SiteNavigationTests(unittest.TestCase):
     def test_shared_pages_and_deep_links_have_internal_destinations(self):
         card = '/regional/events/battle-at-the-hive-5'
         for path, parent in [
-            ('/regional', '/'), (card, '/regional/mma'),
+            (card, '/regional/mma'),
             (card + '/stories/first-time-fan', card),
             ('/amateur/events/boxing-692278', '/regional/boxing'),
             ('/regional/friday/2026-12-11', '/regional'),
@@ -27,13 +27,13 @@ class SiteNavigationTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 nav = BeautifulSoup(response.data, 'html.parser').select_one('nav.site-nav')
                 self.assertEqual([a['href'] for a in nav.select('a')], [
-                    parent, '/', '/#fight-news', '/regional',
+                    parent, '/#fight-news', '/regional',
                 ])
                 self.assertEqual(nav.find('a', href='/#fight-news').get_text(strip=True), 'Fight News')
 
         page = BeautifulSoup(self.client.get('/').data, 'html.parser')
         self.assertIsNotNone(page.select_one('main#fight-news'))
-        self.assertEqual([a.get_text(strip=True) for a in page.select('.site-nav a:not([hidden])')],
+        self.assertEqual([a.get_text(strip=True) for a in page.select('.site-nav a')],
                          ['Home', 'Regional'])
         self.assertEqual([h.get_text(strip=True) for h in page.select('#fight-news h2')],
                          ['MMA News', 'Boxing News'])
@@ -88,13 +88,15 @@ class SiteNavigationTests(unittest.TestCase):
                     self.assertEqual(path, link['href'])
                     self.assertIsNotNone(panel.find(id=fragment))
 
-    def test_gold_map_states_and_directory_open_the_same_regional_calendars(self):
+    def test_fight_map_is_the_state_selector_and_links_to_the_regional_calendars(self):
         page = BeautifulSoup(self.client.get('/regional').data, 'html.parser')
+        self.assertEqual([(a.get_text(strip=True), a['href']) for a in page.select('.site-nav a')],
+                         [('Fight News', '/#fight-news')])
+        self.assertIsNone(page.select_one('.atlas-directory, .atlas-intro, .atlas-mobile-picker'))
         self.assertEqual(len(page.select('svg defs path[id^="shape-"]')), 50)
         self.assertEqual(len(page.select('[data-panel]:not([inert])')), 1)
         states = {a['data-pick']: a['href'] for a in page.select('.atlas-hit')}
         self.assertEqual(set(states), set(REGIONAL_STATES))
-        self.assertEqual(states, {a['data-pick']: a['href'] for a in page.select('.atlas-directory a')})
         for code, path in states.items():
             with self.subTest(state=code):
                 panel = page.select_one(f'[data-panel="{code}"]')

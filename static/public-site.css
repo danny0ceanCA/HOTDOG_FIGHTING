@@ -27,18 +27,13 @@ body.public-site {
     border-bottom: 3px double var(--hf-ink);
     background: var(--hf-surface);
 }
-/* Keep the section controls in place when Back becomes available. */
-.public-site > .site-nav .nav-back[hidden] {
-    display: inline-flex;
-    visibility: hidden;
-}
 @media (min-width: 641px) {
     .public-site > .site-nav {
         display: grid;
         grid-template-columns: 1fr repeat(4, max-content) 1fr;
     }
-    .public-site > .site-nav-regional { grid-template-columns: 1fr repeat(3, max-content) 1fr; }
-    .public-site > .site-nav-home { grid-template-columns: 1fr repeat(2, max-content) 1fr; }
+    .public-site > .site-nav-regional { grid-template-columns: 1fr repeat(2, max-content) 1fr; }
+    .public-site > .site-nav-compact { display: flex; }
     .public-site > .site-nav .nav-back { justify-self: end; }
 }
 .public-site > .site-nav a,

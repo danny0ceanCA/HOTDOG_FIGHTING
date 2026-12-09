@@ -11,8 +11,8 @@
   <main data-regional-page="map" data-sport="regional">
     <nav class="regional-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="{{ url_for('home') }}">Home</a></li><li><span aria-current="page">Regional</span></li></ol></nav>
     <header class="atlas-heading">
-      <div><p class="atlas-kicker">Regional · MMA &amp; Boxing</p><h1>The <em>Fight Map</em></h1></div>
-      <p class="atlas-intro">Pick a gold state for local fight cards, interviews and ringside coverage.</p>
+      <p class="atlas-kicker">Regional · MMA &amp; Boxing</p>
+      <h1>The <em>Fight Map</em></h1>
     </header>
     <div class="atlas-spread">
       <div class="atlas-board">
@@ -39,9 +39,6 @@
         </svg>
         <div class="atlas-map-foot" aria-hidden="true"><span>Alaska &amp; Hawaii shown as insets</span><span class="atlas-stripes"></span></div>
       </div>
-      <label class="atlas-mobile-picker" hidden>Preview a state
-        <select>{% for code, name in regional_state_names|dictsort(by='value') %}<option value="{{ code }}"{% if code == 'or' %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
-      </label>
       <div class="atlas-panels">
         {% for code, info in highlights.items() %}
         <aside class="atlas-corner" data-panel="{{ code }}" aria-label="{{ regional_state_names[code] }} highlights"{% if code != 'or' %} inert{% endif %}>
@@ -73,9 +70,6 @@
         {% endfor %}
       </div>
     </div>
-    <nav class="atlas-directory" aria-label="Regional fight scenes"><h2>Live scenes</h2>
-      <div class="atlas-directory-links">{% for code, name in regional_state_names|dictsort(by='value') %}<a data-regional-action="open_state" data-pick="{{ code }}" href="{{ scene(code) }}">{{ name }}</a>{% endfor %}</div>
-    </nav>
   </main>
 </div>
 {% endblock %}

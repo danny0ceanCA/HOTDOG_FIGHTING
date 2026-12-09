@@ -4,7 +4,7 @@
     const back = nav.querySelector('[data-back]');
     const homeLink = nav.querySelector('[data-home]');
     const home = homeLink.pathname;
-    const fallback = back.href;
+    const fallback = back?.href;
     const pendingKey = 'hotdog-nav-intent';
 
     // Keep private desk/invite URLs and form submissions out of return links.
@@ -65,13 +65,14 @@
         if (onHome) homeLink.setAttribute('aria-current', 'page');
         else homeLink.removeAttribute('aria-current');
 
+        const remembered = rememberedSource();
+        if (!back) return;
         const history = window.navigation;
         const previous = history?.currentEntry && history.entries()[history.currentEntry.index - 1];
         const previousUrl = publicUrl(previous?.url);
-        const source = rememberedSource() || previousUrl;
+        const source = remembered || previousUrl;
         const canReturn = source && source !== location.href;
         back.href = canReturn ? source : fallback;
-        back.hidden = onHome && !canReturn && !location.hash;
         back.onclick = canReturn ? (event) => {
             if (!ordinaryClick(event)) return;
             event.preventDefault();

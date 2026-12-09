@@ -6,7 +6,6 @@
   const strokes = root.querySelector('.atlas-fx');
   const shapes = new Map(Array.from(root.querySelectorAll('.atlas-hit'), link => [link.dataset.pick, link]));
   const panels = root.querySelectorAll('[data-panel]');
-  const picker = root.querySelector('.atlas-mobile-picker select');
   let active;
   function svg(tag, attrs) {
     const element = document.createElementNS(svgNS, tag);
@@ -52,16 +51,13 @@
   function selectState(code, motion = true) {
     if (active === code) return;
     active = code;
-    picker.value = code;
     const link = shapes.get(code);
     for (const panel of panels) panel.inert = panel.dataset.panel !== code;
     const d = document.getElementById('shape-' + code).getAttribute('d');
     highlight({code, d, x: Number(link.dataset.x), y: Number(link.dataset.y)}, motion);
   }
 
-  picker.parentElement.hidden = false;
-  picker.addEventListener('change', () => selectState(picker.value));
-  for (const link of root.querySelectorAll('[data-pick]')) {
+  for (const link of shapes.values()) {
     link.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'touch') selectState(link.dataset.pick);
     });
