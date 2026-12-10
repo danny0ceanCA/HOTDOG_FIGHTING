@@ -75,9 +75,10 @@ REGIONAL_SOURCES = {
         ('Florida Athletic Commission and amateur sanctioner guidance', 'https://www2.myfloridalicense.com/athletic-commission/'),
     ), (
         ('Combat Night', 'https://www.combatnight.com/'),
+        ('Gamebred Fighting Championship tickets', 'https://nitrotickets.com/gamebred'),
         ('ISKA sanctioner event listings', 'https://iskaworldhq.com/events/'),
         ('BoxLab Promotions', 'https://www.boxlabpromotions.com/new-events-1'),
-    ), 'USA Boxing import. Review professional listings, the applicable amateur sanctioner and tribal venues.'),
+    ), 'USA Boxing import. Review the commission calendar, promoter schedules, amateur sanctioners and tribal venues.'),
     'mn': StateSources('Minnesota', 'America/Chicago', (
         ('Minnesota Office of Combative Sports calendar', 'https://www.dli.mn.gov/our-areas-service/combative-sports/calendar-combative-sports-events'),
     ), (
