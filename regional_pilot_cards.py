@@ -275,9 +275,10 @@ CARDS = {
                ('Rudoleh Cameron', 'Jason DiNunzio', 'Welterweight · Prelim'))),
     'fl-gamebred-13-miami-mayhem': card(
         'fl', 'Gamebred FC 13: Miami Mayhem', '2026-12-11', 'Unlocked Wynwood, Miami, FL',
-        ('Gamebred FC official ticket listing', 'https://www.nitrotickets.com/event/1352/gamebred-fc-miami'),
+        ('Gamebred FC official event page', 'https://www.gamebredfc.com/events/miami-mayhem/'),
         sport='Pro Bare-Knuckle MMA', starts_at='2026-12-11T18:30:00-05:00',
         sources=(
+            ('Gamebred FC official ticket listing', 'https://www.nitrotickets.com/event/1352/gamebred-fc-miami'),
             ('Miami Mayhem matchup announcements',
              'https://www.mmanews.com/article/gamebred-fc-holobaugh-pena-girtz-quinones-december-11'),
             ('Gamebred 13 lineup and Grand Prix preview',
@@ -297,6 +298,13 @@ CARDS = {
                ('Alex Caceres', 'Joshua Weems', 'Featherweight'),
                ('Elvin Espinoza', 'Darrell Horcher', 'Lightweight'),
                ('Julian Lane', 'Jordan Christensen', 'Welterweight'))),
+    'fl-gamebred-miami-showdown-2027-02-05': card(
+        'fl', 'Gamebred FC: Miami Showdown — World Grand Prix Finals', '2027-02-05',
+        'Miami, FL (venue TBA)',
+        ('Gamebred FC official event page', 'https://www.gamebredfc.com/events/miami-showdown-grand-prix-world-finals/'),
+        sport='Pro Bare-Knuckle MMA',
+        note='The lightweight and heavyweight finalists will be decided at Miami Mayhem on December 11. '
+             'Gamebred has yet to publish the venue, start time, or supporting bouts.'),
     'fl-probox-kissimmee-2026-12-12': card(
         'fl', 'ProBox TV Championship Series: Lopez vs. Garcia', '2026-12-12',
         'Osceola Heritage Park Events Center, Kissimmee, FL',

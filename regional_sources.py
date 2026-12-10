@@ -75,6 +75,7 @@ REGIONAL_SOURCES = {
         ('Florida Athletic Commission and amateur sanctioner guidance', 'https://www2.myfloridalicense.com/athletic-commission/'),
     ), (
         ('Combat Night', 'https://www.combatnight.com/'),
+        ('Gamebred Fighting Championship schedule', 'https://www.gamebredfc.com/events/'),
         ('Gamebred Fighting Championship tickets', 'https://nitrotickets.com/gamebred'),
         ('ISKA sanctioner event listings', 'https://iskaworldhq.com/events/'),
         ('BoxLab Promotions', 'https://www.boxlabpromotions.com/new-events-1'),
