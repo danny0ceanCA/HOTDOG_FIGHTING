@@ -8,11 +8,70 @@ from amateur_events import PACIFIC
 from app import create_app, register_event_discussions, register_fight_sheet, register_regional_polls
 from nationwide import (
     DAY, STATES, NationwideStore, editorial_request, existing_slug, process_one, public_lineup,
-    registry_links, research_briefs, save_scan, scan,
+    matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan,
 )
+from regional_mma_sources import (COMMISSION_TABLES, commission_cards, event_detail_urls,
+                                  fightertix_cards, fightertix_lineup, rdc_cards)
 
 
 class NationwideTests(TestCase):
+    def test_minnesota_reads_table_year_and_ignores_weigh_ins(self):
+        state, label, url, columns, fmt = COMMISSION_TABLES[2]
+        html = '''<h2>January 2027</h2><table><tr><th>Date</th><th>Name</th><th>Time</th><th>Location</th></tr>
+            <tr><td>Jan. 14</td><td>MMA Weigh-ins: LFA 249</td><td>Noon</td><td>Casino</td></tr>
+            <tr><td>Jan. 15</td><td>MMA Event: LFA 249</td><td>4 p.m.</td><td>Casino</td></tr></table>'''
+        card, = commission_cards(state, label, url, columns, fmt, html)
+        self.assertEqual((card['name'], card['date']), ('LFA 249', '2027-01-15'))
+        earlier = dict(card, name='LFA 249 – Prior Lake')
+        self.assertEqual(matching_mma_card(card, {'original': ('mma', earlier)})[0], 'original')
+
+    def test_detail_index_and_structured_mma_reader_verify_host_sport_and_location(self):
+        index = 'https://example.org/events'
+        html = '''<a href="/events/coga-95">Card</a><a href="/events/coga-95?format=ical">Calendar</a>
+            <a href="https://outside.test/events/coga-96">Unrelated</a>'''
+        url, = event_detail_urls(index, r'/events/coga-[\w-]+', html)
+        self.assertEqual(url, index + '/coga-95')
+        html = '''<script type="application/ld+json">{"@type":"SportsEvent","name":"COGA 95",
+            "startDate":"2026-12-19T18:00:00-08:00","location":{"name":"Casino",
+            "address":"Suquamish, Washington, 98392\\nUnited States"}}</script>'''
+        with patch('nationwide.fetch_html', return_value=html):
+            card, = promoter_cards('wa', 'Combat Games', url, mma_names=r'COGA\s+\d+\b')
+            self.assertEqual(card['state'], 'wa')
+            self.assertEqual(list(promoter_cards('or', 'Combat Games', url, mma_names=r'COGA\s+\d+\b')), [])
+
+    def test_dot_sources_import_dated_events_and_filter_non_mma_bouts(self):
+        rdc = '''<div class="rich-text__blocks"><div class="rich-text__text">
+            RDC 29 December 12, 2026 1420 S 48th St. Springdale, AR Northwest Arkansas Convention Center
+            </div><a href="https://www.eventbrite.com/e/rdc-29-tickets-123">Tickets</a></div>'''
+        arkansas, = rdc_cards(rdc)
+        self.assertEqual((arkansas['state'], arkansas['date']), ('ar', '2026-12-12'))
+        self.assertEqual(arkansas['ticket_url'], 'https://www.eventbrite.com/e/rdc-29-tickets-123')
+
+        def fight(style):
+            return f'''<div class="fc-fight"><div class="fc-row">
+                <div class="fc-fighter"><div class="fc-name"><a>First Fighter</a></div></div>
+                <span>{style}</span><span>155 lbs</span>
+                <div class="fc-fighter"><div class="fc-name"><a>Second Fighter</a></div></div>
+                </div></div>'''
+
+        detail = '''<h1>Clash at the Coosa 5</h1><table>
+            <tr><td>Date</td><td>January 30, 2027</td></tr><tr><td>Venue</td><td>Coosa Landing</td></tr>
+            <tr><td>Location</td><td>Gadsden, Alabama 35903</td></tr></table>'''
+        detail += f'<section class="ft-fightcard">{fight("MMA")}{fight("Kickboxing")}</section>'
+        link = '<a href="/event/Clash-at-the-Coosa-5-2779">Tickets</a>'
+        pages = [f'<table><tr><td>{link}{link}</td></tr></table>', detail]
+        cards = list(fightertix_cards(lambda _: pages.pop(0)))
+        self.assertEqual([(card['state'], card['slug']) for card in cards], [('al', 'fightertix-2779')])
+        self.assertEqual(fightertix_lineup(detail), [('First Fighter', 'Second Fighter', 'MMA · 155 lbs')])
+
+        state, label, url, columns, fmt = COMMISSION_TABLES[0]
+        header = ''.join(f'<th>{cell}</th>' for cell in columns)
+        table = f'''<table><tr>{header}</tr>
+            <tr><td>2027-01-20</td><td>Local Promoter</td><td>Gary</td><td>Casino</td><td>Pro/Amateur MMA</td></tr>
+            <tr><td>2027-01-21</td><td>Boxing Promoter</td><td>Gary</td><td>Casino</td><td>Boxing</td></tr></table>'''
+        event, = commission_cards(state, label, url, columns, fmt, table)
+        self.assertEqual((event['state'], event['date']), ('in', '2027-01-20'))
+
     def setUp(self):
         root = self.enterContext(TemporaryDirectory())
         self.store = NationwideStore(Path(root) / 'regional.db', sqlite=True)

@@ -3,6 +3,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
+from html import unescape
 import json
 import logging
 import os
@@ -27,6 +28,8 @@ from nationwide_store import NationwideStore, STATES
 from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_sources import REGIONAL_SOURCES
+from regional_mma_sources import (COMMISSION_TABLES, MMA_DETAIL_INDEXES, MMA_STRUCTURED_SOURCES, RDC_URL,
+                                  commission_cards, event_detail_urls, fightertix_cards, fightertix_lineup, rdc_cards)
 from ufc_events import fetch_html
 
 
@@ -158,7 +161,7 @@ def structured_events(html):
                 yield item
 
 
-def promoter_cards(state, label, source_url):
+def promoter_cards(state, label, source_url, *, mma_names=None):
     origin = urlsplit(source_url).hostname
     items = list(structured_events(fetch_html(source_url)))
     if not items:
@@ -167,15 +170,27 @@ def promoter_cards(state, label, source_url):
         name = item.get('name', '')
         if not isinstance(name, str) or not name.strip():
             continue
-        category = ('boxing' if re.search(r'\bboxing\b', name, re.I)
-                    else 'mma' if re.search(r'\bMMA\b|mixed martial arts', name, re.I) else None)
+        name = unescape(name).strip()
+        mma = r'\bMMA\b|mixed martial arts'
+        if mma_names is not None:
+            description = BeautifulSoup(str(item.get('description', '')), 'html.parser').get_text(' ', strip=True)
+            category = 'mma' if re.search(mma, name, re.I) or re.search(mma, description, re.I) or (
+                mma_names and re.match(mma_names, name, re.I)) else None
+        else:
+            category = ('mma' if re.search(mma, name, re.I)
+                        else 'boxing' if re.search(r'\bboxing\b', name, re.I) else None)
         location = item.get('location')
         address = location.get('address') if isinstance(location, dict) else None
+        if isinstance(address, str) and mma_names is not None:
+            region = re.search(r',\s*([A-Za-z ]+),?\s+\d{5}\b', address)
+            address = {'addressRegion': region[1]} if region else None
         if not isinstance(address, dict) or not category:
             continue
-        if str(address.get('addressRegion', '')).casefold() not in (state, STATES[state].casefold()):
+        region = str(address.get('addressRegion', '')).strip().casefold()
+        card_state = next((code for code, full in STATES.items() if region in (code, full.casefold())), None)
+        if card_state is None or (state and card_state != state):
             continue
-        if str(address.get('addressCountry', 'US')).casefold() not in ('us', 'usa', 'united states'):
+        if str(address.get('addressCountry', 'US')).casefold() not in ('us', 'usa', 'united states', 'united states of america'):
             continue
         try:
             day = date.fromisoformat(str(item.get('startDate', ''))[:10])
@@ -197,8 +212,8 @@ def promoter_cards(state, label, source_url):
         ticket = offers.get('url', '') if isinstance(offers, dict) else ''
         ticket = urljoin(source_url, ticket) if isinstance(ticket, str) and ticket else ''
         ticket_url = urlsplit(ticket)
-        yield dict(slug=f'{state}-event-' + evidence_key({'source': source_url, 'id': identity})[:18],
-                   category=category, state=state, name=name, date=day.isoformat(), end_date=day.isoformat(),
+        yield dict(slug=f'{card_state}-event-' + evidence_key({'source': source_url, 'id': identity})[:18],
+                   category=category, state=card_state, name=name, date=day.isoformat(), end_date=day.isoformat(),
                    venue=venue, url=url, source=label, sport_label='MMA' if category == 'mma' else 'Boxing',
                    calendar_visible=not cancelled, details='Cancelled' if cancelled else '',
                    ticket_url=ticket if ticket_url.scheme == 'https' and ticket_url.hostname
@@ -248,6 +263,19 @@ def existing_slug(card, cards):
                                               and normalize(candidate['name']) == title):
             return slug
     return card.get('slug') or 'registry-' + identity
+
+
+def matching_mma_card(card, cards):
+    name = normalize(unescape(card['name']))
+    numbering = re.compile(r'^(?:lfa|wfc|coga|cffc|ffc|fierce fc|rdc|ignite fights|sparta)\s+\d+\b')
+    series = numbering.match(name)
+    for slug, (sport, previous) in cards.items():
+        if sport != 'mma' or previous['state'] != card['state'] or previous['date'] != card['date']:
+            continue
+        other = normalize(unescape(previous['name']))
+        if name == other or (series and (match := numbering.match(other)) and series[0] == match[0]):
+            return slug, previous
+    return None
 
 
 def curated_cards(today):
@@ -332,16 +360,24 @@ def scan(store, *, today=None):
     save_scan(store, 'existing-cards', seeded, started)
     known = store.cards()
 
-    def ingest(key, fetch):
+    def ingest(key, fetch, *, match_mma=False):
         try:
             cards = {}
             for card in fetch():
                 if not today.isoformat() <= card['date'] <= horizon:
                     continue
                 slug = existing_slug(card, known)
+                if match_mma and (matched := matching_mma_card(card, known)):
+                    slug, previous = matched
+                    if card.get('listing_only') and not previous.get('listing_only'):
+                        continue
+                    if not previous.get('listing_only') and card['url'] != previous['url']:
+                        earlier = [(previous['source'], previous['url']), *previous.get('lineup_sources', ())]
+                        card = dict(card, lineup_sources=list(dict.fromkeys(map(tuple, earlier))))
                 if slug in seeded:
                     card = {**seeded[slug], **card, 'curated': True,
-                            'lineup_sources': seeded[slug]['lineup_sources']}
+                            'lineup_sources': list(dict.fromkeys(map(tuple, (
+                                *seeded[slug]['lineup_sources'], *card.get('lineup_sources', ())))))}
                 cards[slug] = card
                 known[slug] = (card['category'], card)
             save_scan(store, key, cards, started)
@@ -371,6 +407,36 @@ def scan(store, *, today=None):
         return [card for card, _ in results if card is not None]
 
     ingest('combat-registry', registry)
+    ingest('ar: Real Deal Championship', lambda: rdc_cards(fetch_html(RDC_URL)), match_mma=True)
+    ingest('fightertix', lambda: fightertix_cards(fetch_html), match_mma=True)
+    for state, label, url, columns, fmt in COMMISSION_TABLES:
+        if '{year}' in url:
+            for year in sorted({today.year, date.fromisoformat(horizon).year}):
+                annual_url = url.format(year=year)
+                ingest(f'{state}: {label} {year}', lambda: commission_cards(
+                    state, label, annual_url, columns, fmt, fetch_html(annual_url)), match_mma=True)
+            continue
+        ingest(f'{state}: {label}', lambda: commission_cards(state, label, url, columns, fmt, fetch_html(url)),
+               match_mma=True)
+    for state, label, url, pattern in MMA_STRUCTURED_SOURCES:
+        ingest(f'mma: {label}', lambda: promoter_cards(state, label, url, mma_names=pattern), match_mma=True)
+    for state, label, url, path_pattern, name_pattern in MMA_DETAIL_INDEXES:
+        def details():
+            links = list(event_detail_urls(url, path_pattern, fetch_html(url)))
+            if not links:
+                raise ValueError('No supported event detail links')
+            readable = 0
+            for link in links[:15]:
+                try:
+                    cards = list(promoter_cards(state, label, link, mma_names=name_pattern))
+                except (OSError, ValueError):
+                    log.warning('%s event detail unavailable', label)
+                    continue
+                readable += 1
+                yield from cards
+            if not readable:
+                raise ValueError('No readable event details')
+        ingest(f'{state}: {label} event details', details, match_mma=True)
     for state, sources in REGIONAL_SOURCES.items():
         for label, url in (*sources.authority, *sources.promoters):
             if urlsplit(url).path.lower().endswith('.pdf') or urlsplit(url).hostname in (
@@ -426,6 +492,8 @@ def card_urls(card):
 def public_lineup(slug, card, *, store=None):
     if card.get('listing_only'):
         return None
+    if card.get('lineup_adapter') == 'fightertix':
+        return fightertix_lineup(fetch_html(card['url']))
     host = urlsplit(card['url']).hostname
     if host in ('camomma.org', 'www.camomma.org'):
         _, rows, _ = fetch_camo_lineup(card)
