@@ -108,7 +108,13 @@ class SiteNavigationTests(unittest.TestCase):
                 self.assertEqual(calendar.h1.get_text(' ', strip=True), panel.h2.get_text(strip=True) + ' Regional Fights')
                 self.assertEqual(calendar.select_one('.fight-map-return')['href'], '/regional')
                 self.assertEqual(bool(calendar.select_one('h1 .california-blackletter')), code == 'ca')
-                self.assertEqual(bool(panel.select_one('h2 .california-blackletter')), code == 'ca')
+                banner = panel.select_one('h2 .atlas-state-banner')
+                if code == 'ca':
+                    self.assertTrue(banner['src'].endswith('/california-ringside.webp'))
+                    with self.client.get(banner['src']) as image:
+                        self.assertEqual(image.status_code, 200)
+                else:
+                    self.assertIsNone(banner)
 
     def test_nevada_cards_stay_in_their_state_and_link_back_to_it(self):
         nevada = BeautifulSoup(self.client.get('/regional/boxing?state=nv').data, 'html.parser')

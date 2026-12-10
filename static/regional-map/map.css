@@ -45,6 +45,8 @@
 #hf-fight-atlas .atlas-corner-top { display:flex; align-items:center; justify-content:space-between; min-height:25px; gap:3px; }
 #hf-fight-atlas .atlas-postmark { display:inline-grid; place-items:center; width:33px; height:23px; border:1px solid #8f4031; transform:rotate(7deg); color:#8f4031; font:700 13px var(--mono); }
 #hf-fight-atlas .atlas-state-name { margin:3px 0 9px; font:bold clamp(27px,3.5cqw,44px)/1.05 Georgia,serif; letter-spacing:-.055em; overflow-wrap:anywhere; }
+#hf-fight-atlas .atlas-state-banner { display:block; width:100%; height:auto; margin:5px 0; }
+#hf-fight-atlas .atlas-banner-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 #hf-fight-atlas .atlas-calendar-stats { padding:8px 0 12px; border-top:2px solid var(--ink); }
 #hf-fight-atlas .atlas-calendar-stats dl { display:grid; grid-template-columns:1fr 1fr; margin:0; }
 #hf-fight-atlas .atlas-calendar-stats dl div { display:flex; flex-direction:column-reverse; align-items:flex-start; }

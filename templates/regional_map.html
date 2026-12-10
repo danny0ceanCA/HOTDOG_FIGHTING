@@ -43,7 +43,12 @@
         {% for code, info in highlights.items() %}
         <aside class="atlas-corner" data-panel="{{ code }}" aria-label="{{ regional_state_names[code] }} highlights"{% if code != 'or' %} inert{% endif %}>
           <div class="atlas-corner-top"><span class="atlas-kicker">State highlights</span><span class="atlas-postmark" aria-hidden="true">{{ code|upper }}</span></div>
-          <h2 class="atlas-state-name">{% if code == 'ca' %}<span class="california-blackletter">{{ regional_state_names[code] }}</span>{% else %}{{ regional_state_names[code] }}{% endif %}</h2>
+          <h2 class="atlas-state-name">
+            {% if code == 'ca' %}
+            <img class="atlas-state-banner" src="{{ url_for('static', filename='regional-map/california-ringside.webp') }}" width="1200" height="400" alt="">
+            <span class="atlas-banner-title">{{ regional_state_names[code] }}</span>
+            {% else %}{{ regional_state_names[code] }}{% endif %}
+          </h2>
           <div class="atlas-calendar-stats">
             <dl>{% for key, label in [('mma','MMA'),('boxing','Boxing')] %}<div><dt>{{ label }} event{{ '' if info.counts[key] == 1 else 's' }}</dt><dd>{{ info.counts[key] }}</dd></div>{% endfor %}</dl>
             <p>On our calendar · {{ today.strftime('%b') }} {{ today.day }} – {{ through.strftime('%b') }} {{ through.day }}, {{ through.year }}</p>
