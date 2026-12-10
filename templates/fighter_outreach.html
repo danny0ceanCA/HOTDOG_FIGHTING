@@ -5,6 +5,7 @@
     <p><a href="{{ url_for('fighter_briefs_submission') }}">Fighter briefs</a></p>
     <h1>Promoter outreach</h1>
     {% if event %}
+    <p><a href="{{ url_for('fighter_outreach') }}">Back to outreach</a></p>
     <p>To {{ recipient }} · <a href="{{ source }}">Contact source</a></p>
     <p>Subject {{ subject }}</p>
     <pre style="white-space:pre-wrap">{{ body }}</pre>
@@ -14,6 +15,7 @@
         <button name="action" value="sent">Record sent</button>
     </form>
     {% else %}
+    <h2>Ready to contact</h2>
     {% for card in events %}
     <form method="post">
         <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -23,6 +25,33 @@
     </form>
     {% else %}
     <p>No promoter notices are queued.</p>
+    {% endfor %}
+    <h2 id="outreach-history">Outreach history</h2>
+    {% for card in history %}
+    <article>
+        <h3><a href="{{ url_for('amateur_event_page', slug=card.event) }}">{{ card.title }}</a></h3>
+        <p>{{ card.date }} · {{ card.email }} · <a href="{{ card.source }}">Contact source</a></p>
+        <ul>
+            <li>Opened {{ card.claimed.strftime('%b %d, %Y at %I:%M %p %Z') }}</li>
+            {% if card.sent %}<li>Sent {{ card.sent.strftime('%b %d, %Y at %I:%M %p %Z') }}</li>{% endif %}
+            {% if card.replied %}<li>Reply recorded {{ card.replied.strftime('%b %d, %Y at %I:%M %p %Z') }}</li>{% endif %}
+        </ul>
+        {% if card.sent %}
+        <details>
+            <summary>{{ 'View or edit reply notes' if card.replied else 'Record a reply' }}</summary>
+            <form method="post">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <input type="hidden" name="event" value="{{ card.event }}">
+                <label>Reply notes (optional)<textarea name="note" maxlength="1000" rows="3">{{ card.note or '' }}</textarea></label>
+                <button name="action" value="reply">{{ 'Save notes' if card.replied else 'Record reply' }}</button>
+            </form>
+        </details>
+        {% elif card.open %}
+        <p><a href="{{ url_for('fighter_outreach', event=card.event) }}">Reopen unsent notice</a></p>
+        {% endif %}
+    </article>
+    {% else %}
+    <p>No outreach has been opened or sent yet.</p>
     {% endfor %}
     {% endif %}
 </main>

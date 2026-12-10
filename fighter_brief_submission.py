@@ -81,20 +81,7 @@ def register_brief_submission(app, events, get_store, upload_key_hash, get_event
         def page(**fields):
             return render_template('fighter_outreach.html', csrf=csrf, **fields), 200, headers
 
-        if request.method == 'GET':
-            queue = []
-            today = datetime.now(PACIFIC).date().isoformat()
-            for slug, _, _, raw in nationwide.outreach():
-                card = json.loads(raw)
-                if card.get('calendar_visible', True) and card['date'] >= today:
-                    queue.append(dict(event=slug, title=card['name'], date=card['date']))
-            return page(events=queue)
-        if not compare_digest(csrf.encode(), request.form.get('csrf', '').encode()):
-            abort(400)
-        slug, action = request.form.get('event', ''), request.form.get('action')
-        now = int(time())
-        if action == 'claim':
-            item = nationwide.claim_outreach(slug, now)
+        def notice(slug, item):
             if not item:
                 abort(409)
             public_url = 'https://hotdogfighting.com' + url_for('amateur_event_page', slug=slug)
@@ -104,8 +91,39 @@ def register_brief_submission(app, events, get_store, upload_key_hash, get_event
                         body=f"Hi, the Hotdog Fighting event page for {title} is live.\n\n{public_url}\n\n"
                         "Feel free to share it. We’re preparing a preview as the lineup is confirmed. "
                         "If a detail changes, reply with the updated card.")
+
+        if request.method == 'GET':
+            if slug := request.args.get('event'):
+                return notice(slug, nationwide.pending_notice(slug))
+            queue = []
+            history = []
+            today = datetime.now(PACIFIC).date().isoformat()
+            for slug, _, _, raw in nationwide.outreach():
+                card = json.loads(raw)
+                if card.get('calendar_visible', True) and card['date'] >= today:
+                    queue.append(dict(event=slug, title=card['name'], date=card['date']))
+            for slug, email, source, raw, claimed, sent, replied, note in nationwide.outreach_history():
+                card = json.loads(raw)
+                history.append(dict(event=slug, title=card['name'], date=card['date'], email=email, source=source,
+                                    claimed=datetime.fromtimestamp(claimed, PACIFIC),
+                                    sent=datetime.fromtimestamp(sent, PACIFIC) if sent is not None else None,
+                                    replied=datetime.fromtimestamp(replied, PACIFIC) if replied is not None else None,
+                                    note=note, open=card.get('calendar_visible', True) and card['date'] >= today))
+            return page(events=queue, history=history)
+        if not compare_digest(csrf.encode(), request.form.get('csrf', '').encode()):
+            abort(400)
+        slug, action = request.form.get('event', ''), request.form.get('action')
+        now = int(time())
+        if action == 'claim':
+            return notice(slug, nationwide.claim_outreach(slug, now))
         if action == 'sent' and nationwide.mark_sent(slug, now):
             return redirect(url_for('fighter_outreach'), code=303)
+        if action == 'reply':
+            note = request.form.get('note', '').strip()
+            if len(note) > 1000:
+                abort(400)
+            if nationwide.mark_replied(slug, now, note):
+                return redirect(url_for('fighter_outreach') + '#outreach-history', code=303)
         abort(409)
 
     @app.route('/fighter-briefs', methods=['GET', 'POST'])

@@ -60,6 +60,8 @@ class NationwideStore:
             db('''CREATE TABLE IF NOT EXISTS nationwide_outreach (
                 slug TEXT PRIMARY KEY, email TEXT NOT NULL, source TEXT NOT NULL,
                 claimed BIGINT, sent BIGINT)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_outreach_replies (
+                slug TEXT PRIMARY KEY, received BIGINT NOT NULL, note TEXT NOT NULL)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_features (
                 event_slug TEXT NOT NULL, story_slug TEXT NOT NULL, story TEXT NOT NULL,
                 visible INTEGER NOT NULL DEFAULT 1, pairing TEXT NOT NULL,
@@ -85,6 +87,32 @@ class NationwideStore:
             return db('''SELECT nationwide_outreach.slug, email, source, payload
                 FROM nationwide_outreach JOIN nationwide_cards USING (slug)
                 WHERE sent IS NULL AND claimed IS NULL ORDER BY day, slug''').fetchall()
+
+    def outreach_history(self):
+        with self.transaction() as db:
+            return db('''SELECT o.slug, o.email, o.source, c.payload, o.claimed, o.sent, r.received, r.note
+                FROM nationwide_outreach o JOIN nationwide_cards c ON o.slug=c.slug
+                LEFT JOIN nationwide_outreach_replies r ON o.slug=r.slug
+                WHERE o.claimed IS NOT NULL ORDER BY COALESCE(o.sent,o.claimed) DESC, o.slug''').fetchall()
+
+    def pending_notice(self, slug):
+        with self.transaction() as db:
+            row = db('''SELECT o.email, o.source, c.payload FROM nationwide_outreach o
+                JOIN nationwide_cards c ON o.slug=c.slug
+                WHERE o.slug=? AND o.claimed IS NOT NULL AND o.sent IS NULL''', (slug,)).fetchone()
+        if row:
+            email, source, payload = row
+            card = json.loads(payload)
+            today = datetime.now(ZoneInfo('America/Los_Angeles')).date().isoformat()
+            if card.get('calendar_visible', True) and card['date'] >= today:
+                return email, source, card['name']
+        return None
+
+    def mark_replied(self, slug, now, note):
+        with self.transaction(write=True) as db:
+            return db('''INSERT INTO nationwide_outreach_replies (slug, received, note)
+                SELECT slug, ?, ? FROM nationwide_outreach WHERE slug=? AND sent IS NOT NULL
+                ON CONFLICT(slug) DO UPDATE SET note=excluded.note''', (now, note, slug)).rowcount
 
     def claim_outreach(self, slug, now):
         with self.transaction(write=True) as db:

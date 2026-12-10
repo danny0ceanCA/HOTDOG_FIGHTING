@@ -1,14 +1,18 @@
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
+from flask import Flask
+from jinja2 import ChoiceLoader, DictLoader, FileSystemLoader
 
 from amateur_events import PACIFIC
 from app import create_app, register_event_discussions, register_fight_sheet, register_regional_polls
 from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
 from mma_discovery import allowed_url, fallback_cards, fetch_source
+from fighter_brief_submission import register_brief_submission
 from nationwide import (
     DAY, STATES, NationwideStore, discover_gaps, editorial_request, existing_slug, process_one, public_lineup,
     matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan, searched_card, search_lineup,
@@ -328,6 +332,47 @@ class NationwideTests(TestCase):
         self.assertIsNone(self.store.claim_outreach(self.slug, self.stamp))
         self.assertEqual(self.store.mark_sent(self.slug, self.stamp + 1), 1)
         self.assertEqual(self.store.mark_sent(self.slug, self.stamp + 2), 0)
+
+    def test_outreach_history_preserves_send_and_reply_timestamps(self):
+        save_scan(self.store, 'test', {self.slug: dict(self.card, organizer_email='office@example.org')}, self.stamp)
+        self.assertEqual(self.store.outreach_history(), [])
+        self.assertEqual(self.store.mark_replied(self.slug, self.stamp, 'Too early'), 0)
+        self.store.claim_outreach(self.slug, self.stamp)
+        self.assertEqual(self.store.outreach_history()[0][4:], (self.stamp, None, None, None))
+        self.store.mark_sent(self.slug, self.stamp + 10)
+        self.assertIsNone(self.store.pending_notice(self.slug))
+        self.store.mark_replied(self.slug, self.stamp + 20, 'Lineup update received')
+        self.store.mark_replied(self.slug, self.stamp + 30, 'Added note')
+        self.assertEqual(self.store.outreach_history()[0][4:],
+                         (self.stamp, self.stamp + 10, self.stamp + 20, 'Added note'))
+
+    def test_outreach_history_page_requires_access_and_reopens_notice(self):
+        app = Flask(__name__)
+        app.secret_key = 'test-key'
+        app.jinja_loader = ChoiceLoader([DictLoader({'base.html': '{% block content %}{% endblock %}'}),
+                                          FileSystemLoader(Path(__file__).resolve().parents[1] / 'templates')])
+        app.extensions['nationwide'] = self.store
+        app.add_url_rule('/regional/events/<slug>', 'amateur_event_page', lambda slug: slug)
+        register_brief_submission(app, {}, lambda: None, 'upload-test')
+        date = (datetime.now(PACIFIC).date() + timedelta(days=1)).isoformat()
+        save_scan(self.store, 'test', {self.slug: dict(self.card, date=date, end_date=date,
+                                                      organizer_email='office@example.org')}, self.stamp)
+        client = app.test_client()
+        route = '/fighter-briefs/outreach'
+        self.assertEqual(client.get(route).status_code, 403)
+        with client.session_transaction() as session:
+            session.update(brief_upload_scope=sha256(b'upload-test').hexdigest(), csrf='test')
+        self.assertEqual(client.post(route, data={'action': 'claim', 'event': self.slug}).status_code, 400)
+        for action in ('claim', 'sent', 'reply'):
+            response = client.post(route, data={'action': action, 'event': self.slug, 'csrf': 'test',
+                                                'note': 'Received a new fight card'})
+            self.assertEqual(response.status_code, 200 if action == 'claim' else 303)
+            if action == 'claim':
+                self.assertIn(b'Reopen unsent notice', client.get(route).data)
+                self.assertIn(b'office@example.org', client.get(route, query_string={'event': self.slug}).data)
+        response = client.get(route)
+        self.assertIn(b'Received a new fight card', response.data)
+        self.assertIn('no-store', response.headers['Cache-Control'])
 
     def test_registry_lineup_ignores_past_events_and_recap_requires_explicit_result(self):
         url = 'https://combatreg.com/events/example:570c64b8-7fe2-4407-bda8-ff047747e001'
