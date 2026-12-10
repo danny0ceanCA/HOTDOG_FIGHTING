@@ -1092,6 +1092,113 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fl-bkfc-97-hollywood': {
+        'howard-davis-elvin-brito-bkfc-97': {
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Howard Davis Returns to Hollywood Against BKFC Pioneer Elvin Brito',
+            'summary': (
+                'Davis returns after a year away to face BKFC’s first welterweight champion. '
+                'Both lost their most recent bouts to the same fighter.'
+            ),
+            'body': (
+                'Howard Davis last fought at Hard Rock Live in December 2025. He returns to the '
+                'Hollywood venue on Dec. 11 to box Elvin Brito on the BKFC 97 main card. BKFC '
+                'lists the bout at lightweight, a division Davis has fought in alongside featherweight.\n\n'
+                '## The common opponent\n\n'
+                'Florida Athletic Commission records show Ramiro Figueroa beat Davis in Hollywood '
+                'on Dec. 5, 2025. Figueroa then beat Brito by unanimous decision at BKFC 88 in Denver '
+                'on April 17. That gives Friday’s matchup a shared point of reference. The two '
+                'fights took place four months apart, and Davis has been out of competition longer.\n\n'
+                '## Brito’s early place in BKFC history\n\n'
+                'Brito first boxed for the promotion at BKFC 3. He later beat Kaleb Harris by '
+                'split decision to become its first welterweight champion. Davis joined at '
+                'BKFC 22 and has since faced former champions including Kai Stewart and Luis '
+                'Palomino. Friday pairs two fighters who have spent years on the same circuit '
+                'but took different routes to the lightweight division.\n\n'
+                'Davis and Brito are on the main card at Hard Rock Live. BKFC lists an 8 p.m. '
+                'Eastern start for that portion of the Dec. 11 broadcast.'
+            ),
+            'sources': [
+                ['Official BKFC 97 card', 'https://www.bkfc.com/events/bkfc-hollywood-3'],
+                ['Howard Davis’s BKFC profile', 'https://www.bkfc.com/fighters/howard-davis'],
+                ['Elvin Brito’s BKFC profile', 'https://www.bkfc.com/fighters/elvin-brito'],
+                ['Florida Athletic Commission’s December 2025 results',
+                 'https://www2.myfloridalicense.com/pro/sbc/documents/12-05-2025-BKFC_Promotions-Results_without_med.pdf'],
+                ['BKFC 88 Denver results', 'https://www.bkfc.com/events/bkfc-denver'],
+                ['Sports Illustrated’s BKFC 88 results',
+                 'https://www.si.com/fannation/boxing/bkfc-88-live-results-chris-camozzi-vs-esteban-rodriguez'],
+            ],
+        },
+        'francesco-ricchi-zeb-vincent-bkfc-97': {
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Francesco Ricchi Returns to Hollywood to Face Zeb Vincent at BKFC 97',
+            'summary': (
+                'The former interim middleweight champion faces Vincent at the venue where he '
+                'beat Dallas Davison last year.'
+            ),
+            'body': (
+                'Francesco Ricchi returns to Hard Rock Live on Friday for a middleweight bout '
+                'against Zeb Vincent. BKFC lists Ricchi at 7–3 and Vincent at 3–5. Both are '
+                'coming off stoppage losses, and each will be looking for his first BKFC win '
+                'of 2026.\n\n'
+                'Ricchi earned the interim middleweight title against Uly Diaz in June 2022 '
+                'and went on to face David Mundell for the undisputed title. Friday brings '
+                'him back to the Hollywood venue where he stopped Dallas Davison in the '
+                'second round in July 2025. His most recent bout took him to Rome, where '
+                'Josef Hála stopped him in the third round that October.\n\n'
+                'Vincent competed more recently, sharing the August Sturgis card with '
+                'Friday’s headliner Clay Collard. Vincent lost to Alonzo Martinez in the '
+                'second round. Collard faced Daniel Keepers on that same show, which gives '
+                'Friday’s Hollywood card two returning names from the Sturgis lineup.\n\n'
+                'BKFC lists Ricchi–Vincent on the Dec. 11 main card, scheduled to start at '
+                '8 p.m. Eastern.'
+            ),
+            'sources': [
+                ['Official BKFC 97 card', 'https://www.bkfc.com/events/bkfc-hollywood-3'],
+                ['Ricchi’s BKFC profile and title history', 'https://www.bkfc.com/fighters/francesco-ricchi'],
+                ['Florida Athletic Commission’s July 2025 results',
+                 'https://www2.myfloridalicense.com/pro/sbc/documents/07-12-2025-BKFC_Promotions-Results_without_med.pdf'],
+                ['BKFC 83 Rome results', 'https://bareknuckleheroes.com/bkfc-83-rome-camozzi-vs-sakara-results/'],
+                ['Vincent’s BKFC profile', 'https://www.bkfc.com/fighters/zeb-vincent'],
+                ['BKFC Sturgis card', 'https://www.bkfc.com/events/bkfc-fight-night-sturgis'],
+                ['Vincent’s recent results', 'https://bareandbrawl.com/network/bareknuckle/fighters/zeb-vincent/'],
+            ],
+        },
+        'bkfc-97-free-prelims-watch-guide': {
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'BKFC 97 Free Prelims and How to Watch Friday’s Hollywood Card',
+            'summary': (
+                'Two featherweight bouts and one welterweight bout are listed for the 7 p.m. '
+                'Eastern prelim broadcast. The main card follows at 8 p.m.'
+            ),
+            'body': (
+                'BKFC 97 starts Friday, Dec. 11, with three free prelims at Hard Rock Live in '
+                'Hollywood, Florida. The promotion lists the prelims for 7 p.m. Eastern '
+                '(4 p.m. Pacific) and the main card for 8 p.m. Eastern (5 p.m. Pacific).\n\n'
+                '## Who’s on the free prelims\n\n'
+                'Billy Gonzalez is scheduled to make his BKFC debut against Angelo Colon. '
+                'The other featherweight bout pairs Romain Courcier with Alex Castro. '
+                'At welterweight, Rudoleh Cameron meets Jason DiNunzio. DiNunzio went '
+                'five rounds with Quintan Foye at lightweight in Clearwater in April, '
+                'losing by unanimous decision.\n\n'
+                '## Where to watch\n\n'
+                'BKFC lists the free fights on its app and has a YouTube countdown and '
+                'free-fights stream. The official event page carries the promotion’s main-card '
+                'viewing link, and TrillerTV also lists an 8 p.m. Eastern broadcast. The '
+                'Henry–Collard main event comes later in that broadcast. Pairings and bout '
+                'order can change before fight night.'
+            ),
+            'sources': [
+                ['BKFC 97 official card and viewing links', 'https://www.bkfc.com/events/bkfc-hollywood-3'],
+                ['BKFC’s free prelim stream', 'https://www.youtube.com/watch?v=vdqL-OeEh5w'],
+                ['TrillerTV’s main-card broadcast listing',
+                 'https://www.trillertv.com/watch/bkfc-97-henry-vs-collard/2pldl/'],
+                ['Prelim reporting from Bare Knuckle Heroes', 'https://bareknuckleheroes.com/bkfc-97-fight-card-how-to-watch/'],
+                ['FIGHTMAG’s Clearwater results', 'https://www.fightmag.com/bkfc-clearwater-gaskins-vs-guymon-results/'],
+            ],
+        },
         'jessica-eye-sofia-landi-bkfc-97': {
             'published_on': '2026-12-09',
             'type': 'Report',
