@@ -1,13 +1,15 @@
 """Scoped browser submission for researched fighter briefs."""
 
-from datetime import date
+from datetime import date, datetime
 import hashlib
 import json
+from time import time
 from secrets import compare_digest, token_urlsafe
 from urllib.parse import urlsplit
 
 from flask import abort, make_response, redirect, render_template, request, session, url_for
 
+from amateur_events import PACIFIC
 from interview_storage import FighterBrief
 from regional_discussion import STORAGE_ERRORS
 
@@ -68,6 +70,44 @@ def brief_payload(raw, opponents, *, event_slug=None):
 def register_brief_submission(app, events, get_store, upload_key_hash, get_event=None):
     scope = hashlib.sha256(upload_key_hash.encode()).hexdigest()
 
+    @app.route('/fighter-briefs/outreach', methods=['GET', 'POST'])
+    def fighter_outreach():
+        nationwide = app.extensions.get('nationwide')
+        if not nationwide or session.get('brief_upload_scope') != scope:
+            abort(403)
+        headers = {'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex'}
+        csrf = session.setdefault('csrf', token_urlsafe(24))
+
+        def page(**fields):
+            return render_template('fighter_outreach.html', csrf=csrf, **fields), 200, headers
+
+        if request.method == 'GET':
+            queue = []
+            today = datetime.now(PACIFIC).date().isoformat()
+            for slug, _, _, raw in nationwide.outreach():
+                card = json.loads(raw)
+                if card.get('calendar_visible', True) and card['date'] >= today:
+                    queue.append(dict(event=slug, title=card['name'], date=card['date']))
+            return page(events=queue)
+        if not compare_digest(csrf.encode(), request.form.get('csrf', '').encode()):
+            abort(400)
+        slug, action = request.form.get('event', ''), request.form.get('action')
+        now = int(time())
+        if action == 'claim':
+            item = nationwide.claim_outreach(slug, now)
+            if not item:
+                abort(409)
+            public_url = 'https://hotdogfighting.com' + url_for('amateur_event_page', slug=slug)
+            recipient, source, title = item
+            return page(event=slug, recipient=recipient, source=source,
+                        subject=f'Your {title} page on Hotdog Fighting',
+                        body=f"Hi, the Hotdog Fighting event page for {title} is live.\n\n{public_url}\n\n"
+                        "Feel free to share it. We’re preparing a preview as the lineup is confirmed. "
+                        "If a detail changes, reply with the updated card.")
+        if action == 'sent' and nationwide.mark_sent(slug, now):
+            return redirect(url_for('fighter_outreach'), code=303)
+        abort(409)
+
     @app.route('/fighter-briefs', methods=['GET', 'POST'])
     def fighter_briefs_submission():
         catalog = events() if callable(events) else events
@@ -85,9 +125,12 @@ def register_brief_submission(app, events, get_store, upload_key_hash, get_event
                            for fighter, opponent in ((red, blue), (blue, red))]
 
         def render(error='', status=200):
+            nationwide = app.extensions.get('nationwide')
+            pending = [key for key in nationwide.pending(date.today()) if key in catalog] if nationwide and signed_in else []
             response = make_response(render_template('fighter_brief_submission.html', signed_in=signed_in,
                                                     events=catalog, slug=slug, csrf=csrf, error=error,
-                                                    roster=selected_roster, changed=changed, mismatches=mismatches), status)
+                                                    roster=selected_roster, changed=changed, mismatches=mismatches,
+                                                    pending=pending, outreach=bool(nationwide)), status)
             response.headers['Cache-Control'] = 'no-store'
             response.headers['Referrer-Policy'] = 'no-referrer'
             response.headers['X-Robots-Tag'] = 'noindex'

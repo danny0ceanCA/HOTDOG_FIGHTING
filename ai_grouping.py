@@ -60,12 +60,16 @@ def request_assignments(key, model, new_articles, existing):
     return [dict(id=int(article_id), **value) for article_id, value in result['assignments'].items()]
 
 
-def request_json(key, model, instructions, data, schema):
+def request_json(key, model, instructions, data, schema, *, max_output_tokens=6000,
+                 web_domains=(), include_usage=False):
     payload = {'model': model, 'store': False, 'instructions': instructions,
                'input': json.dumps(data),
-               'max_output_tokens': 6000,
+               'max_output_tokens': max_output_tokens,
                'text': {'format': {'type': 'json_schema', 'name': 'story_assignments',
                                    'strict': True, 'schema': schema}}}
+    if web_domains:
+        payload['tools'] = [{'type': 'web_search', 'filters': {'allowed_domains': list(web_domains)}}]
+        payload['max_tool_calls'] = 1
     req = Request('https://api.openai.com/v1/responses', data=json.dumps(payload).encode(),
                   headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'}, method='POST')
     # No automatic retries: a failed refresh must not trigger repeated paid requests.
@@ -75,7 +79,8 @@ def request_json(key, model, instructions, data, schema):
         raise ValueError('AI response did not complete')
     content = [part['text'] for item in result.get('output', []) if item.get('type') == 'message'
                for part in item.get('content', []) if part.get('type') == 'output_text']
-    return json.loads(''.join(content))
+    parsed = json.loads(''.join(content))
+    return (parsed, result.get('usage', {})) if include_usage else parsed
 
 
 def name_ai_groups(db_file):

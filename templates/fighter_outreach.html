@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Promoter outreach · Hotdog Fighting{% endblock %}
+{% block content %}
+<main>
+    <p><a href="{{ url_for('fighter_briefs_submission') }}">Fighter briefs</a></p>
+    <h1>Promoter outreach</h1>
+    {% if event %}
+    <p>To {{ recipient }} · <a href="{{ source }}">Contact source</a></p>
+    <p>Subject {{ subject }}</p>
+    <pre style="white-space:pre-wrap">{{ body }}</pre>
+    <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="event" value="{{ event }}">
+        <button name="action" value="sent">Record sent</button>
+    </form>
+    {% else %}
+    {% for card in events %}
+    <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="event" value="{{ card.event }}">
+        <span>{{ card.title }} · {{ card.date }}</span>
+        <button name="action" value="claim">Open notice</button>
+    </form>
+    {% else %}
+    <p>No promoter notices are queued.</p>
+    {% endfor %}
+    {% endif %}
+</main>
+{% endblock %}

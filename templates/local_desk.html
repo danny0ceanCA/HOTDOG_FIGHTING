@@ -45,6 +45,9 @@
         <div id="desk-nav">
             <nav class="ld-workspace-nav" aria-label="Interview desk">
                 <p class="ld-nav-label">Workspace</p>
+                {% if config.NATIONWIDE_ENABLED %}
+                <a class="ld-nav-link" href="{{ url_for('nationwide_status') }}">Nationwide coverage</a>
+                {% endif %}
                 <a class="ld-nav-link" href="{{ url_for('standalone_desk') }}"{% if view == 'standalone' %} aria-current="page"{% endif %}>{{ icon('mic') }}<span>Standalone interviews</span></a>
                 {% for anchor, label, symbol in [('overview','Overview','grid'),('fighters','Fighter roster','roster'),('briefs','Research briefs','file'),('drafts','Draft queue','edit'),('coverage','Coverage','print'),('activity','Activity','pulse')] %}
                 <a class="ld-nav-link" href="{{ desk_href(anchor) }}" data-desk-section="{{ anchor }}"{% if (view == 'desk' and anchor == 'overview') or (view == 'review' and anchor == 'drafts') %} aria-current="location"{% endif %}>

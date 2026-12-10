@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Nationwide Regional Coverage · Hotdog Fighting{% endblock %}
+{% block content %}
+<main>
+    <p><a href="{{ url_for('interview_desk') }}">Interview Desk</a></p>
+    <h1>Nationwide Regional coverage</h1>
+    {% if usage %}<p>OpenAI budget reserved in {{ usage[0] }} · ${{ '%.2f'|format(usage[1] / 1000000) }}</p>{% endif %}
+    <p>Promoter notices · {{ outreach[0] - outreach[1] }} queued · {{ outreach[1] - outreach[2] }} awaiting send confirmation · {{ outreach[2] }} sent</p>
+    <h2>Cards found for the next 60 days</h2>
+    <table>
+        <thead><tr><th scope="col">State</th><th scope="col">MMA</th><th scope="col">Boxing</th></tr></thead>
+        <tbody>{% for state, sports in state_counts.items() %}
+            <tr><td>{{ regional_state_names[state] }}</td><td>{{ sports.mma }}</td><td>{{ sports.boxing }}</td></tr>
+        {% endfor %}</tbody>
+    </table>
+    <h2>Card and article queue</h2>
+    <table>
+        <thead><tr><th scope="col">State</th><th scope="col">Sport</th><th scope="col">Status</th><th scope="col">Cards</th></tr></thead>
+        <tbody>{% for state, sport, status, count in counts %}
+            <tr><td>{{ regional_state_names[state] }}</td><td>{{ sport|upper }}</td><td>{{ status|replace('-', ' ') }}</td><td>{{ count }}</td></tr>
+        {% endfor %}</tbody>
+    </table>
+    <h2>Calendar checks</h2>
+    <table>
+        <thead><tr><th scope="col">Source</th><th scope="col">Last checked (UTC)</th><th scope="col">Status</th><th scope="col">Cards</th></tr></thead>
+        <tbody>{% for source, checked, status, count in scans %}
+            <tr><td>{{ source }}</td><td>{{ checked.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ status }}</td><td>{{ count if count is not none else '—' }}</td></tr>
+        {% endfor %}</tbody>
+    </table>
+</main>
+{% endblock %}

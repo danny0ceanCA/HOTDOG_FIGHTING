@@ -1,0 +1,47 @@
+services:
+  - type: cron
+    name: hotdog-nationwide-scan
+    runtime: python
+    region: oregon
+    plan: 0.5c-512mb
+    schedule: '0 14 * * 1'
+    buildCommand: pip install -r requirements.txt
+    startCommand: python nationwide.py scan
+    envVars:
+      - key: INTERVIEW_DATABASE_URL
+        fromService:
+          name: HOTDOG_FIGHTING
+          type: web
+          envVarKey: INTERVIEW_DATABASE_URL
+      - key: PYTHON_VERSION
+        fromService:
+          name: HOTDOG_FIGHTING
+          type: web
+          envVarKey: PYTHON_VERSION
+  - type: worker
+    name: hotdog-nationwide-editorial
+    runtime: python
+    region: oregon
+    plan: 0.5c-512mb
+    buildCommand: pip install -r requirements.txt
+    startCommand: python nationwide.py worker
+    envVars:
+      - key: INTERVIEW_DATABASE_URL
+        fromService:
+          name: HOTDOG_FIGHTING
+          type: web
+          envVarKey: INTERVIEW_DATABASE_URL
+      - key: PYTHON_VERSION
+        fromService:
+          name: HOTDOG_FIGHTING
+          type: web
+          envVarKey: PYTHON_VERSION
+      - key: OPENAI_API_KEY
+        fromService:
+          name: HOTDOG_FIGHTING
+          type: web
+          envVarKey: OPENAI_API_KEY
+      - key: NATIONWIDE_API_BUDGET_USD
+        value: '290'
+      - key: NATIONWIDE_AUTO_PUBLISH
+        value: '0'

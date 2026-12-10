@@ -1,0 +1,188 @@
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from amateur_events import PACIFIC
+from app import create_app, register_event_discussions, register_fight_sheet, register_regional_polls
+from nationwide import (
+    DAY, STATES, NationwideStore, editorial_request, existing_slug, process_one, public_lineup,
+    registry_links, research_briefs, save_scan, scan,
+)
+
+
+class NationwideTests(TestCase):
+    def setUp(self):
+        root = self.enterContext(TemporaryDirectory())
+        self.store = NationwideStore(Path(root) / 'regional.db', sqlite=True)
+        self.store.initialize()
+        self.now = datetime(2026, 12, 9, 18, tzinfo=timezone.utc)
+        self.stamp = int(self.now.timestamp())
+        self.slug = 'tx-test-card'
+        self.card = dict(slug=self.slug, state='tx', category='mma', name='Regional Test',
+                         date='2026-12-11', end_date='2026-12-11', venue='Test Arena',
+                         url='https://example.org/card', source='Official card')
+
+    def test_all_states_are_polled_and_failed_source_retains_card(self):
+        save_scan(self.store, 'tx-usab', {self.slug: self.card}, self.stamp)
+        with patch('nationwide.fetch_state_boxing', return_value=[]) as fetch, \
+                patch('nationwide.REGIONAL_SOURCES', {}), patch('nationwide.camo_cards', return_value=[]), \
+                patch('nationwide.curated_cards', return_value=[]), \
+                patch('nationwide.fetch_html', return_value='<p>No events found</p>'):
+            scan(self.store, today=self.now.date())
+        self.assertEqual(len(STATES), 50)
+        self.assertEqual({call.args[0] for call in fetch.call_args_list}, set(STATES))
+        save_scan(self.store, 'tx-usab', None, self.stamp + 10)
+        self.assertEqual(self.store.card(self.slug), ('mma', self.card))
+
+    def test_registry_duplicate_groups_same_event_and_rejects_external_links(self):
+        html = """<table><tr><td>12/11/2026</td><td>MMA</td><td>
+            <a href="https://outside.example/events/example:570c64b8-7fe2-4407-bda8-ff047747e001">Other</a>
+            <a href="/events/example:570c64b8-7fe2-4407-bda8-ff047747e001">Regional Test</a>
+            </td></tr></table>"""
+        entries = registry_links(html, self.now.date())
+        self.assertEqual(len(entries), 1)
+        card = {key: value for key, value in self.card.items() if key != 'slug'}
+        card['url'] = next(iter(entries.values()))[0]
+        self.assertEqual(existing_slug(card, {self.slug: ('mma', self.card)}), self.slug)
+
+    def test_changed_matchup_updates_same_article_and_cancellation_corrects_it(self):
+        save_scan(self.store, 'test', {self.slug: self.card}, self.stamp)
+        with patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': '1', 'OPENAI_API_KEY': ''}), \
+                patch('nationwide.public_lineup', return_value=[('Alice Red', 'Bob Blue', 'MMA')]) as lineup:
+            self.assertTrue(process_one(self.store, now=self.stamp))
+            first = self.store.articles(self.slug)[self.slug]['regional-card-preview']
+            self.assertFalse(process_one(self.store, now=self.stamp))
+            lineup.return_value = [('Alice Red', 'Casey Blue', 'MMA')]
+            self.assertTrue(process_one(self.store, now=self.stamp + DAY))
+            changed = self.store.articles(self.slug)[self.slug]['regional-card-preview']
+            self.assertIn('Casey Blue', changed['body'])
+            self.assertNotIn('Bob Blue', changed['body'])
+            self.assertEqual(changed['published_at'], first['published_at'])
+            save_scan(self.store, 'test', {self.slug: dict(self.card, calendar_visible=False)}, self.stamp + DAY + 1)
+            self.assertTrue(process_one(self.store, now=self.stamp + DAY + 1))
+            self.assertIn('cancelled', self.store.articles(self.slug)[self.slug]['regional-card-preview']['body'])
+
+    def test_cancellation_survives_lower_authority_scan_until_source_reinstates(self):
+        save_scan(self.store, 'promoter', {self.slug: self.card}, self.stamp)
+        with patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': '1', 'OPENAI_API_KEY': ''}), \
+                patch('nationwide.public_lineup', return_value=[('Alice Red', 'Bob Blue', '')]):
+            process_one(self.store, now=self.stamp)
+        save_scan(self.store, 'promoter', {self.slug: dict(self.card, calendar_visible=False)}, self.stamp + 1)
+        save_scan(self.store, 'existing-cards', {self.slug: self.card}, self.stamp + 2)
+        save_scan(self.store, 'registry', {self.slug: dict(self.card, calendar_visible=True)}, self.stamp + 3)
+        self.assertFalse(self.store.card(self.slug)[1]['calendar_visible'])
+        self.assertIn('cancelled', self.store.articles(self.slug)[self.slug]['regional-card-preview']['body'])
+        save_scan(self.store, 'promoter', {self.slug: dict(self.card, calendar_visible=True)}, self.stamp + 4)
+        self.assertTrue(self.store.card(self.slug)[1]['calendar_visible'])
+
+    def test_empty_confirmed_lineup_withdraws_bouts_but_an_outage_preserves_them(self):
+        card = dict(self.card, url='https://camomma.org/events/test')
+        save_scan(self.store, 'test', {self.slug: card}, self.stamp)
+        evidence = [dict(red='Alice Red', blue='Bob Blue')]
+        with patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': '1', 'OPENAI_API_KEY': ''}), \
+                patch('nationwide.fetch_camo_lineup', side_effect=[(self.slug, lineup, None)
+                      for lineup in (evidence, None, [])]):
+            process_one(self.store, now=self.stamp)
+            with self.store.transaction(write=True) as db:
+                db('''INSERT INTO nationwide_features(event_slug,story_slug,story,pairing) VALUES (?,?,?,?)''',
+                   (self.slug, 'fighter-profile', '{}', '["Alice Red", "Bob Blue"]'))
+            process_one(self.store, now=self.stamp + DAY // 4 + DAY)
+            self.assertEqual(self.store.lineup(self.slug)[0]['red'], 'Alice Red')
+            self.assertIn('fighter-profile', self.store.articles(self.slug)[self.slug])
+            process_one(self.store, now=self.stamp + DAY + DAY // 2)
+            self.assertEqual(self.store.lineup(self.slug), [])
+            articles = self.store.articles(self.slug)[self.slug]
+            self.assertNotIn('fighter-profile', articles)
+            article = articles['regional-card-preview']
+            self.assertNotIn('Alice Red', article['body'])
+            self.assertIn('lineup', article['body'])
+
+    def test_outreach_drops_withdrawn_contact_and_will_not_claim_cancelled_card(self):
+        save_scan(self.store, 'promoter', {self.slug: dict(self.card, organizer_email='office@example.org')}, self.stamp)
+        save_scan(self.store, 'promoter', {self.slug: dict(self.card, organizer_email='')}, self.stamp + 1)
+        self.assertFalse(self.store.outreach())
+        save_scan(self.store, 'promoter', {self.slug: dict(self.card, organizer_email='office@example.org')},
+                  self.stamp + 2)
+        save_scan(self.store, 'promoter', {self.slug: dict(self.card, calendar_visible=False)}, self.stamp + 3)
+        self.assertFalse(self.store.outreach())
+        self.assertIsNone(self.store.claim_outreach(self.slug, self.stamp + 4))
+
+    def test_budget_refuses_paid_call_when_cap_is_reached(self):
+        with patch.dict('os.environ', {'NATIONWIDE_API_BUDGET_USD': '1', 'OPENAI_API_KEY': 'test-key'}), \
+                patch('nationwide.request_json', return_value={'ok': True}) as call:
+            from datetime import datetime
+            month = datetime.now(timezone.utc).strftime('%Y-%m')
+            with self.store.transaction(write=True) as db:
+                db('INSERT INTO nationwide_api_budget VALUES (?,?)', (month, 999999))
+            self.assertIsNone(editorial_request(self.store, 'gpt-6.2-sol', 'test', {}, {}))
+            call.assert_not_called()
+
+    def test_outreach_is_claimed_once_and_contact_stays_private(self):
+        save_scan(self.store, 'test', {self.slug: dict(self.card, organizer_email='office@example.org')}, self.stamp)
+        self.assertNotIn('organizer_email', self.store.card(self.slug)[1])
+        self.assertEqual(self.store.claim_outreach(self.slug, self.stamp)[0], 'office@example.org')
+        self.assertIsNone(self.store.claim_outreach(self.slug, self.stamp))
+        self.assertEqual(self.store.mark_sent(self.slug, self.stamp + 1), 1)
+        self.assertEqual(self.store.mark_sent(self.slug, self.stamp + 2), 0)
+
+    def test_registry_lineup_ignores_past_events_and_recap_requires_explicit_result(self):
+        url = 'https://combatreg.com/events/example:570c64b8-7fe2-4407-bda8-ff047747e001'
+        card = dict(self.card, url=url)
+        lineup = ('<div class="event--main-fight"><a href="/fighters/red">Alice Red</a>'
+                  '<a href="/fighters/blue">Bob Blue</a><div class="col-sm-10">{result}</div></div>'
+                  '<aside>Another Red vs. Someone Blue</aside>')
+        save_scan(self.store, 'registry', {self.slug: card}, self.stamp)
+        with patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': '1', 'OPENAI_API_KEY': ''}), \
+                patch('nationwide.fetch_html', return_value=lineup.format(
+                    result='Fight is scheduled for 3 rounds. (Bantamweight Division)')) as fetch:
+            self.assertEqual(public_lineup(self.slug, card), [('Alice Red', 'Bob Blue',
+                             '3 scheduled rounds · Bantamweight Division')])
+            process_one(self.store, now=self.stamp)
+            process_one(self.store, now=self.stamp + 3 * DAY)
+            self.assertNotIn('fight-results', self.store.articles(self.slug)[self.slug])
+            fetch.return_value = lineup.format(result='Bob Blue defeated Alice Red by KO at 00:32 of Round 1')
+            process_one(self.store, now=self.stamp + 4 * DAY)
+            recap = self.store.articles(self.slug)[self.slug]['fight-results']
+            self.assertIn('Bob Blue defeated Alice Red', recap['body'])
+            self.assertNotIn('Someone Blue', recap['body'])
+
+    def test_research_requires_source_text_and_reuses_verified_excerpts(self):
+        bouts = [('Alice Red', 'Bob Blue', '')]
+        excerpt = 'Alice Red won the regional tournament last year.'
+        brief = {'fighter': 'Alice Red', 'excerpt': excerpt, 'url': self.card['url']}
+        bogus = {'fighter': 'Bob Blue', 'excerpt': 'Bob Blue won a tournament in Texas.', 'url': 'https://other.test/'}
+        with patch('nationwide.editorial_request', return_value={'briefs': [brief, bogus]}) as model, \
+                patch('nationwide.fetch_html', return_value=f'<p>{excerpt}</p>') as fetch:
+            initial = research_briefs(self.store, self.card, bouts, {}, self.stamp)
+            cached = research_briefs(self.store, self.card, bouts, {}, self.stamp + DAY)
+        self.assertEqual(len(initial), 1)
+        self.assertEqual(initial[0][1:3], (excerpt, self.card['url']))
+        self.assertEqual(cached[0][1:3], [excerpt, self.card['url']])
+        model.assert_called_once()
+        fetch.assert_called_once_with(self.card['url'])
+
+    def test_new_state_event_and_published_story_are_public(self):
+        now = datetime.now(PACIFIC)
+        day = (now.date() + timedelta(days=2)).isoformat()
+        slug = 'wy-test-card'
+        card = dict(self.card, slug=slug, state='wy', date=day, end_date=day,
+                    ticket_url='https://example.org/tickets')
+        save_scan(self.store, 'fixture', {slug: card}, int(now.timestamp()))
+        with patch.dict('os.environ', {'NATIONWIDE_ENABLED': '1', 'NATIONWIDE_AUTO_PUBLISH': '1',
+                                     'OPENAI_API_KEY': ''}), \
+                patch('app.NationwideStore', return_value=self.store), \
+                patch('app.register_event_discussions', side_effect=lambda app, _: register_event_discussions(app, '')), \
+                patch('app.register_regional_polls', side_effect=lambda app, _: register_regional_polls(app, '')), \
+                patch('app.register_fight_sheet', side_effect=lambda app, _: register_fight_sheet(app, '')), \
+                patch('nationwide.public_lineup', return_value=[('Alice Red', 'Bob Blue', '')]):
+            app = create_app(self.store.database.with_name('news.db'), discussion_database_url='fixture')
+            process_one(self.store, now=int(now.timestamp()))
+        client = app.test_client()
+        self.assertIn(b'Wyoming Regional', client.get('/regional').data)
+        self.assertIn(b'Regional Test', client.get('/regional/mma?state=wy').data)
+        self.assertIn(b'data-regional-action="ticket_click"', client.get(f'/regional/events/{slug}').data)
+        story = client.get(f'/regional/events/{slug}/stories/regional-card-preview')
+        self.assertEqual(story.status_code, 200)
+        self.assertIn(b'Alice Red vs. Bob Blue', story.data)

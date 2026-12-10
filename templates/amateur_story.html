@@ -37,7 +37,7 @@
         <div class="story-columns">
             <div class="story-prose">
                 {% if article.summary %}<p class="story-lead">{{ article.summary }}</p>{% endif %}
-                {% for paragraph in (article.body or '').replace('\r\n', '\n').split('\n\n') if paragraph.strip() %}
+                {% for paragraph in (article.body or '').replace('\r\n', '\n').split('\n\n') if paragraph.strip() and paragraph.strip() != article.summary %}
                     {% if paragraph.strip().startswith('“') and paragraph.strip().endswith('”') %}
                     <blockquote>{{ paragraph.strip() }}</blockquote>
                     {% elif paragraph.strip().startswith('## ') %}
@@ -46,6 +46,12 @@
                     <p>{{ paragraph.strip() }}</p>
                     {% endif %}
                 {% endfor %}
+                {% if article.sources %}
+                <h2>Sources</h2>
+                <ul>{% for label, link in article.sources %}
+                    <li><a href="{{ link }}" rel="noopener">{{ label }}</a></li>
+                {% endfor %}</ul>
+                {% endif %}
                 {% if article.prompts %}
                 <h2>Interview questions</h2>
                 <ol>{% for question in article.prompts %}<li>{{ question }}</li>{% endfor %}</ol>

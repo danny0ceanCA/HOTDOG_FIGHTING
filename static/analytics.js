@@ -222,7 +222,7 @@
       }
       return fields;
     }
-    const actions = ['open_state', 'open_event', 'open_article', 'open_interview', 'open_fight_sheet', 'open_poll', 'official_card', 'jump_section',
+    const actions = ['open_state', 'open_event', 'open_article', 'open_interview', 'open_fight_sheet', 'open_poll', 'official_card', 'ticket_click', 'jump_section',
       'site_navigation', 'comment_page'];
     const sections = ['navigation', 'masthead', 'interviews', 'upcoming', 'past', 'discussion',
       'coverage', 'lineup', 'event_details'];
@@ -231,7 +231,7 @@
       const link = event.target.closest('a[data-regional-action]');
       if (!link || !actions.includes(link.dataset.regionalAction)) return;
       const action = link.dataset.regionalAction;
-      const fields = ['open_event', 'open_article', 'open_interview', 'open_poll', 'official_card'].includes(action)
+      const fields = ['open_event', 'open_article', 'open_interview', 'open_poll', 'official_card', 'ticket_click'].includes(action)
         ? targetFields(link, action === 'open_article' || action === 'open_interview') : {};
       if (action === 'open_state' && Object.hasOwn(stateNames, link.dataset.pick)) {
         fields.target_state = link.dataset.pick;

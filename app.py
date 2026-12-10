@@ -21,6 +21,7 @@ from amateur_events import (
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from regional_map import STATE_SHAPES, state_highlights
 from regional_editorial import public_articles, publication_time, published_catalog
+from nationwide_store import NationwideStore, STATES
 from fight_sheet import register_fight_sheet
 from friday_editions import refresh_weekend_edition
 from regional_discussion import discussion_page, register_event_discussions
@@ -97,6 +98,14 @@ def create_app(db_file=None, discussion_database_url=None):
     init_coverage(app.config['DB_FILE'])
     init_amateur_events(app.config['DB_FILE'])
     regional_database = os.getenv('INTERVIEW_DATABASE_URL', '') if discussion_database_url is None else discussion_database_url
+    state_names = REGIONAL_STATES
+    if regional_database and os.getenv('NATIONWIDE_ENABLED') == '1':
+        nationwide = NationwideStore(regional_database)
+        nationwide.initialize()
+        app.extensions['nationwide'] = nationwide
+        app.config['NATIONWIDE_ENABLED'] = True
+        state_names = STATES
+        app.jinja_env.globals['regional_state_names'] = state_names
     register_event_discussions(app, regional_database)
     register_regional_polls(app, regional_database)
     register_fight_sheet(app, regional_database)
@@ -119,6 +128,8 @@ def create_app(db_file=None, discussion_database_url=None):
         if state != 'ca':
             keys = NEVADA_CALENDAR_KEYS if state == 'nv' else (state + '-usab',)
             slugs.update(card['slug'] for key in keys for card in imported.get(key, ()))
+        if 'nationwide_cards' in g:
+            slugs.update(slug for slug, (_, card) in g.nationwide_cards.items() if card['state'] == state)
         for slug in slugs:
             event = regional_event(db_file, slug)
             if event and event['calendar_visible'] and event['state'] == state:
@@ -136,6 +147,8 @@ def create_app(db_file=None, discussion_database_url=None):
                                   end_date=date.fromisoformat(card.get('end_date', card['date'])))
                              for card in imported[name]]
                 cards = [dict(card, slug=card_slug(name, card['url'])) for card in cards]
+                if 'nationwide_cards' in g:
+                    cards = [card for card in cards if card['slug'] not in g.nationwide_cards]
                 imported_slugs = {card['slug'] for card in cards}
                 cards.extend(card for card in state_cards[name] if card['slug'] not in imported_slugs)
                 if 'local_regional_cards' in app.extensions:
@@ -149,15 +162,19 @@ def create_app(db_file=None, discussion_database_url=None):
     @app.get('/regional/<sport>')
     def amateur(sport='mma'):
         state = request.args.get('state', 'ca')
-        if sport not in AMATEUR_EVENTS or state not in REGIONAL_STATES:
+        if sport not in AMATEUR_EVENTS or state not in state_names:
             abort(404)
         today = datetime.now(PACIFIC).date()
         horizon = calendar_horizon(today)
         db_file = app.config['DB_FILE']
         imported = cached_amateur_events(db_file)
+        if nationwide := app.extensions.get('nationwide'):
+            g.nationwide_cards = nationwide.cards()
+            g.nationwide_lineups = nationwide.lineups()
+            g.nationwide_articles = nationwide.articles()
         if request.path == '/regional' and 'state' not in request.args:
             highlights = {}
-            for code in REGIONAL_STATES:
+            for code in state_names:
                 cards = regional_calendar_cards(db_file, imported, code)
                 highlights[code] = state_highlights(db_file, cards, today, horizon)
             return render_template('regional_map.html', highlights=highlights, shapes=STATE_SHAPES,
@@ -207,7 +224,7 @@ def create_app(db_file=None, discussion_database_url=None):
                 category, title = events[slug]
                 calendars[category]['coverage'].append(dict(story, event_title=title))
         return render_template('amateur.html', sport=sport, calendars=calendars,
-                               regional_state=state, state_name=REGIONAL_STATES[state],
+                               regional_state=state, state_name=state_names[state],
                                horizon=horizon)
 
     @app.get('/amateur/events/<slug>/stories/<story_slug>')

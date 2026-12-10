@@ -123,6 +123,9 @@
                 <h3>Amateur bouts</h3>
                 {% endif %}
                 <a class="lineup-source" href="{{ event.official_url }}" data-regional-action="official_card">{{ event.source }} &rarr;</a>
+                {% if event.ticket_url and event.calendar_visible %}
+                <a class="lineup-source" href="{{ event.ticket_url }}" data-regional-action="ticket_click">Tickets &rarr;</a>
+                {% endif %}
                 {% for label, url in event.lineup_sources|default([]) %}
                 <a class="lineup-source" href="{{ url }}" data-regional-action="official_card">{{ label }} &rarr;</a>
                 {% endfor %}

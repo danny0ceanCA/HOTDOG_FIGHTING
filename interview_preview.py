@@ -25,7 +25,7 @@ from waitress import serve
 
 from ai_grouping import settings
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, LEGACY_INTERVIEW_PAIRS, event_bout_lineup
-from amateur_events import brief_submission_cards, cached_amateur_lineup, regional_event, research_bouts
+from amateur_events import PACIFIC, brief_submission_cards, cached_amateur_lineup, regional_event, research_bouts
 from fighter_brief_submission import register_brief_submission
 from interview_articles import process_articles, queue_article, timestamp
 from interview_desk import card_dashboard, recorded_time, time_label
@@ -75,7 +75,7 @@ def fighter_pair_guard(fighter, opponent):
 PRIVATE_ENDPOINTS = {
     'interview_login', 'interview_logout', 'interview_desk', 'interview_invites',
     'interview_accept', 'record_demo_open', 'interview_questions', 'interview_checkpoint', 'interview_voice_session',
-    'interview_thanks', 'interview_demo_thanks', 'interview_review', 'fighter_briefs_submission',
+    'interview_thanks', 'interview_demo_thanks', 'interview_review', 'fighter_briefs_submission', 'fighter_outreach',
     'event_comment_queue', 'review_event_comment',
     'desk_articles', 'desk_article_new', 'desk_article_edit', 'desk_article_preview',
 }
@@ -371,6 +371,28 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     def require_owner():
         if not owner_signed_in():
             abort(403)
+
+    @app.get('/interview-desk/nationwide')
+    def nationwide_status():
+        require_owner()
+        nationwide = app.extensions.get('nationwide')
+        if not nationwide:
+            abort(404)
+        today = datetime.now(PACIFIC).date()
+        with nationwide.transaction() as db:
+            counts = db('''SELECT state,sport,status,COUNT(*) FROM nationwide_cards
+                WHERE day>=? AND day<=? GROUP BY state,sport,status ORDER BY state,sport,status''',
+                (today.isoformat(), (today + timedelta(days=60)).isoformat())).fetchall()
+            usage = db('SELECT month,reserved FROM nationwide_api_budget ORDER BY month DESC LIMIT 1').fetchone()
+            outreach = db('''SELECT COUNT(*),COUNT(claimed),COUNT(sent) FROM nationwide_outreach''').fetchone()
+        scans = [(source, datetime.fromtimestamp(checked, timezone.utc), status, count)
+                 for source, checked, status, count in nationwide.scans()]
+        state_counts = {code: {'mma': 0, 'boxing': 0} for code in app.jinja_env.globals['regional_state_names']}
+        for state, sport, status, count in counts:
+            if status != 'cancelled':
+                state_counts[state][sport] += count
+        return render_template('nationwide_status.html', scans=scans, counts=counts, usage=usage,
+                               state_counts=state_counts, outreach=outreach)
 
     @app.get('/interview-desk/<slug>/share-kit/<key>')
     def interview_share_kit(slug, key):

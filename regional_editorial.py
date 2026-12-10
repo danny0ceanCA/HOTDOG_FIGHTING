@@ -127,6 +127,13 @@ class LocalArticles:
 
 def published_catalog():
     store = current_app.extensions.get('local_articles') if has_app_context() else None
+    if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
+        catalog = store.public() if store else ARTICLES_BY_EVENT
+        g.regional_articles = {slug: dict(stories) for slug, stories in catalog.items()}
+        all_articles = g.nationwide_articles if 'nationwide_articles' in g else nationwide.articles()
+        for slug, stories in all_articles.items():
+            g.regional_articles.setdefault(slug, {}).update(stories)
+        return g.regional_articles
     if store is None:
         return ARTICLES_BY_EVENT
     g.regional_articles = store.public()
@@ -135,6 +142,14 @@ def published_catalog():
 
 def public_articles(slug):
     store = current_app.extensions.get('local_articles') if has_app_context() else None
+    if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
+        if 'regional_articles' not in g:
+            g.regional_articles = {}
+        if slug not in g.regional_articles:
+            seeds = store.public(slug)[slug] if store else ARTICLES_BY_EVENT.get(slug, {})
+            shared = g.nationwide_articles if 'nationwide_articles' in g else nationwide.articles(slug)
+            g.regional_articles[slug] = {**seeds, **shared.get(slug, {})}
+        return g.regional_articles[slug]
     if store is None:
         return ARTICLES_BY_EVENT.get(slug, {})
     if 'regional_articles' not in g:

@@ -52,6 +52,7 @@
     {% elif view == 'desk_empty' %}
     <h1>Interview desk</h1>
     <p>No Regional cards have a confirmed bout lineup yet. Cards appear here when their matchups are available.</p>
+    {% if config.NATIONWIDE_ENABLED %}<p><a href="{{ url_for('nationwide_status') }}">Nationwide coverage status</a></p>{% endif %}
     <p><a href="{{ url_for('standalone_desk') }}">Create a standalone interview</a></p>
     <p><a href="{{ url_for('amateur') }}">View the Regional calendar</a></p>
     {% elif view == 'comments' %}

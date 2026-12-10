@@ -1,0 +1,140 @@
+"""Shared storage for Regional event discovery and publication."""
+from contextlib import closing, contextmanager
+from datetime import datetime
+import json
+import sqlite3
+from zoneinfo import ZoneInfo
+
+import psycopg
+
+
+STATES = dict(zip(
+    'al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy'.split(),
+    'Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming'.split('|'),
+    strict=True,
+))
+
+
+class NationwideStore:
+    def __init__(self, database, *, sqlite=False):
+        self.database = database
+        self.sqlite = sqlite
+
+    @contextmanager
+    def transaction(self, *, write=False):
+        if self.sqlite:
+            with closing(sqlite3.connect(self.database, timeout=10)) as conn, conn:
+                if write:
+                    conn.execute('BEGIN IMMEDIATE')
+                yield conn.execute
+        else:
+            with psycopg.connect(self.database, connect_timeout=5) as conn:
+                yield lambda query, params=(): conn.execute(query.replace('?', '%s'), params)
+
+    def initialize(self):
+        with self.transaction(write=True) as db:
+            if not self.sqlite:
+                db("SELECT pg_advisory_xact_lock(172840911)")
+            db('''CREATE TABLE IF NOT EXISTS nationwide_scans (
+                source TEXT PRIMARY KEY, checked BIGINT NOT NULL, status TEXT NOT NULL, count INTEGER)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_cards (
+                slug TEXT PRIMARY KEY, state TEXT NOT NULL, sport TEXT NOT NULL, day TEXT NOT NULL,
+                payload TEXT NOT NULL, fingerprint TEXT NOT NULL, checked BIGINT NOT NULL,
+                next_check BIGINT NOT NULL, lease TEXT, lease_until BIGINT, status TEXT NOT NULL,
+                story TEXT, published_at TEXT, attempts INTEGER NOT NULL DEFAULT 0)''')
+            db('''CREATE INDEX IF NOT EXISTS nationwide_due
+                ON nationwide_cards(status, next_check, day)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_api_budget (
+                month TEXT PRIMARY KEY, reserved INTEGER NOT NULL)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_lineups (
+                slug TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, lineup TEXT NOT NULL, first_seen BIGINT NOT NULL)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_outreach (
+                slug TEXT PRIMARY KEY, email TEXT NOT NULL, source TEXT NOT NULL,
+                claimed BIGINT, sent BIGINT)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_features (
+                event_slug TEXT NOT NULL, story_slug TEXT NOT NULL, story TEXT NOT NULL,
+                visible INTEGER NOT NULL DEFAULT 1, pairing TEXT NOT NULL,
+                PRIMARY KEY (event_slug, story_slug))''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_research (
+                job TEXT PRIMARY KEY, checked BIGINT NOT NULL, payload TEXT NOT NULL)''')
+
+    def research(self, job):
+        with self.transaction() as db:
+            row = db('SELECT checked,payload FROM nationwide_research WHERE job=?', (job,)).fetchone()
+        return (row[0], json.loads(row[1])) if row else None
+
+    def save_research(self, job, checked, payload):
+        with self.transaction(write=True) as db:
+            db('''INSERT INTO nationwide_research VALUES (?,?,?) ON CONFLICT(job) DO UPDATE
+                SET checked=excluded.checked,payload=excluded.payload
+                WHERE nationwide_research.checked<=excluded.checked''', (job, checked, json.dumps(payload)))
+
+    def outreach(self):
+        with self.transaction() as db:
+            return db('''SELECT nationwide_outreach.slug, email, source, payload
+                FROM nationwide_outreach JOIN nationwide_cards USING (slug)
+                WHERE sent IS NULL AND claimed IS NULL ORDER BY day, slug''').fetchall()
+
+    def claim_outreach(self, slug, now):
+        with self.transaction(write=True) as db:
+            lock = '' if self.sqlite else ' FOR UPDATE'
+            row = db('SELECT payload FROM nationwide_cards WHERE slug=?' + lock, (slug,)).fetchone()
+            if not row:
+                return None
+            card = json.loads(row[0])
+            today = datetime.fromtimestamp(now, ZoneInfo('America/Los_Angeles')).date().isoformat()
+            if not card.get('calendar_visible', True) or card['date'] < today:
+                return None
+            recipient = db('''UPDATE nationwide_outreach SET claimed=? WHERE slug=?
+                AND claimed IS NULL AND sent IS NULL
+                RETURNING email, source''', (now, slug)).fetchone()
+            return (*recipient, card['name']) if recipient else None
+
+    def mark_sent(self, slug, now):
+        with self.transaction(write=True) as db:
+            return db('UPDATE nationwide_outreach SET sent=? WHERE slug=? AND claimed IS NOT NULL AND sent IS NULL',
+                      (now, slug)).rowcount
+
+    def lineup(self, slug):
+        with self.transaction() as db:
+            row = db('''SELECT lineup FROM nationwide_lineups JOIN nationwide_cards USING (slug)
+                WHERE slug=? AND nationwide_lineups.fingerprint=nationwide_cards.fingerprint''', (slug,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def lineups(self):
+        with self.transaction() as db:
+            return {slug: json.loads(lineup) for slug, lineup in db('''SELECT slug,lineup
+                FROM nationwide_lineups JOIN nationwide_cards USING (slug)
+                WHERE nationwide_lineups.fingerprint=nationwide_cards.fingerprint''')}
+
+    def scans(self):
+        with self.transaction() as db:
+            return db('SELECT source, checked, status, count FROM nationwide_scans ORDER BY source').fetchall()
+
+    def cards(self, state=None):
+        sql = 'SELECT slug, sport, payload FROM nationwide_cards'
+        with self.transaction() as db:
+            rows = db(sql + ' WHERE state=?', (state,)) if state else db(sql)
+            return {slug: (sport, json.loads(payload)) for slug, sport, payload in rows}
+
+    def card(self, slug):
+        with self.transaction() as db:
+            row = db('SELECT sport, payload FROM nationwide_cards WHERE slug=?', (slug,)).fetchone()
+        return (row[0], json.loads(row[1])) if row else None
+
+    def articles(self, slug=None):
+        sql = 'SELECT slug, story FROM nationwide_cards WHERE story IS NOT NULL'
+        with self.transaction() as db:
+            rows = db(sql + ' AND slug=?', (slug,)) if slug else db(sql)
+            articles = {key: {'regional-card-preview': json.loads(story)} for key, story in rows}
+            features = 'SELECT event_slug, story_slug, story FROM nationwide_features WHERE visible=1'
+            rows = db(features + ' AND event_slug=?', (slug,)) if slug else db(features)
+            for event_slug, story_slug, story in rows:
+                articles.setdefault(event_slug, {})[story_slug] = json.loads(story)
+            return articles
+
+    def pending(self, today):
+        with self.transaction() as db:
+            return [row[0] for row in db("""SELECT slug FROM nationwide_cards
+                WHERE day>=? AND status IN ('queued','waiting-briefs','ready','retry','processing')
+                ORDER BY day, slug""", (today.isoformat(),))]

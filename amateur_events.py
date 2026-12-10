@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
-from flask import current_app, has_app_context
+from flask import current_app, g, has_app_context
 
 from amateur_coverage import COVERAGE, COVERAGE_BY_CARD_URL, research_promoter_bouts
 from nevada_calendar import nsac_feed, parse_nsac_calendar
@@ -285,9 +285,12 @@ def _start_on_date(value, day, state='ca'):
 
 def regional_event(db_file, slug):
     local = current_app.extensions.get('local_regional_cards') if has_app_context() else None
-    cached = cached_amateur_event(db_file, slug)
+    shared = None
+    if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
+        shared = g.nationwide_cards.get(slug) if 'nationwide_cards' in g else nationwide.card(slug)
+    cached = cached_amateur_event(db_file, slug) if not shared else None
     starter = STARTER_CARDS.get(slug)
-    saved = (local.saved_event(slug) if local else None) or cached or starter
+    saved = (local.saved_event(slug) if local else None) or shared or cached or starter
     curated = COVERAGE.get(slug, {})
     if saved is None and curated:
         sport = curated.get('category') or curated['sport'].casefold().removeprefix('amateur ')
@@ -312,6 +315,7 @@ def regional_event(db_file, slug):
         starts_at=_start_on_date(starts_at, day, state),
         end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
         venue=card['venue'], official_url=card['url'],
+        ticket_url=card.get('ticket_url'),
         source=card['source'], details=card.get('details'), calendar_visible=card.get('calendar_visible', True),
         articles=public_articles(slug),
     )
@@ -323,6 +327,10 @@ def cached_amateur_lineup(db_file, slug):
         override = local.lineup(slug)
         if override is not None:
             return override
+    if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
+        lineup = g.nationwide_lineups.get(slug) if 'nationwide_lineups' in g else nationwide.lineup(slug)
+        if lineup is not None:
+            return lineup
     with closing(sqlite3.connect(db_file, timeout=30)) as conn:
         row = conn.execute('SELECT bouts_json FROM amateur_bout_lineups WHERE slug=?', (slug,)).fetchone()
     return json.loads(row[0]) if row else None
@@ -337,6 +345,8 @@ def calendar_bout_counts(db_file, slugs):
     local = current_app.extensions.get('local_regional_cards') if has_app_context() else None
     if local:
         counts.update(local.lineup_counts(slugs))
+    if has_app_context() and 'nationwide_lineups' in g:
+        counts.update((slug, len(g.nationwide_lineups[slug])) for slug in slugs if slug in g.nationwide_lineups)
     return counts
 
 
@@ -374,6 +384,14 @@ def brief_submission_cards(db_file, *, include_unconfirmed=False):
                                sport=event.get('sport_label', AMATEUR_SPORTS[sport]), bouts=bouts)
         else:
             cards.pop(slug, None)
+    if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
+        lineups = nationwide.lineups()
+        for slug, (sport, card) in nationwide.cards().items():
+            lineup = lineups.get(slug)
+            if lineup is not None or include_unconfirmed:
+                bouts = confirmed_bouts(lineup or [])
+                cards[slug] = dict(title=card['name'], date=card['date'],
+                                   sport=card.get('sport_label', AMATEUR_SPORTS[sport]), bouts=bouts)
     return dict(sorted(cards.items(), key=lambda row: (row[1]['date'], row[1]['title']), reverse=True))
 
 

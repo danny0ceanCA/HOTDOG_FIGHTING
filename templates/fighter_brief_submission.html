@@ -29,6 +29,15 @@
         <p><button type="submit">Sign in</button></p>
     </form>
     {% else %}
+    {% if outreach %}<p><a href="{{ url_for('fighter_outreach') }}">Promoter outreach queue</a></p>{% endif %}
+    {% if pending %}
+    <section class="story-card" aria-labelledby="brief-queue-title">
+        <h2 id="brief-queue-title">Cards awaiting research</h2>
+        <ul>{% for key in pending %}
+            <li><a href="{{ url_for('fighter_briefs_submission', event=key) }}">{{ events[key].title }}</a> · {{ events[key].date }}</li>
+        {% endfor %}</ul>
+    </section>
+    {% endif %}
     {% if changed is not none %}
     <div class="story-card" role="status">
         <p>{{ changed }} {{ 'brief saved' if changed == 1 else 'briefs saved' }}. Older or unchanged briefs were skipped.</p>
