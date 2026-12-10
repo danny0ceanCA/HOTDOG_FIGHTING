@@ -134,6 +134,9 @@ def parse_usa_boxing(html, state='CA'):
         venue = re.search(rf'\(([^()]+,\s*{re.escape(state)})\)$', text, re.I)
         if not venue:
             continue
+        if text == venue[0]:
+            # WebPoint lists some announced events before assigning a date.
+            continue
         days = re.match(r'^(\d{1,2}/\d{1,2}/\d{4})(?:\s*-\s*(\d{1,2}/\d{1,2}/\d{4}))?', text)
         if not days:
             raise ValueError('Invalid date on a USA Boxing event')

@@ -67,6 +67,16 @@ class RegionalStateTests(TestCase):
         with self.assertRaises(ValueError):
             parse_usa_boxing('<p>Service unavailable</p>', 'UT')
 
+    def test_undated_boxing_listing_does_not_discard_other_events(self):
+        html = '''<div class="card-body">
+          <h4 class="card-title"><a href="/wp15/Events2/ViewEvt-wp.php?EventID=10">Undated card</a></h4>
+          <p>(New York, NY)</p>
+          <h4 class="card-title"><a href="/wp15/Events2/ViewEvt-wp.php?EventID=11">Dated card</a></h4>
+          <p>12/11/2026 (5:00:00 PM - 11:00:00 PM) (New York, NY)</p>
+        </div>'''
+        cards = parse_usa_boxing(html, 'NY')
+        self.assertEqual([(card['name'], card['date']) for card in cards], [('Dated card', '2026-12-11')])
+
     def test_pilot_states_show_events_and_bouts_reach_research_catalog(self):
         self.assertEqual(set(REGIONAL_STATES), {
             'ca', 'nv', 'or', 'wa', 'id', 'ut', 'az', 'tx', 'fl', 'mn', 'mo', 'nj', 'oh', 'pa', 'co', 'ga',
