@@ -31,7 +31,7 @@ from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_sources import REGIONAL_SOURCES
 from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
 from mma_discovery import (GAP_STATES, TICKET_HOSTS, allowed_url, candidate_url, event_page,
-                           explicitly_empty, fallback_cards, fetch_source, linked_sources, mma_matchup_rows, source_owner)
+                           explicitly_empty, fallback_cards, fetch_source, linked_sources, matchup_rows, source_owner)
 from regional_mma_sources import (COMMISSION_TABLES, MMA_DETAIL_INDEXES, MMA_STRUCTURED_SOURCES, RDC_URL,
                                   commission_cards, event_detail_urls, fightertix_cards, fightertix_lineup, rdc_cards)
 from ufc_events import fetch_html
@@ -679,6 +679,14 @@ def claim(store, now, today):
     return None
 
 
+def wake_ready_articles(store, now, today):
+    with store.transaction(write=True) as db:
+        return db("""UPDATE nationwide_cards SET next_check=?
+            WHERE status='ready' AND story IS NULL AND next_check>?
+                AND day>=? AND day<=? AND (lease_until IS NULL OR lease_until<=?)""",
+                  (now, now, today.isoformat(), (today + timedelta(days=EDITORIAL_DAYS)).isoformat(), now)).rowcount
+
+
 def registry_bouts(soup, *, mma_only=False):
     for row in soup.select('.event--main-fight, .event--basic-fight'):
         if mma_only and not re.search(r'\b(?:MMA|mixed martial arts)\b', row.get_text(' ', strip=True), re.I):
@@ -735,10 +743,10 @@ def public_lineup(slug, card, *, store=None):
                 if bouts or (expected_registry and soup.find(string=lambda text: text and text.strip() == 'Location:')):
                     return bouts
                 continue
-            if discovery_domains or scoped:
+            if discovery_domains or scoped or os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1':
                 root = event_page(card['state'], card, html, require_mma=False)
                 if root is not None:
-                    pages.extend(mma_matchup_rows(root))
+                    pages.extend(matchup_rows(root, card.get('category', 'mma')))
                 continue
             soup = BeautifulSoup(html, 'html.parser')
             for section in soup.select('aside, footer, nav, [aria-label="Past Events"]'):
@@ -823,7 +831,7 @@ def search_lineup(store, slug, card, current, now):
         owner, root = pages[url]
         if root is None:
             continue
-        for row in mma_matchup_rows(root):
+        for row in matchup_rows(root):
             if any(f' {first} vs {second} ' in f' {row} ' for first, second in (names, names[::-1])):
                 pairs.setdefault(names, (red, blue, set()))[2].add(owner)
                 break
@@ -1133,6 +1141,8 @@ def process_one(store, *, now=None, briefs=None):
                 WHERE nationwide_features.visible=0 OR nationwide_features.pairing='' ''',
                 (slug, key, json.dumps(article), pairing))
         db('UPDATE nationwide_cards SET lease=NULL,lease_until=NULL WHERE slug=? AND lease=?', (slug, token))
+    if written.rowcount and status == 'published' and result and not old_story:
+        log.info('Published regional card preview: %s', slug)
     return True
 
 
@@ -1156,6 +1166,11 @@ def main():
         stop = Event()
         for sig in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sig, lambda *_: stop.set())
+        if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1':
+            now = int(time())
+            today = datetime.fromtimestamp(now, PACIFIC).date()
+            log.info('Automatic regional publishing enabled; %d ready cards moved forward',
+                     wake_ready_articles(store, now, today))
         while not stop.is_set():
             try:
                 worked = process_one(store, briefs=briefs) or process_discovery(store)

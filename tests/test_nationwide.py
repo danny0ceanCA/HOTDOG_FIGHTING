@@ -12,6 +12,7 @@ from mma_discovery import allowed_url, fallback_cards, fetch_source
 from nationwide import (
     DAY, STATES, NationwideStore, discover_gaps, editorial_request, existing_slug, process_one, public_lineup,
     matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan, searched_card, search_lineup,
+    wake_ready_articles,
 )
 from regional_mma_sources import (COMMISSION_TABLES, commission_cards, event_detail_urls,
                                   fightertix_cards, fightertix_lineup, rdc_cards)
@@ -194,6 +195,20 @@ class NationwideTests(TestCase):
             editorial.assert_not_called()
         self.assertEqual(self.store.lineups()[self.slug][0]['red'], 'First Fighter')
         self.assertEqual(self.store.articles(self.slug), {})
+
+    def test_activating_publishing_only_wakes_eligible_ready_cards(self):
+        today = self.now.astimezone(PACIFIC).date()
+        for name, days, status in (('ready', 40, 'ready'), ('too-early', 41, 'ready'),
+                                   ('staggered', 30, 'waiting-briefs'), ('past', -1, 'ready')):
+            day = (today + timedelta(days=days)).isoformat()
+            save_scan(self.store, name, {name: dict(self.card, date=day, end_date=day)}, self.stamp)
+            with self.store.transaction(write=True) as db:
+                db('UPDATE nationwide_cards SET status=?,next_check=? WHERE slug=?',
+                   (status, self.stamp + DAY, name))
+        self.assertEqual(wake_ready_articles(self.store, self.stamp, today), 1)
+        with self.store.transaction() as db:
+            self.assertEqual(db('SELECT slug FROM nationwide_cards WHERE next_check=?',
+                                (self.stamp,)).fetchall(), [('ready',)])
 
     def test_fallback_reads_calendar_and_rejects_outside_or_private_sources(self):
         url = 'https://example.org/events.ics'

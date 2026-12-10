@@ -66,12 +66,14 @@ def event_page(state, event, html, *, require_mma=True):
     return root
 
 
-def mma_matchup_rows(root):
+def matchup_rows(root, sport='mma'):
+    style = r'(?:mma|mixed martial arts)' if sport == 'mma' else 'boxing'
+    other = 'boxing' if sport == 'mma' else r'(?:mma|mixed martial arts)'
     for node in root.select('li, tr, p, [class*="bout"], [class*="matchup"]'):
         row = comparable(node.get_text(' ', strip=True))
-        if (len(row) <= 180 and re.search(r'\b(?:mma|mixed martial arts)\b', row)
+        if (len(row) <= 180 and re.search(rf'\b{style}\b', row)
                 and row.count(' vs ') == 1
-                and not re.search(r'\b(?:results?|defeated|won|previous|cancell?ed|postponed|kickboxing|boxing|hockey)\b',
+                and not re.search(rf'\b(?:results?|defeated|won|previous|cancell?ed|postponed|kickboxing|{other}|hockey)\b',
                                   row)):
             yield row
 

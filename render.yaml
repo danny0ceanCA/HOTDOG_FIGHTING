@@ -44,4 +44,4 @@ services:
       - key: NATIONWIDE_API_BUDGET_USD
         value: '290'
       - key: NATIONWIDE_AUTO_PUBLISH
-        value: '0'
+        value: '1'
