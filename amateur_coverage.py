@@ -310,6 +310,138 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'boxing-930708': {
+        'victorville-annual-boxing-show-guide': {
+            'published_at': '2026-12-10T22:50:32+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Victorville Gets a Sunday Afternoon Amateur Boxing Card',
+            'summary': (
+                'High Desert Boxing Club brings a Sunday amateur card to 15411 Village Drive on '
+                'Dec. 13.'
+            ),
+            'body': (
+                'High Desert Boxing Club is opening its Village Drive gym for a sanctioned amateur '
+                'show on Sunday, Dec. 13. USA Boxing lists the annual show from 1 to 5 p.m. at '
+                '15411 Village Drive in Victorville, leaving enough room on the calendar to catch '
+                'local boxing and still have the evening free.\n\n'
+                'The published event notice gives the window for the show and lists Francisco '
+                'Castro as the contact. It names Geron Sheppard as the ringside physician. '
+                'Individual opponents and walkout times haven’t been published on that notice, so '
+                'anyone coming for a particular boxer should confirm the schedule with the club.\n\n'
+                'The boxing gym’s training schedule usually runs Monday through Thursday. On '
+                'Sunday, the same room will have a ringside physician and an afternoon set aside '
+                'for competition. It’s the only Sunday California boxing show on the statewide USA '
+                'Boxing calendar this weekend.'
+            ),
+            'sources': [
+                ['USA Boxing date, venue and event contact',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=930708'],
+                ['High Desert Boxing Club',
+                 'https://www.highdesertboxing.com/'],
+                ['USA Boxing California calendar',
+                 'https://usaboxing.webpoint.us/wp15/Events2/Events-wp.php?evtc_CategoryGroup=Sanctioned+Event&evt_State=CA&FRM=Y&RF=ST'],
+            ],
+        },
+        'high-desert-boxing-club-victorville-home-shows': {
+            'published_at': '2026-12-10T22:50:32+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Feature',
+            'title': 'High Desert Boxing Club Builds on a Run of Home Shows in Victorville',
+            'summary': (
+                'The Village Drive gym adds another sanctioned home show to a calendar that '
+                'stretches back to 2024 and beyond.'
+            ),
+            'body': (
+                'High Desert Boxing Club put a show called Return of the Champs on the USA Boxing '
+                'calendar in December 2024. A Sunday show at the same gym followed on the August '
+                '2025 calendar. The annual show on Dec. 13 adds another date at the Village Drive '
+                'gym.\n\n'
+                'Francisco Castro is the link between the three listings. USA Boxing names him as '
+                'the sanction holder for the earlier cards and the event contact for Sunday. The '
+                'club is keeping the same afternoon window it listed for the 2024 and 2025 shows.\n\n'
+                'During the week, the club advertises classes for people eight and older, followed '
+                'by open gym time. The annual show gives local spectators a different way to get to '
+                'know the club. It also gives the High Desert a home date on a weekend when other '
+                'sanctioned cards are taking place in Cudahy and San Jose.'
+            ),
+            'sources': [
+                ['Return of the Champs in 2024',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=272559'],
+                ['August 2025 Victorville show',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=548207'],
+                ['Annual show sanction listing',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=930708'],
+                ['Gym classes',
+                 'https://www.highdesertboxing.com/'],
+                ['California Regional calendar',
+                 'https://hotdogfighting.com/regional/boxing?state=ca'],
+            ],
+        },
+    },
+    'boxing-930577': {
+        'cudahy-december-boxing-event-guide': {
+            'published_at': '2026-12-10T22:50:32+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Nineteen Prematched Bouts Listed for Cudahy’s December Boxing Show',
+            'summary': (
+                'Cudahy Boxing Club’s Dec. 12 afternoon show is scheduled for the Bill Greene '
+                'Sports Complex.'
+            ),
+            'body': (
+                'Cudahy Boxing Club brings a Saturday afternoon amateur show to the Bill Greene '
+                'Sports Complex on Dec. 12. USA Boxing’s event posting describes 19 prematched '
+                'bouts and gives a window from just after 1 p.m. to 4 p.m. The show is at 4835 '
+                'Clara Street in Cudahy.\n\n'
+                'The listing directs participants to Konquer and says USA Boxing registration will '
+                'be unavailable at the show. For spectators, the three-hour window makes this a '
+                'daytime card. The sanction listing gives the planned count without naming the '
+                'boxers or assigning a running order.\n\n'
+                'If you’re coming to see a particular boxer, confirm the expected bout time with '
+                'the host before heading over. USA Boxing lists Hilario Felix as the event contact. '
+                'The scheduled count describes the plan for Saturday, and the final number of bouts '
+                'can change.'
+            ),
+            'sources': [
+                ['USA Boxing event listing and host contact',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=930577'],
+            ],
+        },
+        'cudahy-boxing-program-and-home-show': {
+            'published_at': '2026-12-10T22:50:32+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Feature',
+            'title': 'Cudahy’s Park Boxing Program Has a Home Show on Clara Street',
+            'summary': (
+                'The Clara Street show puts the city’s year-round boxing program and its previous '
+                'sanctioned cards in focus.'
+            ),
+            'body': (
+                'On a normal week, Cudahy’s city boxing program runs at the fitness center in Lugo '
+                'Park. On Saturday, Dec. 12, Cudahy Boxing Club will stage its December amateur '
+                'show at the Bill Greene Sports Complex on Clara Street. Both addresses are useful '
+                'for a family exploring local boxing. Lugo Park is where the city lists its '
+                'classes, and Clara Street is where USA Boxing lists Saturday’s bouts.\n\n'
+                'Cudahy has hosted sanctioned boxing at the Clara Street site before. The city’s '
+                'June 2024 report says its second annual boxing tournament drew 14 USA '
+                'Boxing-sanctioned bouts to the Clara Park Sports Complex that May. The date on '
+                'Saturday’s listing puts another club show in a city with a year-round place for '
+                'people to train.\n\n'
+                'For families who catch the show and want to know how to get into the sport '
+                'locally, the city keeps boxing registration open year-round and posts the Lugo '
+                'Park fitness center hours on its recreation page.'
+            ),
+            'sources': [
+                ['Cudahy’s boxing program',
+                 'https://www.cityofcudahyca.gov/272/Youth-Sports'],
+                ['City report on the 2024 tournament',
+                 'https://www.cityofcudahyca.gov/DocumentCenter/View/1977/Bi-Monthly-CM-Report--June-1-2024?bidId=#page=3'],
+                ['Dec. 12 sanction listing',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=930577'],
+            ],
+        },
+    },
     'tx-lone-star-fight-league-7': {
         'hills-adkins-first-womens-title': {
             'published_at': '2026-12-10T22:25:45+00:00',
@@ -2932,6 +3064,68 @@ ARTICLES_BY_EVENT = {
         },
     },
     'boxing-692278': {
+        'war-in-the-bay-2-twelve-bout-card': {
+            'published_at': '2026-12-10T22:50:32+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Stone Boxing Caps Its San Jose Card at 12 Bouts',
+            'summary': (
+                'Stone Boxing invites Bay Area amateurs to compete on a compact Dec. 12 card in San '
+                'Jose.'
+            ),
+            'body': (
+                'Stone Boxing is calling for Bay Area amateurs for War In The Bay 2 on Saturday, '
+                'Dec. 12, at its gym at 385 East Taylor Street in San Jose. The host has room for '
+                'up to 12 bouts and names Rob Fernandez as the contact for submitting fighters.\n\n'
+                'That gives the event the shape of a compact club card. A dozen is the cap, and the '
+                'published listing leaves the individual pairings and running order open. It '
+                'describes an evening show within a wider noon-to-10 p.m. event window. Fans '
+                'planning around the opening bout should confirm the first bell with the host.\n\n'
+                'For a spectator, the card offers a chance to follow amateur boxers at close range '
+                'and see which names you’d come back to watch. Stone Boxing is already on the '
+                'sanction calendar for War in Bay III in February, giving San Jose fans a second '
+                'date to keep in mind.'
+            ),
+            'sources': [
+                ['War In The Bay 2 sanction listing and contact',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=692278'],
+                ['War in Bay III sanction listing',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=930662'],
+            ],
+        },
+        'east-taylor-street-war-in-the-bay-2': {
+            'published_at': '2026-12-10T22:50:32+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Feature',
+            'title': 'Stone Boxing Puts Its East Taylor Street Gym on the Bay Area Fight Calendar',
+            'summary': (
+                'Stone Boxing’s San Jose training room doubles as the venue for a USA '
+                'Boxing-sanctioned show.'
+            ),
+            'body': (
+                'At Stone Boxing, the gym’s regular Saturday schedule runs in the morning. On Dec. '
+                '12, the same East Taylor Street address appears on the USA Boxing calendar for War '
+                'In The Bay 2. A room where San Jose boxers take classes during the week will '
+                'become the venue for a sanctioned club show.\n\n'
+                'The gym runs classes for adults and younger athletes, with weekday hours starting '
+                'before dawn. Its event notice invites boxers from around the Bay Area to submit '
+                'their names. The card brings the wider amateur circuit into a room otherwise set '
+                'aside for training.\n\n'
+                'USA Boxing also lists a War In The Bay card at the same address in February 2026. '
+                'Between that listing and Saturday’s show, the gym has put two dates on the '
+                'calendar for local spectators to follow amateur boxing at East Taylor Street.'
+            ),
+            'sources': [
+                ['Stone Boxing class schedule',
+                 'https://www.stoneboxingsj.com/class-schedule'],
+                ['Stone Boxing youth and adult programs',
+                 'https://www.stoneboxingsj.com/pricing'],
+                ['February sanction listing',
+                 'https://usab.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=692277'],
+                ['December sanction listing',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=692278'],
+            ],
+        },
         'the-name-on-the-door-at-stone-boxing': {
             'published_at': '2026-12-08T19:33:14+00:00',
             'published_on': '2026-12-08',
@@ -3034,6 +3228,69 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-ssp-mma-l1919': {
+        'harris-king-ssp-mma-commerce': {
+            'published_at': '2026-12-10T22:50:32+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Tyson Harris Takes on Dominik King After a Winning SSP Debut',
+            'summary': (
+                'Tyson Harris returns to SparStar after a decision win in his debut, with Dominik '
+                'King opposite him at 205 pounds.'
+            ),
+            'body': (
+                'Tyson Harris won his first recorded amateur bout on a SparStar card in Torrance in '
+                'October. The Torrance fighter gets a second outing with the promotion on Saturday, '
+                'Dec. 12, when he meets San Diego’s Dominik King at The Compound by Dirt Dog in '
+                'Commerce. CAMO lists the light heavyweights for three two-minute rounds at 205 '
+                'pounds.\n\n'
+                'Harris went the full six minutes with Angel Luna in October and won a unanimous '
+                'decision. Luna entered with a previous win on his record. King, listed at 0–0 by '
+                'CAMO, gets an opponent who has already been through three rounds under the same '
+                'format.\n\n'
+                'CAMO puts Harris and King third on the published card, after a 185-pound bout '
+                'between Lauritz David and Yervand Kachanyan. Fans heading to Commerce for the '
+                'title bouts have a reason to arrive for the early part of the show. The scheduled '
+                'start is 5 p.m. Pacific.'
+            ),
+            'sources': [
+                ['Dec. 12 CAMO lineup',
+                 'https://camomma.org/events/ssp-mma-l1919'],
+                ['Harris’s October result',
+                 'https://camomma.org/events/ssp-mma-l1928'],
+            ],
+        },
+        'bonnell-gonzalez-ssp-mma-commerce': {
+            'published_at': '2026-12-10T22:50:32+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Joseph Bonnell Meets Eight-Bout Veteran Max Gonzalez in Commerce',
+            'summary': (
+                'Indio’s Joseph Bonnell takes on the more experienced Max Gonzalez in a three-round '
+                'bantamweight bout.'
+            ),
+            'body': (
+                'Joseph Bonnell’s first recorded amateur MMA fight lasted 47 seconds. The Indio '
+                'bantamweight submitted Michael Garcia-Macadaan at Evolution Sports Expo in '
+                'September. On Saturday, Dec. 12, he faces Victorville’s Max Gonzalez, who brings '
+                'eight recorded amateur bouts to their 135-pound matchup at SSP MMA.\n\n'
+                'CAMO lists Gonzalez at 5–3. He stopped Shawnee Buss in a featherweight bout in '
+                'January, then fought Ethan Richardson at bantamweight in October and lost by '
+                'second-round submission. Bonnell has one appearance on his CAMO record, but he has '
+                'already won at the weight both men are booked to make in Commerce.\n\n'
+                'CAMO schedules three three-minute rounds for the pair. Gonzalez has already been '
+                'to the judges at 135, including in a 2025 bout against Ramiro Hernandez. A longer '
+                'fight would give fans their first look at how Bonnell handles an extended amateur '
+                'MMA bout.'
+            ),
+            'sources': [
+                ['Official matchup and round length',
+                 'https://camomma.org/events/ssp-mma-l1919'],
+                ['Bonnell’s CAMO record',
+                 'https://camomma.org/fighters/60f78ec8-0a8a-4832-8fe8-a11a073022b9'],
+                ['Gonzalez’s CAMO record',
+                 'https://camomma.org/fighters/5094d61f-3b13-46a3-9818-ec410967b3f1'],
+            ],
+        },
         'three-belts-and-two-unbeatens': {
             'published_at': '2026-12-07T14:50:54-08:00',
             'type': 'Card preview',
@@ -3100,6 +3357,77 @@ ARTICLES_BY_EVENT = {
         },
     },
     'battle-at-the-hive-5': {
+        'stepanyan-dias-battle-at-the-hive-5': {
+            'published_at': '2026-12-10T22:50:32+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Hakob Stepanyan Returns to the Hornets Nest Against Logan Dias',
+            'summary': (
+                'The Rancho Cordova bantamweight returns to Sacramento State to face San Bruno’s '
+                'Logan Dias.'
+            ),
+            'body': (
+                'Hakob Stepanyan picked up his second amateur win at Sacramento State in May. On '
+                'Friday, Dec. 11, the Rancho Cordova bantamweight returns to the Hornets Nest to '
+                'face San Bruno’s Logan Dias at Battle at the Hive 5. CAMO lists them for three '
+                'three-minute rounds at 135 pounds.\n\n'
+                'Stepanyan submitted Luis Morales in the second round on that May card. He had '
+                'already stopped Luay El Asad in February, then went the distance for the first '
+                'time in a decision loss to Arsir Vargas in August. Dias’s August went the other '
+                'way. He won a unanimous decision over Oliver Bonilla at 559 Fights 126 after '
+                'losing by submission to Nathan Chastain earlier in the year.\n\n'
+                'Dias teaches both jiu-jitsu and Muay Thai at 10th Planet Daly City. His win over '
+                'Bonilla gives him a full three-round performance to build on, while Stepanyan gets '
+                'another chance to show how he has developed since his first trip to the '
+                'scorecards. CAMO lists the event start for 6 p.m. Pacific.'
+            ),
+            'sources': [
+                ['CAMO bout card',
+                 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr'],
+                ['Stepanyan’s CAMO record',
+                 'https://camomma.org/Users-view%26id%3D23285'],
+                ['Dias’s CAMO record',
+                 'https://camomma.org/fighters/84623e78-a291-441f-9478-40df883d3fdf'],
+                ['10th Planet Daly City instructors',
+                 'https://10pdc.com/instructors'],
+            ],
+        },
+        'sandoval-hunter-battle-at-the-hive-5': {
+            'published_at': '2026-12-10T22:50:32+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Josiah Sandoval and Jared Hunter Bring August Wins to Sac State',
+            'summary': (
+                'A California community college wrestling champion meets a San Francisco '
+                'bantamweight coming off a 47-second knockout.'
+            ),
+            'body': (
+                'Josiah Sandoval and Jared Hunter came out of their last amateur bouts with '
+                'stoppage wins six days apart. They meet at 135 pounds on Friday, Dec. 11, at '
+                'Battle at the Hive 5 in Sacramento, where Sandoval wrestled for Sacramento City '
+                'College.\n\n'
+                'Sandoval won California’s 2025 community college wrestling title at 133 pounds by '
+                'pinning Victor Valley’s Paulo Valdez in the final. In his first recorded MMA bout, '
+                'he submitted Jesus Lares in the second round on an A1 Combat card in August. Six '
+                'days earlier, Hunter knocked out Liebekind Zinsmann in 47 seconds at a Zhong Luo '
+                'Cage Fighting Series event. CAMO lists Sandoval with Team Alpha Male and Hunter '
+                'with San Francisco’s El Niño Training Center.\n\n'
+                'The two meet over three scheduled two-minute rounds. The booking puts a Sacramento '
+                'wrestler who won his MMA debut in with an opponent who has already fought twice '
+                'and found a quick finish in his latest outing. It’s one of three bantamweight '
+                'pairings on the published card.'
+            ),
+            'sources': [
+                ['CAMO bout card',
+                 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr'],
+                ['3C2A state championship results',
+                 'https://cccaastats.org/sports/wrest/2025-26/releases/202512144wsrzr'],
+                ['Sandoval’s CAMO record',
+                 'https://camomma.org/fighters/0f13fbbf-bd51-44ec-8622-ce93414c7b18'],
+                ['Hunter’s CAMO record',
+                 'https://camomma.org/fighters/964299e6-fca3-4edf-a4ed-ac3df4560b71'],
+            ],
+        },
         'thirty-four-seconds-and-a-belt-on-the-line-at-battle-at-the-hive-5': {
             'published_at': '2026-12-06T09:58:36-08:00',
             'type': 'Card preview',
