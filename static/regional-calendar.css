@@ -18,24 +18,19 @@
     text-wrap: balance;
     text-transform: uppercase;
 }
-.regional-heading h1:has(.california-blackletter) {
-    --california-title-size: clamp(3.25rem, 8vw, 6rem);
-    width: fit-content;
-    text-wrap: nowrap;
+.regional-heading--california { padding: 0; background: var(--hf-navy); }
+.regional-heading--california h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
-.regional-heading .california-blackletter {
+.regional-heading-banner {
     display: block;
-    margin-bottom: .055em;
-    font-size: var(--california-title-size);
-    line-height: .9;
-    text-shadow: .025em .025em 0 var(--hf-mustard);
-}
-.regional-heading .california-subtitle {
-    display: block;
-    width: 0;
-    min-width: 100%;
-    color: var(--hf-ink);
-    font: 700 calc(var(--california-title-size) * .398)/1.15 Arial, sans-serif;
+    width: 100%;
+    height: auto;
 }
 .fight-sheet-strip { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; padding: 12px clamp(16px, 4vw, 48px); color: var(--hf-ink); background: var(--hf-ticket); border-bottom: 1px solid var(--hf-navy); text-decoration: none; }
 .fight-sheet-strip:hover { background: var(--hf-hover); }

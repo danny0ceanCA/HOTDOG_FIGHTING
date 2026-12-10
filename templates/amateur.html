@@ -49,8 +49,11 @@
 {% set state_query = regional_state if regional_state != 'ca' else none %}
 <main class="amateur-calendar regional-front" data-regional-page="calendar" data-sport="{{ sport }}" data-regional-state="{{ regional_state }}">
     {{ breadcrumbs('MMA' if sport == 'mma' else 'Boxing', calendar=true, state=regional_state) }}
-    <header class="regional-heading" data-regional-section="masthead">
-        <h1>{% if regional_state == 'ca' %}<span class="california-blackletter">{{ state_name }}</span> <span class="california-subtitle">Regional Fights</span>{% else %}{{ state_name }} Regional Fights{% endif %}</h1>
+    <header class="regional-heading{% if regional_state == 'ca' %} regional-heading--california{% endif %}" data-regional-section="masthead">
+        <h1>{{ state_name }} Regional Fights</h1>
+        {% if regional_state == 'ca' %}
+        <img class="regional-heading-banner" src="{{ url_for('static', filename='regional-map/california-ringside.webp') }}" width="1200" height="400" alt="">
+        {% endif %}
     </header>
     <div class="regional-sports" data-regional-section="navigation">
         <a class="fight-map-return" href="{{ url_for('amateur') }}" data-regional-action="site_navigation" data-destination="regional"><span aria-hidden="true">←</span> Return to Fight Map</a>
