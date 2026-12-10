@@ -317,7 +317,7 @@ CARDS = {
                ('Malachi Ross', 'Rashid Stevens', '6 rounds'),
                ('Antraveous Ingram', 'Christian Aguirre', '6 rounds')),
         note='Updated after Luis Alberto López and Dominic Valle withdrew.',
-    ), source_checked_on='2026-12-10'),
+    ), source_checked_on='2026-12-10', replace_imported_card=True),
     'fl-trauma-fight-league-6': card(
         'fl', 'Trauma Fight League 6', '2026-12-19', 'Four Smokes BBQ, Tampa, FL',
         ('ISKA event listing', 'https://iskaworldhq.com/events/trauma-fight-league-6-2026-12-19/'),

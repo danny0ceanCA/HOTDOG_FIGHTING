@@ -291,10 +291,13 @@ def regional_event(db_file, slug):
     shared = None
     if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
         shared = g.nationwide_cards.get(slug) if 'nationwide_cards' in g else nationwide.card(slug)
-    cached = cached_amateur_event(db_file, slug) if not shared else None
-    starter = STARTER_CARDS.get(slug)
-    saved = (local.saved_event(slug) if local else None) or shared or cached or starter
     curated = COVERAGE.get(slug, {})
+    replace_imported = curated.get('replace_imported_card')
+    cached = cached_amateur_event(db_file, slug) if not shared and not replace_imported else None
+    starter = STARTER_CARDS.get(slug) if not replace_imported else None
+    saved = (local.saved_event(slug) if local else None)
+    if not saved and not replace_imported:
+        saved = shared or cached or starter
     if saved is None and curated:
         sport = curated.get('category') or curated['sport'].casefold().removeprefix('amateur ')
         if sport not in AMATEUR_SPORTS:
@@ -330,6 +333,8 @@ def cached_amateur_lineup(db_file, slug):
         override = local.lineup(slug)
         if override is not None:
             return override
+    if COVERAGE.get(slug, {}).get('replace_imported_card'):
+        return None
     if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
         lineup = g.nationwide_lineups.get(slug) if 'nationwide_lineups' in g else nationwide.lineup(slug)
         if lineup is not None:
@@ -342,14 +347,15 @@ def cached_amateur_lineup(db_file, slug):
 def calendar_bout_counts(db_file, slugs):
     """Count the rows the event page will show, honoring local and source lineup overrides."""
     counts = {slug: len(COVERAGE.get(slug, {}).get('bouts', ())) for slug in slugs}
+    imported_slugs = [slug for slug in slugs if not COVERAGE.get(slug, {}).get('replace_imported_card')]
     with closing(sqlite3.connect(db_file, timeout=30)) as conn:
         counts.update(conn.execute('''SELECT slug, json_array_length(bouts_json) FROM amateur_bout_lineups
-            WHERE slug IN (SELECT value FROM json_each(?))''', (json.dumps(slugs),)))
+            WHERE slug IN (SELECT value FROM json_each(?))''', (json.dumps(imported_slugs),)))
     local = current_app.extensions.get('local_regional_cards') if has_app_context() else None
     if local:
         counts.update(local.lineup_counts(slugs))
     if has_app_context() and 'nationwide_lineups' in g:
-        counts.update((slug, len(g.nationwide_lineups[slug])) for slug in slugs if slug in g.nationwide_lineups)
+        counts.update((slug, len(g.nationwide_lineups[slug])) for slug in imported_slugs if slug in g.nationwide_lineups)
     return counts
 
 
