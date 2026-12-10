@@ -1092,6 +1092,83 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fl-bkfc-97-hollywood': {
+        'jessica-eye-sofia-landi-bkfc-97': {
+            'published_on': '2026-12-09',
+            'type': 'Report',
+            'title': 'Sofia Landi Replaces Desiree Yanez Against Jessica Eye at BKFC 97',
+            'summary': (
+                'BKFC now lists Landi in Friday’s featured flyweight bout at Hard Rock Live. '
+                'Both fighters have made one previous BKFC appearance.'
+            ),
+            'body': (
+                'Jessica Eye has a new opponent for Friday in Hollywood, Florida. BKFC’s Dec. 11 '
+                'event page lists the former UFC flyweight title challenger against Argentina’s '
+                'Sofia Landi. The earlier TrillerTV listing named Desiree Yanez, who also still '
+                'appears opposite Eye on Yanez’s BKFC fighter page. The promoter’s current event '
+                'page and its fight-week broadcast listing both name Landi.\n\n'
+                '## Two very different BKFC debuts\n\n'
+                'Eye boxed all five rounds against Mariya Agapova at BKFC 76 in June 2025. '
+                'The judges awarded Eye a unanimous decision that night, but the Texas '
+                'Department of Licensing and Regulation later changed the result to a no contest, '
+                'as reported by MMA Fighting. In the UFC, Eye challenged Valentina Shevchenko '
+                'for the flyweight title in 2019.\n\n'
+                'Landi made her BKFC debut against Christine Ferea at Fenway Park in August. '
+                'Ferea won by knockout 33 seconds into the second round. BKFC’s profile for Landi '
+                'credits the Argentine with three knockout or technical knockout wins and two '
+                'submission wins in professional MMA. She goes from facing an established BKFC '
+                'champion in her debut to facing a former UFC title challenger in her second bout.\n\n'
+                'The flyweight bout is on the main card, which BKFC lists for 8 p.m. Eastern. '
+                'The free prelims are scheduled for 7 p.m. Eastern.'
+            ),
+            'sources': [
+                ['BKFC 97 official fight card', 'https://www.bkfc.com/events/bkfc-hollywood-3'],
+                ['BKFC fight-week broadcast listing', 'https://www.youtube.com/watch?v=vdqL-OeEh5w'],
+                ['Earlier TrillerTV lineup', 'https://www.trillertv.com/watch/bkfc-97-henry-vs-collard/2pldl/'],
+                ['Jessica Eye’s UFC record', 'https://www.ufc.com/athlete/jessica-eye'],
+                ['MMA Fighting report on the Texas ruling',
+                 'https://www.mmafighting.com/bkfc/460949/jessica-eye-sees-first-win-since-2019-overturned-due-to-failed-drug-test'],
+                ['Landi’s BKFC profile', 'https://www.bkfc.com/fighters/sophia-landi'],
+                ['BKFC 92 results', 'https://www.bkfc.com/events/bkfc-92'],
+            ],
+        },
+        'gorjan-slaveski-joe-elmore-bkfc-97': {
+            'published_on': '2026-12-09',
+            'type': 'Card preview',
+            'title': 'Former Champion Gorjan Slaveski Meets Joe Elmore in the BKFC 97 Co-Main',
+            'summary': (
+                'Slaveski returns to the Hollywood venue where he beat Jonny Tello in June. '
+                'Elmore moves back to welterweight after going five rounds with Mike Richman at middleweight.'
+            ),
+            'body': (
+                'Gorjan Slaveski and Joe Elmore meet in Friday’s welterweight co-main event at '
+                'Hard Rock Live. Slaveski enters at 8–1 in BKFC, while Elmore is 2–5. Both fought '
+                'five full rounds in their most recent appearances, but they did so in different '
+                'divisions and left with different results.\n\n'
+                '## Slaveski’s last Hollywood appearance\n\n'
+                'Slaveski won the BKFC welterweight title against Jake Lindsey in Miami in 2023. '
+                'In June, he dropped Jonny Tello and won a unanimous decision at Hard Rock Live. '
+                'That was the same card on which Bryce Henry beat Julian Lane by disqualification. '
+                'Both Slaveski and Henry return to the venue Friday in separate welterweight bouts.\n\n'
+                '## Elmore returns to welterweight\n\n'
+                'Elmore’s last bout was at 175 pounds against Mike Richman at KnuckleMania VI in '
+                'Philadelphia in February. Richman won by majority decision, meaning one judge '
+                'scored it a draw. BKFC lists Friday’s bout at welterweight. Elmore came to bare-knuckle '
+                'boxing after a 25-fight professional MMA career that included Bellator and LFA.\n\n'
+                'BKFC has billed Slaveski–Elmore as a welterweight co-main event. The main card '
+                'starts at 8 p.m. Eastern, with Henry and Clay Collard scheduled to headline.'
+            ),
+            'sources': [
+                ['BKFC 97 official fight card', 'https://www.bkfc.com/events/bkfc-hollywood-3'],
+                ['BKFC 49 official Slaveski–Lindsey results',
+                 'https://watch.bkfc.com/bouts/594/bkfc-49-miami-slaveski-vs-lindsey'],
+                ['Florida Athletic Commission’s June 4 Hollywood results',
+                 'https://www2.myfloridalicense.com/pro/sbc/documents/06-04-2026-BKFC-Promotions-Results_without_med.pdf'],
+                ['FIGHTMAG’s June Hollywood report and knockdown photo',
+                 'https://www.fightmag.com/bkfc-hollywood-henry-vs-lane-live-results/'],
+                ['BKFC KnuckleMania VI results', 'https://www.bkfc.com/events/knucklemania-vi'],
+                ['Elmore’s BKFC profile', 'https://www.bkfc.com/fighters/joe-elmore'],
+            ],
+        },
         'henry-collard-bkfc-97-hollywood': {
             'published_at': '2026-12-08T23:59:21+00:00',
             'published_on': '2026-12-08',
