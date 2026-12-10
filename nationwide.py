@@ -177,7 +177,8 @@ def structured_events(html):
 
 def promoter_cards(state, label, source_url, *, mma_names=None, html=None):
     origin = urlsplit(source_url).hostname
-    items = list(structured_events(fetch_html(source_url) if html is None else html))
+    html = fetch_html(source_url) if html is None else html
+    items = list(structured_events(html))
     if not items:
         raise ValueError('No supported event markup')
     for item in items:
@@ -195,6 +196,12 @@ def promoter_cards(state, label, source_url, *, mma_names=None, html=None):
                         else 'boxing' if re.search(r'\bboxing\b', name, re.I) else None)
         location = item.get('location')
         address = location.get('address') if isinstance(location, dict) else None
+        if origin == 'visitdetroit.com' and state == 'mi' and isinstance(location, dict):
+            detail = BeautifulSoup(html, 'html.parser').select_one('.detail__address')
+            venue_node = detail.select_one('.is-location') if detail else None
+            if venue_node:
+                location = dict(location, name=venue_node.get_text(' ', strip=True))
+                address = detail.get_text(' ', strip=True)
         if isinstance(address, str) and mma_names is not None:
             region = re.search(r',\s*([A-Za-z ]+),?\s+\d{5}\b', address)
             address = {'addressRegion': region[1]} if region else None

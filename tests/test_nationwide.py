@@ -110,6 +110,16 @@ class NationwideTests(TestCase):
         card, = html_schedule_cards(state, label, url, reader, html)
         self.assertEqual((card['state'], card['date'], card['venue']), ('wv', '2027-01-09', 'Bluefield, WV'))
 
+    def test_visit_detroit_reader_uses_visible_venue_and_rescheduled_date(self):
+        url = 'https://visitdetroit.com/events/motorcity-cage-night-xxvii/'
+        html = '''<script type="application/ld+json">{"@type":"Event","name":"MotorCity Cage Night XXVII",
+          "description":"Live mixed martial arts","startDate":"2026-12-30T19:00:00-05:00",
+          "location":{"name":"MotorCity Cage Night XXVII","address":"MotorCity Cage Night XXVII"}}</script>
+          <div class="detail__address"><span class="is-location">Sound Board at MotorCity Casino Hotel</span>
+          <span>2901 Grand River Avenue</span><span>Detroit, Michigan 48201</span></div>'''
+        card, = promoter_cards('mi', 'Visit Detroit', url, mma_names='', html=html)
+        self.assertEqual((card['date'], card['venue']), ('2026-12-30', 'Sound Board at MotorCity Casino Hotel'))
+
     def test_discovery_follows_search_candidates_and_reopens_saved_sources(self):
         source = 'https://www.eventbrite.com/e/verified-mma-card'
         html = '''<table><tr><th>Event</th><th>Date</th><th>Venue</th><th>State</th><th>Sport</th></tr>

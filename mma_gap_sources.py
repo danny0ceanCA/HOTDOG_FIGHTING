@@ -26,6 +26,7 @@ GAP_STRUCTURED_SOURCES = (
     ('ma', 'Cage Titans', 'https://cagetitans.com/upcoming-event', ''),
     ('mi', '313 Presents', 'https://www.313presents.com/events/detail/motorcity-cage-night-xxvii',
      r'MotorCity Cage Night\b'),
+    ('mi', 'Visit Detroit', 'https://visitdetroit.com/events/motorcity-cage-night-xxvii/', ''),
     ('nh', 'Combat Zone MMA', 'https://www.czmma.com/', r'Combat Zone\s+\d+\b'),
     ('nm', 'APFC organizer tickets', 'https://www.eventbrite.com/e/apfc-28-new-mexico-fight-night-v-tickets-2005559149404', r'APFC\s+\d+\b'),
     ('nc', 'Fight For It', 'https://fightforitcompany.com/fight-events/', ''),
