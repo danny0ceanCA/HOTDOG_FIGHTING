@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from amateur_events import PACIFIC
 from app import create_app, register_event_discussions, register_fight_sheet, register_regional_polls
+from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
 from nationwide import (
     DAY, STATES, NationwideStore, editorial_request, existing_slug, process_one, public_lineup,
     matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan,
@@ -94,6 +95,33 @@ class NationwideTests(TestCase):
         self.assertEqual({call.args[0] for call in fetch.call_args_list}, set(STATES))
         save_scan(self.store, 'tx-usab', None, self.stamp + 10)
         self.assertEqual(self.store.card(self.slug), ('mma', self.card))
+
+    def test_gap_readers_cover_all_25_states_and_use_local_commission_date(self):
+        coverage = {source[0] for source in (*GAP_STRUCTURED_SOURCES, *HTML_SCHEDULE_SOURCES,
+                                             *EMPTY_SCHEDULE_SOURCES)}
+        self.assertEqual(coverage, set('ak ct de hi il ks ky la me md ma mi nh nm nc nd ok ri sc sd tn vt va wv wy'.split()))
+        html = '''<div class="views-row"><div class="views-field-title"><a href="/events/card">
+            Main Stage MMA - Bluefield, WV</a></div><div class="views-field-field-start-date">
+            <time datetime="2027-01-10T00:00:00Z">Saturday, January 9, 2027 - 7:00 pm</time></div></div>'''
+        state, label, url, reader = HTML_SCHEDULE_SOURCES[-1]
+        card, = html_schedule_cards(state, label, url, reader, html)
+        self.assertEqual((card['state'], card['date'], card['venue']), ('wv', '2027-01-09', 'Bluefield, WV'))
+
+    def test_verified_lineup_appears_at_60_days_and_articles_wait_for_day_40(self):
+        day = (self.now.date() + timedelta(days=60)).isoformat()
+        save_scan(self.store, 'test', {self.slug: dict(self.card, date=day, end_date=day)}, self.stamp)
+        evidence = [('Alice Red', 'Bob Blue', 'MMA')]
+        with patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': '1', 'OPENAI_API_KEY': ''}), \
+                patch('nationwide.public_lineup', return_value=evidence), \
+                patch('nationwide.editorial_request', return_value={'lead': 0}) as editor:
+            self.assertTrue(process_one(self.store, now=self.stamp))
+            self.assertEqual(self.store.lineup(self.slug)[0]['red'], 'Alice Red')
+            self.assertFalse(self.store.articles(self.slug))
+            self.assertTrue(process_one(self.store, now=self.stamp + 19 * DAY))
+            self.assertFalse(self.store.articles(self.slug))
+            editor.assert_not_called()
+            self.assertTrue(process_one(self.store, now=self.stamp + 20 * DAY))
+            self.assertIn('regional-card-preview', self.store.articles(self.slug)[self.slug])
 
     def test_registry_duplicate_groups_same_event_and_rejects_external_links(self):
         html = """<table><tr><td>12/11/2026</td><td>MMA</td><td>

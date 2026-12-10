@@ -28,6 +28,7 @@ from nationwide_store import NationwideStore, STATES
 from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_sources import REGIONAL_SOURCES
+from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
 from regional_mma_sources import (COMMISSION_TABLES, MMA_DETAIL_INDEXES, MMA_STRUCTURED_SOURCES, RDC_URL,
                                   commission_cards, event_detail_urls, fightertix_cards, fightertix_lineup, rdc_cards)
 from ufc_events import fetch_html
@@ -35,6 +36,8 @@ from ufc_events import fetch_html
 
 log = logging.getLogger(__name__)
 DAY = 86400
+DISCOVERY_DAYS = 60
+EDITORIAL_DAYS = 40
 REGISTRY = 'https://combatreg.com/events/upcoming'
 REGISTRY_HOSTS = ('combatreg.com', 'www.combatreg.com')
 REGISTRY_ID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.I)
@@ -418,8 +421,18 @@ def scan(store, *, today=None):
             continue
         ingest(f'{state}: {label}', lambda: commission_cards(state, label, url, columns, fmt, fetch_html(url)),
                match_mma=True)
-    for state, label, url, pattern in MMA_STRUCTURED_SOURCES:
+    for state, label, url, pattern in (*MMA_STRUCTURED_SOURCES, *GAP_STRUCTURED_SOURCES):
         ingest(f'mma: {label}', lambda: promoter_cards(state, label, url, mma_names=pattern), match_mma=True)
+    for state, label, url, reader in HTML_SCHEDULE_SOURCES:
+        ingest(f'{state}: {label}', lambda: html_schedule_cards(state, label, url, reader, fetch_html(url)),
+               match_mma=True)
+    for state, label, url, empty_message in EMPTY_SCHEDULE_SOURCES:
+        def confirmed_empty():
+            html = fetch_html(url)
+            if empty_message.casefold() in BeautifulSoup(html, 'html.parser').get_text(' ', strip=True).casefold():
+                return []
+            return promoter_cards(state, label, url, mma_names='')
+        ingest(f'{state}: {label}', confirmed_empty, match_mma=True)
     for state, label, url, path_pattern, name_pattern in MMA_DETAIL_INDEXES:
         def details():
             links = list(event_detail_urls(url, path_pattern, fetch_html(url)))
@@ -454,7 +467,7 @@ def claim(store, now, today):
         row = db('''SELECT slug,payload,fingerprint,published_at,story FROM nationwide_cards
             WHERE day>=? AND day<=? AND next_check<=? AND (lease_until IS NULL OR lease_until<=?)
             ORDER BY next_check,day,slug LIMIT 1''' + lock,
-                 ((today - timedelta(days=7)).isoformat(), (today + timedelta(days=40)).isoformat(),
+                 ((today - timedelta(days=7)).isoformat(), (today + timedelta(days=DISCOVERY_DAYS)).isoformat(),
                   now, now)).fetchone()
         if row:
             lease = uuid4().hex
@@ -773,6 +786,9 @@ def process_one(store, *, now=None, briefs=None):
             article.update(summary=notice, body=notice,
                            sources=[(card['source'], card['url']), *card.get('lineup_sources', ())])
             result = json.dumps(article)
+        elif days_left > EDITORIAL_DAYS:
+            if bouts:
+                status = 'lineup-verified' if not already_covered else 'covered'
         elif bouts and not already_covered and not old_story and now < due:
             status, next_check = 'waiting-briefs', due
         elif bouts and not already_covered and os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1':
