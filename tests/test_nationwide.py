@@ -7,8 +7,9 @@ from unittest.mock import patch
 from amateur_events import PACIFIC
 from app import create_app, register_event_discussions, register_fight_sheet, register_regional_polls
 from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
+from mma_discovery import allowed_url, fallback_cards, fetch_source
 from nationwide import (
-    DAY, STATES, NationwideStore, editorial_request, existing_slug, process_one, public_lineup,
+    DAY, STATES, NationwideStore, discover_gaps, editorial_request, existing_slug, process_one, public_lineup,
     matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan,
 )
 from regional_mma_sources import (COMMISSION_TABLES, commission_cards, event_detail_urls,
@@ -88,6 +89,8 @@ class NationwideTests(TestCase):
         save_scan(self.store, 'tx-usab', {self.slug: self.card}, self.stamp)
         with patch('nationwide.fetch_state_boxing', return_value=[]) as fetch, \
                 patch('nationwide.REGIONAL_SOURCES', {}), patch('nationwide.camo_cards', return_value=[]), \
+                patch('nationwide.fetch_source', side_effect=lambda url, _: (url, '<p>No upcoming events</p>')), \
+                patch('nationwide.editorial_request', return_value=None), \
                 patch('nationwide.curated_cards', return_value=[]), \
                 patch('nationwide.fetch_html', return_value='<p>No events found</p>'):
             scan(self.store, today=self.now.date())
@@ -106,6 +109,39 @@ class NationwideTests(TestCase):
         state, label, url, reader = HTML_SCHEDULE_SOURCES[-1]
         card, = html_schedule_cards(state, label, url, reader, html)
         self.assertEqual((card['state'], card['date'], card['venue']), ('wv', '2027-01-09', 'Bluefield, WV'))
+
+    def test_discovery_follows_search_candidates_and_reopens_saved_sources(self):
+        source = 'https://www.eventbrite.com/e/verified-mma-card'
+        html = '''<table><tr><th>Event</th><th>Date</th><th>Venue</th><th>State</th><th>Sport</th></tr>
+            <tr><td>Island Fight Night</td><td>2027-01-23</td><td>Island Arena</td><td>HI</td><td>MMA</td></tr>
+            <tr><td>Expired MMA</td><td>2026-01-23</td><td>Island Arena</td><td>HI</td><td>MMA</td></tr>
+            <tr><td>Wrong state MMA</td><td>2027-01-23</td><td>Island Arena</td><td>CA</td><td>MMA</td></tr>
+            <tr><td>Boxing Night</td><td>2027-01-24</td><td>Island Arena</td><td>HI</td><td>Boxing</td></tr></table>'''
+        def read(url, _):
+            return url, html if url == source else '<h1>Promoter</h1>'
+        with patch('nationwide.GAP_STATES', {'hi'}), patch('nationwide.fetch_source', side_effect=read), \
+                patch('nationwide.editorial_request', return_value={'urls': ['https://other.test/e/candidate', source]}) as ai:
+            discover_gaps(self.store, self.now.date(), '2027-02-07', self.stamp, {})
+            with self.store.transaction() as db:
+                self.assertEqual(db('SELECT state FROM nationwide_discovery_queue').fetchall(), [('hi',)])
+            for offset in (0, DAY):
+                discover_gaps(self.store, self.now.date(), '2027-02-07', self.stamp + offset, {}, search_state='hi')
+            ai.assert_called_once()
+        (_, card), = self.store.cards().values()
+        self.assertEqual((card['name'], card['date'], card['url']), ('Island Fight Night', '2027-01-23', source))
+        self.assertEqual(self.store.research('mma-source-search:hi')[1], [source])
+
+    def test_fallback_reads_calendar_and_rejects_outside_or_private_sources(self):
+        url = 'https://example.org/events.ics'
+        html = ('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:MMA Night\r\nDTSTART;VALUE=DATE:20270123\r\n'
+                'LOCATION:Example Arena\\, Honolulu\\, HI\r\nEND:VEVENT\r\nEND:VCALENDAR')
+        card, = fallback_cards('hi', 'Example arena', url, html, ('example.org',))
+        self.assertEqual(card['date'], '2027-01-23')
+        self.assertTrue(card['listing_only'])
+        self.assertFalse(allowed_url('https://example.org.other.test/events', ('example.org',)))
+        with patch('mma_discovery.socket.getaddrinfo', return_value=[(0, 0, 0, '', ('127.0.0.1', 443))]):
+            with self.assertRaisesRegex(ValueError, 'non-public-address'):
+                fetch_source(url, ('example.org',))
 
     def test_verified_lineup_appears_at_60_days_and_articles_wait_for_day_40(self):
         day = (self.now.date() + timedelta(days=60)).isoformat()

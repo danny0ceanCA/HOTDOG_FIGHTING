@@ -57,6 +57,8 @@ class NationwideStore:
                 PRIMARY KEY (event_slug, story_slug))''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_research (
                 job TEXT PRIMARY KEY, checked BIGINT NOT NULL, payload TEXT NOT NULL)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_discovery_queue (
+                state TEXT PRIMARY KEY, requested BIGINT NOT NULL, lease_until BIGINT NOT NULL DEFAULT 0)''')
 
     def research(self, job):
         with self.transaction() as db:

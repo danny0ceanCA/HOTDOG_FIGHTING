@@ -1,0 +1,168 @@
+"""Bounded discovery and deterministic fallback readers for regional MMA sources."""
+from datetime import datetime
+from hashlib import sha256
+from http.client import HTTPSConnection, HTTPException
+from ipaddress import ip_address
+import re
+import socket
+from time import monotonic
+from urllib.parse import urljoin, urlsplit, urlunsplit
+
+from bs4 import BeautifulSoup
+
+from mma_gap_sources import MMA, day_from_text
+from nationwide_store import STATES
+
+
+GAP_STATES = frozenset('ct de hi il ky me mi nh nm nc ri sd wy'.split())
+TICKET_HOSTS = ('eventbrite.com', 'fightertix.com', 'aftontickets.com', 'ticketmaster.com',
+                'combatsportsnow.com', 'joincombatconnect.com', 'smoothcomp.com')
+EVENT_PATH = re.compile(r'/(?:events?|schedule|calendar|upcoming|fight-cards?|tickets?|shows?)(?:/|$)|\.ics$', re.I)
+EXCLUDED = re.compile(r'\b(?:cancel(?:l)?ed|postponed|tentative|weigh[ -]?ins?|tryouts?|tbd|tba)\b', re.I)
+EMPTY = re.compile(r'\b(?:no (?:approved )?upcoming events|no events currently scheduled)\b', re.I)
+MAX_LINKS = 5
+
+
+def allowed_url(value, domains):
+    if not isinstance(value, str) or len(value) > 1024 or any(ord(char) < 33 for char in value):
+        return ''
+    try:
+        url = urlsplit(value)
+        host = url.hostname or ''
+        if (url.scheme != 'https' or url.username or url.password or url.port not in (None, 443)
+                or not any(host == domain or host.endswith('.' + domain) for domain in domains)):
+            return ''
+        return urlunsplit(('https', host, url.path or '/', url.query, ''))
+    except ValueError:
+        return ''
+
+
+def allowed_link(page, target, domains):
+    try:
+        return allowed_url(urljoin(page, target), domains)
+    except ValueError:
+        return ''
+
+
+def fetch_source(url, domains):
+    """Check every redirect and connect to a validated public IP while keeping TLS hostname checks."""
+    for _ in range(3):
+        url = allowed_url(url, domains)
+        if not url:
+            raise ValueError('unsupported-url')
+        parts = urlsplit(url)
+        addresses = socket.getaddrinfo(parts.hostname, 443, type=socket.SOCK_STREAM)
+        public = sorted({ip_address(item[4][0]) for item in addresses},
+                        key=lambda address: address.version)
+        if not public or any(not address.is_global or address.is_multicast for address in public):
+            raise ValueError('non-public-address')
+        with_connection = HTTPSConnection(parts.hostname, timeout=6)
+        with_connection._create_connection = lambda address, timeout, source: socket.create_connection(
+            (str(public[0]), address[1]), timeout, source)
+        try:
+            path = urlunsplit(('', '', parts.path, parts.query, ''))
+            with_connection.request('GET', path, headers={'User-Agent': 'HotdogFighting/1.0 (public event reader)',
+                                                           'Accept': 'text/html, text/calendar, text/plain'})
+            response = with_connection.getresponse()
+            if response.status in (301, 302, 303, 307, 308) and response.getheader('Location'):
+                url = allowed_link(url, response.getheader('Location'), domains)
+                continue
+            if response.status != 200:
+                raise ValueError(f'http-{response.status}')
+            body, deadline = bytearray(), monotonic() + 10
+            while chunk := response.read1(64 * 1024):
+                body.extend(chunk)
+                if len(body) > 2 * 1024 * 1024:
+                    raise ValueError('page-too-large')
+                if monotonic() >= deadline:
+                    raise TimeoutError('Source download deadline exceeded')
+            return url, body.decode('utf-8', errors='replace')
+        except HTTPException as exc:
+            raise OSError('HTTP response failed') from exc
+        finally:
+            with_connection.close()
+    raise ValueError('redirect-limit')
+
+
+def linked_sources(url, html, domains):
+    soup = BeautifulSoup(html, 'html.parser')
+    candidates = {}
+    for tag in soup.select('a[href], iframe[src], link[href]'):
+        child = allowed_link(url, tag.get('href') or tag.get('src'), domains)
+        if not child or child == url:
+            continue
+        path = urlsplit(child).path
+        if EVENT_PATH.search(path) or tag.get('type') == 'text/calendar':
+            candidates.setdefault(child, None)
+    return list(candidates)[:MAX_LINKS]
+
+
+def local_day(value):
+    value = value.strip()
+    for fmt, length in (('%Y-%m-%d', 10), ('%Y%m%d', 8), ('%m/%d/%Y', len(value))):
+        try:
+            return datetime.strptime(value[:length], fmt).date().isoformat()
+        except ValueError:
+            continue
+    return day_from_text(value)
+
+
+def state_in_location(value, state):
+    region = re.escape(STATES[state])
+    return bool(re.search(rf'(?:,\s*|\b)(?:{region})(?:\s+\d{{5}}\b|\s*(?:,|$))', value, re.I)
+                or re.search(rf',\s*{state.upper()}(?:\s+\d{{5}}\b|\s*(?:,|$))', value))
+
+
+def fallback_cards(state, label, url, html, domains):
+    """Accept only fields tied to the same event, with explicit local venue, date and sport."""
+    rows = []
+    if html.lstrip().startswith('BEGIN:VCALENDAR'):
+        content = re.sub(r'\r?\n[ \t]', '', html)
+        for event in re.findall(r'BEGIN:VEVENT\r?\n(.*?)\r?\nEND:VEVENT', content, re.S):
+            fields = dict(re.findall(r'^([A-Z-]+)(?:;[^:\r\n]*)?:(.*?)(?:\r)?$', event, re.M))
+            location = fields.get('LOCATION', '').replace(r'\,', ',')
+            rows.append((fields.get('SUMMARY', ''), fields.get('DTSTART', ''), location, location,
+                         ' '.join(fields.get(key, '') for key in ('CATEGORIES', 'DESCRIPTION', 'STATUS')), url))
+    else:
+        soup = BeautifulSoup(html, 'html.parser')
+        for node in soup.select('[itemscope][itemtype$="/Event"], [itemscope][itemtype$="/SportsEvent"]'):
+            def field(key):
+                element = node.select_one(f'[itemprop="{key}"]')
+                return (element.get('content') or element.get('datetime') or element.get_text(' ', strip=True)) if element else ''
+            rows.append((field('name'), field('startDate'), field('location'),
+                         field('addressRegion') or field('address') or field('location'),
+                         field('description') + ' ' + field('eventStatus'), url))
+        for table in soup.select('table'):
+            headers = [cell.get_text(' ', strip=True).lower() for cell in table.select('tr th')]
+            fields = []
+            for aliases in (('event', 'event name', 'card', 'name'), ('date', 'event date'),
+                            ('venue', 'location', 'venue/location'), ('state', 'city/state', 'address'),
+                            ('sport', 'discipline', 'type')):
+                fields.append(next((headers.index(alias) for alias in aliases if alias in headers), None))
+            name, day, venue, location, sport = fields
+            if None in (name, day, venue):
+                continue
+            for row in table.select('tr'):
+                cells = row.find_all('td', recursive=False)
+                if len(cells) != len(headers):
+                    continue
+                values = [cell.get_text(' ', strip=True) for cell in cells]
+                anchor = cells[name].select_one('a[href]')
+                detail = allowed_link(url, anchor['href'], domains) if anchor else ''
+                rows.append((values[name], values[day], values[venue],
+                             values[location] if location is not None else values[venue],
+                             values[sport] if sport is not None else '', detail or url))
+    for name, date_text, venue, location, discipline, detail in rows:
+        day = local_day(date_text)
+        if (not day or not name or not venue or EXCLUDED.search(' '.join((name, venue, discipline)))
+                or not MMA.search(name + ' ' + discipline)
+                or not (location.casefold() == state or state_in_location(location, state))):
+            continue
+        identity = sha256(f'{state}:{name.casefold()}:{day}'.encode()).hexdigest()[:18]
+        yield dict(slug=f'{state}-discovered-{identity}', state=state, category='mma', sport_label='MMA',
+                   name=name[:180], date=day, end_date=day, venue=venue[:200], source=label, url=detail,
+                   listing_only=detail == url)
+
+
+def explicitly_empty(html):
+    return bool(EMPTY.search(BeautifulSoup(html, 'html.parser').get_text(' ', strip=True)))
