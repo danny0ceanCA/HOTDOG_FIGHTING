@@ -305,15 +305,19 @@ CARDS = {
         sport='Pro Bare-Knuckle MMA',
         note='The lightweight and heavyweight finalists will be decided at Miami Mayhem on December 11. '
              'Gamebred has yet to publish the venue, start time, or supporting bouts.'),
-    'fl-probox-kissimmee-2026-12-12': card(
-        'fl', 'ProBox TV Championship Series: Lopez vs. Garcia', '2026-12-12',
+    'fl-probox-kissimmee-2026-12-12': dict(card(
+        'fl', 'ProBox TV Championship Series: Kissimmee', '2026-12-12',
         'Osceola Heritage Park Events Center, Kissimmee, FL',
-        ('ProBox TV official card', 'https://proboxtv.com/luis-venado-lopez-vs-angel-daniel-garcia-december-12-2026-en/'),
-        sport='Pro Boxing', status='Commission listed', starts_at='2026-12-12T18:00:00-05:00', sources=(FLORIDA,),
-        bouts=(('Luis Alberto Lopez', 'Angel Daniel Garcia', 'Junior lightweight · 10 rounds'),
-               ('Dominic Valle', 'Frency Fortunato Saya', 'Junior lightweight · 10 rounds'),
-               ('Amador Méndez', 'Moisés Zenteno', '8 rounds'),
-               ('Ramón Ordóñez', 'Francisco Guadalupe', '4 rounds'))),
+        ('Kissimmee event tickets', 'https://www.ticketmaster.com/event/2200656492C72055'),
+        sport='Pro Boxing', status='Commission listed', starts_at='2026-12-12T18:00:00-05:00',
+        sources=(FLORIDA, ('Updated BoxingScene lineup',
+                           'https://www.boxingscene.com/events/hebert-conceicao-sousa-vs-isaias-lucero')),
+        bouts=(('Hebert Conceição', 'Isaias Lucero', '10 rounds'),
+               ('Ángel Daniel García', 'Frency Fortunato Saya', '10 rounds'),
+               ('Malachi Ross', 'Rashid Stevens', '6 rounds'),
+               ('Antraveous Ingram', 'Christian Aguirre', '6 rounds')),
+        note='Updated after Luis Alberto López and Dominic Valle withdrew.',
+    ), source_checked_on='2026-12-10'),
     'fl-trauma-fight-league-6': card(
         'fl', 'Trauma Fight League 6', '2026-12-19', 'Four Smokes BBQ, Tampa, FL',
         ('ISKA event listing', 'https://iskaworldhq.com/events/trauma-fight-league-6-2026-12-19/'),

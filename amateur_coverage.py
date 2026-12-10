@@ -310,6 +310,274 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'tx-lone-star-fight-league-7': {
+        'hills-adkins-first-womens-title': {
+            'published_at': '2026-12-10T22:25:45+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Lexi Hills and Maci Adkins Fight for Lone Star’s First Women’s MMA Title',
+            'summary': (
+                'Grand Prairie gets an inaugural strawweight champion on a card with four amateur '
+                'MMA belts at stake.'
+            ),
+            'body': (
+                'Lone Star Fight League will crown its first women’s MMA champion Saturday, Dec. '
+                '12. Lexi Hills and Maci Adkins are booked for the amateur strawweight belt at the '
+                'Pagoda Event Center in Grand Prairie. The promotion announced the milestone on its '
+                'event page, and the Texas bout registry lists the pairing.\n\n'
+                'The new belt gives a 115-pound matchup a place alongside the men’s middleweight, '
+                'light heavyweight and heavyweight title fights on the same card. The immediate '
+                'result is a champion. The longer story is whether Lone Star keeps booking the '
+                'division often enough to build a group of challengers around her.\n\n'
+                'LSFL 7 also includes K-1 kickboxing. The promoter lists doors at 6 p.m. Central '
+                'and the first fight at approximately 7 p.m. Hills and Adkins are the matchup to '
+                'circle if you want to see where the promotion’s women’s MMA division begins.'
+            ),
+            'sources': [
+                ['Promoter’s championship announcement',
+                 'https://www.lonestarfightleague.com/events'],
+                ['Combat Registry bout list',
+                 'https://www.combatreg.com/events/Lone-Star-Fight-League-7%3A6d306f13-8edb-4523-9e03-6be30e0d1eb0'],
+                ['Venue, tickets and schedule',
+                 'https://lonestarfightleague.ticketsauce.com/e/lone-star-fight-league-series-7/tickets'],
+            ],
+        },
+    },
+    'tx-elevate-fight-night-23': {
+        'houston-elevate-23-five-rounds': {
+            'published_at': '2026-12-10T22:25:45+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Two Five-Round Muay Thai Bouts Cap Houston’s Elevate 23 Lineup',
+            'summary': (
+                'Alyssa Clark faces Melannie Villalon and Baldomero Zamora meets D’Andre Glasper on '
+                'a Friday card that also features amateur MMA.'
+            ),
+            'body': (
+                'Elevate Fight Night 23 keeps changing rule sets on Friday, Dec. 11, at Houston’s '
+                'ULH Event Center. The published lineup mixes amateur MMA and Muay Thai, and the '
+                'two bouts listed for five rounds are both Muay Thai. Alyssa Clark faces Melannie '
+                'Villalon, and Baldomero Zamora meets D’Andre Glasper.\n\n'
+                'Those extra rounds give the two pairings a different rhythm from the three-round '
+                'bouts elsewhere on the card. Fans can see how each matchup changes once the '
+                'fighters have spent several rounds reading each other. The listing gives both '
+                'pairings a catchweight designation.\n\n'
+                'For MMA fans, there’s a three-round flyweight bout between Ezequiel Lara and Alex '
+                'Savva, plus a bantamweight matchup between Jordan Hattarr and Adel Martinez. Lara '
+                'and Savva give the card a 125-pound MMA bout to follow before the longest Muay '
+                'Thai matchups on the published running order.'
+            ),
+            'sources': [
+                ['Combat Registry bout list',
+                 'https://www.combatreg.com/events/Elevate-Fighting-Championship-Amateur-Series-23%3A2cd53a05-faf1-46d9-914d-2ecad565cc2e'],
+                ['Promoter’s event page',
+                 'https://elevate-fc.tv/registration-december-11th-2026/'],
+            ],
+        },
+    },
+    'fl-gamebred-13-miami-mayhem': {
+        'pena-holobaugh-gamebred-semifinals': {
+            'published_at': '2026-12-10T22:25:45+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Peña and Holobaugh Fight for a Place in Gamebred’s Lightweight Final',
+            'summary': (
+                'Two former UFC lightweights headline Friday in Miami, with Brandon Girtz and '
+                'Landon Quiñones on the other side of the bracket.'
+            ),
+            'body': (
+                'Luis Peña and Kurt Holobaugh meet Friday, Dec. 11, at Unlocked Wynwood in Miami '
+                'with a place in Gamebred’s bare-knuckle MMA lightweight final at stake. The winner '
+                'will come out of a field that also includes Brandon Girtz and Landon Quiñones, who '
+                'fight in the other semifinal on the same card.\n\n'
+                'Holobaugh enters after a second-round submission of Jhonasky Sojo in the '
+                'quarterfinal. He won the lightweight season of The Ultimate Fighter in 2023 by '
+                'submitting Austin Hubbard. Peña had his own early submission in this tournament, '
+                'beating Carlos Alexandre in the opening round of the bracket. The two have brought '
+                'their grappling success into a format often billed around its stand-up exchanges.\n\n'
+                'Miami also hosts the heavyweight semifinals. The tournament gives Friday an '
+                'immediate payoff beyond the main event result. By the end of the card, fans should '
+                'know both finalists in each division.'
+            ),
+            'sources': [
+                ['Gamebred’s official Miami Mayhem card',
+                 'https://www.gamebredfc.com/events/miami-mayhem/'],
+                ['Semifinals and previous Gamebred bouts',
+                 'https://bareknuckletonight.com/events/fight-cards/gamebred-fc-miami-mayhem/'],
+                ['Fight-week card coverage',
+                 'https://www.mmamania.com/bare-knuckle-boxing-results-rules-ppv/490949/gamebred-bareknuckle-mma-fight-card-start-time-date-and-location-pena-vs-holobaugh'],
+            ],
+        },
+    },
+    'registry-8d78e936-ef17-4dcf-bc6d-0793f51f1e5b': {
+        'cabello-dimes-dead-serious-73': {
+            'published_at': '2026-12-10T22:25:45+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Gabriel Cabello Returns to the Showboat to Face Nezzar Dimes',
+            'summary': (
+                'The two featherweights appeared on the same Dead Serious card last year and now '
+                'meet in Atlantic City.'
+            ),
+            'body': (
+                'Gabriel Cabello and Nezzar Dimes fought separate opponents on the same Atlantic '
+                'City card in October 2025. On Saturday, Dec. 12, they’re scheduled to meet each '
+                'other in a professional featherweight bout at Dead Serious 73 at the Showboat '
+                'Hotel.\n\n'
+                'Cabello is still chasing his first documented professional win after bouts with '
+                'Justin Rosario and Billy Van Dyke. His amateur run gives a fuller picture of the '
+                'matchup. He stopped Blake Menard in the third round at Flex Fight Series 37 and '
+                'submitted Corey Powell on another Flex card the following January.\n\n'
+                'Cabello described the Showboat to FightPlan as the place where his journey began. '
+                'For a fighter working through the transition from amateur cards to the '
+                'professional ranks, the return gives that familiar venue another milestone to '
+                'watch for. The promotion’s card is listed for Saturday evening.'
+            ),
+            'sources': [
+                ['FightPlan fighter brief and confirmed matchup',
+                 'https://fightplan.team/articles/gabriel-the-babe-cabello-returns-to-atlantic-city-for-dead-serious-73-against-nezzar-dimes'],
+                ['Combat Registry event listing',
+                 'https://combatreg.com/events/DSMMA-73:8d78e936-ef17-4dcf-bc6d-0793f51f1e5b'],
+            ],
+        },
+    },
+    'boxing-930427': {
+        'frozen-fury-iii-yakima-local-boxing': {
+            'published_at': '2026-12-10T22:25:45+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Feature',
+            'title': '509 Boxing Brings Frozen Fury III Back to Downtown Yakima',
+            'summary': (
+                'The USA Boxing-sanctioned show returns to Conquer Athletics on Saturday, Dec. 12.'
+            ),
+            'body': (
+                'Frozen Fury III brings amateur boxing back to downtown Yakima on Saturday, Dec. '
+                '12. Local host 509 Boxing Gym is staging the USA Boxing-sanctioned event at '
+                'Conquer Athletics, 200 S. Front Street, according to the regional sanctioning '
+                'calendar.\n\n'
+                'Last year’s second edition gave Yakima’s young boxers the chance to compete in '
+                'front of a hometown crowd. Local station KIMA covered the event and spoke with '
+                'people around the gym about how those early bouts fit into a boxer’s development. '
+                'A third edition gives local fans another chance to follow the gym’s work between '
+                'the bigger tournaments.\n\n'
+                'USA Boxing confirms the date and city. The regional calendar still lists the start '
+                'time as to be announced, and an individual bout sheet was unavailable at '
+                'publication.'
+            ),
+            'sources': [
+                ['USA Boxing sanction listing',
+                 'https://usaboxing.webpoint.us/wp15/Events2/ViewEvt-wp.php?EventID=930427'],
+                ['Regional calendar and venue address',
+                 'https://www.usaboxingoregon.org/usaboxingor-events/'],
+                ['KIMA coverage of the prior edition',
+                 'https://www.youtube.com/watch?v=-6Y1qaINeMI'],
+            ],
+        },
+    },
+    'registry-d084ae5c-7616-4610-b881-ef31183e5408': {
+        'wanderley-quiroga-three-bouts-apfc-27': {
+            'published_at': '2026-12-10T22:25:45+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Wanderley and Quiroga Top a Sunday Card With Unbeaten Prospects to Follow',
+            'summary': (
+                'APFC 27 pairs Gabriel Wanderley with Álvaro Quiroga and puts Linzy Hudson and '
+                'Isaiah Watkins against fellow winning pros in Milwaukee.'
+            ),
+            'body': (
+                'Gabriel Wanderley and Álvaro Quiroga headline APFC 27 on Sunday, Dec. 13, at '
+                'Landmark Credit Union Live in Milwaukee. The promotion lists Wanderley at 7–2 and '
+                'Quiroga at 8–4. Wanderley’s published record includes six submission wins, while '
+                'Quiroga comes off a third-round stoppage of Laureano Soria in August.\n\n'
+                'Two bouts further down the card have unbeaten professionals facing opponents who '
+                'already know how to win at this level. Linzy Hudson, listed at 5–0 by APFC, meets '
+                '5–2 Jose Vasquez. Isaiah Watkins, listed at 3–0, faces 2–1 Kurvon Battle. Neither '
+                'unbeaten fighter has as many professional appearances as the two men in the main '
+                'event, but both get a useful year-end measure of their progress.\n\n'
+                'The amateur lineup gives Milwaukee an earlier glimpse of the same climb. The '
+                'promotion lists unbeaten Ethan Abram opposite the more experienced Rico Pérez. '
+                'Doors open at 1:30 p.m. Central, with the show scheduled for 2:30 p.m.'
+            ),
+            'sources': [
+                ['APFC official fight card',
+                 'https://apfcmilwaukee.com/'],
+                ['Wanderley’s bout history',
+                 'https://fightodds.io/fights/gabriel-wanderley-vs-alvaro-quiroga-83922/breakdown'],
+                ['Quiroga’s bout history',
+                 'https://combat-edge.com/fighter/alvaro-quiroga-3451/'],
+                ['Live Nation event schedule',
+                 'https://www.livenation.com/event/vv1A6ZkfgGkeEYwEj/apfc-27-milwaukee-fight-night'],
+            ],
+        },
+    },
+    'registry-3c6c627f-4b6f-427d-accd-6a580d7a2eb2': {
+        'lopes-lightweight-debut-oliveira-ufc-335': {
+            'published_at': '2026-12-10T22:25:45+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Diego Lopes Gets Charles Oliveira in His UFC Lightweight Debut',
+            'summary': (
+                'The former featherweight title challenger moves up to meet the BMF champion at UFC '
+                '335 in Las Vegas.'
+            ),
+            'body': (
+                'Diego Lopes makes his UFC lightweight debut against a fighter who spent years at '
+                'the top of the division. On Saturday, Dec. 12, Lopes will challenge Charles '
+                'Oliveira for the BMF belt at T-Mobile Arena in Las Vegas. It’s the main event of '
+                'the UFC’s final card of 2026.\n\n'
+                'Lopes has already fought twice for the featherweight championship, both times '
+                'against Alexander Volkanovski. Now he has five rounds opposite a former '
+                'lightweight champion who just used all five to beat Max Holloway at UFC 326. For '
+                'Lopes, that makes Saturday an unusually high-profile first look at how he fits at '
+                '155 pounds. For Oliveira, it’s a chance to end the year with another win over a '
+                'fighter who has headlined UFC title cards.\n\n'
+                'The card has a second fight scheduled for five rounds. Former middleweight and '
+                'light heavyweight champion Alex Pereira meets Sergei Pavlovich at heavyweight in '
+                'the co-main event. The UFC lists the main card for 6 p.m. Pacific.'
+            ),
+            'sources': [
+                ['UFC matchup announcement',
+                 'https://www.ufc.com/news/oliveira-defends-bmf-title-against-lopes-pereira-faces-pavlovich-ufc-335'],
+                ['UFC fight-week guide',
+                 'https://www.ufc.com/ufc-335-fight-week-guide'],
+                ['Broadcaster’s main-card schedule',
+                 'https://www.paramountpressexpress.com/paramount-plus/releases/?view=113692-ufc-335-oliveira-vs-lopes-streaming-live-on-paramount-from-t-mobile-arena-in-las-vegas-this-saturday-dec-12'],
+            ],
+        },
+    },
+    'ar-rdc-29': {
+        'springdale-rdc-29-local-matchups': {
+            'published_at': '2026-12-10T22:25:45+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'Two Announced Matchups to Track at RDC 29 in Springdale',
+            'summary': (
+                'Real Deal Championship has promoted Demetrius Osborne vs. Tyler Fleck and Wyatt '
+                'Hanson vs. Stephen Schlotzhaur for Saturday.'
+            ),
+            'body': (
+                'Real Deal Championship heads to Springdale on Saturday, Dec. 12. Two announced '
+                'matchups offer a way into the RDC 29 card before the full running order is '
+                'settled. The promotion has posted Demetrius Osborne against Tyler Fleck and Wyatt '
+                'Hanson against Stephen Schlotzhaur.\n\n'
+                'Hanson and Schlotzhaur were billed for an MMA bout at 200 pounds. The published '
+                'announcement for Osborne and Fleck identifies the pairing and the date. Both are '
+                'worth looking for on the final bout sheet, especially for fans following fighters '
+                'who get fewer regional listings than the names at the top of the bill.\n\n'
+                'The event is at the Northwest Arkansas Convention Center at 1420 S. 48th Street. '
+                'The promoter’s ticket listing gives a 5 p.m. Central event time. The final bout '
+                'order and individual walkout times may be set closer to the show.'
+            ),
+            'sources': [
+                ['Real Deal Championship schedule',
+                 'https://realdealchampionship.com/'],
+                ['Promoter’s posted matchup announcements',
+                 'https://www.gyms1.com/US/Little-Rock/102402125780780/Real-Deal-Championship'],
+                ['Promoter’s ticket listing',
+                 'https://www.eventbrite.com/e/rdc-29-fight-night-tickets-2003799620606'],
+            ],
+        },
+    },
     'co-colorado-combat-club-35': {
         'rego-natividad-colorado-combat-club-35': {
             'published_at': '2026-12-09T21:37:43+00:00',
@@ -2333,16 +2601,55 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fl-probox-kissimmee-2026-12-12': {
+        'conceicao-lucero-revised-kissimmee-card': {
+            'published_at': '2026-12-10T22:25:45+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Report',
+            'title': 'Olympic Gold Medalist Hebert Conceição Meets Isaias Lucero on Revised Kissimmee Card',
+            'summary': (
+                'Ángel Daniel García now faces Frency Fortunato Saya after Luis Alberto López and '
+                'Dominic Valle came off Saturday’s ProBox bill.'
+            ),
+            'body': (
+                'Saturday’s ProBox card in Kissimmee now features two ten-round pairings with a '
+                'reshuffled lineup. Olympic gold medalist Hebert Conceição is scheduled to face '
+                'Isaias Lucero on Dec. 12, while Ángel Daniel García will meet Frency Fortunato '
+                'Saya. Luis Alberto López and Dominic Valle were both part of the earlier lineup '
+                'and have withdrawn.\n\n'
+                'Conceição was behind after two rounds of the Tokyo Olympic middleweight final '
+                'before stopping Oleksandr Khyzhniak in the third. He arrives in Kissimmee unbeaten '
+                'in 12 professional fights, including an eighth-round knockout of José de Jesús '
+                'Adame Chío in September. Lucero is listed at 20–4 and gives the Brazilian a '
+                'professional opponent with twice as many recorded bouts.\n\n'
+                'García and Saya had been preparing for different opponents on the same card. '
+                'García was due to meet López, while Saya was matched with Valle. Their new pairing '
+                'keeps both fighters on at Osceola Heritage Park, where the updated bill also lists '
+                'Malachi Ross against Rashid Stevens.'
+            ),
+            'sources': [
+                ['Report on the withdrawals and replacement pairings',
+                 'https://worldboxingsuperseries.com/luis-alberto-lopez-dominic-valle-off-saturday-proboxtv-card/'],
+                ['Updated BoxingScene lineup',
+                 'https://www.boxingscene.com/events/hebert-conceicao-sousa-vs-isaias-lucero'],
+                ['Conceição’s Olympic final',
+                 'https://www.olympedia.org/results/19005748'],
+                ['Conceição’s previous professional bout',
+                 'https://boxerbook.com/bouts/210029/hebert-conceicao-vs-isaias-lucero'],
+            ],
+        },
         'lopez-garcia-kissimmee-preview': {
             'published_at': '2026-12-08T23:01:04+00:00',
             'published_on': '2026-12-08',
             'type': 'Card preview',
-            'title': 'Luis Alberto López Faces Ángel Daniel García in Kissimmee',
+            'title': 'Kissimmee Preview Updated After López and Valle Withdraw',
             'summary': (
-                'The former IBF featherweight champion meets a fellow Mexican puncher in a '
-                '10-round junior lightweight main event on Dec. 12.'
+                'Ángel Daniel García will now face Frency Fortunato Saya on the Dec. 12 ProBox card.'
             ),
             'body': (
+                'Update, Dec. 10: Luis Alberto López and Dominic Valle have withdrawn. '
+                'Ángel Daniel García is now paired with Frency Fortunato Saya. The updated '
+                'card also lists Hebert Conceição against Isaias Lucero.\n\n'
+                '## Original preview, published Dec. 8\n\n'
                 'Luis Alberto López showed in September how quickly a body attack can change '
                 'a fight. He dropped Daniel Lugo in the second round in Oceanside and stopped '
                 'him in the third. On Saturday, López makes his second appearance for ProBox '
@@ -2359,6 +2666,8 @@ ARTICLES_BY_EVENT = {
                 'start for the Kissimmee card.'
             ),
             'sources': [
+                ['Updated Dec. 12 ProBox lineup',
+                 'https://www.boxingscene.com/events/hebert-conceicao-sousa-vs-isaias-lucero'],
                 ['ProBox TV fight card and event information',
                  'https://proboxtv.com/luis-venado-lopez-vs-angel-daniel-garcia-december-12-2026-en/'],
                 ['The Ring report on López vs. Lugo',
