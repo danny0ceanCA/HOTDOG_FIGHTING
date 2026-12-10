@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -119,6 +120,22 @@ class NationwideTests(TestCase):
           <span>2901 Grand River Avenue</span><span>Detroit, Michigan 48201</span></div>'''
         card, = promoter_cards('mi', 'Visit Detroit', url, mma_names='', html=html)
         self.assertEqual((card['date'], card['venue']), ('2026-12-30', 'Sound Board at MotorCity Casino Hotel'))
+        self.assertTrue(card['listing_only'])
+
+    def test_gap_lineup_excludes_unrelated_scores_and_hides_old_rows(self):
+        card = dict(self.card, state='mi', venue='Test Arena')
+        html = '''<main><h1>Regional Test</h1><p>December 11, 2026 at Test Arena, Detroit, MI</p>
+            <section><p>Upcoming MMA event</p><p>Detroit Red Wings vs. New York Rangers</p></section></main>'''
+        with patch('nationwide.fetch_html', return_value=html), patch('nationwide.editorial_request') as ai:
+            self.assertIsNone(public_lineup(self.slug, card, store=self.store))
+            ai.assert_not_called()
+        save_scan(self.store, 'fixture', {self.slug: card}, self.stamp)
+        with self.store.transaction(write=True) as db:
+            fingerprint, = db('SELECT fingerprint FROM nationwide_cards WHERE slug=?', (self.slug,)).fetchone()
+            db('INSERT INTO nationwide_lineups VALUES (?,?,?,?)',
+               (self.slug, fingerprint, json.dumps([{'red': 'Detroit Red Wings', 'blue': 'New York Rangers'}]), self.stamp))
+        self.assertEqual(self.store.lineup(self.slug), [])
+        self.assertEqual(self.store.lineups()[self.slug], [])
 
     def test_discovery_follows_search_candidates_and_reopens_saved_sources(self):
         source = 'https://www.eventbrite.com/e/verified-mma-card'

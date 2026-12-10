@@ -13,6 +13,15 @@ STATES = dict(zip(
     'Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming'.split('|'),
     strict=True,
 ))
+GAP_STATES = frozenset('ct de hi il ky me mi nh nm nc ri sd wy'.split())
+MMA_LINEUP_EVIDENCE_VERSION = 2
+
+
+def verified_lineup(lineup, state, sport):
+    bouts = json.loads(lineup)
+    if state in GAP_STATES and sport == 'mma':
+        return [bout for bout in bouts if bout.get('evidence_version') == MMA_LINEUP_EVIDENCE_VERSION]
+    return bouts
 
 
 class NationwideStore:
@@ -99,15 +108,16 @@ class NationwideStore:
 
     def lineup(self, slug):
         with self.transaction() as db:
-            row = db('''SELECT lineup FROM nationwide_lineups JOIN nationwide_cards USING (slug)
+            row = db('''SELECT lineup,state,sport FROM nationwide_lineups JOIN nationwide_cards USING (slug)
                 WHERE slug=? AND nationwide_lineups.fingerprint=nationwide_cards.fingerprint''', (slug,)).fetchone()
-        return json.loads(row[0]) if row else None
+        return verified_lineup(*row) if row else None
 
     def lineups(self):
         with self.transaction() as db:
-            return {slug: json.loads(lineup) for slug, lineup in db('''SELECT slug,lineup
+            rows = db('''SELECT slug,lineup,state,sport
                 FROM nationwide_lineups JOIN nationwide_cards USING (slug)
-                WHERE nationwide_lineups.fingerprint=nationwide_cards.fingerprint''')}
+                WHERE nationwide_lineups.fingerprint=nationwide_cards.fingerprint''').fetchall()
+        return {slug: verified_lineup(lineup, state, sport) for slug, lineup, state, sport in rows}
 
     def scans(self):
         with self.transaction() as db:

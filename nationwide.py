@@ -25,13 +25,13 @@ from amateur_events import (
     fetch_state_boxing, research_bouts,
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
-from nationwide_store import NationwideStore, STATES
+from nationwide_store import MMA_LINEUP_EVIDENCE_VERSION, NationwideStore, STATES
 from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_sources import REGIONAL_SOURCES
 from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
 from mma_discovery import (GAP_STATES, TICKET_HOSTS, allowed_url, candidate_url, event_page,
-                           explicitly_empty, fallback_cards, fetch_source, linked_sources, source_owner)
+                           explicitly_empty, fallback_cards, fetch_source, linked_sources, mma_matchup_rows, source_owner)
 from regional_mma_sources import (COMMISSION_TABLES, MMA_DETAIL_INDEXES, MMA_STRUCTURED_SOURCES, RDC_URL,
                                   commission_cards, event_detail_urls, fightertix_cards, fightertix_lineup, rdc_cards)
 from ufc_events import fetch_html
@@ -237,6 +237,7 @@ def promoter_cards(state, label, source_url, *, mma_names=None, html=None):
                    category=category, state=card_state, name=name, date=day.isoformat(), end_date=day.isoformat(),
                    venue=venue, url=url, source=label, sport_label='MMA' if category == 'mma' else 'Boxing',
                    calendar_visible=not cancelled, details='Cancelled' if cancelled else '',
+                   **({'listing_only': True} if origin == 'visitdetroit.com' and card_state == 'mi' else {}),
                    ticket_url=ticket if ticket_url.scheme == 'https' and ticket_url.hostname
                    and not ticket_url.username and not ticket_url.password else '',
                    organizer_email=email if re.fullmatch(r'[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+', email) else '')
@@ -678,8 +679,10 @@ def claim(store, now, today):
     return None
 
 
-def registry_bouts(soup):
+def registry_bouts(soup, *, mma_only=False):
     for row in soup.select('.event--main-fight, .event--basic-fight'):
+        if mma_only and not re.search(r'\b(?:MMA|mixed martial arts)\b', row.get_text(' ', strip=True), re.I):
+            continue
         fighters = list(dict.fromkeys(link.get_text(' ', strip=True) for link in row.select('a[href^="/fighters/"]')
                                      if link.get_text(strip=True)))
         if len(fighters) != 2:
@@ -709,6 +712,7 @@ def public_lineup(slug, card, *, store=None):
     if card.get('lineup_adapter') == 'fightertix':
         return fightertix_lineup(fetch_html(card['url']))
     discovery_domains = card.get('discovery_domains')
+    scoped = card.get('state') in GAP_STATES and card.get('category') == 'mma'
     if discovery_domains and urlsplit(card['url']).hostname in ('fightertix.com', 'www.fightertix.com'):
         _, html = fetch_source(card['url'], discovery_domains)
         return fightertix_lineup(html)
@@ -723,25 +727,20 @@ def public_lineup(slug, card, *, store=None):
         if urlsplit(url).hostname in ('tapology.com', 'www.tapology.com'):
             continue
         try:
-            if discovery_domains:
-                _, html = fetch_source(url, discovery_domains)
-                soup = BeautifulSoup(html, 'html.parser')
-                headings = soup.select('h1, h2[itemprop="name"]')
-                if not any(normalize(card['name']) == normalize(node.get_text(' ', strip=True)) for node in headings):
-                    continue
-                for node in soup.select('section, article, tr, li, div'):
-                    row = node.get_text(' ', strip=True)
-                    if (len(row) <= 250 and re.search(r'\b(?:MMA|mixed martial arts)\b', row, re.I)
-                            and re.search(r'\bvs\.?\s', row, re.I)
-                            and not re.search(r'\b(?:results?|defeated|won|previous|cancelled|postponed)\b', row, re.I)):
-                        pages.append(normalize(row))
-                continue
-            soup = BeautifulSoup(fetch_html(url), 'html.parser')
+            html = fetch_source(url, discovery_domains)[1] if discovery_domains else fetch_html(url)
             if urlsplit(url).hostname in REGISTRY_HOSTS:
-                bouts = [(red, blue, details) for red, blue, details, outcome in registry_bouts(soup) if not outcome]
+                soup = BeautifulSoup(html, 'html.parser')
+                bouts = [(red, blue, details) for red, blue, details, outcome in registry_bouts(soup, mma_only=scoped)
+                         if not outcome]
                 if bouts or (expected_registry and soup.find(string=lambda text: text and text.strip() == 'Location:')):
                     return bouts
                 continue
+            if discovery_domains or scoped:
+                root = event_page(card['state'], card, html, require_mma=False)
+                if root is not None:
+                    pages.extend(mma_matchup_rows(root))
+                continue
+            soup = BeautifulSoup(html, 'html.parser')
             for section in soup.select('aside, footer, nav, [aria-label="Past Events"]'):
                 section.decompose()
             # Keep pairs together. A site-wide fighter-name match can combine two unrelated bouts.
@@ -824,11 +823,7 @@ def search_lineup(store, slug, card, current, now):
         owner, root = pages[url]
         if root is None:
             continue
-        for node in root.select('li, tr, p, section, article, div'):
-            row = normalize(node.get_text(' ', strip=True))
-            if (len(row) > 220 or not re.search(r'\b(?:mma|mixed martial arts)\b', row)
-                    or re.search(r'\b(?:results?|defeated|won|previous|cancelled|postponed|kickboxing|boxing)\b', row)):
-                continue
+        for row in mma_matchup_rows(root):
             if any(f' {first} vs {second} ' in f' {row} ' for first, second in (names, names[::-1])):
                 pairs.setdefault(names, (red, blue, set()))[2].add(owner)
                 break
@@ -1032,6 +1027,9 @@ def process_one(store, *, now=None, briefs=None):
         if bouts is not None:
             lineup = [dict(number=index, red=red, blue=blue, details=details)
                       for index, (red, blue, details) in enumerate(bouts, 1)]
+            if card.get('state') in GAP_STATES and card.get('category') == 'mma':
+                for bout in lineup:
+                    bout['evidence_version'] = MMA_LINEUP_EVIDENCE_VERSION
             serialized_lineup = json.dumps(lineup)
             with store.transaction(write=True) as db:
                 gate = db('UPDATE nationwide_cards SET status=status WHERE slug=? AND lease=? AND fingerprint=?',

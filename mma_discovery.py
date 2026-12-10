@@ -11,10 +11,9 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from bs4 import BeautifulSoup
 
 from mma_gap_sources import DATE, MMA, day_from_text
-from nationwide_store import STATES
+from nationwide_store import GAP_STATES, STATES
 
 
-GAP_STATES = frozenset('ct de hi il ky me mi nh nm nc ri sd wy'.split())
 TICKET_HOSTS = ('eventbrite.com', 'fightertix.com', 'aftontickets.com', 'ticketmaster.com',
                 'combatsportsnow.com', 'joincombatconnect.com', 'smoothcomp.com')
 EVENT_PATH = re.compile(r'/(?:events?|schedule|calendar|upcoming|fight-cards?|tickets?|shows?)(?:/|$)|\.ics$', re.I)
@@ -65,6 +64,16 @@ def event_page(state, event, html, *, require_mma=True):
                          visible, re.I)):
         return None
     return root
+
+
+def mma_matchup_rows(root):
+    for node in root.select('li, tr, p, [class*="bout"], [class*="matchup"]'):
+        row = comparable(node.get_text(' ', strip=True))
+        if (len(row) <= 180 and re.search(r'\b(?:mma|mixed martial arts)\b', row)
+                and row.count(' vs ') == 1
+                and not re.search(r'\b(?:results?|defeated|won|previous|cancell?ed|postponed|kickboxing|boxing|hockey)\b',
+                                  row)):
+            yield row
 
 
 def allowed_url(value, domains):
