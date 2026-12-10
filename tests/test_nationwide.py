@@ -10,7 +10,7 @@ from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML
 from mma_discovery import allowed_url, fallback_cards, fetch_source
 from nationwide import (
     DAY, STATES, NationwideStore, discover_gaps, editorial_request, existing_slug, process_one, public_lineup,
-    matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan,
+    matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan, searched_card, search_lineup,
 )
 from regional_mma_sources import (COMMISSION_TABLES, commission_cards, event_detail_urls,
                                   fightertix_cards, fightertix_lineup, rdc_cards)
@@ -129,7 +129,44 @@ class NationwideTests(TestCase):
             ai.assert_called_once()
         (_, card), = self.store.cards().values()
         self.assertEqual((card['name'], card['date'], card['url']), ('Island Fight Night', '2027-01-23', source))
-        self.assertEqual(self.store.research('mma-source-search:hi')[1], [source])
+        self.assertEqual(self.store.research('mma-source-search-v2:hi')[1]['urls'], [source])
+
+    def test_open_web_candidates_require_two_source_owners_and_verify_bouts(self):
+        primary = 'https://newpromoter.com/cards/island'
+        secondary = 'https://islandvenue.org/events/island'
+        same_owner = 'https://tickets.newpromoter.com/island'
+        event = {'name': 'Island Fight Night', 'date': '2027-01-23', 'venue': 'Island Arena',
+                 'sources': [primary, same_owner]}
+        html = '''<main><h1>Island Fight Night</h1><p>January 23, 2027 · Island Arena, Honolulu, HI</p>
+            <p>MMA: First Fighter vs. Second Fighter</p><p>Boxing: Third Fighter vs. Fourth Fighter</p>
+            <p>MMA: Fifth Fighter defeated Sixth Fighter</p></main>'''
+        with patch('nationwide.fetch_source', side_effect=lambda url, _: (url, html)):
+            self.assertIsNone(searched_card('hi', event, ()))
+            self.assertIsNone(searched_card('ca', {**event, 'sources': [primary, secondary]}, ()))
+            card = searched_card('hi', {**event, 'sources': [primary, secondary]}, ())
+            self.assertEqual(card['url'], primary)
+            bouts = [{'red': 'First Fighter', 'blue': 'Second Fighter', 'url': secondary},
+                     {'red': 'Third Fighter', 'blue': 'Fourth Fighter', 'url': secondary},
+                     {'red': 'Fifth Fighter', 'blue': 'Sixth Fighter', 'url': secondary}]
+            with patch('nationwide.editorial_request', return_value={'bouts': bouts}) as request:
+                for offset in (0, DAY):
+                    self.assertEqual(search_lineup(self.store, card['slug'], card, [], self.stamp + offset),
+                                     [('First Fighter', 'Second Fighter', 'MMA')])
+                request.assert_called_once()
+
+    def test_missing_bout_search_updates_gap_card_before_article_window(self):
+        day = (self.now.date() + timedelta(days=55)).isoformat()
+        card = dict(self.card, state='hi', date=day, end_date=day)
+        save_scan(self.store, 'fixture', {self.slug: card}, self.stamp)
+        with patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': '1'}), \
+                patch('nationwide.public_lineup', return_value=None), \
+                patch('nationwide.search_lineup', return_value=[('First Fighter', 'Second Fighter', 'MMA')]) as search, \
+                patch('nationwide.editorial_request') as editorial:
+            self.assertTrue(process_one(self.store, now=self.stamp))
+            search.assert_called_once()
+            editorial.assert_not_called()
+        self.assertEqual(self.store.lineups()[self.slug][0]['red'], 'First Fighter')
+        self.assertEqual(self.store.articles(self.slug), {})
 
     def test_fallback_reads_calendar_and_rejects_outside_or_private_sources(self):
         url = 'https://example.org/events.ics'

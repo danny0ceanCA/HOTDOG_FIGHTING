@@ -67,8 +67,13 @@ def request_json(key, model, instructions, data, schema, *, max_output_tokens=60
                'max_output_tokens': max_output_tokens,
                'text': {'format': {'type': 'json_schema', 'name': 'story_assignments',
                                    'strict': True, 'schema': schema}}}
-    if web_domains:
-        payload['tools'] = [{'type': 'web_search', 'filters': {'allowed_domains': list(web_domains)}}]
+    if web_domains is None or web_domains:
+        search = {'type': 'web_search'}
+        if web_domains:
+            search['filters'] = {'allowed_domains': list(web_domains)}
+        else:
+            payload['tool_choice'] = 'required'
+        payload['tools'] = [search]
         payload['max_tool_calls'] = 1
     req = Request('https://api.openai.com/v1/responses', data=json.dumps(payload).encode(),
                   headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'}, method='POST')

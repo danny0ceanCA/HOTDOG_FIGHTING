@@ -10,7 +10,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
-from mma_gap_sources import MMA, day_from_text
+from mma_gap_sources import DATE, MMA, day_from_text
 from nationwide_store import STATES
 
 
@@ -21,6 +21,50 @@ EVENT_PATH = re.compile(r'/(?:events?|schedule|calendar|upcoming|fight-cards?|ti
 EXCLUDED = re.compile(r'\b(?:cancel(?:l)?ed|postponed|tentative|weigh[ -]?ins?|tryouts?|tbd|tba)\b', re.I)
 EMPTY = re.compile(r'\b(?:no (?:approved )?upcoming events|no events currently scheduled)\b', re.I)
 MAX_LINKS = 5
+
+
+def source_owner(url):
+    host = (urlsplit(url).hostname or '').split('.')
+    return '.'.join(host[-2:])
+
+
+def candidate_url(value):
+    try:
+        host = (urlsplit(value).hostname or '').removeprefix('www.')
+    except (TypeError, ValueError):
+        return '', ''
+    if not re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}', host):
+        return '', ''
+    if host.rsplit('.', 1)[-1] in ('local', 'localhost', 'internal', 'test', 'invalid', 'example'):
+        return '', ''
+    return allowed_url(value, (host,)), host
+
+
+def comparable(value):
+    return ' '.join(re.findall(r'[^\W_]+', value.casefold()))
+
+
+def event_page(state, event, html, *, require_mma=True):
+    """Check facts from a specific event detail page, independent of search snippets."""
+    soup = BeautifulSoup(html, 'html.parser')
+    for node in soup.select('nav, footer, aside, script, style, [aria-label="Past Events"]'):
+        node.decompose()
+    root = soup.select_one('main') or soup
+    name = comparable(event['name'])
+    if not name or not any(comparable(heading.get_text(' ', strip=True)) == name for heading in root.select('h1, h2')):
+        return None
+    visible = root.get_text(' ', strip=True)
+    dates = {local_day(match[0]) for match in re.finditer(rf'{DATE}|\b20\d{{2}}-\d{{2}}-\d{{2}}\b|\b\d{{1,2}}/\d{{1,2}}/20\d{{2}}\b',
+                                                         visible, re.I)}
+    dates.update(local_day(node.get('datetime', '')) for node in root.select('time[datetime]'))
+    venue = comparable(event['venue'])
+    if (event['date'] not in dates or not venue or f' {venue} ' not in f' {comparable(visible)} '
+            or (require_mma and not MMA.search(visible))
+            or not re.search(rf',\s*(?:{re.escape(STATES[state])}|{state})(?=\s|[,.)]|$)', visible, re.I)
+            or re.search(r'\b(?:event (?:is |was |has been )?(?:cancell?ed|postponed)|(?:cancell?ed|postponed) event)\b',
+                         visible, re.I)):
+        return None
+    return root
 
 
 def allowed_url(value, domains):
