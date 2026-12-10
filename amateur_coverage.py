@@ -1092,6 +1092,50 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fl-bkfc-97-hollywood': {
+        'opinion-bryce-henry-title-path-bkfc-97': {
+            'published_at': '2026-12-10T17:00:00+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Opinion',
+            'title': 'If Bryce Henry Beats Clay Collard, BKFC Should Spell Out His Title Path',
+            'summary': 'BKFC ranks Henry No. 1 at welterweight. If he wins Friday, the promotion should tell him what stands between him and a title fight.',
+            'body': (
+                'If Bryce Henry beats Clay Collard at BKFC 97 on Friday, the promotion should be able to answer one question before announcing Henry’s next opponent. Where does its No. 1 welterweight fit into the title picture?\n'
+                '\n'
+                'Henry enters the Hollywood main event at 8–0. He finished Carlos Trinidad-Snake in August, and BKFC now ranks Trinidad-Snake directly behind him. Collard presents a different test. He has years of professional boxing and MMA experience, including a PFL championship-final run, but only one BKFC bout so far. A win over Collard would add to Henry’s case. The case already rests on what Henry has done in this division.\n'
+                '\n'
+                'BKFC’s rankings also show why the answer may take more than a date and an opponent. Dustin Pague is listed as welterweight champion and Rico Franco as interim champion. If BKFC intends to settle the two belts first, say so and tell fans whether Henry gets the winner. If Henry needs another eliminator, explain what that bout would decide before he takes it.\n'
+                '\n'
+                'The promotion can keep the calendar flexible while being clear about the order. With a win Friday, Henry would have earned a public answer about who is ahead of him and what he has to do next. That would give his next fight stakes fans can understand before the opening bell.'
+            ),
+            'sources': [
+                ['BKFC welterweight rankings', 'https://www.bkfc.com/rankings'],
+                ['BKFC 97 official card', 'https://www.bkfc.com/events/bkfc-hollywood-3'],
+                ['Bryce Henry’s BKFC profile', 'https://www.bkfc.com/fighters/bryce-henry'],
+                ['Clay Collard’s BKFC profile', 'https://www.bkfc.com/fighters/clay-collard'],
+            ],
+        },
+        'opinion-broadcast-lineup-bkfc-97': {
+            'published_at': '2026-12-10T17:00:00+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Opinion',
+            'title': 'Fight Fans Shouldn’t Have to Cross-Check the Card They’re Paying to Watch',
+            'summary': 'BKFC and TrillerTV listed different opponents for Jessica Eye. A dated card update on the purchase page would give viewers a reliable place to check.',
+            'body': (
+                'On Wednesday, fans looking up Jessica Eye’s featured bout at BKFC 97 could find two different answers. BKFC’s event page listed Sofia Landi. TrillerTV’s event page still listed Desiree Yanez. The two pages still listed different opponents on Thursday morning. If Eye’s bout was your reason for buying the broadcast, the page where you could buy it gave you the older matchup.\n'
+                '\n'
+                'Cards change late in fight week. Fans can live with that. They should be able to see who is scheduled to fight from the same page where they buy the broadcast. A generic “card subject to change” warning tells them a replacement is possible. A dated update tells them one has actually happened.\n'
+                '\n'
+                'BKFC and its broadcast partners could fix this with a single promoter-maintained card that partners can display or link prominently beside the purchase button. When a featured bout changes, the notice can name the outgoing and incoming fighters, give the time of the update, and say whether the replacement is official or still pending. That gives viewers one place to check again on Friday.\n'
+                '\n'
+                'The same information would help the fighters. Landi is listed for a featured bout against a former UFC title challenger. Her name belongs wherever viewers are deciding whether to watch it.'
+            ),
+            'sources': [
+                ['BKFC 97 official lineup', 'https://www.bkfc.com/events/bkfc-hollywood-3'],
+                ['BKFC’s fight-week broadcast listing', 'https://www.youtube.com/watch?v=vdqL-OeEh5w'],
+                ['TrillerTV purchase and event page', 'https://www.trillertv.com/watch/bkfc-97-henry-vs-collard/2pldl/'],
+                ['Hotdog Fighting’s report on the opponent change', 'https://hotdogfighting.com/regional/events/fl-bkfc-97-hollywood/stories/jessica-eye-sofia-landi-bkfc-97'],
+            ],
+        },
         'howard-davis-elvin-brito-bkfc-97': {
             'published_on': '2026-12-09',
             'type': 'Card preview',
