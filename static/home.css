@@ -7,8 +7,22 @@
 }
 .home-feeds #boxing-news { --sport-color: var(--hf-red); }
 
+@media (min-width: 641px) {
+    .site-nav.site-nav-compact .home-sport-tab { display: none; }
+}
+
 @media (max-width: 640px) {
     body:has(.home-feeds) > .site-nav { position: sticky; top: 0; z-index: 5; }
     .home-feeds { grid-template-columns: minmax(0, 1fr); }
     .home-feeds, .home-feeds section { scroll-margin-top: 70px; }
+
+    @supports selector(.home-feeds:has(:target)) {
+        .home-feeds:not(:has(#boxing-news:target)) #boxing-news,
+        .home-feeds:has(#boxing-news:target) #mma-news { display: none; }
+        body:not(:has(#boxing-news:target)) .site-nav .home-sport-tab[href$="#mma-news"],
+        body:has(#boxing-news:target) .site-nav .home-sport-tab[href$="#boxing-news"] {
+            background: var(--hf-mustard);
+            box-shadow: inset 0 -3px var(--hf-navy);
+        }
+    }
 }

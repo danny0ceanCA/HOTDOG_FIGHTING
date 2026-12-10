@@ -34,7 +34,10 @@ class SiteNavigationTests(unittest.TestCase):
         page = BeautifulSoup(self.client.get('/').data, 'html.parser')
         self.assertIsNotNone(page.select_one('main#fight-news'))
         self.assertEqual([a.get_text(strip=True) for a in page.select('.site-nav a')],
-                         ['Home', 'Regional'])
+                         ['Home', 'MMA', 'Boxing', 'Regional'])
+        for link in page.select('.home-sport-tab'):
+            self.assertEqual(link['href'], '/#' + link['aria-controls'])
+            self.assertIsNotNone(page.select_one('#' + link['aria-controls']))
         self.assertEqual([h.get_text(strip=True) for h in page.select('#fight-news h2')],
                          ['MMA News', 'Boxing News'])
 
