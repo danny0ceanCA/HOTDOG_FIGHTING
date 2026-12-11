@@ -75,6 +75,22 @@
         {% endfor %}
       </div>
     </div>
+    {% if featured_stories %}
+    <section id="national-spotlight" class="atlas-spotlight" aria-labelledby="national-spotlight-title" data-regional-section="coverage">
+      <h2 id="national-spotlight-title">The National Spotlight</h2>
+      <div class="atlas-spotlight-grid" data-count="{{ featured_stories|length }}">
+        {% for story in featured_stories %}
+        <article class="atlas-spotlight-story" data-event-slug="{{ story.event_slug }}" data-story-slug="{{ story.story_slug }}">
+          <div class="atlas-spotlight-copy">
+            <a class="atlas-spotlight-state" href="{{ url_for('amateur', sport=story.sport, state=story.state if story.state != 'ca' else none) }}">{{ story.state_name }}</a>
+            <h3><a href="{{ story.path }}" data-regional-action="{{ 'open_interview' if story.interview else 'open_article' }}">{{ story.title }}</a></h3>
+            {% if story.summary %}<p>{{ story.summary }}</p>{% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
   </main>
 </div>
 {% endblock %}

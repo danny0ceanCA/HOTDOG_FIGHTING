@@ -46,6 +46,13 @@
                     <p>{{ paragraph.strip() }}</p>
                     {% endif %}
                 {% endfor %}
+                {% if article.reader_links %}
+                <ul aria-label="Event and source links">
+                    {% for label, url in article.reader_links %}
+                    <li><a href="{{ url }}">{{ label }}</a></li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
                 {% if article.prompts %}
                 <h2>Interview questions</h2>
                 <ol>{% for question in article.prompts %}<li>{{ question }}</li>{% endfor %}</ol>

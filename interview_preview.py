@@ -37,6 +37,7 @@ from regional_discussion import STORAGE_ERRORS, comment_boundary, discussion_pag
 from regional_operations import register_operations
 from desk_research import register_invite_controls, register_owner_research
 from regional_editorial import public_articles, register_local_editorial
+from regional_spotlight import register_spotlight_desk
 from regional_share_kit import share_kit_copy
 from regional_desk_cards import LocalCards, register_card_controls
 from regional_polls import matchup_for
@@ -394,6 +395,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         return render_template('nationwide_status.html', scans=scans, counts=counts, usage=usage,
                                state_counts=state_counts, outreach=outreach)
 
+    register_spotlight_desk(app, owner_signed_in)
+
     @app.get('/interview-desk/<slug>/share-kit/<key>')
     def interview_share_kit(slug, key):
         require_owner()
@@ -505,6 +508,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             session['interview_owner'] = int(time()) + 8 * 60 * 60
             if request.args.get('next') == 'standalone':
                 return redirect(url_for('standalone_desk'))
+            if request.args.get('next') == 'spotlight':
+                return redirect(url_for('desk_spotlight'))
             return redirect(url_for('interview_desk'))
         return render_template(owner_template, view='login')
 

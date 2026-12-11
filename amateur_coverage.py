@@ -3312,6 +3312,116 @@ ARTICLES_BY_EVENT = {
         },
     },
     'ut-fierce-fc-55': {
+        'talon-carvalho-three-opponents-fierce-55': {
+            'published_at': '2026-12-11T21:23:00+00:00',
+            'published_on': '2026-12-11',
+            'scheduled': True,
+            'type': 'Card preview',
+            'title': 'Three Opponents in Three Weeks for Talon Carvalho at Fierce FC 55',
+            'summary': (
+                'Fierce FC promoter Zack Partridge explains how Victor Flores stepped in on fight week for'
+                ' Carvalho’s second professional bout.'
+            ),
+            'body': (
+                'Fierce FC promoter Zack Partridge told Hotdog Fighting that Victor Flores accepted the'
+                ' fight against Talon Carvalho on Monday, becoming Carvalho’s third opponent in three'
+                ' weeks. They’re scheduled to meet Saturday at the Salt Lake Masonic Temple.'
+                '\n\nPartridge described Flores as a Brigham Young University student with amateur Muay Thai'
+                ' experience. He said Carvalho was willing to fight through the opponent changes. By the'
+                ' time Flores accepted, Carvalho had only a few days before his second professional bout.'
+                '\n\nCarvalho won his pro debut at Fierce FC 52 in September, submitting Roberto Vela with a'
+                ' rear-naked choke in the second round. Vela’s background was part of what made the result'
+                ' stand out to Partridge, who described him as a decorated wrestler and a jiu-jitsu black'
+                ' belt.'
+                '\n\nPartridge said Carvalho is still relatively new to training and rarely takes time off. He'
+                ' sees UFC potential in him. Saturday offers an early look at how Carvalho handles a'
+                ' different part of the job, with his opponent settled only days before the fight.'
+                '\n\n## How to watch'
+                '\n\nFierce lists the first fight for Saturday, Dec. 12 at 4 p.m. Pacific / 5 p.m. Mountain.'
+                ' Spectation Sports requires a paid account and lists auto-renewing subscriptions at $19.99'
+                ' a month or $89.99 a year. Its event page displays Dec. 13.'
+            ),
+            'reader_links': [
+                ['Fierce’s official schedule', 'https://www.fiercefightingchampionship.com/tickets-dec-12th-masonic-temple'],
+                ['Spectation Sports event page', 'https://spectationsports.com/events/fierce-fc-55'],
+                ['Monthly plan', 'https://spectationsports.com/create-account?type=monthly'],
+                ['Annual plan', 'https://spectationsports.com/create-account?type=annual'],
+                ['Fierce FC 52 result', 'https://fightrec.com/fighters/ro/roberto-vela.html'],
+            ],
+        },
+        'zack-partridge-kent-mafileo-ufc-shot-fierce-55': {
+            'published_at': '2026-12-11T21:20:00+00:00',
+            'published_on': '2026-12-11',
+            'scheduled': True,
+            'type': 'Feature',
+            'title': 'Why Zack Partridge Thinks Kent Mafileo Deserves a UFC Shot',
+            'summary': (
+                'Mafileo’s longtime cornerman explains how the Phillip Latu main event came together and'
+                ' why he believes Mafileo can compete with UFC heavyweights.'
+            ),
+            'body': (
+                'Fierce FC promoter Zack Partridge first connected with Phillip Latu in a locker room at'
+                ' an LFA event. When it came time to book Kent Mafileo for the Fierce FC 55 main event,'
+                ' Partridge wanted an experienced heavyweight he could count on to take the fight. He said'
+                ' willing opponents have been hard to find.'
+                '\n\nMafileo and Latu are scheduled to headline Saturday’s card at the Salt Lake Masonic'
+                ' Temple. Latu, who is based in Colorado, has already fought in front of UFC'
+                ' decision-makers. He faced Navajo Stirling on Dana White’s Contender Series in 2024, where'
+                ' Stirling earned a contract with a second-round stoppage.'
+                '\n\nPartridge has cornered Mafileo since his amateur days and considers him the face of'
+                ' Fierce FC. In an interview with Hotdog Fighting, he pointed to the circumstances of two'
+                ' losses when discussing Mafileo’s record. One came on short notice in the PFL. The other'
+                ' came against a UFC veteran. Having watched Mafileo develop from the amateur ranks,'
+                ' Partridge believes he can compete with UFC heavyweights.'
+                '\n\n“Kent deserves a shot because he can go and make a lot of noise.”'
+                '\n\nPartridge expects Mafileo to look for a finish on Saturday. In Latu, he’s booked him'
+                ' against a fighter who has already had his own shot on the Contender Series. Now Mafileo'
+                ' gets the main event in Salt Lake City to make his case.'
+                '\n\n## How to watch'
+                '\n\nFierce lists the first fight for Saturday, Dec. 12 at 4 p.m. Pacific / 5 p.m. Mountain.'
+                ' Spectation Sports requires a paid account, and its event page displays Dec. 13.'
+            ),
+            'reader_links': [
+                ['Fierce’s official schedule', 'https://www.fiercefightingchampionship.com/tickets-dec-12th-masonic-temple'],
+                ['Spectation Sports event page', 'https://spectationsports.com/events/fierce-fc-55'],
+                ['Navajo Stirling’s UFC fight history', 'https://www.ufc.com/athlete/navajo-stirling'],
+            ],
+        },
+        'how-fierce-fc-fills-a-room-in-utah': {
+            'published_at': '2026-12-11T21:17:00+00:00',
+            'published_on': '2026-12-11',
+            'scheduled': True,
+            'type': 'Feature',
+            'title': 'How Fierce FC Fills a Room in Utah',
+            'summary': (
+                'Fierce FC promoter Zack Partridge explains how fighters bring in fans, why Idaho Falls'
+                ' keeps drawing crowds, and what a local audience gets to see first.'
+            ),
+            'body': (
+                'When Fierce FC promoter Zack Partridge talks about the competition for a Saturday night'
+                ' in Utah, he brings up ski trips. He also brings up the free things a family can do'
+                ' together. Those are some of the choices he thinks about when Fierce asks people to buy a'
+                ' ticket.'
+                '\n\nPartridge sees Utah as a hotbed for MMA talent. Filling a venue, he told Hotdog Fighting,'
+                ' is its own challenge. Fighters help bring in the crowd. On the ticket page for Fierce FC'
+                ' 55, fans can choose a fighter when they buy. Someone who comes to support one athlete can'
+                ' end up watching a full card.'
+                '\n\nIn his time running Fierce FC, Partridge has kept his small team busy. He said they put'
+                ' on 12 to 13 cards a year, including a few trips to Idaho Falls, where fans have'
+                ' consistently turned out.'
+                '\n\nPartridge takes pride in consistently booking professionals on Fierce cards, and he wants'
+                ' fans to pay attention to the amateurs coming through, too. At Saturday’s show at the Salt'
+                ' Lake Masonic Temple, fans can see Kent Mafileo headline against Phillip Latu and Talon'
+                ' Carvalho make his second professional appearance against Victor Flores.'
+                '\n\nCarvalho was still an amateur when he fought on a Fierce card in 2023. The people who'
+                ' came out to see him then have already had a few years to follow the same prospect'
+                ' Partridge is asking fans to watch now.'
+            ),
+            'reader_links': [
+                ['Fierce FC 55 ticket page', 'https://www.fiercefightingchampionship.com/tickets-dec-12th-masonic-temple'],
+                ['Carvalho’s fight history', 'https://www.clinchteam.com/en/player/carvalho-talon-LCFjSVddr98r'],
+            ],
+        },
         'swain-pfeiffer-fierce-fc-55-salt-lake-city': {
             'published_at': '2026-12-08T23:59:21+00:00',
             'published_on': '2026-12-08',

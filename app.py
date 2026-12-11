@@ -20,6 +20,7 @@ from amateur_events import (
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from regional_map import STATE_SHAPES, state_highlights
+from regional_spotlight import Spotlight
 from regional_editorial import public_articles, publication_time, published_catalog
 from nationwide_store import NationwideStore, STATES
 from fight_sheet import register_fight_sheet
@@ -106,6 +107,8 @@ def create_app(db_file=None, discussion_database_url=None):
         app.config['NATIONWIDE_ENABLED'] = True
         state_names = STATES
         app.jinja_env.globals['regional_state_names'] = state_names
+    spotlight = Spotlight(app, regional_database)
+    app.extensions['regional_spotlight'] = spotlight
     register_event_discussions(app, regional_database)
     register_regional_polls(app, regional_database)
     register_fight_sheet(app, regional_database)
@@ -178,7 +181,7 @@ def create_app(db_file=None, discussion_database_url=None):
                 cards = regional_calendar_cards(db_file, imported, code)
                 highlights[code] = state_highlights(db_file, cards, today, horizon)
             return render_template('regional_map.html', highlights=highlights, shapes=STATE_SHAPES,
-                                   today=today, through=horizon)
+                                   today=today, through=horizon, featured_stories=spotlight.featured())
         calendars = {}
         events = {}
         for name, cards in regional_calendar_cards(db_file, imported, state).items():
@@ -293,6 +296,11 @@ def main():
     from interview_preview import enable_production_interview_desk, schedule_voice_cutoffs
     from waitress import serve
     enable_production_interview_desk(app)
+    spotlight = app.extensions['regional_spotlight']
+    if spotlight.selection() is None:
+        spotlight.save([
+            '/regional/events/ut-fierce-fc-55/stories/talon-carvalho-three-opponents-fierce-55',
+        ], expected=None)
     scheduler = BackgroundScheduler(timezone='UTC')
     schedule_voice_cutoffs(app, scheduler)
     scheduler.add_job(refresh_event_data, 'interval', hours=6, args=[app.config['DB_FILE']],

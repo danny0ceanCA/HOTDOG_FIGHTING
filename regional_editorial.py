@@ -33,6 +33,12 @@ def publication_time(story):
     return datetime.min.replace(tzinfo=timezone.utc)
 
 
+def released_stories(stories):
+    now = datetime.now(timezone.utc)
+    return {key: story for key, story in stories.items()
+            if not story.get('scheduled') or publication_time(story) <= now}
+
+
 class EditConflict(Exception):
     pass
 
@@ -75,7 +81,7 @@ class LocalArticles:
 
     def public(self, event_slug=None):
         seeds = ARTICLES_BY_EVENT if event_slug is None else {event_slug: ARTICLES_BY_EVENT.get(event_slug, {})}
-        result = {slug: stories.copy() for slug, stories in seeds.items()}
+        result = {slug: released_stories(stories) for slug, stories in seeds.items()}
         sql = 'SELECT event_slug, story_slug, live FROM local_regional_articles'
         with closing(self.connect()) as conn:
             rows = conn.execute(sql) if event_slug is None else conn.execute(sql + ' WHERE event_slug=?', (event_slug,))
@@ -125,17 +131,21 @@ class LocalArticles:
                           json.dumps(live) if live is not None else None, day))
 
 
+def seeded_catalog():
+    return {slug: released_stories(stories) for slug, stories in ARTICLES_BY_EVENT.items()}
+
+
 def published_catalog():
     store = current_app.extensions.get('local_articles') if has_app_context() else None
     if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
-        catalog = store.public() if store else ARTICLES_BY_EVENT
+        catalog = store.public() if store else seeded_catalog()
         g.regional_articles = {slug: dict(stories) for slug, stories in catalog.items()}
         all_articles = g.nationwide_articles if 'nationwide_articles' in g else nationwide.articles()
         for slug, stories in all_articles.items():
             g.regional_articles.setdefault(slug, {}).update(stories)
         return g.regional_articles
     if store is None:
-        return ARTICLES_BY_EVENT
+        return seeded_catalog()
     g.regional_articles = store.public()
     return g.regional_articles
 
@@ -146,12 +156,12 @@ def public_articles(slug):
         if 'regional_articles' not in g:
             g.regional_articles = {}
         if slug not in g.regional_articles:
-            seeds = store.public(slug)[slug] if store else ARTICLES_BY_EVENT.get(slug, {})
+            seeds = store.public(slug)[slug] if store else released_stories(ARTICLES_BY_EVENT.get(slug, {}))
             shared = g.nationwide_articles if 'nationwide_articles' in g else nationwide.articles(slug)
             g.regional_articles[slug] = {**seeds, **shared.get(slug, {})}
         return g.regional_articles[slug]
     if store is None:
-        return ARTICLES_BY_EVENT.get(slug, {})
+        return released_stories(ARTICLES_BY_EVENT.get(slug, {}))
     if 'regional_articles' not in g:
         g.regional_articles = {}
     if slug not in g.regional_articles:

@@ -1,0 +1,39 @@
+<section class="desk-ed" aria-labelledby="spotlight-title">
+    <header class="desk-ed-header">
+        <h1 id="spotlight-title">National Spotlight</h1>
+        <p class="desk-ed-subtitle">Choose up to three published event stories from any state. The first selection leads.</p>
+    </header>
+    {% for notice in get_flashed_messages() %}<p class="desk-ed-notice" role="status">{{ notice }}</p>{% endfor %}
+    {% if error %}<p class="desk-ed-alert" role="alert">{{ error }}</p>{% endif %}
+    {% if not interviews_available %}<p class="desk-ed-alert" role="status">Published interviews are temporarily unavailable.{% if blocked %} Saving is paused to protect your current picks.{% endif %}</p>{% endif %}
+    {% if missing and not blocked %}<p class="desk-ed-alert" role="status">Some saved stories are no longer eligible and are hidden on the map.</p>{% endif %}
+    <section class="desk-ed-panel" aria-labelledby="spotlight-selection">
+        <header class="desk-ed-panel-heading">
+            <h2 id="spotlight-selection">Featured articles</h2>
+            <a href="{{ url_for('amateur', _anchor='national-spotlight') }}">View Fight Map</a>
+        </header>
+        <form method="post" class="desk-ed-form desk-spotlight-form">
+            <input type="hidden" name="csrf" value="{{ csrf() }}">
+            <input type="hidden" name="selection" value="{{ selection }}">
+            {% for label in ('Lead story', 'Second story', 'Third story') %}
+            {% set slot = loop.index %}
+            {% set current = selected[slot - 1] if selected|length >= slot else '' %}
+            <p>
+                <label for="spotlight-{{ slot }}">{{ label }}</label>
+                <select id="spotlight-{{ slot }}" name="story_{{ slot }}">
+                    <option value="">None</option>
+                    {% for state, stories in groups %}
+                    <optgroup label="{{ state }}">
+                        {% for story in stories %}
+                        <option value="{{ story.path }}"{% if story.path == current %} selected{% endif %}>{{ story.title }}{% if story.published_on %} ({{ story.published_on }}){% endif %}</option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endfor %}
+                </select>
+            </p>
+            {% endfor %}
+            <p>Save all three as “None” to hide the Spotlight.</p>
+            <button class="desk-ed-button desk-ed-primary" type="submit"{% if blocked %} disabled{% endif %}>Save Spotlight</button>
+        </form>
+    </section>
+</section>

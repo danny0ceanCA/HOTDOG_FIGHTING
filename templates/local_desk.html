@@ -6,7 +6,8 @@
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='flying-frank.png') }}">
     {% set page_labels = {'desk':'Overview','desk_empty':'Interview desk','review':'Review interview','comments':'Regional comments','login':'Sign in',
         'standalone':'Standalone interviews','lineup':'Bout lineup','card_details':'Event details','articles':'Article desk','article_edit':'Article editor',
-        'research':'Fighter research','brief':'Edit fighter brief','operations':'Desk operations','analytics':'Analytics'} %}
+        'research':'Fighter research','brief':'Edit fighter brief','operations':'Desk operations','analytics':'Analytics',
+        'spotlight':'National Spotlight'} %}
     <title>{{ 'Interview desk' if view == 'desk' else page_labels[view] }} | Hotdog Fighting</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='local_desk.css') }}">
     {% if view == 'desk' %}
@@ -49,6 +50,7 @@
                 <a class="ld-nav-link" href="{{ url_for('nationwide_status') }}">Nationwide coverage</a>
                 {% endif %}
                 <a class="ld-nav-link" href="{{ url_for('standalone_desk') }}"{% if view == 'standalone' %} aria-current="page"{% endif %}>{{ icon('mic') }}<span>Standalone interviews</span></a>
+                <a class="ld-nav-link" href="{{ url_for('desk_spotlight') }}"{% if view == 'spotlight' %} aria-current="page"{% endif %}>{{ icon('print') }}<span>National Spotlight</span></a>
                 {% for anchor, label, symbol in [('overview','Overview','grid'),('fighters','Fighter roster','roster'),('briefs','Research briefs','file'),('drafts','Draft queue','edit'),('coverage','Coverage','print'),('activity','Activity','pulse')] %}
                 <a class="ld-nav-link" href="{{ desk_href(anchor) }}" data-desk-section="{{ anchor }}"{% if (view == 'desk' and anchor == 'overview') or (view == 'review' and anchor == 'drafts') %} aria-current="location"{% endif %}>
                     {{ icon(symbol) }}<span>{{ label }}</span>{% if anchor == 'drafts' and view == 'desk' and desk.stats.drafts %}<small>{{ desk.stats.drafts }}</small>{% endif %}
@@ -225,6 +227,7 @@
         {% elif view in ('research','brief') %}{% include 'desk_research.html' %}
         {% elif view == 'operations' %}{% include 'desk_operations.html' %}
         {% elif view == 'analytics' %}{% include 'desk_analytics.html' %}
+        {% elif view == 'spotlight' %}{% include 'desk_spotlight.html' %}
         {% elif view == 'comments' %}{% include 'desk_comments.html' %}{% endif %}
     </main>
 </div>

@@ -136,6 +136,10 @@
 .desk-ed-meta { color: var(--ed-muted); font-size: .81rem; font-variant-numeric: tabular-nums; }
 .desk-transcript-jump { display: none; }
 .desk-ed-form, .desk-turns, .desk-comments-list > li { padding: clamp(17px, 2.4vw, 29px); }
+.desk-spotlight-form { display: grid; gap: 16px; }
+.desk-spotlight-form label { display: block; margin-bottom: 5px; }
+.desk-spotlight-form select { display: block; width: 100%; min-width: 0; }
+.desk-spotlight-form button { justify-self: start; }
 .desk-ed-form [name=title] { margin-bottom: 21px; font-weight: 700; }
 .desk-ed-form textarea { font: 1.055rem/1.55 Georgia, serif; min-height: 15rem; resize: vertical; }
 .desk-ed-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 17px; }

@@ -62,7 +62,32 @@
 #hf-fight-atlas .atlas-empty { flex:1; padding:12px 0 24px; border-top:2px solid var(--ink); font:16px/1.45 Georgia,serif; }
 #hf-fight-atlas :is(.atlas-open,.atlas-live-link) { display:flex; justify-content:space-between; align-items:center; gap:8px; border:1px solid #142e4b; padding:10px 12px; box-shadow:2px 2px var(--ink); color:#fffaf1; background:var(--red); font:700 14px/1.18 Arial,sans-serif }
 #hf-fight-atlas :is(.atlas-open,.atlas-live-link):hover { background:#86251c }
+#hf-fight-atlas .atlas-spotlight { margin-top: clamp(26px, 4cqw, 48px); }
+#hf-fight-atlas .atlas-spotlight h2 {
+  display: flex; align-items: center; gap: 18px; margin-bottom: 16px;
+  font: italic 900 clamp(1.75rem, 4cqw, 3rem)/1.05 var(--hf-wordmark-font);
+  text-transform: uppercase;
+}
+#hf-fight-atlas .atlas-spotlight h2::after { content: ""; height: 4px; flex: 1; background: var(--gold); }
+#hf-fight-atlas .atlas-spotlight-grid { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 12px; }
+#hf-fight-atlas .atlas-spotlight-grid[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+#hf-fight-atlas .atlas-spotlight-grid[data-count="2"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+#hf-fight-atlas .atlas-spotlight-story {
+  min-width: 0; border: 1px solid var(--ink); border-top: 4px solid var(--ink);
+  background: #fffdf7; box-shadow: 2px 2px var(--ink);
+}
+#hf-fight-atlas .atlas-spotlight-story:first-child { border-top-color: var(--red); background: #fff5d8; }
+#hf-fight-atlas .atlas-spotlight-copy { padding: clamp(14px, 2cqw, 24px); }
+#hf-fight-atlas .atlas-spotlight-state {
+  display: inline-block; padding: 3px 6px; border: 1px solid #ac721e; background: #fff5ce;
+  font: 700 .7rem/1.3 var(--mono); text-transform: uppercase; letter-spacing: .08em;
+}
+#hf-fight-atlas .atlas-spotlight h3 { margin: 8px 0; font: italic 800 clamp(1.2rem, 2.3cqw, 1.8rem)/1.08 Georgia, serif; }
+#hf-fight-atlas .atlas-spotlight-story:first-child h3 { font-size: clamp(1.65rem, 3.2cqw, 2.65rem); }
+#hf-fight-atlas .atlas-spotlight p { font: .9rem/1.45 Arial, sans-serif; }
+#hf-fight-atlas .atlas-spotlight a:hover { text-decoration: underline; text-underline-offset: 3px; }
 @container (max-width: 650px) {
+  #hf-fight-atlas .atlas-spotlight .atlas-spotlight-grid { grid-template-columns: minmax(0, 1fr); }
   #hf-fight-atlas .atlas-spread { grid-template-columns:1fr; }
   #hf-fight-atlas .atlas-corner { border:0; border-top:2px solid var(--ink); padding:13px 15px 15px; }
   #hf-fight-atlas .atlas-corner-top { min-height:18px; }
