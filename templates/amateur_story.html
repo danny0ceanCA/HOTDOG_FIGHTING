@@ -46,12 +46,6 @@
                     <p>{{ paragraph.strip() }}</p>
                     {% endif %}
                 {% endfor %}
-                {% if article.sources %}
-                <h2>Sources</h2>
-                <ul>{% for label, link in article.sources %}
-                    <li><a href="{{ link }}" rel="noopener">{{ label }}</a></li>
-                {% endfor %}</ul>
-                {% endif %}
                 {% if article.prompts %}
                 <h2>Interview questions</h2>
                 <ol>{% for question in article.prompts %}<li>{{ question }}</li>{% endfor %}</ol>

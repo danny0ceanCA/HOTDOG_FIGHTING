@@ -67,6 +67,19 @@ class AmateurCoverageTests(unittest.TestCase):
                 self.assertIsNotNone(story.select_one(f'.article-dateline time[datetime="{published_on}"]'))
                 self.assertNotIn('Reporting sources', story.article.get_text(' ', strip=True))
 
+    def test_article_sources_are_not_rendered(self):
+        event = 'battle-at-the-hive-5'
+        slug = 'article-with-sources'
+        url = 'https://example.com/reference'
+        article = dict(title='Sourced card preview', type='Card preview', body='Preview text.',
+                       published_on='2026-12-06', sources=[('Official reference', url)])
+        with patch.dict(ARTICLES_BY_EVENT, {event: {slug: article}}):
+            story = self.page(f'/regional/events/{event}/stories/{slug}')
+        prose = story.select_one('.story-prose')
+        self.assertIn('Preview text.', prose.get_text(' ', strip=True))
+        self.assertNotIn('Sources', [heading.get_text(strip=True) for heading in prose.select('h2')])
+        self.assertIsNone(prose.find('a', href=url))
+
     def test_title_story_is_linked_from_card_and_mma_feed_and_opens_its_bout_poll(self):
         event = self.page(EVENT_PATH)
         self.assertIsNotNone(event.select_one('[aria-labelledby="coverage-heading"]').find('a', href=TITLE_STORY_PATH))
