@@ -310,6 +310,78 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'ak-event-7c62199c99a3c0811c': {
+        'afc-180-military-appreciation-night-guide': {
+            'published_at': '2026-12-11T03:42:08+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Card preview',
+            'title': 'AFC 180 Brings Military Appreciation Night to Anchorage',
+            'summary': (
+                'Alaska Fighting Championship returns to Sullivan Arena on Jan. 23 with an all-ages '
+                'card featuring pro and amateur MMA.'
+            ),
+            'body': (
+                'Alaska Fighting Championship returns to Sullivan Arena on Saturday, Jan. 23, for '
+                'AFC 180. The Anchorage event is billed as Military Appreciation Night and is open '
+                'to all ages. The promoter lists a 7:30 p.m. Alaska time start, and the event '
+                'listing gives a 6:30 p.m. door time.\n\n'
+                'The advertised program includes professional and amateur MMA, along with Muay Thai '
+                'and bare-knuckle bouts. Fans who come primarily for MMA can use the final bout '
+                'order to see where the MMA matches fall. The promoter has announced the date and '
+                'format, with individual pairings still to come.\n\n'
+                'Sullivan Arena is at 1600 Gambell Street in Anchorage. The promotion links to '
+                'Afton Tickets for admission and lists Zone Sports as its streaming partner.'
+            ),
+            'sources': [
+                ['Alaska Fighting Championship announcement',
+                 'https://alaskafighting.com/'],
+                ['AFC 180 tickets',
+                 'https://aftontickets.com/afc180'],
+                ['Military Appreciation Night listing and door time',
+                 'https://tkotix.com/mma/'],
+            ],
+        },
+        'afc-180-sullivan-arena-mma-history': {
+            'published_at': '2026-12-11T03:42:08+00:00',
+            'published_on': '2026-12-10',
+            'type': 'Feature',
+            'title': 'Before the UFC, Lauren Murphy and Jared Cannonier Fought at Sullivan Arena',
+            'summary': (
+                'AFC 180 returns to the Anchorage arena where two future UFC title challengers '
+                'built their records.'
+            ),
+            'body': (
+                'Before Lauren Murphy and Jared Cannonier challenged for UFC titles, both won '
+                'Alaska Fighting Championship bouts at Sullivan Arena. AFC returns to that same '
+                'Anchorage venue on Jan. 23 for AFC 180, its Military Appreciation Night.\n\n'
+                'Murphy, who grew up in Eagle River, beat Willow Bailey at AFC 79 in January 2011. '
+                'She went on to win Invicta FC’s bantamweight championship and challenged Valentina '
+                'Shevchenko for the UFC flyweight title in 2021. Her career took her through '
+                'several promotions, with some of her earliest professional bouts staged in Alaska.\n\n'
+                'Cannonier reached the UFC by a different route. At AFC 104 in January 2014, he '
+                'went five rounds with Tony Lopez at Sullivan Arena and won a split decision. He '
+                'debuted in the UFC at heavyweight the following January and eventually challenged '
+                'Israel Adesanya for the middleweight title in 2022.\n\n'
+                'AFC 179 also took place at Sullivan Arena in November. The January show brings '
+                'professional and amateur MMA back to the building. Murphy and Cannonier’s records '
+                'show what a fight in that room can turn out to mean years later.'
+            ),
+            'sources': [
+                ['Murphy’s AFC 79 result',
+                 'https://www.sherdog.com/events/Alaska-Fighting-Championship-79-Champions-15837'],
+                ['Murphy’s career in Alaska and the UFC',
+                 'https://alaskasportsreport.com/2025/07/ufc-fighter-lauren-murphy-named-alaska-athlete-of-the-week-after-final-bout-of-remarkable-career/'],
+                ['Cannonier’s AFC 104 result and venue',
+                 'https://rcmma.com/jared-cannonier/'],
+                ['Cannonier’s UFC record',
+                 'https://www.ufc.com/athlete/jared-cannonier'],
+                ['AFC 179 event archive',
+                 'https://akconcerts.com/events/alaska-fighting-championship-179-sullivan-arena-2026-11-28/'],
+                ['AFC 180 announcement',
+                 'https://alaskafighting.com/'],
+            ],
+        },
+    },
     'boxing-930708': {
         'victorville-annual-boxing-show-guide': {
             'published_at': '2026-12-10T22:50:32+00:00',
