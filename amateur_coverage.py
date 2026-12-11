@@ -3379,7 +3379,7 @@ ARTICLES_BY_EVENT = {
                 ' gets the main event in Salt Lake City to make his case.'
                 '\n\n## How to watch'
                 '\n\nFierce lists the first fight for Saturday, Dec. 12 at 4 p.m. Pacific / 5 p.m. Mountain.'
-                ' Spectation Sports requires a paid account, and its event page displays Dec. 13.'
+                ' Spectation Sports requires a paid account.'
             ),
             'reader_links': [
                 ['Fierce’s official schedule', 'https://www.fiercefightingchampionship.com/tickets-dec-12th-masonic-temple'],
