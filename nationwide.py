@@ -408,17 +408,28 @@ def searched_card(state, event, trusted_domains):
                 lineup_sources=verified[1:], discovery_domains=sorted(hosts))
 
 
+def matching_tkotix_title(first, second):
+    if matching_title(first, second):
+        return True
+    titles = [f' {normalize(name)} ' for name in (first, second)]
+    return any(all(f' {series} ' in title for title in titles)
+               for series in ('chaos in the coop', 'foundation fight'))
+
+
 def verified_tkotix_cards(known, today, horizon):
     _, html = fetch_source(TKOTIX_MMA, ('tkotix.com',))
+    primary = {slug: entry for slug, entry in known.items() if entry[1].get('discovered_via') != 'TKOTIX'}
     leads = {}
     for lead in tkotix_leads(html):
         if not today <= lead['date'] <= horizon:
             continue
-        existing = matching_mma_card(lead, known) or next(
-            ((slug, card) for slug, (sport, card) in known.items()
-             if sport == 'mma' and card['state'] == lead['state'] and card['date'] == lead['date']
-             and matching_title(card['name'], lead['name'])), None)
-        if existing and existing[1].get('discovered_via') != 'TKOTIX':
+        if matching_mma_card(lead, primary) or any(
+            sport == 'mma' and card['state'] == lead['state'] and card['date'] == lead['date']
+            and matching_tkotix_title(card['name'], lead['name']) for sport, card in primary.values()
+        ):
+            continue
+        existing = matching_mma_card(lead, known)
+        if existing and existing[1].get('duplicate_of'):
             continue
         leads.setdefault(lead['url'], (lead, existing[0] if existing else None))
 

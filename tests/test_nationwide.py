@@ -16,13 +16,19 @@ from fighter_brief_submission import register_brief_submission
 from nationwide import (
     DAY, STATES, NationwideStore, discover_gaps, editorial_request, existing_slug, process_one, public_lineup,
     matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan, searched_card, search_lineup,
-    verified_tkotix_cards, wake_ready_articles,
+    matching_tkotix_title, verified_tkotix_cards, wake_ready_articles,
 )
 from regional_mma_sources import (COMMISSION_TABLES, commission_cards, event_detail_urls,
                                   fightertix_cards, fightertix_lineup, rdc_cards)
 
 
 class NationwideTests(TestCase):
+    def test_tkotix_matches_alternate_ticket_and_commission_titles(self):
+        self.assertTrue(matching_tkotix_title('Chaos in the Coop I', 'Chaos in the Coop - Chicken Ranch Casino Resort'))
+        self.assertTrue(matching_tkotix_title('Foundation Fight Series 4 - Unfinished Business',
+                                             'Josh Baker - Foundation Fight Amateur Boxing, Kickboxing, & MMA'))
+        self.assertFalse(matching_tkotix_title('Chaos in the Coop I', 'Foundation Fight Series 4'))
+
     def test_tkotix_verifies_details_and_ignores_existing_cards_and_date_conflicts(self):
         def lead(name, date, venue, slug):
             return (f'<div class="tko-card"><h3 class="tko-title"><a href="https://arena.org/events/{slug}">'
@@ -33,6 +39,7 @@ class NationwideTests(TestCase):
             lead('Cage Night 3', 'JANUARY 3, 2027', 'Second Arena', 'wrong-date'),
             lead('Cage Night 4', 'JANUARY 4, 2027', 'Third Arena', 'existing'),
             lead('Cage Night 5', 'JANUARY 5, 2027', 'Fourth Arena', 'boxing'),
+            lead('Foundation Fight Series 4', 'JANUARY 6, 2027', 'Fourth Arena', 'alternate'),
         )) + '</div>'
         pages = {'https://tkotix.com/mma/': calendar,
                  'https://arena.org/events/live': '<main><h1>Cage Night 2: Open Season</h1>'
@@ -43,6 +50,10 @@ class NationwideTests(TestCase):
                  'https://arena.org/events/boxing': '<main><h1>Cage Night 5</h1>'
                     '<p>January 5, 2027 at Fourth Arena, Dover, DE. Live boxing.</p></main>'}
         known = {'existing': ('mma', {'name': 'Cage Night 4: Regional', 'state': 'de', 'date': '2027-01-04'})}
+        known['primary-foundation'] = ('mma', {'name': 'Josh Baker - Foundation Fight MMA', 'state': 'de',
+                                                'date': '2027-01-06'})
+        known['ticket-foundation'] = ('mma', {'name': 'Foundation Fight Series 4', 'state': 'de',
+                                               'date': '2027-01-06', 'discovered_via': 'TKOTIX'})
         with patch('nationwide.fetch_source', side_effect=lambda url, _: (url, pages[url])):
             card, = verified_tkotix_cards(known, '2026-12-10', '2027-02-08')
         self.assertEqual((card['name'], card['date'], card['state'], card['url']),
