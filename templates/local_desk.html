@@ -7,7 +7,7 @@
     {% set page_labels = {'desk':'Overview','desk_empty':'Interview desk','review':'Review interview','comments':'Regional comments','login':'Sign in',
         'standalone':'Standalone interviews','lineup':'Bout lineup','card_details':'Event details','articles':'Article desk','article_edit':'Article editor',
         'research':'Fighter research','brief':'Edit fighter brief','operations':'Desk operations','analytics':'Analytics',
-        'spotlight':'National Spotlight'} %}
+        'spotlight':'National Spotlight','records':'Regional records'} %}
     <title>{{ 'Interview desk' if view == 'desk' else page_labels[view] }} | Hotdog Fighting</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='local_desk.css') }}">
     {% if view == 'desk' %}
@@ -50,6 +50,7 @@
                 <a class="ld-nav-link" href="{{ url_for('nationwide_status') }}">Nationwide coverage</a>
                 {% endif %}
                 <a class="ld-nav-link" href="{{ url_for('standalone_desk') }}"{% if view == 'standalone' %} aria-current="page"{% endif %}>{{ icon('mic') }}<span>Standalone interviews</span></a>
+                <a class="ld-nav-link" href="{{ url_for('desk_regional_records') }}"{% if view == 'records' %} aria-current="page"{% endif %}>{{ icon('grid') }}<span>Regional records</span></a>
                 <a class="ld-nav-link" href="{{ url_for('desk_spotlight') }}"{% if view == 'spotlight' %} aria-current="page"{% endif %}>{{ icon('print') }}<span>National Spotlight</span></a>
                 {% for anchor, label, symbol in [('overview','Overview','grid'),('fighters','Fighter roster','roster'),('briefs','Research briefs','file'),('drafts','Draft queue','edit'),('coverage','Coverage','print'),('activity','Activity','pulse')] %}
                 <a class="ld-nav-link" href="{{ desk_href(anchor) }}" data-desk-section="{{ anchor }}"{% if (view == 'desk' and anchor == 'overview') or (view == 'review' and anchor == 'drafts') %} aria-current="location"{% endif %}>
@@ -82,7 +83,7 @@
     <main id="desk-main" class="ld-main">
         <div class="ld-topbar">
             <div class="ld-crumb"><a href="{{ desk_href('overview') }}">Interview desk</a><span aria-hidden="true">/</span><strong>{{ page_labels[view] }}</strong></div>
-            <span class="ld-local"><i aria-hidden="true"></i>{{ 'Local preview' if config.INTERVIEW_PREVIEW else 'Private desk' }}</span>
+            <span class="ld-local"><i aria-hidden="true"></i>{{ session.desk_staff or ('Local preview' if config.INTERVIEW_PREVIEW else 'Private desk') }}</span>
         </div>
         {% if view == 'desk' %}
         <div id="overview" class="ld-overview">
@@ -228,6 +229,7 @@
         {% elif view == 'operations' %}{% include 'desk_operations.html' %}
         {% elif view == 'analytics' %}{% include 'desk_analytics.html' %}
         {% elif view == 'spotlight' %}{% include 'desk_spotlight.html' %}
+        {% elif view == 'records' %}{% include 'desk_records.html' %}
         {% elif view == 'comments' %}{% include 'desk_comments.html' %}{% endif %}
     </main>
 </div>

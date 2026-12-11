@@ -140,6 +140,20 @@
 .desk-spotlight-form label { display: block; margin-bottom: 5px; }
 .desk-spotlight-form select { display: block; width: 100%; min-width: 0; }
 .desk-spotlight-form button { justify-self: start; }
+.desk-record-controls { display: grid; gap: 12px; padding: 14px clamp(12px, 2.4vw, 29px); }
+.desk-record-controls .desk-ed-actions { margin: 0; }
+.desk-record-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+.desk-record-filters label { display: grid; flex: 1 1 120px; gap: 4px; min-width: 0; font-weight: 650; }
+.desk-record-filters label:first-of-type { flex: 2 1 170px; }
+.desk-record-filters :is(input,select) { width: 100%; min-width: 0; padding: 8px; }
+.desk-record-table { width: 100%; table-layout: fixed; border-collapse: collapse; overflow-wrap: anywhere; }
+.desk-record-table :is(th,td) { padding: clamp(5px, 1vw, 12px); text-align: left; vertical-align: top; border-top: 1px solid var(--ed-rule); }
+.desk-record-table thead { background: var(--ed-surface, #f0ede3); }
+.desk-record-table :is(th,td):first-child { width: 27%; }
+@media (max-width: 540px) {
+    .desk-record-table :is(th,td):nth-child(4) { display: none; }
+    .desk-record-table :is(th,td):first-child { width: 36%; }
+}
 .desk-ed-form [name=title] { margin-bottom: 21px; font-weight: 700; }
 .desk-ed-form textarea { font: 1.055rem/1.55 Georgia, serif; min-height: 15rem; resize: vertical; }
 .desk-ed-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 17px; }

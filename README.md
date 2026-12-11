@@ -28,6 +28,14 @@ Open [the local Interview Desk](http://127.0.0.1:8023/interview-desk). The local
 
 Choose an MMA or boxing card from **Event**, then click **Open card**. Use **Edit event details** to update its listing or calendar visibility, **Edit bout lineup** to correct the matchups, and **Manage briefs** to copy the roster for Dot and import its research. The fighter roster handles invitations and interview drafts. **Article desk** handles other coverage, including previews, publication and withdrawal. The card’s comments link opens its moderation queue. **Interview limits & feeds** sets the card’s interview allowance, pauses new calls and shows calendar import results.
 
+**Regional records** opens a filterable directory for events, promoter outreach, and published coverage. For a separate full-access desk login, set `INTERVIEW_DESK_STAFF` to a JSON object mapping lowercase usernames to Werkzeug scrypt password hashes. Generate the value for a user by running the following and entering their independent desk password at the prompt.
+
+```powershell
+.venv\Scripts\python.exe -c "from getpass import getpass; from werkzeug.security import generate_password_hash; print(generate_password_hash(getpass('Desk password: '), method='scrypt'))"
+```
+
+Use the hosting environment to store the JSON mapping. To revoke a user or rotate their password, update the mapping and restart the desk. The old session cannot authenticate against the updated mapping.
+
 Each confirmed fighter's row has **Create fighter invite** and **Invite a coach**. For a coach, enter the guest's name and choose **Create coach invite**, then **Copy coach invite**. The link identifies the coach, fighter, opponent and card. Hotdog uses the selected fighter's matching brief at the start of the call, or the confirmed matchup if a brief is still pending. Each active coach invite uses one of the card's interview spots. The coach's transcript and article stay separate from the fighter's. Use the live desk for links you send to guests.
 
 Publishing in this workspace updates the local Regional pages. Local invite and publication links open on this computer. The older memory preview keeps its own session data.

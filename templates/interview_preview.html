@@ -44,6 +44,10 @@
         {% if error %}<p role="alert">{{ error }}</p>{% endif %}
         <form method="post">
             {{ form_token() }}
+            {% if config.INTERVIEW_NAMED_LOGIN %}
+            <label for="desk-username">Username</label>
+            <input id="desk-username" name="username" autocomplete="username" maxlength="254" placeholder="owner or your username">
+            {% endif %}
             <label for="passcode">Passcode</label>
             <input id="passcode" name="passcode" type="password" required>
             <p><button type="submit">Sign in</button></p>

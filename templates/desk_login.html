@@ -11,6 +11,10 @@
         </div>
         <form method="post">
             {{ form_token() }}
+            {% if config.INTERVIEW_NAMED_LOGIN %}
+            <label for="desk-username">Username</label>
+            <input id="desk-username" name="username" autocomplete="username" maxlength="254" placeholder="owner or your username">
+            {% endif %}
             <label for="passcode">Desk passcode</label>
             <input id="passcode" name="passcode" type="password" autocomplete="current-password" required
                    aria-describedby="{% if error %}login-error {% endif %}demo-code"{% if error %} aria-invalid="true"{% endif %}>

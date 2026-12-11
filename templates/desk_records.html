@@ -1,0 +1,45 @@
+<section class="desk-ed" aria-labelledby="records-title">
+    <header class="desk-ed-header"><h1 id="records-title">Regional records</h1></header>
+    <section class="desk-ed-panel" aria-labelledby="records-directory">
+        <header class="desk-ed-panel-heading"><h2 id="records-directory">Regional directory</h2></header>
+        <div class="desk-record-controls">
+            <nav class="desk-ed-actions" aria-label="Record type">
+                {% for key, columns in tabs.items() %}
+                <a class="desk-ed-button{% if key == tab %} desk-ed-primary{% endif %}"
+                   href="{{ url_for('desk_regional_records', tab=key, state=state or none) }}"{% if key == tab %} aria-current="page"{% endif %}>{{ columns[0] }}</a>
+                {% endfor %}
+            </nav>
+            <form method="get" class="desk-record-filters">
+                <input type="hidden" name="tab" value="{{ tab }}">
+                <label>Search <input type="search" name="q" value="{{ query }}" maxlength="150"></label>
+                <label>State <select name="state"><option value="">All states</option>
+                    {% for code in states %}<option value="{{ code }}"{% if state == code %} selected{% endif %}>{{ names.get(code, code|upper) }}</option>{% endfor %}
+                </select></label>
+                <label>Status <select name="status"><option value="">All statuses</option>
+                    {% for option in statuses %}<option{% if status == option %} selected{% endif %}>{{ option }}</option>{% endfor %}
+                </select></label>
+                <button class="desk-ed-button desk-ed-primary">Filter</button>
+            </form>
+            <p class="desk-ed-meta">{{ total }} {{ 'record' if total == 1 else 'records' }}</p>
+        </div>
+        {% if rows %}
+        <table class="desk-record-table">
+            <thead><tr><th scope="col">{{ tabs[tab][1] }}</th><th scope="col">State</th><th scope="col">{{ tabs[tab][2] }}</th><th scope="col">{{ tabs[tab][3] }}</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                {% for row in rows %}
+                <tr><th scope="row"><a href="{{ row.url }}">{{ row.title }}</a></th><td>{{ names.get(row.state, row.state|upper) or '—' }}</td><td>{% if row.date %}<time datetime="{{ row.date }}">{{ row.date }}</time>{% else %}—{% endif %}</td><td>{{ row.context }}</td><td>{{ row.status }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="desk-ed-empty">{% if tab == 'promoters' and not outreach_enabled %}Promoter contacts appear when this desk is connected to the Regional outreach database.{% else %}No matching records.{% endif %}</p>
+        {% endif %}
+        {% if page > 1 or has_next %}
+        <nav class="desk-ed-pagination" aria-label="Records pages">
+            {% if page > 1 %}<a href="{{ url_for('desk_regional_records', tab=tab, state=state, status=status, q=query, page=page-1) }}">Previous</a>{% endif %}
+            <span>Page {{ page }}</span>
+            {% if has_next %}<a href="{{ url_for('desk_regional_records', tab=tab, state=state, status=status, q=query, page=page+1) }}">Next</a>{% endif %}
+        </nav>
+        {% endif %}
+    </section>
+</section>

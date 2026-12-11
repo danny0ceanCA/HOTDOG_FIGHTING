@@ -36,6 +36,8 @@ from interview_voice import VOICE_LIMIT_SECONDS, build_promoter_briefing, create
 from regional_discussion import STORAGE_ERRORS, comment_boundary, discussion_page, interview_thread_key
 from regional_operations import register_operations
 from desk_research import register_invite_controls, register_owner_research
+from desk_staff import authenticate_staff, configured_staff, credential_version
+from desk_records import register_records_desk
 from regional_editorial import public_articles, register_local_editorial
 from regional_spotlight import register_spotlight_desk
 from regional_share_kit import share_kit_copy
@@ -186,6 +188,8 @@ def schedule_voice_cutoffs(app, scheduler):
 
 def register_interview_desk(app, database_url, owner_hash, preview=False, local_store=None):
     app.config['INTERVIEW_DESK_ENABLED'] = True
+    staff = configured_staff()
+    app.config['INTERVIEW_NAMED_LOGIN'] = bool(staff)
     api_key, default_article_model = settings()
     auto_articles = not preview and os.getenv('INTERVIEW_AUTO_PUBLISH', '1') == '1'
     owner_template = 'local_desk.html' if preview else 'interview_preview.html'
@@ -367,11 +371,21 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         return redirect(url_for('interview_desk', event=slug))
 
     def owner_signed_in():
-        return session.get('interview_owner', 0) > time()
+        if session.get('interview_owner', 0) <= time():
+            return False
+        name = session.get('desk_staff')
+        if name is None:
+            return True
+        password_hash = staff.get(name)
+        return bool(password_hash and compare_digest(
+            session.get('desk_staff_version', ''), credential_version(password_hash)))
 
     def require_owner():
         if not owner_signed_in():
             abort(403)
+
+    register_spotlight_desk(app, owner_signed_in)
+    register_records_desk(app, owner_signed_in, local_cards.catalog if preview else live_cards)
 
     @app.get('/interview-desk/nationwide')
     def nationwide_status():
@@ -394,8 +408,6 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 state_counts[state][sport] += count
         return render_template('nationwide_status.html', scans=scans, counts=counts, usage=usage,
                                state_counts=state_counts, outreach=outreach)
-
-    register_spotlight_desk(app, owner_signed_in)
 
     @app.get('/interview-desk/<slug>/share-kit/<key>')
     def interview_share_kit(slug, key):
@@ -501,21 +513,32 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     @app.route('/interview-desk/login', methods=['GET', 'POST'])
     def interview_login():
         if request.method == 'POST':
-            passcode_hash = hashlib.sha256(request.form.get('passcode', '').encode()).hexdigest()
-            if not compare_digest(owner_hash, passcode_hash):
-                return render_template(owner_template, view='login', error='The desk passcode was rejected.'), 401
+            name = request.form.get('username', '').strip().casefold()
+            passcode = request.form.get('passcode', '')
+            version = authenticate_staff(staff, name, passcode)
+            owner_valid = name in ('', 'owner') and compare_digest(
+                owner_hash, hashlib.sha256(passcode.encode()).hexdigest())
+            if not (owner_valid or version):
+                return render_template(owner_template, view='login', error='The desk sign-in was rejected.'), 401
             session.clear()
             session['interview_owner'] = int(time()) + 8 * 60 * 60
+            if version:
+                session['desk_staff'] = name
+                session['desk_staff_version'] = version
             if request.args.get('next') == 'standalone':
                 return redirect(url_for('standalone_desk'))
             if request.args.get('next') == 'spotlight':
                 return redirect(url_for('desk_spotlight'))
+            if request.args.get('next') == 'records':
+                return redirect(url_for('desk_regional_records'))
             return redirect(url_for('interview_desk'))
         return render_template(owner_template, view='login')
 
     @app.post('/interview-desk/logout')
     def interview_logout():
         session.pop('interview_owner', None)
+        session.pop('desk_staff', None)
+        session.pop('desk_staff_version', None)
         return redirect(url_for('interview_login'))
 
     def comment_thread_links(comments):
