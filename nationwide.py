@@ -30,8 +30,9 @@ from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_sources import REGIONAL_SOURCES
 from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
-from mma_discovery import (GAP_STATES, TICKET_HOSTS, allowed_url, candidate_url, event_page,
-                           explicitly_empty, fallback_cards, fetch_source, linked_sources, matchup_rows, source_owner)
+from mma_discovery import (GAP_STATES, TICKET_HOSTS, TKOTIX_MMA, allowed_url, candidate_url, event_page,
+                           explicitly_empty, fallback_cards, fetch_source, linked_sources, matching_title,
+                           matchup_rows, source_owner, tkotix_leads)
 from regional_mma_sources import (COMMISSION_TABLES, MMA_DETAIL_INDEXES, MMA_STRUCTURED_SOURCES, RDC_URL,
                                   commission_cards, event_detail_urls, fightertix_cards, fightertix_lineup, rdc_cards)
 from ufc_events import fetch_html
@@ -407,6 +408,61 @@ def searched_card(state, event, trusted_domains):
                 lineup_sources=verified[1:], discovery_domains=sorted(hosts))
 
 
+def verified_tkotix_cards(known, today, horizon):
+    _, html = fetch_source(TKOTIX_MMA, ('tkotix.com',))
+    leads = {}
+    for lead in tkotix_leads(html):
+        if not today <= lead['date'] <= horizon:
+            continue
+        existing = matching_mma_card(lead, known) or next(
+            ((slug, card) for slug, (sport, card) in known.items()
+             if sport == 'mma' and card['state'] == lead['state'] and card['date'] == lead['date']
+             and matching_title(card['name'], lead['name'])), None)
+        if existing and existing[1].get('discovered_via') != 'TKOTIX':
+            continue
+        leads.setdefault(lead['url'], (lead, existing[0] if existing else None))
+
+    def verify(item):
+        lead, slug = item
+        try:
+            url, page = fetch_source(lead['url'], (lead['host'],))
+        except (OSError, ValueError):
+            return None
+        label = urlsplit(url).hostname
+        for event in structured_events(page):
+            name = event.get('name')
+            if isinstance(name, str) and matching_title(name, lead['name']):
+                status = str(event.get('eventStatus', ''))
+                source_day = str(event.get('startDate', ''))[:10]
+                if status.endswith(('EventCancelled', 'EventPostponed')) or (source_day and source_day != lead['date']):
+                    return None
+        try:
+            confirmed = next((card for card in promoter_cards(lead['state'], label, url, mma_names='', html=page)
+                              if card['date'] == lead['date'] and card.get('calendar_visible', True)
+                              and matching_title(card['name'], lead['name'])
+                              and matching_title(card['venue'], lead['venue'])), None)
+        except ValueError:
+            confirmed = None
+        if not confirmed:
+            soup = BeautifulSoup(page, 'html.parser')
+            heading = next((node.get_text(' ', strip=True) for node in soup.select('main h1, h1')
+                            if matching_title(node.get_text(' ', strip=True), lead['name'])), None)
+            if not heading or not event_page(lead['state'], dict(lead, name=heading), page):
+                return None
+            confirmed = dict(name=heading, date=lead['date'], end_date=lead['date'], venue=lead['venue'],
+                             state=lead['state'], category='mma', sport_label='MMA', source=label)
+        confirmed.pop('organizer_email', None)
+        identity = evidence_key({'state': lead['state'], 'date': lead['date'], 'name': normalize(lead['name'])})[:18]
+        confirmed.update(slug=slug or f'{lead["state"]}-tkotix-{identity}', url=url,
+                         discovered_via='TKOTIX', discovery_domains=[lead['host']])
+        return confirmed
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        cards = [card for card in pool.map(verify, list(leads.values())[:40]) if card]
+    log.info('TKOTIX MMA: %d leads needed verification; %d verified on linked event pages', len(leads), len(cards))
+    return cards
+
+
 def discover_gaps(store, today, horizon, started, known, *, search_state=None):
     covered = {card['state'] for sport, card in known.values() if sport == 'mma'
                and card.get('calendar_visible', True) and today.isoformat() <= card['date'] <= horizon
@@ -660,6 +716,7 @@ def scan(store, *, today=None):
                 ingest(f'{state}: {label}', lambda: florida_cards(label, url))
             else:
                 ingest(f'{state}: {label}', lambda: promoter_cards(state, label, url))
+    ingest('TKOTIX MMA', lambda: verified_tkotix_cards(known, today.isoformat(), horizon))
     discover_gaps(store, today, horizon, started, known)
 
 

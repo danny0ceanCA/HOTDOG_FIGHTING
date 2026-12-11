@@ -16,6 +16,7 @@ from nationwide_store import GAP_STATES, STATES
 
 TICKET_HOSTS = ('eventbrite.com', 'fightertix.com', 'aftontickets.com', 'ticketmaster.com',
                 'combatsportsnow.com', 'joincombatconnect.com', 'smoothcomp.com')
+TKOTIX_MMA = 'https://tkotix.com/mma/'
 EVENT_PATH = re.compile(r'/(?:events?|schedule|calendar|upcoming|fight-cards?|tickets?|shows?)(?:/|$)|\.ics$', re.I)
 EXCLUDED = re.compile(r'\b(?:cancel(?:l)?ed|postponed|tentative|weigh[ -]?ins?|tryouts?|tbd|tba)\b', re.I)
 EMPTY = re.compile(r'\b(?:no (?:approved )?upcoming events|no events currently scheduled)\b', re.I)
@@ -41,6 +42,34 @@ def candidate_url(value):
 
 def comparable(value):
     return ' '.join(re.findall(r'[^\W_]+', value.casefold()))
+
+
+def matching_title(first, second):
+    shorter, longer = sorted((comparable(first), comparable(second)), key=len)
+    return bool(shorter and (shorter == longer or (len(shorter) >= 8 and longer.startswith(shorter + ' '))))
+
+
+def tkotix_leads(html):
+    grid = BeautifulSoup(html, 'html.parser').select_one('#tko-grid-mma')
+    if grid is None:
+        raise ValueError('Missing TKOTIX MMA event grid')
+    for item in grid.select('.tko-card'):
+        anchor = item.select_one('.tko-title a[href]')
+        date_node = item.select_one('.tko-date')
+        venue_node = item.select_one('.tko-loc h4')
+        address_node = item.select_one('.tko-loc p')
+        if not all((anchor, date_node, venue_node, address_node)):
+            continue
+        name, when, venue, address = (node.get_text(' ', strip=True)
+                                      for node in (anchor, date_node, venue_node, address_node))
+        local_region = re.search(r',\s*([A-Z]{2})(?=\s+\d{5}\b|\s*$)', address)
+        day = local_day(when)
+        url, host = candidate_url(anchor['href'])
+        if (not day or not local_region or local_region[1].lower() not in STATES or not name or not venue
+                or EXCLUDED.search(name + ' ' + when) or not url or source_owner(url) == 'tkotix.com'
+                or urlsplit(url).path in ('', '/')):
+            continue
+        yield dict(name=name, date=day, venue=venue, state=local_region[1].lower(), url=url, host=host)
 
 
 def event_page(state, event, html, *, require_mma=True):

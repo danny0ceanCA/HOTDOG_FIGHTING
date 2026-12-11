@@ -16,13 +16,39 @@ from fighter_brief_submission import register_brief_submission
 from nationwide import (
     DAY, STATES, NationwideStore, discover_gaps, editorial_request, existing_slug, process_one, public_lineup,
     matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan, searched_card, search_lineup,
-    wake_ready_articles,
+    verified_tkotix_cards, wake_ready_articles,
 )
 from regional_mma_sources import (COMMISSION_TABLES, commission_cards, event_detail_urls,
                                   fightertix_cards, fightertix_lineup, rdc_cards)
 
 
 class NationwideTests(TestCase):
+    def test_tkotix_verifies_details_and_ignores_existing_cards_and_date_conflicts(self):
+        def lead(name, date, venue, slug):
+            return (f'<div class="tko-card"><h3 class="tko-title"><a href="https://arena.org/events/{slug}">'
+                    f'{name}</a></h3><p class="tko-date">{date}</p><div class="tko-loc"><h4>{venue}</h4>'
+                    '<p>10 South St, Dover, DE</p></div></div>')
+        calendar = '<p>No upcoming events.</p><div id="tko-grid-mma">' + ''.join((
+            lead('Cage Night 2', 'JANUARY 2, 2027', 'First Arena', 'live'),
+            lead('Cage Night 3', 'JANUARY 3, 2027', 'Second Arena', 'wrong-date'),
+            lead('Cage Night 4', 'JANUARY 4, 2027', 'Third Arena', 'existing'),
+            lead('Cage Night 5', 'JANUARY 5, 2027', 'Fourth Arena', 'boxing'),
+        )) + '</div>'
+        pages = {'https://tkotix.com/mma/': calendar,
+                 'https://arena.org/events/live': '<main><h1>Cage Night 2: Open Season</h1>'
+                    '<p>January 2, 2027 at First Arena, Dover, DE. Live MMA.</p></main>',
+                 'https://arena.org/events/wrong-date': '<script type="application/ld+json">'
+                    '{"@type":"Event","name":"Cage Night 3","startDate":"2027-01-09"}</script>'
+                    '<main><h1>Cage Night 3</h1><p>Originally January 3, 2027 at Second Arena, Dover, DE. Live MMA.</p></main>',
+                 'https://arena.org/events/boxing': '<main><h1>Cage Night 5</h1>'
+                    '<p>January 5, 2027 at Fourth Arena, Dover, DE. Live boxing.</p></main>'}
+        known = {'existing': ('mma', {'name': 'Cage Night 4: Regional', 'state': 'de', 'date': '2027-01-04'})}
+        with patch('nationwide.fetch_source', side_effect=lambda url, _: (url, pages[url])):
+            card, = verified_tkotix_cards(known, '2026-12-10', '2027-02-08')
+        self.assertEqual((card['name'], card['date'], card['state'], card['url']),
+                         ('Cage Night 2: Open Season', '2027-01-02', 'de', 'https://arena.org/events/live'))
+        self.assertNotIn('organizer_email', card)
+
     def test_minnesota_reads_table_year_and_ignores_weigh_ins(self):
         state, label, url, columns, fmt = COMMISSION_TABLES[2]
         html = '''<h2>January 2027</h2><table><tr><th>Date</th><th>Name</th><th>Time</th><th>Location</th></tr>
