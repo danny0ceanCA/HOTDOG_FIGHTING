@@ -580,261 +580,6 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fl-gamebred-13-miami-mayhem': {
-        'luis-pena-from-ufc-to-gamebred-final-four': {
-            'published_at': '2026-12-11T03:55:55+00:00',
-            'published_on': '2026-12-10',
-            'type': 'Feature',
-            'title': 'Luis Peña’s Road Back to a Main Event Runs Through Miami',
-            'summary': (
-                'The former UFC lightweight has won two Gamebred bouts by different methods on his '
-                'way to the Dec. 11 semifinal.'
-            ),
-            'body': (
-                'Luis Peña entered The Ultimate Fighter 27 as a lightweight prospect and left the '
-                'UFC with five wins in eight appearances for the promotion. On Dec. 11, he '
-                'headlines Gamebred’s Miami Mayhem against Kurt Holobaugh with a place in the '
-                'lightweight World Grand Prix final on the line.\n\n'
-                'Peña’s Gamebred run has already asked him to win in two ways. He submitted Carlos '
-                'Alexandre in the opening round of the tournament in April. In his September '
-                'quarterfinal, he stopped Rafael Alves in the first round. Both fights ended '
-                'quickly, and the two results give Holobaugh more than one part of Peña’s game to '
-                'account for.\n\n'
-                'Miami is also a test of what Peña does when someone stays with him. Holobaugh has '
-                'already won a televised lightweight tournament and has finished both of his '
-                'Gamebred opponents. A win over him would give Peña his first trip to a Gamebred '
-                'final.'
-            ),
-            'sources': [
-                ['Gamebred’s Miami Mayhem announcement',
-                 'https://www.gamebredfc.com/events/miami-mayhem/'],
-                ['Peña’s UFC background',
-                 'https://www.ufc.com/athlete/luis-pena?page=1'],
-                ['Gamebred tournament results for Peña',
-                 'https://bareknuckletonight.com/events/fight-cards/gamebred-fc-miami-mayhem'],
-            ],
-        },
-        'kurt-holobaugh-tournament-profile-gamebred': {
-            'published_at': '2026-12-11T03:55:55+00:00',
-            'published_on': '2026-12-10',
-            'type': 'Feature',
-            'title': 'Kurt Holobaugh Is One Win Away From Another Lightweight Final',
-            'summary': (
-                'The Ultimate Fighter 31 winner has submitted both Gamebred opponents ahead of his '
-                'Dec. 11 meeting with Luis Peña.'
-            ),
-            'body': (
-                'Kurt Holobaugh already knows what it takes to win a lightweight tournament on a '
-                'big stage. In August 2023, he submitted Austin Hubbard in the second round at UFC '
-                '292 to win The Ultimate Fighter 31. On Dec. 11 in Miami he can earn a place in '
-                'another final by beating Luis Peña.\n\n'
-                'His first two Gamebred appearances produced two second-round submissions. '
-                'Holobaugh beat Lamar Brown in May and advanced past Jhonasky Sojo in October. The '
-                'Sojo finish came by armbar. The result in Boston and those two Gamebred wins span '
-                'two versions of MMA and three different opponents.\n\n'
-                'For Friday’s main event, Holobaugh’s experience matters most if the fight lasts '
-                'past the opening exchanges. Peña finished both of his tournament opponents early. '
-                'Holobaugh has already shown he can work through a round and still create the '
-                'finish in the next one.'
-            ),
-            'sources': [
-                ['Gamebred’s Miami Mayhem announcement',
-                 'https://www.gamebredfc.com/events/miami-mayhem/'],
-                ['UFC 292 tournament final result',
-                 'https://www.ufc.com/news/ufc-292-sterling-vs-omalley-results-highlights-winner-interviews-boston?language_content_entity=en'],
-                ['Holobaugh’s Gamebred results',
-                 'https://bareknuckletonight.com/events/fight-cards/gamebred-fc-miami-mayhem'],
-            ],
-        },
-        'brandon-girtz-palomino-gamebred-semifinal': {
-            'published_at': '2026-12-11T03:55:55+00:00',
-            'published_on': '2026-12-10',
-            'type': 'Feature',
-            'title': 'Brandon Girtz Earned His Miami Semifinal the Long Way',
-            'summary': (
-                'A decision over Luis Palomino put the Bellator veteran across from Landon Quiñones '
-                'on Dec. 11.'
-            ),
-            'body': (
-                'Brandon Girtz needed all three rounds to get through the Gamebred lightweight '
-                'quarterfinal. The Bellator veteran took a unanimous decision over Luis Palomino in '
-                'October and now meets Landon Quiñones in the other lightweight semifinal at Miami '
-                'Mayhem on Dec. 11.\n\n'
-                'Before the Palomino bout, Girtz told Combat Press he was already looking at the '
-                'opponents he might meet later in the bracket. His October win moved him into range '
-                'of a possible matchup with Luis Peña. First he has to get through Quiñones, whose '
-                'quarterfinal ended with a third-round stoppage.\n\n'
-                'What makes the co-main event interesting is how both men earned it. Girtz has a '
-                'full three-round win to build on, while Quiñones showed he can still finish late. '
-                'Their semifinal will decide who faces Peña or Holobaugh.'
-            ),
-            'sources': [
-                ['Gamebred’s Miami Mayhem announcement',
-                 'https://www.gamebredfc.com/events/miami-mayhem/'],
-                ['Miami Mayhem fight and quarterfinal notes',
-                 'https://www.bthmedia.co.uk/post/gamebred-bareknuckle-mma-13'],
-                ['Girtz’s pre-quarterfinal interview',
-                 'https://combatpress.com/2026/09/brandon-girtz-talks-luis-palomino-gamebred-bareknuckle-mma-tournament/'],
-            ],
-        },
-        'landon-quinones-elias-santos-gamebred-profile': {
-            'published_at': '2026-12-11T03:55:55+00:00',
-            'published_on': '2026-12-10',
-            'type': 'Feature',
-            'title': 'Landon Quiñones Brings a Third-Round Finish Into the Gamebred Semifinal',
-            'summary': (
-                'The former UFC lightweight stopped Elias Santos in October and draws Brandon Girtz '
-                'in Miami.'
-            ),
-            'body': (
-                'Landon Quiñones still had a finish in him in the third round of his Gamebred '
-                'quarterfinal. His stoppage of Elias Santos put him in the lightweight semifinals, '
-                'where he faces Brandon Girtz at Unlocked Wynwood on Dec. 11.\n\n'
-                'Quiñones fought in the UFC in 2023 and 2024, with both appearances reaching the '
-                'scorecards. The Santos result gives his Gamebred run a different milestone. He '
-                'turned a fight that had already reached its last round into a stoppage and earned '
-                'the chance to advance again in Miami.\n\n'
-                'Girtz is coming off a decision win over Luis Palomino. Between that result and '
-                'what Quiñones did against Santos, both men have recent tournament work late in '
-                'fights. If Friday goes past the second round, the co-main event will still be on '
-                'familiar ground for both.'
-            ),
-            'sources': [
-                ['Gamebred’s Miami Mayhem announcement',
-                 'https://www.gamebredfc.com/events/miami-mayhem/'],
-                ['Miami Mayhem fight and quarterfinal notes',
-                 'https://www.bthmedia.co.uk/post/gamebred-bareknuckle-mma-13'],
-                ['Quiñones’s professional fight history',
-                 'https://www.sherdog.com/fighter/Landon-Quinones-277891'],
-            ],
-        },
-        'heiderman-sowma-gamebred-heavyweight-semifinal': {
-            'published_at': '2026-12-11T03:55:55+00:00',
-            'published_on': '2026-12-10',
-            'type': 'Card preview',
-            'title': 'Jordan Heiderman’s Next Test Is Said Sowma',
-            'summary': (
-                'Heiderman stopped Anthony Smith en route to a Gamebred heavyweight semifinal '
-                'against a Bellator veteran.'
-            ),
-            'body': (
-                'Jordan Heiderman’s win over Anthony Smith put a familiar name on his résumé. His '
-                'next assignment is Said Sowma, who meets him in a heavyweight World Grand Prix '
-                'semifinal at Gamebred Miami Mayhem on Dec. 11.\n\n'
-                'Heiderman stopped Smith in the second round during Gamebred’s fall tournament run. '
-                'Sowma has a noteworthy result of his own from his Bellator days. He upset former '
-                'heavyweight champion Vitaly Minakov in 2021 after a finger injury forced a '
-                'stoppage in the third. He had already beaten Ronny Markes before that fight.\n\n'
-                'Miami gives Heiderman a chance to follow a career-defining result with another win '
-                'in the same bracket. For Sowma, a win would move him one step closer to a '
-                'tournament title. Daniel James and Tafon Nchukwi meet in the other heavyweight '
-                'semifinal.'
-            ),
-            'sources': [
-                ['Gamebred’s Miami Mayhem announcement',
-                 'https://www.gamebredfc.com/events/miami-mayhem/'],
-                ['Heiderman’s win over Anthony Smith',
-                 'https://www.mmanews.com/article/anthony-smith-stopped-round-two-gamebred-bareknuckle'],
-                ['Sowma’s Bellator win',
-                 'https://www.mmafighting.com/2021/10/23/22742168/bellator-269-results-said-sowma-upset-against-vitaly-minakov-former-champ-suffers-broken-finger'],
-            ],
-        },
-        'daniel-james-tafon-nchukwi-gamebred-heavyweight': {
-            'published_at': '2026-12-11T03:55:55+00:00',
-            'published_on': '2026-12-10',
-            'type': 'Card preview',
-            'title': 'Daniel James and Tafon Nchukwi Meet With a Heavyweight Final at Stake',
-            'summary': (
-                'A former Bellator headliner meets a Contender Series graduate in the Dec. 11 '
-                'heavyweight semifinals.'
-            ),
-            'body': (
-                'Daniel James and Tafon Nchukwi have both delivered stoppages on a big stage. On '
-                'Dec. 11, they meet in a Gamebred heavyweight semifinal in Miami. The winner gets '
-                'Jordan Heiderman or Said Sowma in the final.\n\n'
-                'James headlined Bellator 293 in 2023 against Marcelo Golm. He stopped Golm 26 '
-                'seconds into the third round. Nchukwi earned his UFC opportunity through Dana '
-                'White’s Contender Series in 2020, stopping Al Matavao in the second round of a '
-                'light heavyweight bout.\n\n'
-                'Those results came at different stages of their careers and in different weight '
-                'classes. Miami puts both men in the same heavyweight bracket, with a final on the '
-                'line and another semifinal on the same card to determine the eventual opponent.'
-            ),
-            'sources': [
-                ['Gamebred’s Miami Mayhem announcement',
-                 'https://www.gamebredfc.com/events/miami-mayhem/'],
-                ['Bellator 293 main event result',
-                 'https://www.sherdog.com/events/Bellator-293-Golm-vs-James-96285'],
-                ['Nchukwi’s Contender Series result',
-                 'https://www.ufc.com/news/dana-whites-contender-series-results-week-6'],
-            ],
-        },
-        'renan-ferreira-guto-inocente-heavyweight-showcase': {
-            'published_at': '2026-12-11T03:55:55+00:00',
-            'published_on': '2026-12-10',
-            'type': 'Card preview',
-            'title': 'A PFL Champion Meets a GLORY Veteran in Miami',
-            'summary': (
-                'Renan Ferreira and Guto Inocente bring different heavyweight résumés to a Dec. 11 '
-                'showcase.'
-            ),
-            'body': (
-                'The two heavyweight semifinals aren’t the only big fights at Gamebred Miami '
-                'Mayhem. Renan Ferreira is also listed against fellow Brazilian Guto Inocente in a '
-                'separate heavyweight showcase on Dec. 11.\n\n'
-                'Ferreira won the 2023 PFL heavyweight championship by stopping Denis Goltsov in '
-                'the second round. He had to get through a difficult first round before he turned '
-                'that fight around. Inocente brings experience in both MMA and kickboxing. GLORY '
-                'credits him with seven wins in the promotion, and his MMA record includes '
-                'appearances in the UFC and Strikeforce.\n\n'
-                'Ferreira and Inocente have made their names in different corners of the '
-                'heavyweight scene. Their fight gives the Miami card another way to look at the '
-                'division while the four semifinalists settle who advances.'
-            ),
-            'sources': [
-                ['Dec. 11 fight-week lineup',
-                 'https://www.mmamania.com/bare-knuckle-boxing-results-rules-ppv/490949/gamebred-bareknuckle-mma-fight-card-start-time-date-and-location-pena-vs-holobaugh'],
-                ['Miami Mayhem fight and quarterfinal notes',
-                 'https://www.bthmedia.co.uk/post/gamebred-bareknuckle-mma-13'],
-                ['Ferreira’s championship win',
-                 'https://pflmma.com/index.php/news/renan-ferreira-secures-heavyweight-world-championship-potential-fights-with-ryan-bader-and-francis-ngannou-with-ko-victory'],
-                ['Inocente’s GLORY profile',
-                 'https://glorykickboxing.com/fighters/guto-inocente'],
-            ],
-        },
-        'alex-caceres-joshua-weems-fight-to-catch': {
-            'published_at': '2026-12-11T03:55:55+00:00',
-            'published_on': '2026-12-10',
-            'type': 'Opinion',
-            'title': 'Alex Caceres vs. Joshua Weems Is the Prelim Worth Getting There Early For',
-            'summary': (
-                'Caceres brings a long UFC résumé to a featherweight matchup with Weems on the Dec. '
-                '11 undercard.'
-            ),
-            'body': (
-                'If I could watch only one matchup outside the Gamebred semifinals, I’d start with '
-                'Alex Caceres against Joshua Weems. The featherweights are listed on the Dec. 11 '
-                'Miami Mayhem prelims. Caceres spent years in the UFC, while Weems made his Octagon '
-                'debut against Christian Rodriguez in 2022.\n\n'
-                'Caceres has won UFC fights by decision, knockout and submission. One of his '
-                'best-known finishes came in December 2022, when he stopped Julian Erosa in the '
-                'first round. That range of results makes him a more interesting undercard name '
-                'than a familiar face alone would suggest.\n\n'
-                'Friday gives viewers a chance to see which parts of that game show up in '
-                'Gamebred’s format. Weems gets an established name across from him, and the '
-                'audience gets a featherweight fight before the evening turns to the heavier '
-                'tournament stakes.'
-            ),
-            'sources': [
-                ['Dec. 11 fight-week lineup',
-                 'https://www.mmamania.com/bare-knuckle-boxing-results-rules-ppv/490949/gamebred-bareknuckle-mma-fight-card-start-time-date-and-location-pena-vs-holobaugh'],
-                ['Caceres’s UFC history',
-                 'https://www.ufc.com/athlete/alex-caceres'],
-                ['Caceres–Erosa event results',
-                 'https://www.ufc.com/event/ufc-fight-night-december-17-2022?language_content_entity=ru&page=1'],
-                ['Weems’s UFC appearance',
-                 'https://www.ufc.com/athlete/josh-weems'],
-            ],
-        },
         'gamebred-grappling-opinion-miami-mayhem': {
             'published_at': '2026-12-11T03:55:55+00:00',
             'published_on': '2026-12-10',
@@ -870,38 +615,6 @@ ARTICLES_BY_EVENT = {
                  'https://bareknuckletonight.com/events/fight-cards/gamebred-fc-miami-mayhem'],
             ],
         },
-        'ronson-araujo-gamebred-cross-rules-prelim': {
-            'published_at': '2026-12-11T03:55:55+00:00',
-            'published_on': '2026-12-10',
-            'type': 'Card preview',
-            'title': 'Jesse Ronson and Valdir Araujo Bring Different Fight Histories to Wynwood',
-            'summary': (
-                'The listed middleweight prelim matches a BKB competitor with an Ultimate Fighter '
-                'veteran.'
-            ),
-            'body': (
-                'Jesse Ronson and Valdir Araujo are listed for a middleweight bout on the Gamebred '
-                'Miami Mayhem prelims. The Dec. 11 pairing brings together two fighters who have '
-                'followed different routes through combat sports.\n\n'
-                'Ronson has fought in gloved MMA and has experience in bare-knuckle boxing through '
-                'BKB. Araujo fought on the American Top Team side of The Ultimate Fighter 21, the '
-                'season built around a rivalry with the Blackzilians. Friday brings both veterans '
-                'into a format that permits strikes and grappling.\n\n'
-                'The matchup is one of two advertised middleweight bouts on a card whose tournament '
-                'action is at lightweight and heavyweight. It gives fans following the 185-pound '
-                'division a reason to tune in before the semifinals.'
-            ),
-            'sources': [
-                ['Dec. 11 fight-week lineup',
-                 'https://www.mmamania.com/bare-knuckle-boxing-results-rules-ppv/490949/gamebred-bareknuckle-mma-fight-card-start-time-date-and-location-pena-vs-holobaugh'],
-                ['Ronson’s BKB profile',
-                 'https://bkbbareknuckle.com/brawler/jesse-ronson/'],
-                ['Araujo’s Ultimate Fighter profile',
-                 'https://www.ufc.com/athlete/valdir-araujo'],
-                ['Gamebred’s professional rules',
-                 'https://www.gamebredfc.com/professional-rules/'],
-            ],
-        },
         'pena-holobaugh-gamebred-semifinals': {
             'published_at': '2026-12-10T22:25:45+00:00',
             'published_on': '2026-12-10',
@@ -932,6 +645,293 @@ ARTICLES_BY_EVENT = {
                  'https://bareknuckletonight.com/events/fight-cards/gamebred-fc-miami-mayhem/'],
                 ['Fight-week card coverage',
                  'https://www.mmamania.com/bare-knuckle-boxing-results-rules-ppv/490949/gamebred-bareknuckle-mma-fight-card-start-time-date-and-location-pena-vs-holobaugh'],
+            ],
+        },
+        'alex-caceres-joshua-weems-fight-to-catch': {
+            'published_at': '2026-12-10T03:55:55+00:00',
+            'published_on': '2026-12-09',
+            'type': 'Opinion',
+            'title': 'Alex Caceres vs. Joshua Weems Is the Prelim Worth Getting There Early For',
+            'summary': (
+                'Caceres brings a long UFC résumé to a featherweight matchup with Weems on the Dec. '
+                '11 undercard.'
+            ),
+            'body': (
+                'If I could watch only one matchup outside the Gamebred semifinals, I’d start with '
+                'Alex Caceres against Joshua Weems. The featherweights are listed on the Dec. 11 '
+                'Miami Mayhem prelims. Caceres spent years in the UFC, while Weems made his Octagon '
+                'debut against Christian Rodriguez in 2022.\n\n'
+                'Caceres has won UFC fights by decision, knockout and submission. One of his '
+                'best-known finishes came in December 2022, when he stopped Julian Erosa in the '
+                'first round. That range of results makes him a more interesting undercard name '
+                'than a familiar face alone would suggest.\n\n'
+                'Friday gives viewers a chance to see which parts of that game show up in '
+                'Gamebred’s format. Weems gets an established name across from him, and the '
+                'audience gets a featherweight fight before the evening turns to the heavier '
+                'tournament stakes.'
+            ),
+            'sources': [
+                ['Dec. 11 fight-week lineup',
+                 'https://www.mmamania.com/bare-knuckle-boxing-results-rules-ppv/490949/gamebred-bareknuckle-mma-fight-card-start-time-date-and-location-pena-vs-holobaugh'],
+                ['Caceres’s UFC history',
+                 'https://www.ufc.com/athlete/alex-caceres'],
+                ['Caceres–Erosa event results',
+                 'https://www.ufc.com/event/ufc-fight-night-december-17-2022?language_content_entity=ru&page=1'],
+                ['Weems’s UFC appearance',
+                 'https://www.ufc.com/athlete/josh-weems'],
+            ],
+        },
+        'ronson-araujo-gamebred-cross-rules-prelim': {
+            'published_at': '2026-12-09T03:55:55+00:00',
+            'published_on': '2026-12-08',
+            'type': 'Card preview',
+            'title': 'Jesse Ronson and Valdir Araujo Bring Different Fight Histories to Wynwood',
+            'summary': (
+                'The listed middleweight prelim matches a BKB competitor with an Ultimate Fighter '
+                'veteran.'
+            ),
+            'body': (
+                'Jesse Ronson and Valdir Araujo are listed for a middleweight bout on the Gamebred '
+                'Miami Mayhem prelims. The Dec. 11 pairing brings together two fighters who have '
+                'followed different routes through combat sports.\n\n'
+                'Ronson has fought in gloved MMA and has experience in bare-knuckle boxing through '
+                'BKB. Araujo fought on the American Top Team side of The Ultimate Fighter 21, the '
+                'season built around a rivalry with the Blackzilians. Friday brings both veterans '
+                'into a format that permits strikes and grappling.\n\n'
+                'The matchup is one of two advertised middleweight bouts on a card whose tournament '
+                'action is at lightweight and heavyweight. It gives fans following the 185-pound '
+                'division a reason to tune in before the semifinals.'
+            ),
+            'sources': [
+                ['Dec. 11 fight-week lineup',
+                 'https://www.mmamania.com/bare-knuckle-boxing-results-rules-ppv/490949/gamebred-bareknuckle-mma-fight-card-start-time-date-and-location-pena-vs-holobaugh'],
+                ['Ronson’s BKB profile',
+                 'https://bkbbareknuckle.com/brawler/jesse-ronson/'],
+                ['Araujo’s Ultimate Fighter profile',
+                 'https://www.ufc.com/athlete/valdir-araujo'],
+                ['Gamebred’s professional rules',
+                 'https://www.gamebredfc.com/professional-rules/'],
+            ],
+        },
+        'renan-ferreira-guto-inocente-heavyweight-showcase': {
+            'published_at': '2026-12-08T03:55:55+00:00',
+            'published_on': '2026-12-07',
+            'type': 'Card preview',
+            'title': 'A PFL Champion Meets a GLORY Veteran in Miami',
+            'summary': (
+                'Renan Ferreira and Guto Inocente bring different heavyweight résumés to a Dec. 11 '
+                'showcase.'
+            ),
+            'body': (
+                'The two heavyweight semifinals aren’t the only big fights at Gamebred Miami '
+                'Mayhem. Renan Ferreira is also listed against fellow Brazilian Guto Inocente in a '
+                'separate heavyweight showcase on Dec. 11.\n\n'
+                'Ferreira won the 2023 PFL heavyweight championship by stopping Denis Goltsov in '
+                'the second round. He had to get through a difficult first round before he turned '
+                'that fight around. Inocente brings experience in both MMA and kickboxing. GLORY '
+                'credits him with seven wins in the promotion, and his MMA record includes '
+                'appearances in the UFC and Strikeforce.\n\n'
+                'Ferreira and Inocente have made their names in different corners of the '
+                'heavyweight scene. Their fight gives the Miami card another way to look at the '
+                'division while the four semifinalists settle who advances.'
+            ),
+            'sources': [
+                ['Dec. 11 fight-week lineup',
+                 'https://www.mmamania.com/bare-knuckle-boxing-results-rules-ppv/490949/gamebred-bareknuckle-mma-fight-card-start-time-date-and-location-pena-vs-holobaugh'],
+                ['Miami Mayhem fight and quarterfinal notes',
+                 'https://www.bthmedia.co.uk/post/gamebred-bareknuckle-mma-13'],
+                ['Ferreira’s championship win',
+                 'https://pflmma.com/index.php/news/renan-ferreira-secures-heavyweight-world-championship-potential-fights-with-ryan-bader-and-francis-ngannou-with-ko-victory'],
+                ['Inocente’s GLORY profile',
+                 'https://glorykickboxing.com/fighters/guto-inocente'],
+            ],
+        },
+        'daniel-james-tafon-nchukwi-gamebred-heavyweight': {
+            'published_at': '2026-12-07T03:55:55+00:00',
+            'published_on': '2026-12-06',
+            'type': 'Card preview',
+            'title': 'Daniel James and Tafon Nchukwi Meet With a Heavyweight Final at Stake',
+            'summary': (
+                'A former Bellator headliner meets a Contender Series graduate in the Dec. 11 '
+                'heavyweight semifinals.'
+            ),
+            'body': (
+                'Daniel James and Tafon Nchukwi have both delivered stoppages on a big stage. On '
+                'Dec. 11, they meet in a Gamebred heavyweight semifinal in Miami. The winner gets '
+                'Jordan Heiderman or Said Sowma in the final.\n\n'
+                'James headlined Bellator 293 in 2023 against Marcelo Golm. He stopped Golm 26 '
+                'seconds into the third round. Nchukwi earned his UFC opportunity through Dana '
+                'White’s Contender Series in 2020, stopping Al Matavao in the second round of a '
+                'light heavyweight bout.\n\n'
+                'Those results came at different stages of their careers and in different weight '
+                'classes. Miami puts both men in the same heavyweight bracket, with a final on the '
+                'line and another semifinal on the same card to determine the eventual opponent.'
+            ),
+            'sources': [
+                ['Gamebred’s Miami Mayhem announcement',
+                 'https://www.gamebredfc.com/events/miami-mayhem/'],
+                ['Bellator 293 main event result',
+                 'https://www.sherdog.com/events/Bellator-293-Golm-vs-James-96285'],
+                ['Nchukwi’s Contender Series result',
+                 'https://www.ufc.com/news/dana-whites-contender-series-results-week-6'],
+            ],
+        },
+        'heiderman-sowma-gamebred-heavyweight-semifinal': {
+            'published_at': '2026-12-06T03:55:55+00:00',
+            'published_on': '2026-12-05',
+            'type': 'Card preview',
+            'title': 'Jordan Heiderman’s Next Test Is Said Sowma',
+            'summary': (
+                'Heiderman stopped Anthony Smith en route to a Gamebred heavyweight semifinal '
+                'against a Bellator veteran.'
+            ),
+            'body': (
+                'Jordan Heiderman’s win over Anthony Smith put a familiar name on his résumé. His '
+                'next assignment is Said Sowma, who meets him in a heavyweight World Grand Prix '
+                'semifinal at Gamebred Miami Mayhem on Dec. 11.\n\n'
+                'Heiderman stopped Smith in the second round during Gamebred’s fall tournament run. '
+                'Sowma has a noteworthy result of his own from his Bellator days. He upset former '
+                'heavyweight champion Vitaly Minakov in 2021 after a finger injury forced a '
+                'stoppage in the third. He had already beaten Ronny Markes before that fight.\n\n'
+                'Miami gives Heiderman a chance to follow a career-defining result with another win '
+                'in the same bracket. For Sowma, a win would move him one step closer to a '
+                'tournament title. Daniel James and Tafon Nchukwi meet in the other heavyweight '
+                'semifinal.'
+            ),
+            'sources': [
+                ['Gamebred’s Miami Mayhem announcement',
+                 'https://www.gamebredfc.com/events/miami-mayhem/'],
+                ['Heiderman’s win over Anthony Smith',
+                 'https://www.mmanews.com/article/anthony-smith-stopped-round-two-gamebred-bareknuckle'],
+                ['Sowma’s Bellator win',
+                 'https://www.mmafighting.com/2021/10/23/22742168/bellator-269-results-said-sowma-upset-against-vitaly-minakov-former-champ-suffers-broken-finger'],
+            ],
+        },
+        'landon-quinones-elias-santos-gamebred-profile': {
+            'published_at': '2026-12-05T03:55:55+00:00',
+            'published_on': '2026-12-04',
+            'type': 'Feature',
+            'title': 'Landon Quiñones Brings a Third-Round Finish Into the Gamebred Semifinal',
+            'summary': (
+                'The former UFC lightweight stopped Elias Santos in October and draws Brandon Girtz '
+                'in Miami.'
+            ),
+            'body': (
+                'Landon Quiñones still had a finish in him in the third round of his Gamebred '
+                'quarterfinal. His stoppage of Elias Santos put him in the lightweight semifinals, '
+                'where he faces Brandon Girtz at Unlocked Wynwood on Dec. 11.\n\n'
+                'Quiñones fought in the UFC in 2023 and 2024, with both appearances reaching the '
+                'scorecards. The Santos result gives his Gamebred run a different milestone. He '
+                'turned a fight that had already reached its last round into a stoppage and earned '
+                'the chance to advance again in Miami.\n\n'
+                'Girtz is coming off a decision win over Luis Palomino. Between that result and '
+                'what Quiñones did against Santos, both men have recent tournament work late in '
+                'fights. If Friday goes past the second round, the co-main event will still be on '
+                'familiar ground for both.'
+            ),
+            'sources': [
+                ['Gamebred’s Miami Mayhem announcement',
+                 'https://www.gamebredfc.com/events/miami-mayhem/'],
+                ['Miami Mayhem fight and quarterfinal notes',
+                 'https://www.bthmedia.co.uk/post/gamebred-bareknuckle-mma-13'],
+                ['Quiñones’s professional fight history',
+                 'https://www.sherdog.com/fighter/Landon-Quinones-277891'],
+            ],
+        },
+        'brandon-girtz-palomino-gamebred-semifinal': {
+            'published_at': '2026-12-04T03:55:55+00:00',
+            'published_on': '2026-12-03',
+            'type': 'Feature',
+            'title': 'Brandon Girtz Earned His Miami Semifinal the Long Way',
+            'summary': (
+                'A decision over Luis Palomino put the Bellator veteran across from Landon Quiñones '
+                'on Dec. 11.'
+            ),
+            'body': (
+                'Brandon Girtz needed all three rounds to get through the Gamebred lightweight '
+                'quarterfinal. The Bellator veteran took a unanimous decision over Luis Palomino in '
+                'October and now meets Landon Quiñones in the other lightweight semifinal at Miami '
+                'Mayhem on Dec. 11.\n\n'
+                'Before the Palomino bout, Girtz told Combat Press he was already looking at the '
+                'opponents he might meet later in the bracket. His October win moved him into range '
+                'of a possible matchup with Luis Peña. First he has to get through Quiñones, whose '
+                'quarterfinal ended with a third-round stoppage.\n\n'
+                'What makes the co-main event interesting is how both men earned it. Girtz has a '
+                'full three-round win to build on, while Quiñones showed he can still finish late. '
+                'Their semifinal will decide who faces Peña or Holobaugh.'
+            ),
+            'sources': [
+                ['Gamebred’s Miami Mayhem announcement',
+                 'https://www.gamebredfc.com/events/miami-mayhem/'],
+                ['Miami Mayhem fight and quarterfinal notes',
+                 'https://www.bthmedia.co.uk/post/gamebred-bareknuckle-mma-13'],
+                ['Girtz’s pre-quarterfinal interview',
+                 'https://combatpress.com/2026/09/brandon-girtz-talks-luis-palomino-gamebred-bareknuckle-mma-tournament/'],
+            ],
+        },
+        'kurt-holobaugh-tournament-profile-gamebred': {
+            'published_at': '2026-12-03T03:55:55+00:00',
+            'published_on': '2026-12-02',
+            'type': 'Feature',
+            'title': 'Kurt Holobaugh Is One Win Away From Another Lightweight Final',
+            'summary': (
+                'The Ultimate Fighter 31 winner has submitted both Gamebred opponents ahead of his '
+                'Dec. 11 meeting with Luis Peña.'
+            ),
+            'body': (
+                'Kurt Holobaugh already knows what it takes to win a lightweight tournament on a '
+                'big stage. In August 2023, he submitted Austin Hubbard in the second round at UFC '
+                '292 to win The Ultimate Fighter 31. On Dec. 11 in Miami he can earn a place in '
+                'another final by beating Luis Peña.\n\n'
+                'His first two Gamebred appearances produced two second-round submissions. '
+                'Holobaugh beat Lamar Brown in May and advanced past Jhonasky Sojo in October. The '
+                'Sojo finish came by armbar. The result in Boston and those two Gamebred wins span '
+                'two versions of MMA and three different opponents.\n\n'
+                'For Friday’s main event, Holobaugh’s experience matters most if the fight lasts '
+                'past the opening exchanges. Peña finished both of his tournament opponents early. '
+                'Holobaugh has already shown he can work through a round and still create the '
+                'finish in the next one.'
+            ),
+            'sources': [
+                ['Gamebred’s Miami Mayhem announcement',
+                 'https://www.gamebredfc.com/events/miami-mayhem/'],
+                ['UFC 292 tournament final result',
+                 'https://www.ufc.com/news/ufc-292-sterling-vs-omalley-results-highlights-winner-interviews-boston?language_content_entity=en'],
+                ['Holobaugh’s Gamebred results',
+                 'https://bareknuckletonight.com/events/fight-cards/gamebred-fc-miami-mayhem'],
+            ],
+        },
+        'luis-pena-from-ufc-to-gamebred-final-four': {
+            'published_at': '2026-12-02T03:55:55+00:00',
+            'published_on': '2026-12-01',
+            'type': 'Feature',
+            'title': 'Luis Peña’s Road Back to a Main Event Runs Through Miami',
+            'summary': (
+                'The former UFC lightweight has won two Gamebred bouts by different methods on his '
+                'way to the Dec. 11 semifinal.'
+            ),
+            'body': (
+                'Luis Peña entered The Ultimate Fighter 27 as a lightweight prospect and left the '
+                'UFC with five wins in eight appearances for the promotion. On Dec. 11, he '
+                'headlines Gamebred’s Miami Mayhem against Kurt Holobaugh with a place in the '
+                'lightweight World Grand Prix final on the line.\n\n'
+                'Peña’s Gamebred run has already asked him to win in two ways. He submitted Carlos '
+                'Alexandre in the opening round of the tournament in April. In his September '
+                'quarterfinal, he stopped Rafael Alves in the first round. Both fights ended '
+                'quickly, and the two results give Holobaugh more than one part of Peña’s game to '
+                'account for.\n\n'
+                'Miami is also a test of what Peña does when someone stays with him. Holobaugh has '
+                'already won a televised lightweight tournament and has finished both of his '
+                'Gamebred opponents. A win over him would give Peña his first trip to a Gamebred '
+                'final.'
+            ),
+            'sources': [
+                ['Gamebred’s Miami Mayhem announcement',
+                 'https://www.gamebredfc.com/events/miami-mayhem/'],
+                ['Peña’s UFC background',
+                 'https://www.ufc.com/athlete/luis-pena?page=1'],
+                ['Gamebred tournament results for Peña',
+                 'https://bareknuckletonight.com/events/fight-cards/gamebred-fc-miami-mayhem'],
             ],
         },
     },
