@@ -52,3 +52,20 @@ class DeskRecordsTests(unittest.TestCase):
         self.client.set_cookie(cookie.key, cookie.value, domain=cookie.domain)
         self.assertTrue(self.client.get('/interview-desk/records').location.endswith('?next=records'))
         self.assertEqual(self.sign_in('', DEMO_PASSCODE).location, '/interview-desk/records')
+
+    def test_analytics_reuses_nationwide_data_across_cards(self):
+        self.assertEqual(self.sign_in('aiden', self.password).status_code, 302)
+
+        class NationwideSnapshot:
+            def cards(self):
+                return {}
+
+            def lineups(self):
+                return {}
+
+            def articles(self):
+                return {}
+
+        with patch.dict(self.app.extensions, {'nationwide': NationwideSnapshot()}):
+            response = self.client.get('/interview-desk/analytics')
+        self.assertEqual(response.status_code, 200)

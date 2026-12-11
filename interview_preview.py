@@ -688,6 +688,10 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         sport = request.args.get('sport')
         if sport not in (None, 'mma', 'boxing'):
             abort(404)
+        if nationwide := app.extensions.get('nationwide'):
+            g.nationwide_cards = nationwide.cards()
+            g.nationwide_lineups = nationwide.lineups()
+            g.nationwide_articles = nationwide.articles()
         slugs = set(live_cards())
         if local_cards:
             slugs.update(local_cards.catalog())
