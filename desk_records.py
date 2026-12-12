@@ -7,6 +7,7 @@ from flask import abort, g, redirect, render_template, request, url_for
 
 from amateur_events import PACIFIC, regional_event
 from interview_storage import STANDALONE_SLUG
+from nationwide_store import STATES
 from regional_editorial import publication_time, published_catalog
 
 
@@ -36,16 +37,14 @@ def event_records(app, cards):
             status = 'Past'
         else:
             status = 'Upcoming'
-        yield dict(title=event['title'], state=event['state'], date=event['date'],
+        yield dict(slug=slug, title=event['title'], state=event['state'], date=event['date'],
                    context=event['venue'], status=status, sport=event['category'],
                    url=url_for('desk_event_workspace', event_slug=slug))
 
 
-def promoter_records(nationwide):
-    if not nationwide:
-        return
+def promoter_records(outreach):
     contacts = {}
-    for _, email, raw, _, sent, replied, _, followed_up in nationwide.outreach_records():
+    for _, email, raw, _, sent, replied, _, followed_up in outreach:
         card = json.loads(raw)
         contacts.setdefault((email.casefold(), card['state']), []).append(
             (card['name'], replied or followed_up or sent or 0, sent, replied))
@@ -57,6 +56,23 @@ def promoter_records(nationwide):
                    search=' '.join(entry[0] for entry in history),
                    date=datetime.fromtimestamp(latest, PACIFIC).date().isoformat() if latest else '',
                    status=f'{replied} replied · {sent} sent', url=url_for('desk_outreach', state=state, q=email))
+
+
+def promoter_directory(app, nationwide, get_cards, state, missing_only):
+    if not nationwide:
+        return (), None
+    outreach = nationwide.outreach_records()
+    contacts = {row[0] for row in outreach}
+    preload_cards(nationwide)
+    slugs = dict.fromkeys([*get_cards(), *g.nationwide_cards])
+    upcoming = [row for row in event_records(app, slugs)
+                if row['status'] == 'Upcoming' and (not state or row['state'] == state)]
+    missing = [row for row in upcoming if row['slug'] not in contacts]
+    if missing_only:
+        rows = [dict(row, status='No email on file') for row in missing]
+    else:
+        rows = promoter_records(outreach)
+    return rows, (len(upcoming) - len(missing), len(upcoming))
 
 
 def coverage_records(app):
@@ -113,12 +129,16 @@ def register_records_desk(app, owner_signed_in, get_cards, get_interviews):
         if tab not in TABS:
             abort(404)
         nationwide = app.extensions.get('nationwide')
+        state = request.args.get('state', '').strip().casefold()
+        contact_view = request.args.get('contacts', '') if tab == 'promoters' else ''
+        contact_view = 'missing' if contact_view == 'missing' else ''
+        contact_coverage = None
         if tab != 'promoters':
             preload_cards(nationwide)
         if tab == 'events':
             records = event_records(app, get_cards())
         elif tab == 'promoters':
-            records = promoter_records(nationwide)
+            records, contact_coverage = promoter_directory(app, nationwide, get_cards, state, bool(contact_view))
         elif tab == 'interviews':
             records = interview_records(app, get_interviews)
         else:
@@ -129,13 +149,18 @@ def register_records_desk(app, owner_signed_in, get_cards, get_interviews):
             upcoming = sorted((row for row in rows if row['status'] == 'Upcoming'),
                               key=lambda row: (row['date'], row['title']))
             rows = upcoming + [row for row in rows if row['status'] != 'Upcoming']
+        elif contact_view:
+            rows.sort(key=lambda row: (row['date'], row['title']))
         names = app.jinja_env.globals['regional_state_names']
-        available_states = sorted({row['state'] for row in rows if row['state']},
-                                  key=lambda code: names.get(code, code))
+        if tab == 'promoters':
+            names = STATES
+            available_states = sorted(STATES, key=STATES.get)
+        else:
+            available_states = sorted({row['state'] for row in rows if row['state']},
+                                      key=lambda code: names.get(code, code))
         statuses = sorted({row['status'] for row in rows})
-        state = request.args.get('state', '')
-        status = request.args.get('status', '')
-        sport = request.args.get('sport', '')
+        status = request.args.get('status', '') if tab != 'promoters' else ''
+        sport = request.args.get('sport', '') if tab != 'promoters' else ''
         sports = sorted({row['sport'] for row in rows if row.get('sport')})
         query = request.args.get('q', '').strip()[:150]
         matches = [
@@ -151,6 +176,7 @@ def register_records_desk(app, owner_signed_in, get_cards, get_interviews):
                                rows=matches[start:start + PAGE_SIZE], total=len(matches),
                                names=names, states=available_states, statuses=statuses,
                                state=state, status=status, sport=sport, sports=sports, query=query, page=page,
+                               contact_view=contact_view, contact_coverage=contact_coverage,
                                endpoint=RECORD_ENDPOINTS[tab],
                                has_next=start + PAGE_SIZE < len(matches), outreach_enabled=bool(nationwide))
 

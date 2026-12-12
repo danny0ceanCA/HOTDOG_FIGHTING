@@ -111,3 +111,36 @@ class DeskRecordsTests(unittest.TestCase):
         with patch.dict(self.app.extensions, {'nationwide': NationwideSnapshot()}):
             response = self.client.get('/interview-desk/analytics')
         self.assertEqual(response.status_code, 200)
+
+    def test_promoter_state_filter_and_missing_email_coverage(self):
+        self.sign_in('Aiden', self.password)
+        route = '/interview-desk/promoters'
+        preview = BeautifulSoup(self.client.get(route + '?state=wy').data, 'html.parser')
+        self.assertEqual(len(preview.select('select[name=state] option')), 51)
+        self.assertEqual(preview.select_one('select[name=state] option[selected]')['value'], 'wy')
+        self.assertIn('preview uses local data', preview.get_text())
+
+        store = NationwideStore(self.path.with_name('contacts.db'), sqlite=True)
+        store.initialize()
+        event = dict(date='2099-02-10', state='wy', category='mma', venue='Example Hall',
+                     source='Official promoter', url='https://example.org/event')
+        save_scan(store, 'test', {
+            'has-email': dict(event, name='Known Contact Card', organizer_email='promoter@example.org'),
+            'needs-email': dict(event, name='Missing Contact Card'),
+            'cancelled': dict(event, name='Cancelled Card', calendar_visible=False),
+            'past': dict(event, name='Past Card', date='2000-01-01'),
+            'other-state': dict(event, name='Different State Card', state='hi',
+                                organizer_email='different@example.org'),
+        }, int(time()))
+        self.app.extensions['nationwide'] = store
+        directory = BeautifulSoup(self.client.get(route + '?state=WY').data, 'html.parser')
+        self.assertIn('1 of 2 upcoming cards in Wyoming', directory.get_text(' ', strip=True))
+        self.assertIn('promoter@example.org', directory.get_text())
+        self.assertNotIn('different@example.org', directory.get_text())
+        gaps_link = directory.select_one('a[href*="contacts=missing"]')
+        self.assertIsNotNone(gaps_link)
+        gaps = BeautifulSoup(self.client.get(gaps_link['href']).data, 'html.parser')
+        rows = gaps.select('.desk-record-table tbody tr')
+        self.assertEqual(len(rows), 1)
+        self.assertIn('Missing Contact Card', rows[0].get_text())
+        self.assertEqual(rows[0].find('a')['href'], '/interview-desk/events/needs-email')

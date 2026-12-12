@@ -2,7 +2,7 @@
     <header class="desk-ed-header work-heading">
         <div><h1 id="records-title">{{ tabs[tab][0] }}</h1>
             <p>{{ {'events':'Find a card and open its workspace. Upcoming cards are shown soonest first.',
-                   'promoters':'Find promoter contacts by email, state, or event. Open a contact to see their outreach history.',
+                   'promoters':'Find saved promoter emails by state or event. Check which upcoming cards still need an email.',
                    'interviews':'Find invites and drafts across cards. Open a participant’s workspace to manage the interview.',
                    'coverage':'Find live articles across Regional and see which are on the National Spotlight.'}[tab] }}</p>
         </div>
@@ -12,7 +12,15 @@
     <section class="desk-ed-panel" aria-labelledby="records-directory">
         <header class="desk-ed-panel-heading"><h2 id="records-directory">Regional {{ tabs[tab][0]|lower }}</h2></header>
         <div class="desk-record-controls">
+            {% if contact_coverage is not none %}
+            <p class="desk-ed-meta"><strong>{{ contact_coverage[0] }} of {{ contact_coverage[1] }}</strong> upcoming cards{% if state and state in names %} in {{ names[state] }}{% endif %} have a promoter email on file.</p>
+            <nav class="work-stages" aria-label="Promoter contact coverage">
+                <a href="{{ url_for(endpoint, state=state or none) }}"{% if not contact_view %} aria-current="page"{% endif %}>Saved contacts</a>
+                <a href="{{ url_for(endpoint, state=state or none, contacts='missing') }}"{% if contact_view %} aria-current="page"{% endif %}>Upcoming cards missing an email <strong>{{ contact_coverage[1] - contact_coverage[0] }}</strong></a>
+            </nav>
+            {% endif %}
             <form method="get" action="{{ url_for(endpoint) }}" class="desk-record-filters">
+                {% if contact_view %}<input type="hidden" name="contacts" value="{{ contact_view }}">{% endif %}
                 <label>Search <input type="search" name="q" value="{{ query }}" maxlength="150"></label>
                 <label>State <select name="state"><option value="">All states</option>
                     {% for code in states %}<option value="{{ code }}"{% if state == code %} selected{% endif %}>{{ names.get(code, code|upper) }}</option>{% endfor %}
@@ -24,13 +32,13 @@
                     {% for option in sports %}<option{% if sport == option %} selected{% endif %}>{{ option }}</option>{% endfor %}
                 </select></label>{% endif %}
                 <button class="work-button work-button-gold">Filter</button>
-                {% if state or status or sport or query %}<a class="work-button" href="{{ url_for(endpoint) }}">Clear filters</a>{% endif %}
+                {% if state or status or sport or query %}<a class="work-button" href="{{ url_for(endpoint, contacts=contact_view or none) }}">Clear filters</a>{% endif %}
             </form>
-            <p class="desk-ed-meta">{{ total }} {{ 'record' if total == 1 else 'records' }}</p>
+            <p class="desk-ed-meta">{{ total }} {% if contact_view %}{{ 'card' if total == 1 else 'cards' }}{% else %}{{ 'record' if total == 1 else 'records' }}{% endif %}</p>
         </div>
         {% if rows %}
         <table class="desk-record-table">
-            <thead><tr><th scope="col">{{ tabs[tab][1] }}</th><th scope="col">State</th><th scope="col">{{ tabs[tab][2] }}</th><th scope="col">{{ tabs[tab][3] }}</th><th scope="col">Status</th></tr></thead>
+            <thead><tr><th scope="col">{{ 'Event' if contact_view else tabs[tab][1] }}</th><th scope="col">State</th><th scope="col">{{ 'Date' if contact_view else tabs[tab][2] }}</th><th scope="col">{{ 'Venue' if contact_view else tabs[tab][3] }}</th><th scope="col">Status</th></tr></thead>
             <tbody>
                 {% for row in rows %}
                 <tr><th scope="row">{% if row.url %}<a href="{{ row.url }}">{{ row.title }}</a>{% else %}{{ row.title }}{% endif %}{% if row.sport or row.label %}<span class="work-row-meta">{{ row.label or row.sport|upper }}</span>{% endif %}</th><td>{{ names.get(row.state, row.state|upper) or '—' }}</td><td>{% if row.date %}<time datetime="{{ row.date }}">{{ row.date }}</time>{% else %}—{% endif %}</td><td>{{ row.context }}</td><td>{{ row.status }}</td></tr>
@@ -38,13 +46,13 @@
             </tbody>
         </table>
         {% else %}
-        <p class="desk-ed-empty">{% if tab == 'promoters' and not outreach_enabled %}Promoter contacts appear when this desk is connected to the Regional outreach database.{% else %}No matching records.{% endif %}</p>
+        <p class="desk-ed-empty">{% if tab == 'promoters' and not outreach_enabled %}This preview uses local data. Saved promoter contacts are available in the live Interview Desk.{% elif contact_view %}No matching upcoming cards missing a promoter email.{% elif tab == 'promoters' %}No saved promoter emails match these filters.{% else %}No matching records.{% endif %}</p>
         {% endif %}
         {% if page > 1 or has_next %}
         <nav class="desk-ed-pagination" aria-label="Records pages">
-            {% if page > 1 %}<a href="{{ url_for(endpoint, state=state, status=status, sport=sport, q=query, page=page-1) }}">Previous</a>{% endif %}
+            {% if page > 1 %}<a href="{{ url_for(endpoint, state=state, status=status, sport=sport, q=query, contacts=contact_view or none, page=page-1) }}">Previous</a>{% endif %}
             <span>Page {{ page }}</span>
-            {% if has_next %}<a href="{{ url_for(endpoint, state=state, status=status, sport=sport, q=query, page=page+1) }}">Next</a>{% endif %}
+            {% if has_next %}<a href="{{ url_for(endpoint, state=state, status=status, sport=sport, q=query, contacts=contact_view or none, page=page+1) }}">Next</a>{% endif %}
         </nav>
         {% endif %}
     </section>
