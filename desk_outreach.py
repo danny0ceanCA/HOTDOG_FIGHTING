@@ -114,7 +114,7 @@ def register_outreach_desk(app, owner_signed_in, get_cards, get_interviews):
         coverage = list(coverage_records(app))
         now = datetime.now(timezone.utc)
         interviews = Counter(interview_status(kind, status, expires, revoked, now)
-                             for _, _, kind, status, _, expires, revoked in get_interviews())
+                             for _, _, kind, status, _, expires, revoked, _ in get_interviews())
         state_events = Counter(row['state'] for row in upcoming)
         state_contacts = Counter(state for state, _ in {(row['state'], row['email'].casefold()) for row in rows})
         state_followups = Counter(row['state'] for row in rows if row['stage'] == 'Follow-up due')

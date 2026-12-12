@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='flying-frank.png') }}">
-    {% set page_labels = {'desk':'Event workspace','workspace':'Overview','outreach':'Outreach','contact':'Promoter outreach','desk_empty':'Interview desk','review':'Review interview','comments':'Regional comments','login':'Sign in',
+    {% set page_labels = {'desk':'Event workspace','workspace':'Overview','outreach':'Outreach','contact':'Promoter outreach','fighters':'Fighters','fighter_outreach':'Fighter outreach','desk_empty':'Interview desk','review':'Review interview','comments':'Regional comments','login':'Sign in',
         'standalone':'Standalone interviews','lineup':'Bout lineup','card_details':'Event details','articles':'Article desk','article_edit':'Article editor',
         'research':'Fighter research','brief':'Edit fighter brief','operations':'Desk operations','analytics':'Analytics',
         'spotlight':'National Spotlight','records': {'events':'Events','promoters':'Promoters','interviews':'Interviews','coverage':'Coverage'}.get(tab, 'Regional records')} %}
@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='desk_workspace.css') }}">
     <script defer src="{{ url_for('static', filename='local_desk.js') }}"></script>
     {% if view == 'standalone' %}<script defer src="{{ url_for('static', filename='share_link.js') }}"></script>{% endif %}
-    {% if view == 'contact' %}<script defer src="{{ url_for('static', filename='desk_outreach.js') }}"></script>{% endif %}
+    {% if view in ('contact','fighter_outreach') %}<script defer src="{{ url_for('static', filename='desk_outreach.js') }}"></script>{% endif %}
 </head>
 {% macro form_token() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
 {% macro icon(name) %}<i class="ld-icon ld-icon-{{ name }}" aria-hidden="true"></i>{% endmacro %}
@@ -52,6 +52,7 @@
                     ('interview_desk','Overview','grid',view == 'workspace'),
                     ('desk_outreach','Outreach','pulse',view in ('outreach','contact')),
                     ('desk_events','Events','calendar',(view == 'records' and tab == 'events') or view == 'desk'),
+                    ('desk_fighters','Fighters','roster',view in ('fighters','fighter_outreach')),
                     ('desk_promoters','Promoters','roster',view == 'records' and tab == 'promoters'),
                     ('desk_interviews','Interviews','mic',view == 'records' and tab == 'interviews'),
                     ('desk_coverage','Coverage','print',view == 'records' and tab == 'coverage'),
@@ -66,7 +67,7 @@
                 {% if config.NATIONWIDE_ENABLED %}
                 <a class="ld-nav-link" href="{{ url_for('nationwide_status') }}">{{ icon('chart') }}<span>Nationwide sources</span></a>
                 {% endif %}
-                {% if card_slug and view != 'contact' %}
+                {% if card_slug and view not in ('contact','fighter_outreach') %}
                 <p class="ld-nav-label ld-second-group">Current card</p>
                 {% for anchor, label, symbol in [('overview','Card overview','grid'),('fighters','Fighter roster','roster'),('briefs','Research briefs','file'),('drafts','Draft queue','edit'),('coverage','Card coverage','print'),('activity','Activity','pulse')] %}
                 <a class="ld-nav-link" href="{{ desk_href(anchor) }}" data-desk-section="{{ anchor }}"{% if (view == 'desk' and anchor == 'overview') or (view == 'review' and anchor == 'drafts') %} aria-current="location"{% endif %}>
@@ -74,7 +75,7 @@
                 </a>
                 {% endfor %}
                 {% endif %}
-                {% if config.REGIONAL_CONTROLS and card_slug %}
+                {% if config.REGIONAL_CONTROLS and card_slug and view != 'fighter_outreach' %}
                 <p class="ld-nav-label ld-second-group">Card controls</p>
                 {% for endpoint, label, symbol, views in [
                     ('desk_card_lineup','Bout lineup','roster',('lineup','card_details')),
@@ -244,6 +245,8 @@
         {% elif view == 'analytics' %}{% include 'desk_analytics.html' %}
         {% elif view == 'spotlight' %}{% include 'desk_spotlight.html' %}
         {% elif view == 'records' %}{% include 'desk_records.html' %}
+        {% elif view == 'fighters' %}{% include 'desk_fighters.html' %}
+        {% elif view == 'fighter_outreach' %}{% include 'desk_fighter_outreach.html' %}
         {% elif view == 'workspace' %}{% include 'desk_workspace.html' %}
         {% elif view in ('outreach','contact') %}{% include 'desk_outreach.html' %}
         {% elif view == 'comments' %}{% include 'desk_comments.html' %}{% endif %}

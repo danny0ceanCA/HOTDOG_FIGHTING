@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import time
@@ -8,7 +9,10 @@ from unittest.mock import patch
 from bs4 import BeautifulSoup
 from werkzeug.security import generate_password_hash
 
+from amateur_coverage import COVERAGE
 from interview_preview import create_preview_app, DEMO_PASSCODE
+from interview_storage import FighterBrief
+from local_interview_store import LocalInterviewStore
 from nationwide import save_scan
 from nationwide_store import NationwideStore, OUTREACH_FOLLOW_UP_SECONDS
 
@@ -144,3 +148,100 @@ class DeskRecordsTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertIn('Missing Contact Card', rows[0].get_text())
         self.assertEqual(rows[0].find('a')['href'], '/interview-desk/events/needs-email')
+
+    def test_upcoming_fighters_link_to_the_correct_invite_and_show_status(self):
+        private = self.path.with_name('interviews.db')
+        self.app = create_preview_app(self.path, database_url='', local_interview_db=private)
+        self.client = self.app.test_client()
+        route = '/interview-desk/fighters'
+        self.assertTrue(self.client.get(route).location.endswith('?next=fighters'))
+        self.sign_in('Aiden', self.password)
+        store = NationwideStore(self.path.with_name('fighters.db'), sqlite=True)
+        store.initialize()
+        stamp = int(time())
+        card = dict(date='2099-02-10', state='nv', category='boxing', venue='Example Hall',
+                    source='Official promoter', url='https://example.org/event')
+        save_scan(store, 'test', {'next-card': dict(card, name='Next Card'),
+                                  'old-card': dict(card, name='Old Card', date='2000-02-10'),
+                                  'other-card': dict(card, name='Other Card', state='ca')}, stamp)
+        lineups = {'next-card': [('Avery Red', 'Jordan Blue'), ('Casey Open', 'TBD')],
+                   'old-card': [('Old Red', 'Old Blue')],
+                   'other-card': [('Other Red', 'Other Blue')]}
+        with store.transaction(write=True) as db:
+            for slug, pairs in lineups.items():
+                fingerprint = db('SELECT fingerprint FROM nationwide_cards WHERE slug=?', (slug,)).fetchone()[0]
+                bouts = [dict(number=number, red=red, blue=blue, details='') for number, (red, blue) in enumerate(pairs, 1)]
+                db('INSERT INTO nationwide_lineups VALUES (?,?,?,?)', (slug, fingerprint, json.dumps(bouts), stamp))
+        self.app.extensions['nationwide'] = store
+        LocalInterviewStore(private, COVERAGE).submit_briefs('next-card', {
+            'Avery Red': FighterBrief('Jordan Blue', 'Verified camp notes for Avery.', date(2026, 12, 10)),
+            'Jordan Blue': FighterBrief('Former Opponent', 'Old opponent context.', date(2026, 12, 10)),
+        })
+        filtered = route + '?state=nv&sport=boxing&card=next-card'
+        response = self.client.get(filtered)
+        self.assertIn('no-store', response.headers['Cache-Control'])
+        directory = BeautifulSoup(response.data, 'html.parser')
+        self.assertEqual([row.th.a.string for row in directory.select('tbody tr[data-fighter-row]')], ['Avery Red', 'Jordan Blue'])
+        self.assertIn('2 fighter entries on 1 card', directory.get_text(' ', strip=True))
+        self.assertIn('Verified camp notes for Avery.', directory.select_one('.work-brief-row').get_text())
+        self.assertNotIn('Old opponent context.', directory.get_text())
+        brief_only = BeautifulSoup(self.client.get(filtered + '&brief=loaded').data, 'html.parser')
+        self.assertEqual([row.th.a.string for row in brief_only.select('tbody tr[data-fighter-row]')], ['Avery Red'])
+        missing_brief = BeautifulSoup(self.client.get(filtered + '&brief=missing').data, 'html.parser')
+        self.assertEqual([row.th.a.string for row in missing_brief.select('tbody tr[data-fighter-row]')], ['Jordan Blue'])
+        self.assertNotIn(b'Avery Red', self.client.get(filtered + '&days=7').data)
+        direct = self.client.get(directory.find('a', string='Avery Red')['href'])
+        slot = direct.location.split('#fighter-')[1]
+        card_page = BeautifulSoup(self.client.get(direct.location).data, 'html.parser')
+        form = card_page.select_one('#bulk-invites')
+        self.assertEqual(card_page.select_one(f'[id="fighter-{slot}"]')['data-name'], 'Avery Red')
+        self.client.post(form['action'], data={'csrf': form.select_one('[name=csrf]')['value'],
+                         'fighters': slot, f'pair-{slot}': card_page.select_one(f'[name="pair-{slot}"]')['value']})
+        invited = self.client.get(filtered + '&stage=invited')
+        self.assertIn(b'Avery Red', invited.data)
+        self.assertIn(b'1 fighter entry on 1 card', invited.data)
+        available = BeautifulSoup(self.client.get(filtered + '&stage=available').data, 'html.parser')
+        self.assertEqual([row.th.a.string for row in available.select('tbody tr[data-fighter-row]')], ['Jordan Blue'])
+        stale = self.client.get('/interview-desk/events/next-card?matchup=stale')
+        self.assertTrue(stale.location.endswith('#fighters'))
+
+        outreach = directory.find('a', attrs={'aria-label': 'Outreach for Avery Red'})['href']
+        self.assertEqual(self.app.test_client().get(outreach).status_code, 302)
+        panel = BeautifulSoup(self.client.get(outreach).data, 'html.parser')
+        self.assertIn('Verified camp notes for Avery.', panel.select_one('#fighter-brief').get_text())
+        self.assertIn('Verified', panel.select_one('#fighter-brief time').parent.get_text())
+        editor_url = panel.select_one('#fighter-brief').find('a', string='Edit brief')['href']
+        editor = BeautifulSoup(self.client.get(editor_url).data, 'html.parser')
+        edit_fields = {key: editor.select_one(f'[name={key}]')['value'] for key in ('csrf', 'version')}
+        edit_fields['background'] = 'Updated camp notes from Aiden.'
+        updated_brief = self.client.post(editor_url, data=edit_fields)
+        self.assertEqual(updated_brief.status_code, 303)
+        self.assertEqual(updated_brief.location, outreach + '#fighter-brief')
+        self.assertIn(b'Updated camp notes from Aiden.', self.client.get(outreach).data)
+        self.assertNotIn('Verified camp notes for Avery.', panel.select_one('#fighter-questions').get_text())
+        other_outreach = directory.find('a', attrs={'aria-label': 'Outreach for Jordan Blue'})['href']
+        other_panel = self.client.get(other_outreach)
+        self.assertIn(b'No fighter brief is saved for this matchup', other_panel.data)
+        self.assertNotIn(b'Old opponent context.', other_panel.data)
+        self.assertIn('Would you answer a few questions', panel.select_one('#fighter-questions').get_text())
+        self.assertNotIn('/interview-invite/', panel.select_one('#fighter-voice-draft').get_text())
+        response_text = 'First answer.\n\nSecond answer <in my own words>.'
+        fields = dict(csrf=panel.select_one('[name=csrf]')['value'], revision='0', channel='instagram',
+                      destination='@avery.red', stage='replied', notes='Interview by DM',
+                      questions='What are you working on in camp?', answers=response_text)
+        invalid = self.client.post(outreach, data=dict(fields, destination='javascript:alert(1)'))
+        self.assertEqual(invalid.status_code, 400)
+        self.assertIn('First answer.', invalid.get_data(as_text=True))
+        saved = self.client.post(outreach, data=fields)
+        self.assertEqual(saved.status_code, 303)
+        saved_panel = BeautifulSoup(self.client.get(saved.location).data, 'html.parser')
+        self.assertEqual(saved_panel.select_one('#fighter-answers').get_text().removeprefix('\n'), response_text)
+        self.assertIsNotNone(saved_panel.find('a', href='https://www.instagram.com/avery.red/'))
+        stale_save = self.client.post(outreach, data=dict(fields, answers='Unsaved follow-up'))
+        self.assertEqual(stale_save.status_code, 409)
+        self.assertIn(b'Unsaved follow-up', stale_save.data)
+        written = self.client.get(filtered + '&outreach=written')
+        self.assertIn(b'Avery Red', written.data)
+        self.assertIn(b'Written reply saved', written.data)
+        self.assertNotIn(b'Jordan Blue</a>', written.data)
+        self.assertNotIn(b'First answer.', written.data)

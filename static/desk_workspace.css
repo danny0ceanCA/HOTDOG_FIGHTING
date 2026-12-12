@@ -69,6 +69,78 @@
 .work-audience, .work-contact, .work-contact form { display: grid; gap: 12px; }
 .work-contact label { margin: 0; }
 .work-contact textarea { resize: vertical; }
+.work-brief-text { white-space: pre-wrap; }
+.fighter-workspace, .fighter-outreach-form, .fighter-interview-column, .fighter-outreach-rail {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    min-width: 0;
+}
+.fighter-header p { max-width: none; }
+.fighter-header .fighter-back {
+    color: #ffe19a;
+    font-size: .82rem;
+    font-weight: 750;
+}
+.fighter-outreach-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(240px, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+.fighter-editor { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; }
+.fighter-editor label { margin: 0; }
+.fighter-editor textarea { resize: vertical; }
+.fighter-editor select {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 10px;
+    border: 1px solid #a9aca6;
+    border-radius: 5px;
+    background: white;
+    color: var(--ed-ink);
+}
+.fighter-editor select:focus-visible,
+.fighter-voice summary:focus-visible,
+.fighter-notes summary:focus-visible { outline: 3px solid #ae640e; outline-offset: 3px; }
+.fighter-field-head, .fighter-savebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.fighter-field-head .work-button { min-height: 36px; padding-block: 7px; }
+.fighter-written .fighter-editor + .fighter-editor { border-top: 1px solid var(--ed-rule); }
+.fighter-contact-fields :is(input, select) + label { margin-top: 4px; }
+.fighter-brief-content { max-block-size: 18rem; overflow: auto; }
+.fighter-brief-content .work-brief-text { line-height: 1.58; }
+.fighter-voice summary, .fighter-notes summary { cursor: pointer; font-weight: 750; }
+.fighter-voice summary { padding: 13px 16px; }
+.fighter-voice summary .work-badge { margin-inline-start: 7px; vertical-align: middle; }
+.fighter-voice[open] summary { border-bottom: 1px solid var(--ed-rule); }
+.fighter-notes { border-top: 1px solid var(--ed-rule); padding-top: 10px; }
+.fighter-notes textarea { margin-top: 8px; }
+.fighter-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.fighter-savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 9px 14px 12px;
+    border: 1px solid var(--ed-rule);
+    border-top: 3px solid #ffc94d;
+    background: var(--ed-paper);
+    box-shadow: 0 -3px 12px #142c4314;
+}
+.fighter-savebar .work-button:disabled { cursor: default; opacity: .55; }
 .work-priorities { list-style: none; margin: 0; padding: 0; }
 .work-priorities li {
     display: grid;
@@ -87,12 +159,20 @@
 .work-table :is(th, td) { border-top: 1px solid var(--ed-rule); padding: 12px 14px; text-align: left; vertical-align: top; }
 .work-table thead { background: #f2eee4; }
 .work-queue th:first-child { width: 52%; }
+.work-fighter-table { table-layout: fixed; }
+.work-fighter-table th:first-child { width: 26%; }
+.work-fighter-table th:nth-child(3) { width: 18%; }
+.work-fighter-table th:last-child { width: 20%; }
+.work-fighter-table .work-brief-row td { padding-block: 7px; background: #fff4d7; }
+.work-brief-row summary { cursor: pointer; font-weight: 750; }
+.work-brief-row .work-brief-text { max-width: 88ch; margin-top: .6em; }
 .work-row-meta { display: block; margin-top: 3px; font-weight: 500; }
 .work-badge { display: inline-block; border-radius: 3px; padding: 4px 7px; background: #eeeadf; color: #142c43; font-size: .76rem; font-weight: 800; }
 .work-badge[data-urgent] { background: #f8d69a; color: #681e15; }
 .ld-view-records .desk-record-table tbody tr:nth-child(even), .work-table tbody tr:nth-child(even) { background: #f7f4ea; }
 @media (max-width: 740px) {
     .work-columns { grid-template-columns: 1fr; }
+    .fighter-outreach-grid { grid-template-columns: minmax(0, 1fr); }
     .work-table :is(th, td) { padding: 9px 7px; }
 }
 @media (max-width: 420px) {

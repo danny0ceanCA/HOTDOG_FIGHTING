@@ -394,8 +394,9 @@ def brief_submission_cards(db_file, *, include_unconfirmed=False):
         else:
             cards.pop(slug, None)
     if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
-        lineups = nationwide.lineups()
-        for slug, (sport, card) in nationwide.cards().items():
+        lineups = g.nationwide_lineups if 'nationwide_lineups' in g else nationwide.lineups()
+        saved_cards = g.nationwide_cards if 'nationwide_cards' in g else nationwide.cards()
+        for slug, (sport, card) in saved_cards.items():
             lineup = lineups.get(slug)
             if lineup is not None or include_unconfirmed:
                 bouts = confirmed_bouts(lineup or [])

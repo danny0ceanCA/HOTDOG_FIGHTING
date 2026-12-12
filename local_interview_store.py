@@ -69,9 +69,10 @@ class LocalInterviewStore(InterviewStore):
             rows = conn.execute("""SELECT event,
                 COALESCE(NULLIF(json_extract(details,'$.coach_name'),''), json_extract(details,'$.fighter'), fighter),
                 COALESCE(json_extract(details,'$.interview_kind'),'fighter'), json_extract(details,'$.status'),
-                json_extract(details,'$.invited_at'), expires, json_extract(details,'$.revoked_at')
+                json_extract(details,'$.invited_at'), expires, json_extract(details,'$.revoked_at'), opponent
                 FROM interviews""").fetchall()
-        return [(*fields, datetime.fromisoformat(expires), revoked) for *fields, expires, revoked in rows]
+        return [(*fields, datetime.fromisoformat(expires), revoked, opponent)
+                for *fields, expires, revoked, opponent in rows]
 
     def publications(self, slug=None, *, with_corners=False):
         turns_column = 'NULL'
@@ -98,6 +99,15 @@ class LocalInterviewStore(InterviewStore):
             rows = conn.execute('SELECT fighter,opponent,brief,verified_on FROM fighter_briefs WHERE event=?', (slug,))
             return {fighter: FighterBrief(opponent, text, date.fromisoformat(day) if day else None)
                     for fighter, opponent, text, day in rows if opponents.get(fighter) == opponent}
+
+    def desk_briefs(self, slugs):
+        if not slugs:
+            return {}
+        with self.transaction() as conn:
+            rows = conn.execute('''SELECT event, fighter, opponent, brief, verified_on FROM fighter_briefs
+                WHERE event IN (SELECT value FROM json_each(?))''', (json.dumps(list(slugs)),)).fetchall()
+        return {(slug, fighter, opponent): FighterBrief(opponent, text, date.fromisoformat(day) if day else None)
+                for slug, fighter, opponent, text, day in rows if text.strip()}
 
     def submit_briefs(self, slug, updates):
         with self.transaction(write=True) as conn:

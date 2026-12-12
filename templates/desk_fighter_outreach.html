@@ -1,0 +1,108 @@
+<section class="desk-ed fighter-workspace" aria-labelledby="fighter-outreach-title">
+    <header class="work-hero fighter-header">
+        <div>
+            <a class="fighter-back" href="{{ url_for('desk_fighters', state=event.state, card=request.view_args.slug) }}">← Fighters on this card</a>
+            <h1 id="fighter-outreach-title">{{ fighter }}</h1>
+            <p>vs. {{ opponent }} · {{ event.title }} · <time datetime="{{ event.date }}">{{ event.date|publication_label }}</time></p>
+        </div>
+        <div class="work-actions">
+            <a class="work-button" href="#fighter-brief">Read brief</a>
+            <a class="work-button" href="{{ roster_url }}">Open roster</a>
+        </div>
+    </header>
+    {% for message in get_flashed_messages() %}<p class="ld-notice" role="status">{{ message }}</p>{% endfor %}
+    {% if error %}<p class="desk-ed-alert" role="alert">{{ error }}</p>{% endif %}
+    {% if conflict %}<p><a href="{{ request.path }}" target="_blank" rel="noopener noreferrer">Open latest version</a></p>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="fighter-outreach-form" aria-label="Fighter outreach">
+        {{ form_token() }}
+        <input type="hidden" name="revision" value="{{ record.revision }}">
+        <div class="fighter-outreach-grid">
+            <div class="fighter-interview-column">
+                <section class="work-panel fighter-written" aria-labelledby="written-qa-title">
+                    <header>
+                        <h2 id="written-qa-title">Written Q&amp;A</h2>
+                        {% if record.answers.strip() %}
+                        <span class="work-badge">{{ 'Unsaved response' if error else 'Response saved' }}</span>
+                        {% endif %}
+                    </header>
+                    <div class="fighter-editor">
+                        <div class="fighter-field-head">
+                            <label for="fighter-questions">Questions to send</label>
+                            <button class="work-button" type="button" data-copy-field="fighter-questions" data-copy-status="written-copy-status" data-copy-message="Questions copied.">Copy questions</button>
+                        </div>
+                        <textarea id="fighter-questions" name="questions" rows="8" maxlength="3000">
+{{ record.questions if record.revision else record.questions or starter_questions }}</textarea>
+                        <p class="desk-ed-meta" role="status" id="written-copy-status">Paste into a DM, email, or text.</p>
+                    </div>
+                    <div class="fighter-editor">
+                        <label for="fighter-answers">Fighter’s written reply</label>
+                        <textarea id="fighter-answers" name="answers" rows="7" maxlength="8000" placeholder="Paste the fighter’s exact reply">
+{{ record.answers }}</textarea>
+                        <p class="desk-ed-meta">Private to your Interview Desk team.</p>
+                    </div>
+                </section>
+                <details class="work-panel fighter-voice">
+                    <summary>
+                        <span><strong>Voice interview message</strong></span>
+                        <span class="work-badge">{{ 'Invite ready' if invite else 'No active invite' }}</span>
+                    </summary>
+                    <div class="work-contact">
+                        <label for="fighter-voice-draft">Message to send</label>
+                        <textarea id="fighter-voice-draft" rows="6" readonly>{{ message }}</textarea>
+                        <div class="work-actions">
+                            <button class="work-button" type="button" data-copy-field="fighter-voice-draft" data-copy-status="voice-copy-status" data-copy-message="Voice message copied.">Copy voice message</button>
+                            {% if not invite %}<a href="{{ roster_url }}">Create an invite</a>{% endif %}
+                        </div>
+                        <p class="desk-ed-meta" role="status" id="voice-copy-status">{% if invite and config.INTERVIEW_PREVIEW %}Create a shareable invite in the live desk.{% endif %}</p>
+                    </div>
+                </details>
+            </div>
+            <div class="fighter-outreach-rail">
+                <section class="work-panel" aria-labelledby="contact-title">
+                    <header>
+                        <h2 id="contact-title">Contact &amp; follow-up</h2>
+                        {% if profile_url and not error %}<a href="{{ profile_url }}"{% if record.channel not in ('email','sms') %} target="_blank" rel="noopener noreferrer"{% endif %}>Open {{ channels[record.channel] }} ↗</a>{% endif %}
+                    </header>
+                    <div class="fighter-editor fighter-contact-fields">
+                        <label for="fighter-channel">Channel</label>
+                        <select id="fighter-channel" name="channel">
+                            {% for key, label in channels.items() %}
+                            <option value="{{ key }}"{% if key == record.channel %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <label for="fighter-destination">Profile, email, or phone</label>
+                        <input id="fighter-destination" name="destination" value="{{ record.destination }}" maxlength="400"
+                               placeholder="@handle, email, or number" autocomplete="off">
+                        <label for="fighter-stage">Outreach status</label>
+                        <select id="fighter-stage" name="stage">
+                            {% for key, label in outreach_stages.items() %}
+                            <option value="{{ key }}"{% if key == record.stage %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <details class="fighter-notes"{% if record.notes %} open{% endif %}>
+                            <summary>Private notes</summary>
+                            <label class="fighter-sr-only" for="fighter-notes">Private notes</label>
+                            <textarea id="fighter-notes" name="notes" rows="3" maxlength="2000" placeholder="Follow-up reminders or contact notes">{{ record.notes }}</textarea>
+                        </details>
+                    </div>
+                </section>
+                <section class="work-panel fighter-brief-panel" id="fighter-brief" aria-labelledby="fighter-brief-title">
+                    <header>
+                        <h2 id="fighter-brief-title">Fighter brief</h2>
+                        {% if brief and brief.verified_on %}<span>Verified <time datetime="{{ brief.verified_on }}">{{ brief.verified_on|publication_label }}</time></span>{% endif %}
+                        <a href="{{ brief_edit_url }}">{{ 'Edit brief' if brief and brief.text.strip() else 'Add brief' }}</a>
+                    </header>
+                    {% if brief and brief.text.strip() %}
+                    <div class="fighter-editor fighter-brief-content" tabindex="0" role="region" aria-label="Fighter brief text"><p class="work-brief-text">{{ brief.text }}</p></div>
+                    {% else %}
+                    <p class="work-empty">No fighter brief is saved for this matchup.</p>
+                    {% endif %}
+                </section>
+            </div>
+        </div>
+        <div class="fighter-savebar">
+            <p class="desk-ed-meta" id="fighter-save-status" role="status">{% if conflict %}Unsaved changes in this form{% elif saved_at %}Last saved {{ saved_at }} by {{ record.editor }}{% endif %}</p>
+            <button class="work-button work-button-gold" type="submit"{% if conflict %} disabled{% endif %}>Save outreach</button>
+        </div>
+    </form>
+</section>

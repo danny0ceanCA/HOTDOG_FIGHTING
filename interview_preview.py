@@ -39,6 +39,8 @@ from desk_research import register_invite_controls, register_owner_brief_editor,
 from desk_staff import authenticate_staff, configured_staff, credential_version
 from desk_records import register_records_desk
 from desk_outreach import register_outreach_desk
+from desk_fighters import register_fighters_desk
+from fighter_outreach_store import FighterOutreachStore
 from regional_editorial import public_articles, register_local_editorial
 from regional_spotlight import register_spotlight_desk
 from regional_share_kit import share_kit_copy
@@ -511,9 +513,37 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         pair = item.fighter, item.opponent
         return pair in pairs and bool(matchup_for(*pair))
 
+    @lru_cache(maxsize=1)
+    def fighter_outreach_store():
+        database = database_url or (local_store.path if local_store else app.config['DB_FILE'])
+        return FighterOutreachStore(database, sqlite=not database_url)
+
+    def active_fighter_invite(slug, pair):
+        with store().card(slug) as interviews:
+            item = interviews.get(pair)
+            if not item or item.interview_kind != 'fighter' or item.status != 'Invited' or item.expired:
+                return None
+        number = next(iter(numbered_roster(slug, [pair])))
+        return interview_invite_url(slug, number, item)
+
+    def fighter_outreach_brief(slug, pair):
+        fighter, opponent = pair
+        return store().brief_records(slug, opponents={fighter: opponent}).get(fighter)
+
+    def fighter_directory_briefs(slugs):
+        return store().desk_briefs(slugs)
+
+    def outreach_brief_edit_url(slug, pair):
+        number = next(iter(numbered_roster(slug, [pair])))
+        return url_for('desk_fighter_brief', slug=slug, number=number, fighter=pair[0], opponent=pair[1],
+                       **{'from': 'outreach'})
+
     register_invite_controls(app, store, require_owner, invitable_roster)
     register_owner_brief_editor(app, store, desk_event, require_owner, numbered_roster=numbered_roster,
                                 pair_guard=fighter_pair_guard)
+    register_fighters_desk(app, owner_signed_in, get_cards, roster, get_interviews, fighter_pair_guard,
+                           fighter_outreach_store, desk_event, active_fighter_invite, fighter_outreach_brief,
+                           fighter_directory_briefs, outreach_brief_edit_url)
     if preview:
         app.config['REGIONAL_CONTROLS'] = True
         register_operations(app, require_owner, desk_event, store, INVITES_PER_CARD, VOICE_LIMIT_SECONDS // 60)
@@ -541,7 +571,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             if request.args.get('next') == 'records':
                 return redirect(url_for('desk_regional_records'))
             destination = request.args.get('next')
-            if destination in ('outreach', 'events', 'promoters', 'interviews', 'coverage'):
+            if destination in ('outreach', 'events', 'promoters', 'fighters', 'interviews', 'coverage'):
                 return redirect(url_for('desk_' + destination))
             return redirect(url_for('interview_desk'))
         return render_template(owner_template, view='login')
@@ -652,6 +682,13 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         event = desk_event(slug)
         fighters = roster(slug, event)
         numbers = numbered_roster(slug, fighters)
+        if target := request.args.get('matchup'):
+            number = next((number for number, pair in numbers.items()
+                           if target == fighter_pair_guard(*pair) and matchup_for(*pair)), None)
+            if number is None:
+                flash('This matchup is no longer on the confirmed roster.')
+            return redirect(url_for('desk_event_workspace', event_slug=slug,
+                                    _anchor=f'fighter-{number}' if number is not None else 'fighters'))
         limits = regional_limits(slug)
         with store().card(slug) as interviews:
             entries = {number: interviews[bout] for number, bout in numbers.items() if bout in interviews}

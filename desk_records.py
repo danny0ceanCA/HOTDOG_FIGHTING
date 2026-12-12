@@ -25,11 +25,11 @@ def preload_cards(nationwide):
         g.nationwide_articles = nationwide.articles()
 
 
-def event_records(app, cards):
+def event_records(app, cards, *, state='', sport=''):
     today = datetime.now(PACIFIC).date().isoformat()
     for slug in cards:
         event = regional_event(app.config['DB_FILE'], slug)
-        if event is None:
+        if event is None or (state and event['state'] != state) or (sport and event['category'] != sport):
             continue
         if not event['calendar_visible']:
             status = 'Unlisted'
@@ -38,6 +38,7 @@ def event_records(app, cards):
         else:
             status = 'Upcoming'
         yield dict(slug=slug, title=event['title'], state=event['state'], date=event['date'],
+                   end_date=event['end_date'],
                    context=event['venue'], status=status, sport=event['category'],
                    url=url_for('desk_event_workspace', event_slug=slug))
 
@@ -108,7 +109,7 @@ def interview_status(kind, status, expires, revoked, now):
 def interview_records(app, get_interviews):
     events = {}
     now = datetime.now(timezone.utc)
-    for slug, name, kind, status, invited, expires, revoked in get_interviews():
+    for slug, name, kind, status, invited, expires, revoked, _ in get_interviews():
         standalone = slug == STANDALONE_SLUG
         if not standalone and slug not in events:
             events[slug] = regional_event(app.config['DB_FILE'], slug)

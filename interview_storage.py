@@ -240,10 +240,10 @@ class InterviewStore:
             with self._connect() as conn:
                 return conn.execute("""SELECT event_slug, COALESCE(NULLIF(details->>'coach_name',''), details->>'fighter', fighter),
                     COALESCE(details->>'interview_kind','fighter'), details->>'status', details->>'invited_at', expires_at,
-                    details->>'revoked_at' FROM amateur_interviews""").fetchall()
+                    details->>'revoked_at', opponent FROM amateur_interviews""").fetchall()
         with self._lock:
             return [(slug, item.participant_name, item.interview_kind, item.status,
-                     item.invited_at, item.expires, item.revoked_at)
+                     item.invited_at, item.expires, item.revoked_at, item.opponent)
                     for slug, entries in self._previews.items() for item in entries.values()]
 
     def publications(self, slug=None, *, with_corners=False):
@@ -287,6 +287,19 @@ class InterviewStore:
 
     def briefs(self, slug, opponents=None):
         return {fighter: brief.text for fighter, brief in self.brief_records(slug, opponents).items()}
+
+    def desk_briefs(self, slugs):
+        if not slugs:
+            return {}
+        if self.database_url:
+            with self._connect() as conn:
+                rows = conn.execute('''SELECT event_slug, fighter, opponent, brief, verified_on
+                    FROM amateur_fighter_briefs WHERE event_slug = ANY(%s::text[])''', (list(slugs),)).fetchall()
+            return {(slug, fighter, opponent): FighterBrief(opponent, text, day)
+                    for slug, fighter, opponent, text, day in rows if text.strip()}
+        with self._lock:
+            return {(slug, fighter, brief.opponent): brief
+                    for slug in slugs for fighter, brief in self._briefs.get(slug, {}).items() if brief.text.strip()}
 
     def submit_briefs(self, slug, updates):
         """Upsert matched briefs and ignore stale or unchanged submissions."""

@@ -740,7 +740,9 @@ class LiveRegionalInviteTests(unittest.TestCase):
         self.set_lineup(slug, self.bouts)
         self.assertEqual(self.fighter.get(new_invite, base_url=self.base).status_code, 410)
         self.assertEqual(self.fighter.get(fighter_invite, base_url=self.base).status_code, 200)
-        self.assertNotIn('desk_fighter_brief', self.app.view_functions)
+        brief_link = self.desk(slug).select_one('[data-name="First Fighter"] a[href*="/brief"]')['href']
+        self.assertEqual(self.owner.get(brief_link, base_url=self.base).status_code, 200)
+        self.assertEqual(self.fighter.get(brief_link, base_url=self.base).status_code, 403)
 
     def test_live_owner_can_release_an_abandoned_claim_without_ending_or_erasing_a_started_call(self):
         slug, pair = self.mma, self.bouts[0]
