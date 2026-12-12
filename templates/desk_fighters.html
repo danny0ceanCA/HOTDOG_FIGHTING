@@ -1,8 +1,8 @@
-<section class="desk-ed work-desk" aria-labelledby="fighter-directory-title">
+<section class="desk-ed work-desk fighter-directory" aria-labelledby="fighter-directory-title">
     <header class="desk-ed-header work-heading">
         <div>
             <h1 id="fighter-directory-title">Fighters</h1>
-            <p>Find fighters on confirmed upcoming cards. Open a brief directly below a matchup, or use Outreach to prepare a message and track replies.</p>
+            <p>Confirmed fighters on upcoming cards.</p>
         </div>
     </header>
     <section class="work-panel" aria-labelledby="fighter-results-title">
@@ -11,23 +11,12 @@
             <span>{{ total }} {{ 'fighter entry' if total == 1 else 'fighter entries' }} on {{ cards_count }} {{ 'card' if cards_count == 1 else 'cards' }} · {{ loaded_briefs }} with briefs · {{ available }} need an invite</span>
         </header>
         <div class="desk-record-controls">
-            <form method="get" action="{{ url_for('desk_fighters') }}" class="desk-record-filters">
+            <form method="get" action="{{ url_for('desk_fighters') }}" class="desk-record-filters fighter-directory-filters">
                 <label>Search <input type="search" name="q" value="{{ q }}" maxlength="150" placeholder="Fighter, opponent, or event"></label>
                 <label>State <select name="state">
                     <option value="">All states</option>
                     {% for code, name in names|dictsort(by='value') %}
                     <option value="{{ code }}"{% if code == state %} selected{% endif %}>{{ name }}</option>
-                    {% endfor %}
-                </select></label>
-                <label>Sport <select name="sport">
-                    <option value="">All sports</option>
-                    <option value="mma"{% if sport == 'mma' %} selected{% endif %}>MMA</option>
-                    <option value="boxing"{% if sport == 'boxing' %} selected{% endif %}>Boxing</option>
-                </select></label>
-                <label>Date <select name="days">
-                    <option value="">All upcoming</option>
-                    {% for days_count, label in windows.items() %}
-                    <option value="{{ days_count }}"{% if days_count == days %} selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                 </select></label>
                 <label>Card <select name="card">
@@ -36,47 +25,71 @@
                     <option value="{{ entry.slug }}"{% if entry.slug == card %} selected{% endif %}>{{ entry.date }} · {{ entry.title }}</option>
                     {% endfor %}
                 </select></label>
-                <label>Interview status <select name="stage">
-                    <option value="">All statuses</option>
-                    {% for key, name in stages.items() %}
-                    <option value="{{ key }}"{% if key == stage %} selected{% endif %}>{{ name }}</option>
-                    {% endfor %}
-                </select></label>
-                <label>Outreach status <select name="outreach">
-                    <option value="">All outreach</option>
-                    {% for key, name in outreach_stages.items() %}
-                    <option value="{{ key }}"{% if key == outreach %} selected{% endif %}>{{ name }}</option>
-                    {% endfor %}
-                    <option value="written"{% if outreach == 'written' %} selected{% endif %}>Written response saved</option>
-                </select></label>
-                <label>Fighter brief <select name="brief">
-                    <option value="">All fighters</option>
-                    <option value="loaded"{% if brief_filter == 'loaded' %} selected{% endif %}>Brief available</option>
-                    <option value="missing"{% if brief_filter == 'missing' %} selected{% endif %}>Brief missing</option>
-                </select></label>
-                <button class="work-button work-button-gold">Filter</button>
-                {% if state or sport or stage or outreach or brief_filter or card or q or days %}<a class="work-button" href="{{ url_for('desk_fighters') }}">Clear filters</a>{% endif %}
+                {% set extra_filters = [sport, days, stage, outreach, brief_filter]|select|list|length %}
+                <details class="fighter-filter-options"{% if extra_filters %} open{% endif %}>
+                    <summary>More filters{% if extra_filters %} <span class="work-badge">{{ extra_filters }} applied</span>{% endif %}</summary>
+                    <div class="fighter-filter-fields">
+                        <label>Sport <select name="sport">
+                            <option value="">All sports</option>
+                            <option value="mma"{% if sport == 'mma' %} selected{% endif %}>MMA</option>
+                            <option value="boxing"{% if sport == 'boxing' %} selected{% endif %}>Boxing</option>
+                        </select></label>
+                        <label>Date <select name="days">
+                            <option value="">All upcoming</option>
+                            {% for days_count, label in windows.items() %}
+                            <option value="{{ days_count }}"{% if days_count == days %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select></label>
+                        <label>Interview status <select name="stage">
+                            <option value="">All statuses</option>
+                            {% for key, name in stages.items() %}
+                            <option value="{{ key }}"{% if key == stage %} selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select></label>
+                        <label>Outreach status <select name="outreach">
+                            <option value="">All outreach</option>
+                            {% for key, name in outreach_stages.items() %}
+                            <option value="{{ key }}"{% if key == outreach %} selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                            <option value="written"{% if outreach == 'written' %} selected{% endif %}>Written response saved</option>
+                        </select></label>
+                        <label>Fighter brief <select name="brief">
+                            <option value="">All fighters</option>
+                            <option value="loaded"{% if brief_filter == 'loaded' %} selected{% endif %}>Brief available</option>
+                            <option value="missing"{% if brief_filter == 'missing' %} selected{% endif %}>Brief missing</option>
+                        </select></label>
+                    </div>
+                </details>
+                <div class="work-actions fighter-filter-actions">
+                    <button class="work-button work-button-gold">Apply filters</button>
+                    {% if state or sport or stage or outreach or brief_filter or card or q or days %}<a class="work-button" href="{{ url_for('desk_fighters') }}">Clear filters</a>{% endif %}
+                </div>
             </form>
         </div>
         {% if rows %}
-        <table class="work-table work-fighter-table">
-            <thead><tr><th scope="col">Fighter</th><th scope="col">Card</th><th scope="col">Interview</th><th scope="col">Outreach</th></tr></thead>
-            <tbody>
-                {% for row in rows %}
-                <tr data-fighter-row>
-                    <th scope="row"><a href="{{ row.roster_url }}">{{ row.name }}</a>
+        <table class="work-table work-fighter-table" role="table" aria-labelledby="fighter-results-title">
+            <thead role="rowgroup"><tr role="row"><th scope="col">Fighter</th><th scope="col">Card</th><th scope="col">Interview</th><th scope="col">Outreach</th></tr></thead>
+            {% for row in rows %}
+            <tbody role="rowgroup">
+                <tr role="row" data-fighter-row>
+                    <th scope="row" role="rowheader"><a href="{{ row.roster_url }}">{{ row.name }}</a>
                         <span class="work-row-meta">vs. {{ row.opponent }}</span>
                         {% if not row.brief %}<span class="work-row-meta">Brief missing</span>{% endif %}</th>
-                    <td><a href="{{ row.url }}">{{ row.title }}</a>
+                    <td class="fighter-card-event" role="cell"><a href="{{ row.url }}">{{ row.title }}</a>
                         <span class="work-row-meta">{{ names.get(row.state, row.state|upper) }} · {{ 'MMA' if row.sport == 'mma' else 'Boxing' }} · <time datetime="{{ row.date }}">{{ row.date|publication_label }}</time></span></td>
-                    <td><span class="work-badge">{{ row.invite_status }}</span></td>
-                    <td><a href="{{ row.outreach_url }}" aria-label="Outreach for {{ row.name }}">Outreach</a>
-                        <span class="work-row-meta">{{ row.outreach_status }}</span>
-                        {% if row.written_reply %}<span class="work-row-meta">Written reply saved</span>{% endif %}</td>
+                    <td class="fighter-card-interview" role="cell"><span class="fighter-card-label">Interview</span><span class="work-badge">{{ row.invite_status }}</span></td>
+                    <td class="fighter-card-outreach" role="cell">
+                        <div>
+                            <span class="fighter-card-label">Outreach status</span>
+                            <span class="work-row-meta">{{ row.outreach_status }}</span>
+                            {% if row.written_reply %}<span class="work-row-meta">Written reply saved</span>{% endif %}
+                        </div>
+                        <a class="fighter-card-action" href="{{ row.outreach_url }}" aria-label="Outreach for {{ row.name }}">Outreach</a>
+                    </td>
                 </tr>
                 {% if row.brief %}
-                <tr class="work-brief-row">
-                    <td colspan="4">
+                <tr class="work-brief-row" role="row">
+                    <td colspan="4" role="cell">
                         <details>
                             <summary>Read fighter brief for {{ row.name }}</summary>
                             {% if row.brief.verified_on %}<p class="work-row-meta">Verified <time datetime="{{ row.brief.verified_on }}">{{ row.brief.verified_on|publication_label }}</time></p>{% endif %}
@@ -85,8 +98,8 @@
                     </td>
                 </tr>
                 {% endif %}
-                {% endfor %}
             </tbody>
+            {% endfor %}
         </table>
         {% else %}
         <p class="work-empty">No confirmed fighters match these filters.</p>

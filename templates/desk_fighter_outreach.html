@@ -10,6 +10,12 @@
             <a class="work-button" href="{{ roster_url }}">Open roster</a>
         </div>
     </header>
+    <nav class="fighter-mobile-jumps" aria-label="Fighter outreach sections">
+        <a href="#written-qa-title">Questions</a>
+        <a href="#fighter-reply">Reply</a>
+        <a href="#contact-title">Contact</a>
+        <a href="#fighter-brief">Brief</a>
+    </nav>
     {% for message in get_flashed_messages() %}<p class="ld-notice" role="status">{{ message }}</p>{% endfor %}
     {% if error %}<p class="desk-ed-alert" role="alert">{{ error }}</p>{% endif %}
     {% if conflict %}<p><a href="{{ request.path }}" target="_blank" rel="noopener noreferrer">Open latest version</a></p>{% endif %}
@@ -34,7 +40,7 @@
 {{ record.questions if record.revision else record.questions or starter_questions }}</textarea>
                         <p class="desk-ed-meta" role="status" id="written-copy-status">Paste into a DM, email, or text.</p>
                     </div>
-                    <div class="fighter-editor">
+                    <div class="fighter-editor" id="fighter-reply">
                         <label for="fighter-answers">Fighter’s written reply</label>
                         <textarea id="fighter-answers" name="answers" rows="7" maxlength="8000" placeholder="Paste the fighter’s exact reply">
 {{ record.answers }}</textarea>
