@@ -45,7 +45,7 @@ Fighter: {{ fighter }} | Opponent: {{ opponent }}{% endfor %}</textarea>
         {{ form_token() }}<input type="hidden" name="version" value="{{ version }}">
         <label for="brief-background">Fighter background</label>
         <textarea id="brief-background" name="background" rows="5" maxlength="1200" required>{{ fields.background }}</textarea>
-        <p>Save the background alone as an owner note. For a sourced brief, include interview questions, links and the date you checked them.</p>
+        <p>For a sourced brief, include interview questions, links and the date you checked them.</p>
         <label for="brief-questions">Interview questions</label>
         <textarea id="brief-questions" name="questions" rows="3" aria-describedby="questions-hint">{{ fields.questions }}</textarea>
         <p id="questions-hint">One or two questions, one per line.</p>
@@ -55,9 +55,9 @@ Fighter: {{ fighter }} | Opponent: {{ opponent }}{% endfor %}</textarea>
         <label for="brief-day">Date sources were checked</label>
         <input id="brief-day" type="date" name="verified_on" value="{{ fields.verified_on }}">
         <div class="dr-research-actions">
-            {% if conflict %}<a class="desk-ed-button" href="{{ url_for('desk_fighter_brief', slug=slug, number=number, fighter=fighter, opponent=opponent) }}">Reopen current brief</a>
+            {% if conflict %}<a class="desk-ed-button" href="{{ url_for('desk_fighter_brief', slug=slug, number=number, fighter=fighter, opponent=opponent, **{'from': brief_source}) }}">Reopen current brief</a>
             {% else %}<button class="desk-ed-button desk-ed-primary" type="submit">Save fighter brief</button>{% endif %}
-            <a href="{{ url_for('interview_desk', event=slug, _anchor='fighter-' ~ number) }}">Back to fighter</a>
+            <a href="{{ brief_return_url }}">{{ 'Back to outreach' if brief_source else 'Back to fighter' }}</a>
         </div>
     </form>
     {% endif %}

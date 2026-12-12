@@ -35,7 +35,7 @@ from local_interview_store import LocalInterviewStore
 from interview_voice import VOICE_LIMIT_SECONDS, build_promoter_briefing, create_voice_session, hang_up
 from regional_discussion import STORAGE_ERRORS, comment_boundary, discussion_page, interview_thread_key
 from regional_operations import register_operations
-from desk_research import register_invite_controls, register_owner_research
+from desk_research import register_invite_controls, register_owner_brief_editor, register_owner_research
 from desk_staff import authenticate_staff, configured_staff, credential_version
 from desk_records import register_records_desk
 from desk_outreach import register_outreach_desk
@@ -512,10 +512,12 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         return pair in pairs and bool(matchup_for(*pair))
 
     register_invite_controls(app, store, require_owner, invitable_roster)
+    register_owner_brief_editor(app, store, desk_event, require_owner, numbered_roster=numbered_roster,
+                                pair_guard=fighter_pair_guard)
     if preview:
         app.config['REGIONAL_CONTROLS'] = True
         register_operations(app, require_owner, desk_event, store, INVITES_PER_CARD, VOICE_LIMIT_SECONDS // 60)
-        register_owner_research(app, store, desk_event, roster, require_owner, numbered_roster=numbered_roster)
+        register_owner_research(app, store, desk_event, roster, require_owner)
 
     @app.route('/interview-desk/login', methods=['GET', 'POST'])
     def interview_login():

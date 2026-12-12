@@ -9,6 +9,7 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from fighter_brief_submission import brief_payload
 from interview_storage import FighterBrief, Interview, STANDALONE_SLUG
 from regional_discussion import STORAGE_ERRORS
+from regional_polls import matchup_for
 
 
 def _brief_version(fighter, opponent, brief):
@@ -27,9 +28,7 @@ def _editable_brief(brief):
     return dict(background=text, questions='', sources='', verified_on=day)
 
 
-def register_owner_research(app, get_store, desk_event, roster, require_owner, *, numbered_roster):
-    app.config['REGIONAL_RESEARCH_CONTROLS'] = True
-
+def register_owner_research(app, get_store, desk_event, roster, require_owner):
     @app.route('/interview-desk/<slug>/research', methods=['GET', 'POST'])
     def desk_research(slug):
         require_owner()
@@ -66,6 +65,10 @@ def register_owner_research(app, get_store, desk_event, roster, require_owner, *
         flash(summary)
         return redirect(url_for('interview_desk', event=slug, _anchor='briefs'), code=303)
 
+
+def register_owner_brief_editor(app, get_store, desk_event, require_owner, *, numbered_roster, pair_guard):
+    app.config['REGIONAL_RESEARCH_CONTROLS'] = True
+
     @app.route('/interview-desk/<slug>/fighters/<int:number>/brief', methods=['GET', 'POST'])
     def desk_fighter_brief(slug, number):
         require_owner()
@@ -74,13 +77,19 @@ def register_owner_research(app, get_store, desk_event, roster, require_owner, *
         if number not in numbered:
             abort(404)
         fighter, opponent = numbered[number]
-        opponents = dict(numbered.values())
+        if not matchup_for(fighter, opponent):
+            abort(404)
+        opponents = {fighter: opponent}
         if request.args.get('fighter', fighter) != fighter or request.args.get('opponent', opponent) != opponent:
             abort(409, 'The matchup changed. Reopen the fighter from the current roster.')
         store = get_store()
         current = store.brief_records(slug, opponents=opponents).get(fighter)
         version = _brief_version(fighter, opponent, current)
         fields = _editable_brief(current)
+        from_outreach = request.args.get('from') == 'outreach' and 'desk_fighter_outreach' in app.view_functions
+        return_url = (url_for('desk_fighter_outreach', slug=slug, matchup=pair_guard(fighter, opponent),
+                              _anchor='fighter-brief') if from_outreach else
+                      url_for('interview_desk', event=slug, _anchor=f'fighter-{number}'))
         if request.method == 'POST':
             fields = {key: request.form.get(key, '').strip() for key in fields}
 
@@ -89,6 +98,7 @@ def register_owner_research(app, get_store, desk_event, roster, require_owner, *
             form_version = request.form.get('version', '') if request.method == 'POST' else version
             return render_template('local_desk.html', view='brief', slug=slug, event=event, fighter=fighter,
                                    opponent=opponent, fields=fields, number=number, version=form_version,
+                                   brief_return_url=return_url, brief_source='outreach' if from_outreach else None,
                                    error=error, conflict=status == 409), status
 
         if request.method == 'GET':
@@ -114,7 +124,7 @@ def register_owner_research(app, get_store, desk_event, roster, require_owner, *
         except STORAGE_ERRORS:
             return render('Research storage is unavailable. Your changes are still in the form.', 503)
         flash(f'Brief saved for {fighter}.')
-        return redirect(url_for('interview_desk', event=slug, _anchor=f'fighter-{number}'), code=303)
+        return redirect(return_url, code=303)
 
 
 def register_invite_controls(app, get_store, require_owner, numbered_roster):

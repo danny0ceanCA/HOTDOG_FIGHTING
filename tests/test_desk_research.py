@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,9 +9,11 @@ from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
+from werkzeug.security import generate_password_hash
 
 from amateur_coverage import COVERAGE
-from interview_preview import create_preview_app
+from app import create_app
+from interview_preview import create_preview_app, register_interview_desk
 from interview_storage import FighterBrief, Interview, InterviewStore
 
 
@@ -116,3 +119,26 @@ class DeskResearchTests(unittest.TestCase):
         updated = self.store.brief_records(self.slug)[self.pair[0]]
         self.assertIsNone(updated.verified_on)
         self.assertEqual(updated.text, 'Ask which gym the fighter currently represents.')
+
+    def test_named_staff_can_read_and_edit_matchup_brief_in_production_desk(self):
+        staff_hash = generate_password_hash('test staff credential', method='scrypt')
+        production = create_app(Path(self.enterContext(TemporaryDirectory())) / 'production.db',
+                                discussion_database_url='')
+        production.secret_key = 'test only'
+        with patch('interview_preview.configured_staff', return_value={'aiden': staff_hash}):
+            register_interview_desk(production, '', sha256(b'unused owner credential').hexdigest())
+        aiden = production.test_client()
+        login = '/interview-desk/login'
+        token = BeautifulSoup(aiden.get(login).data, 'html.parser').select_one('[name=csrf]')['value']
+        self.assertEqual(aiden.post(login, data={'csrf': token, 'username': 'aiden',
+                                                'passcode': 'test staff credential'}).status_code, 302)
+        workspace = BeautifulSoup(aiden.get(self.desk).data, 'html.parser')
+        edit = workspace.select_one('#fighter-0').find('a', string='Edit brief')['href']
+        self.assertEqual(production.test_client().get(edit).status_code, 403)
+        editor = aiden.get(edit)
+        self.assertEqual(editor.headers['Cache-Control'], 'no-store')
+        form = BeautifulSoup(editor.data, 'html.parser')
+        fields = {key: form.select_one(f'[name={key}]')['value'] for key in ('csrf', 'version')}
+        fields['background'] = 'Verified opponent-specific editing exercise.'
+        self.assertEqual(aiden.post(edit, data=fields).status_code, 303)
+        self.assertEqual(self.store.briefs(self.slug)[self.pair[0]], fields['background'])
