@@ -271,7 +271,7 @@ class InterviewStore:
                          for item in entries.values() if item.status == 'Published']
         return sorted(items, key=lambda row: (row[1].published_at or '', row[0], row[1].fighter), reverse=True)
 
-    def brief_records(self, slug, opponents=None):
+    def stored_briefs(self, slug):
         if self.database_url:
             with self._connect() as conn:
                 rows = conn.execute('''SELECT fighter, brief, opponent, verified_on FROM amateur_fighter_briefs
@@ -280,6 +280,10 @@ class InterviewStore:
         else:
             with self._lock:
                 briefs = self._briefs.get(slug, {}).copy()
+        return briefs
+
+    def brief_records(self, slug, opponents=None):
+        briefs = self.stored_briefs(slug)
         if opponents is None:
             opponents = self._opponents.get(slug, {})
         return {fighter: brief for fighter, brief in briefs.items()
@@ -351,6 +355,34 @@ class InterviewStore:
                     (replacement.text, replacement.verified_on, slug, fighter, previous.opponent,
                      previous.text, previous.verified_on))
             return result.rowcount == 1
+
+    def submit_missing_briefs(self, slug, updates, previous):
+        """Atomically apply a batch only where the previously read brief still matches."""
+        if not self.database_url:
+            with self._lock:
+                existing = self._briefs.setdefault(slug, {})
+                saved = {fighter: brief for fighter, brief in updates.items()
+                         if existing.get(fighter) == previous.get(fighter)}
+                existing.update(saved)
+                return list(saved)
+        with self._connect() as conn:
+            saved = []
+            for fighter, brief in sorted(updates.items()):
+                snapshot = previous.get(fighter)
+                if snapshot is None:
+                    row = conn.execute('''INSERT INTO amateur_fighter_briefs
+                        (event_slug, fighter, opponent, brief, verified_on) VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT (event_slug, fighter) DO NOTHING RETURNING fighter''',
+                        (slug, fighter, brief.opponent, brief.text, brief.verified_on)).fetchone()
+                else:
+                    row = conn.execute('''UPDATE amateur_fighter_briefs SET opponent=%s, brief=%s, verified_on=%s
+                        WHERE event_slug=%s AND fighter=%s AND opponent=%s AND brief=%s
+                        AND verified_on IS NOT DISTINCT FROM %s RETURNING fighter''',
+                        (brief.opponent, brief.text, brief.verified_on, slug, fighter,
+                         snapshot.opponent, snapshot.text, snapshot.verified_on)).fetchone()
+                if row:
+                    saved.append(row[0])
+            return saved
 
     def due_voice_sessions(self, now, limit=24):
         """Only new, confirmed sessions have a durable provider cutoff."""

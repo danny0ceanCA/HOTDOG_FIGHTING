@@ -40,6 +40,7 @@ from desk_staff import authenticate_staff, configured_staff, credential_version
 from desk_records import register_records_desk
 from desk_outreach import register_outreach_desk
 from desk_fighters import register_fighters_desk
+from fighter_brief_api import register_fighter_brief_api
 from fighter_outreach_store import FighterOutreachStore
 from regional_editorial import public_articles, register_local_editorial
 from regional_spotlight import register_spotlight_desk
@@ -544,6 +545,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     register_fighters_desk(app, owner_signed_in, get_cards, roster, get_interviews, fighter_pair_guard,
                            fighter_outreach_store, desk_event, active_fighter_invite, fighter_outreach_brief,
                            fighter_directory_briefs, outreach_brief_edit_url)
+    register_fighter_brief_api(app, get_cards, desk_event, roster, store)
     if preview:
         app.config['REGIONAL_CONTROLS'] = True
         register_operations(app, require_owner, desk_event, store, INVITES_PER_CARD, VOICE_LIMIT_SECONDS // 60)

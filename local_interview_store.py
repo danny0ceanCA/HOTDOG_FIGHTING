@@ -93,12 +93,11 @@ class LocalInterviewStore(InterviewStore):
                                                                coach, guest_id, role, sport))
                     for event, *fields, turns, coach, guest_id, role, sport in rows]
 
-    def brief_records(self, slug, opponents=None):
-        opponents = self._opponents.get(slug, {}) if opponents is None else opponents
+    def stored_briefs(self, slug):
         with self.transaction() as conn:
             rows = conn.execute('SELECT fighter,opponent,brief,verified_on FROM fighter_briefs WHERE event=?', (slug,))
             return {fighter: FighterBrief(opponent, text, date.fromisoformat(day) if day else None)
-                    for fighter, opponent, text, day in rows if opponents.get(fighter) == opponent}
+                    for fighter, opponent, text, day in rows}
 
     def desk_briefs(self, slugs):
         if not slugs:
@@ -134,3 +133,23 @@ class LocalInterviewStore(InterviewStore):
                     (replacement.text, day, slug, fighter, previous.opponent, previous.text,
                      previous.verified_on.isoformat() if previous.verified_on else None))
             return result.rowcount == 1
+
+    def submit_missing_briefs(self, slug, updates, previous):
+        with self.transaction(write=True) as conn:
+            saved = []
+            for fighter, brief in sorted(updates.items()):
+                snapshot = previous.get(fighter)
+                if snapshot is None:
+                    row = conn.execute('''INSERT INTO fighter_briefs VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT(event, fighter) DO NOTHING RETURNING fighter''',
+                        (slug, fighter, brief.opponent, brief.text, brief.verified_on.isoformat())).fetchone()
+                else:
+                    row = conn.execute('''UPDATE fighter_briefs SET opponent=?, brief=?, verified_on=?
+                        WHERE event=? AND fighter=? AND opponent=? AND brief=? AND verified_on IS ?
+                        RETURNING fighter''',
+                        (brief.opponent, brief.text, brief.verified_on.isoformat(), slug, fighter,
+                         snapshot.opponent, snapshot.text,
+                         snapshot.verified_on.isoformat() if snapshot.verified_on else None)).fetchone()
+                if row:
+                    saved.append(row[0])
+            return saved

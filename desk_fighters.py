@@ -52,6 +52,17 @@ def outreach_destination(channel, value):
     return value
 
 
+def upcoming_fighter_cards(app, get_cards, *, state='', sport='', end=None):
+    nationwide = app.extensions.get('nationwide')
+    preload_cards(nationwide)
+    if nationwide:
+        g.nationwide_lineups = nationwide.lineups()
+    catalog = dict.fromkeys([*get_cards(), *g.get('nationwide_cards', {})])
+    return sorted((card for card in event_records(app, catalog, state=state, sport=sport)
+                   if card['status'] == 'Upcoming' and (not end or card['date'] <= end)),
+                  key=lambda card: (card['date'], card['title'].casefold(), card['slug']))
+
+
 def register_fighters_desk(app, owner_signed_in, get_cards, get_roster, get_interviews, pair_guard,
                            outreach_store, get_event, active_invite, get_brief, get_briefs, brief_edit_url):
     @app.get('/interview-desk/fighters')
@@ -70,14 +81,7 @@ def register_fighters_desk(app, owner_signed_in, get_cards, get_roster, get_inte
         today = datetime.now(PACIFIC).date()
         end = (today + timedelta(days=window - 1)).isoformat() if window in WINDOWS else None
 
-        nationwide = app.extensions.get('nationwide')
-        preload_cards(nationwide)
-        if nationwide:
-            g.nationwide_lineups = nationwide.lineups()
-        catalog = dict.fromkeys([*get_cards(), *g.get('nationwide_cards', {})])
-        cards = sorted((card for card in event_records(app, catalog, state=state, sport=sport)
-                        if card['status'] == 'Upcoming' and (not end or card['date'] <= end)),
-                       key=lambda card: (card['date'], card['title'].casefold(), card['slug']))
+        cards = upcoming_fighter_cards(app, get_cards, state=state, sport=sport, end=end)
         if card_filter and all(card['slug'] != card_filter for card in cards):
             card_filter = ''
         briefs = get_briefs([card['slug'] for card in cards if not card_filter or card['slug'] == card_filter])

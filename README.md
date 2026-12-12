@@ -119,6 +119,21 @@ Every Regional event, article and published interview has a separate discussion 
 
 Dot can work through the existing browser-only `/fighter-briefs` portal with its scoped passcode. After signing in, use **Cards awaiting research**, confirm the exact fighter and opponent, and submit the public background, sources and interview leads. The worker independently checks public excerpts it publishes. For outreach, open **Promoter outreach**, claim one notice, send the displayed subject and body from the authorized mailbox, and click **Record sent** after the send succeeds. The portal queues notices only where a public organizer email is available from supported event markup. If a send is uncertain, look for it in Sent before taking further action. Claimed notices stay out of future runs. A Dot routine and its authorized mailbox must be set up separately in Dot.
 
+### Fighter Briefs API
+
+Generate a different random key for each contributor in your own terminal.
+
+```sh
+python -c "from secrets import token_urlsafe; from hashlib import sha256; key = token_urlsafe(32); print(key); print(sha256(key.encode()).hexdigest())"
+```
+
+Keep the first line in the authorized client's secret storage and add the second line to the server's `HOTDOG_BRIEFS_API_KEY_HASHES` environment variable under that client's name, such as `{"aiden-dot":"<SHA-256 hash from the second line>"}`. The API starts disabled when the mapping is empty. Remove a client's entry and restart the service to revoke its key.
+
+Send the raw key in the `Authorization: Bearer <key>` request header.
+
+- `GET /api/fighter-briefs/queue?state=ca&days=30` returns grouped, confirmed upcoming matchups that lack a brief. Optional filters include `state`, `sport` (`mma` or `boxing`), `event` (slug), and `days` (1–365, default 30 or 365 for an exact event).
+- `POST /api/fighter-briefs` accepts `application/json` with an `event` slug and a `briefs` array in the same format as the portal. Send up to 40 briefs for one card. The response lists `saved`, `already_on_file`, `roster_mismatches`, and `conflicts` by fighter. Resubmitting a brief for the same matchup preserves the saved copy. Recheck the queue before retrying a fighter listed under `conflicts`.
+
 For an isolated local smoke test, use `python nationwide.py scan --sqlite regional-test.db` followed by `python nationwide.py work-once --sqlite regional-test.db`. Leave auto-publication disabled for the smoke test.
 
 When browser tab storage is available, an unfinished comment survives a refresh or a trip to older comments in that thread. If a post loses its confirmation, the reader can retry it from the same tab. The desk keeps the moderator’s place as new comments arrive or other moderators review them.
