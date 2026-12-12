@@ -38,6 +38,7 @@ from regional_operations import register_operations
 from desk_research import register_invite_controls, register_owner_research
 from desk_staff import authenticate_staff, configured_staff, credential_version
 from desk_records import register_records_desk
+from desk_outreach import register_outreach_desk
 from regional_editorial import public_articles, register_local_editorial
 from regional_spotlight import register_spotlight_desk
 from regional_share_kit import share_kit_copy
@@ -192,7 +193,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     app.config['INTERVIEW_NAMED_LOGIN'] = bool(staff)
     api_key, default_article_model = settings()
     auto_articles = not preview and os.getenv('INTERVIEW_AUTO_PUBLISH', '1') == '1'
-    owner_template = 'local_desk.html' if preview else 'interview_preview.html'
+    owner_template = 'local_desk.html'
     local_cards = LocalCards(app.config['DB_FILE']) if preview else None
     if local_cards:
         app.extensions['local_regional_cards'] = local_cards
@@ -385,7 +386,13 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             abort(403)
 
     register_spotlight_desk(app, owner_signed_in)
-    register_records_desk(app, owner_signed_in, local_cards.catalog if preview else live_cards)
+    get_cards = local_cards.catalog if preview else live_cards
+
+    def get_interviews():
+        return store().desk_interviews()
+
+    register_records_desk(app, owner_signed_in, get_cards, get_interviews)
+    workspace_overview = register_outreach_desk(app, owner_signed_in, get_cards, get_interviews)
 
     @app.get('/interview-desk/nationwide')
     def nationwide_status():
@@ -531,6 +538,9 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 return redirect(url_for('desk_spotlight'))
             if request.args.get('next') == 'records':
                 return redirect(url_for('desk_regional_records'))
+            destination = request.args.get('next')
+            if destination in ('outreach', 'events', 'promoters', 'interviews', 'coverage'):
+                return redirect(url_for('desk_' + destination))
             return redirect(url_for('interview_desk'))
         return render_template(owner_template, view='login')
 
@@ -626,17 +636,17 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         return redirect(url_for('event_comment_queue', status='pending' if action != 'remove' else None,
                                 **position), code=303)
 
+    @app.get('/interview-desk/events/<event_slug>', endpoint='desk_event_workspace')
     @app.get('/interview-desk')
-    def interview_desk():
+    def interview_desk(event_slug=None):
         if not owner_signed_in():
             return redirect(url_for('interview_login'))
-        events = local_cards.catalog() if preview else live_cards()
-        default_slug = next((slug for slug in COVERAGE if slug in events), next(iter(events), None))
-        slug = request.args.get('event') or default_slug
+        slug = event_slug or request.args.get('event')
+        if not slug:
+            return workspace_overview()
+        events = get_cards()
         if slug == STANDALONE_SLUG:
             return redirect(url_for('standalone_desk'))
-        if not slug:
-            return render_template(owner_template, view='desk_empty')
         event = desk_event(slug)
         fighters = roster(slug, event)
         numbers = numbered_roster(slug, fighters)

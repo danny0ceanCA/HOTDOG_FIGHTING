@@ -235,6 +235,17 @@ class InterviewStore:
     def _connect(self):
         return psycopg.connect(self.database_url, connect_timeout=8)
 
+    def desk_interviews(self):
+        if self.database_url:
+            with self._connect() as conn:
+                return conn.execute("""SELECT event_slug, COALESCE(NULLIF(details->>'coach_name',''), details->>'fighter', fighter),
+                    COALESCE(details->>'interview_kind','fighter'), details->>'status', details->>'invited_at', expires_at,
+                    details->>'revoked_at' FROM amateur_interviews""").fetchall()
+        with self._lock:
+            return [(slug, item.participant_name, item.interview_kind, item.status,
+                     item.invited_at, item.expires, item.revoked_at)
+                    for slug, entries in self._previews.items() for item in entries.values()]
+
     def publications(self, slug=None, *, with_corners=False):
         """Return public article fields even after the original bout leaves the roster."""
         if self.database_url:

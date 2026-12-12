@@ -15,6 +15,7 @@ STATES = dict(zip(
 ))
 GAP_STATES = frozenset('ct de hi il ky me mi nh nm nc ri sd wy'.split())
 MMA_LINEUP_EVIDENCE_VERSION = 2
+OUTREACH_FOLLOW_UP_SECONDS = 3 * 24 * 60 * 60
 
 
 def verified_lineup(lineup, state, sport):
@@ -62,6 +63,8 @@ class NationwideStore:
                 claimed BIGINT, sent BIGINT)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_outreach_replies (
                 slug TEXT PRIMARY KEY, received BIGINT NOT NULL, note TEXT NOT NULL)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_outreach_followups (
+                slug TEXT PRIMARY KEY, sent BIGINT NOT NULL)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_features (
                 event_slug TEXT NOT NULL, story_slug TEXT NOT NULL, story TEXT NOT NULL,
                 visible INTEGER NOT NULL DEFAULT 1, pairing TEXT NOT NULL,
@@ -94,6 +97,14 @@ class NationwideStore:
                 FROM nationwide_outreach o JOIN nationwide_cards c ON o.slug=c.slug
                 LEFT JOIN nationwide_outreach_replies r ON o.slug=r.slug
                 WHERE o.claimed IS NOT NULL ORDER BY COALESCE(o.sent,o.claimed) DESC, o.slug''').fetchall()
+
+    def outreach_records(self, slug=None):
+        query = '''SELECT o.slug, o.email, c.payload, o.claimed, o.sent, r.received, r.note, f.sent
+            FROM nationwide_outreach o JOIN nationwide_cards c ON o.slug=c.slug
+            LEFT JOIN nationwide_outreach_replies r ON o.slug=r.slug
+            LEFT JOIN nationwide_outreach_followups f ON o.slug=f.slug'''
+        with self.transaction() as db:
+            return db(query + (' WHERE o.slug=?' if slug else ''), (slug,) if slug else ()).fetchall()
 
     def pending_notice(self, slug):
         with self.transaction() as db:
@@ -133,6 +144,17 @@ class NationwideStore:
         with self.transaction(write=True) as db:
             return db('UPDATE nationwide_outreach SET sent=? WHERE slug=? AND claimed IS NOT NULL AND sent IS NULL',
                       (now, slug)).rowcount
+
+    def mark_followed_up(self, slug, now):
+        due = now - OUTREACH_FOLLOW_UP_SECONDS
+        with self.transaction(write=True) as db:
+            return db('''INSERT INTO nationwide_outreach_followups (slug, sent)
+                SELECT o.slug, ? FROM nationwide_outreach o
+                LEFT JOIN nationwide_outreach_replies r ON o.slug=r.slug
+                WHERE o.slug=? AND o.sent<=? AND r.slug IS NULL
+                ON CONFLICT(slug) DO UPDATE SET sent=excluded.sent
+                WHERE nationwide_outreach_followups.sent<=?''',
+                      (now, slug, due, due)).rowcount
 
     def lineup(self, slug):
         with self.transaction() as db:

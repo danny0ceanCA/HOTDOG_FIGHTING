@@ -1,0 +1,68 @@
+<section class="desk-ed work-desk" aria-labelledby="workspace-title">
+    <header class="work-hero">
+        <div>
+            <p class="work-kicker">Hotdog Fighting / Regional</p>
+            <h1 id="workspace-title">Interview Desk</h1>
+            <p>Find the next card to cover, follow up with promoters, and get more eyes on Regional fights.</p>
+        </div>
+        <div class="work-actions">
+            <a class="work-button work-button-gold" href="{{ url_for('desk_outreach') }}">Open outreach queue <span aria-hidden="true">→</span></a>
+            <a class="work-button" href="{{ url_for('desk_events', status='Upcoming') }}">Browse upcoming events</a>
+        </div>
+    </header>
+    <div class="work-metrics" aria-label="Regional totals">
+        <a href="{{ url_for('desk_events', status='Upcoming') }}"><span>Upcoming cards</span><strong>{{ upcoming }}</strong><small>{{ events }} total events · {{ states }} active {{ 'state' if states == 1 else 'states' }}</small></a>
+        <a href="{{ url_for('desk_promoters') }}"><span>Promoter contacts</span><strong>{{ contacts if outreach_enabled else '—' }}</strong><small>{{ 'Unique email addresses' if outreach_enabled else 'Outreach data unavailable here' }}</small></a>
+        <a href="{{ url_for('desk_outreach', stage='Ready') }}"><span>Ready for outreach</span><strong>{{ totals.Ready if outreach_enabled else '—' }}</strong><small>Cards with a contact and no outreach yet</small></a>
+        <a href="{{ url_for('desk_outreach', stage='Follow-up due') }}"><span>Follow-ups due</span><strong>{{ totals['Follow-up due'] if outreach_enabled else '—' }}</strong><small>Upcoming cards awaiting a reply</small></a>
+        <a href="{{ url_for('desk_interviews', status='Draft ready') }}"><span>Draft ready</span><strong>{{ interviews['Draft ready'] }}</strong><small>{{ interviews.Invited }} invited · {{ interviews['In progress'] }} in progress</small></a>
+        <a href="{{ url_for('desk_coverage') }}"><span>Published stories</span><strong>{{ coverage }}</strong><small>Regional articles and interviews</small></a>
+    </div>
+    <div class="work-columns">
+        <section class="work-panel" aria-labelledby="work-priority-title">
+            <header><h2 id="work-priority-title">Next outreach</h2><a href="{{ url_for('desk_outreach') }}">Full queue</a></header>
+            {% if priorities %}
+            <ul class="work-priorities">
+                {% for row in priorities %}
+                <li><a href="{{ url_for('desk_outreach_contact', slug=row.slug) }}">{{ row.title }}</a>
+                    <small>{{ names.get(row.state, row.state|upper) }} · <time datetime="{{ row.date }}">{{ row.date }}</time></small>
+                    <span class="work-badge"{% if row.stage == 'Follow-up due' %} data-urgent{% endif %}>{{ row.stage }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}<p class="work-empty">{{ 'No cards currently need outreach or follow-up.' if outreach_enabled else 'This local desk has no connection to the live outreach database.' }}</p>{% endif %}
+            {% if outreach_enabled %}
+            <div class="work-panel-links">
+                <a href="{{ url_for('desk_outreach', stage='Claimed') }}">{{ totals.Claimed }} claimed</a>
+                <a href="{{ url_for('desk_outreach', stage='Awaiting reply') }}">{{ totals['Awaiting reply'] }} awaiting reply</a>
+                <a href="{{ url_for('desk_outreach', stage='Replied') }}">{{ totals.Replied }} replied</a>
+            </div>
+            {% endif %}
+        </section>
+        <section class="work-panel" aria-labelledby="work-audience-title">
+            <header><h2 id="work-audience-title">Traffic &amp; coverage</h2></header>
+            <div class="work-audience">
+                <p>Outreach drafts include a tagged public event link. In Google Analytics, look for the <strong>regional_outreach</strong> campaign to measure visits from those links.</p>
+                <div class="work-actions">
+                    <a class="work-button" href="{{ url_for('desk_analytics') }}">Regional analytics</a>
+                    <a class="work-button" href="{{ url_for('desk_spotlight') }}">National Spotlight</a>
+                    <a href="{{ url_for('event_comment_queue') }}">Manage Regional comments</a>
+                </div>
+            </div>
+        </section>
+    </div>
+    <section class="work-panel" aria-labelledby="work-state-title">
+        <header><h2 id="work-state-title">Upcoming cards by state</h2><a href="{{ url_for('desk_events') }}">Event directory</a></header>
+        {% if state_rows %}
+        <table class="work-table">
+            <thead><tr><th scope="col">State</th><th scope="col">Upcoming</th><th scope="col">Contacts</th><th scope="col">Follow-ups due</th></tr></thead>
+            <tbody>{% for state, count, contacts, followups in state_rows %}
+                <tr><th scope="row"><a href="{{ url_for('desk_events', state=state, status='Upcoming') }}">{{ names.get(state, state|upper) }}</a></th>
+                    <td>{{ count }}</td>
+                    <td>{% if outreach_enabled %}<a href="{{ url_for('desk_promoters', state=state) }}">{{ contacts }}</a>{% else %}—{% endif %}</td>
+                    <td>{% if outreach_enabled %}<a href="{{ url_for('desk_outreach', state=state, stage='Follow-up due') }}">{{ followups }}</a>{% else %}—{% endif %}</td></tr>
+            {% endfor %}</tbody>
+        </table>
+        {% else %}<p class="work-empty">No upcoming cards in the calendar.</p>{% endif %}
+    </section>
+</section>

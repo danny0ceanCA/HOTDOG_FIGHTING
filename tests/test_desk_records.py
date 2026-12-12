@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import time
 import unittest
 from unittest.mock import patch
 
@@ -8,6 +9,8 @@ from bs4 import BeautifulSoup
 from werkzeug.security import generate_password_hash
 
 from interview_preview import create_preview_app, DEMO_PASSCODE
+from nationwide import save_scan
+from nationwide_store import NationwideStore, OUTREACH_FOLLOW_UP_SECONDS
 
 
 class DeskRecordsTests(unittest.TestCase):
@@ -52,6 +55,45 @@ class DeskRecordsTests(unittest.TestCase):
         self.client.set_cookie(cookie.key, cookie.value, domain=cookie.domain)
         self.assertTrue(self.client.get('/interview-desk/records').location.endswith('?next=records'))
         self.assertEqual(self.sign_in('', DEMO_PASSCODE).location, '/interview-desk/records')
+
+    def test_outreach_workspace_tracks_contact_through_reply(self):
+        slug = 'outreach-test'
+        route = '/interview-desk/outreach/' + slug
+        now = int(time())
+        store = NationwideStore(self.path.with_name('outreach.db'), sqlite=True)
+        store.initialize()
+        save_scan(store, 'test', {slug: dict(name='Example Invitational', date='2099-02-10',
+                  state='nv', category='mma', venue='Example Hall', source='Official promoter',
+                  url='https://example.org/event', organizer_email='promoter@example.org')}, now)
+        self.app.extensions['nationwide'] = store
+        self.assertEqual(self.client.get(route).status_code, 302)
+        self.sign_in('Aiden', self.password)
+        for path in ('/interview-desk', '/interview-desk/events', '/interview-desk/promoters',
+                     '/interview-desk/coverage', '/interview-desk/outreach'):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200, path)
+            self.assertIn('no-store', response.headers['Cache-Control'])
+        self.assertIn(b'promoter@example.org', self.client.get('/interview-desk/promoters?state=nv').data)
+        self.assertNotIn(b'Example Invitational', self.client.get('/interview-desk/outreach?state=ca').data)
+        response = self.client.get(route)
+        token = BeautifulSoup(response.data, 'html.parser').select_one('[name=csrf]')['value']
+        self.assertIn(b'utm_campaign=regional_outreach', response.data)
+        self.assertEqual(self.client.post(route, data={'action': 'claim', 'csrf': 'bad'}).status_code, 400)
+
+        def record(action, **fields):
+            result = self.client.post(route, data={'action': action, 'csrf': token, **fields})
+            self.assertEqual(result.status_code, 303)
+            return self.client.get(result.location).data
+
+        with patch('desk_outreach.time', return_value=now):
+            self.assertIn(b'Mark email sent', record('claim'))
+            self.assertIn(b'Follow-up due', record('sent'))
+        with patch('desk_outreach.time', return_value=now + OUTREACH_FOLLOW_UP_SECONDS):
+            self.assertIn(b'Mark follow-up sent', self.client.get(route).data)
+            self.assertNotIn(b'Mark follow-up sent', record('followup'))
+            self.assertIn(b'Lineup confirmed', record('reply', note='Lineup confirmed'))
+        self.assertEqual(store.mark_followed_up(slug, now + 2 * OUTREACH_FOLLOW_UP_SECONDS), 0)
+        self.assertNotIn(b'Lineup confirmed', self.client.get('/regional/events/' + slug).data)
 
     def test_analytics_reuses_nationwide_data_across_cards(self):
         self.assertEqual(self.sign_in('aiden', self.password).status_code, 302)

@@ -64,6 +64,15 @@ class LocalInterviewStore(InterviewStore):
                 FROM interviews WHERE json_extract(details,'$.voice_hangup_at') <= ?
                 ORDER BY json_extract(details,'$.voice_hangup_at') LIMIT ?""", (now, limit)).fetchall()
 
+    def desk_interviews(self):
+        with self.transaction() as conn:
+            rows = conn.execute("""SELECT event,
+                COALESCE(NULLIF(json_extract(details,'$.coach_name'),''), json_extract(details,'$.fighter'), fighter),
+                COALESCE(json_extract(details,'$.interview_kind'),'fighter'), json_extract(details,'$.status'),
+                json_extract(details,'$.invited_at'), expires, json_extract(details,'$.revoked_at')
+                FROM interviews""").fetchall()
+        return [(*fields, datetime.fromisoformat(expires), revoked) for *fields, expires, revoked in rows]
+
     def publications(self, slug=None, *, with_corners=False):
         turns_column = 'NULL'
         if slug and with_corners:

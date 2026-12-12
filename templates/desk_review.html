@@ -4,6 +4,7 @@
         <h1 id="review-title">Review interview</h1>
         {% if item.status == 'Published' %}<p><a href="{{ url_for('interview_share_kit', slug=slug, key=interview_article_key(item)) }}">Promoter share kit</a></p>{% endif %}
         <p class="desk-ed-subtitle"><strong>{{ item.participant_name }}</strong>{% if item.interview_kind == 'promoter' %} · Promoter Preview{% elif item.interview_kind == 'coach' %} · Coach for {{ item.fighter }} vs. {{ item.opponent }}{% else %} vs. {{ item.opponent }}{% endif %}</p>
+        {% if previous_matchup %}<p>This matchup has left the current lineup. Check the opponent references before publishing.</p>{% endif %}
     </header>
     <div class="desk-ed-grid">
         <section class="desk-ed-panel" aria-labelledby="draft-title">
@@ -13,6 +14,16 @@
             </header>
             {% if error %}<p class="desk-ed-alert" role="alert">{{ error }}</p>{% endif %}
             {% if conflict %}<a href="{{ url_for('desk_interview_edit',slug=slug,key=edit_key) }}">Reopen current version</a>{% endif %}
+            {% if retry_writer %}
+            <form method="post" class="desk-ed-form">
+                {{ form_token() }}
+                <input type="hidden" name="revision" value="{{ revision }}">
+                <p>The AI writer could not complete this feature. The transcript is saved.</p>
+                <button type="submit" name="action" value="retry-writer" class="desk-ed-button">Retry AI writing</button>
+            </form>
+            {% elif item.article_state == 'review' %}
+            <p class="desk-ed-alert">Automatic publication is on hold. Review the transcript before publishing.</p>
+            {% endif %}
             <form method="post" class="desk-ed-form"{% if edit_key %} action="{{ url_for('desk_interview_edit', slug=slug, key=edit_key) }}"{% endif %}>
                 {{ form_token() }}
                 {% if revision %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}
