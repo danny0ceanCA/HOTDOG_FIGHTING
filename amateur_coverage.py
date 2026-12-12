@@ -602,6 +602,34 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fl-gamebred-13-miami-mayhem': {
+        'holobaugh-quinones-advance-gamebred-miami-mayhem': {
+            'published_at': '2026-12-12T19:21:50+00:00',
+            'published_on': '2026-12-12',
+            'type': 'Event recap',
+            'title': 'Holobaugh Beats Peña, Draws Quiñones in Gamebred’s Lightweight Final',
+            'summary': (
+                'Kurt Holobaugh and Landon Quiñones both took unanimous decisions in Miami. Said Sowma'
+                ' and Tafon Nchukwi advanced on the heavyweight side.'
+            ),
+            'body': (
+                'Landon Quiñones had already booked his place in the lightweight final when Kurt '
+                'Holobaugh and Luis Peña came out for the main event Friday at Unlocked Wynwood. '
+                'Quiñones had beaten Brandon Girtz by unanimous decision. Three rounds later, '
+                'Holobaugh took the same verdict against Peña in a matchup of former UFC fighters.'
+                '\n\nThe heavyweight finalists earned their places in different ways. Said Sowma stopped'
+                ' Jordan Heiderman at 2:23 of the first round. Tafon Nchukwi went all three rounds with'
+                ' Daniel James and won a split decision.'
+                '\n\nAlex Caceres won a unanimous decision over Joshua Weems, and Sabah Homasi '
+                'submitted Mike Jones in the first round. Renan Ferreira needed just 66 seconds '
+                'to submit Edison Lopes in a separate heavyweight bout.'
+            ),
+            'reader_links': [
+                ['Gamebred 13 bout results',
+                 'https://www.sherdog.com/events/GFC-13-Gamebred-BareKnuckle-MMA-13-115299'],
+                ['Miami Mayhem event details',
+                 'https://www.gamebredfc.com/events/miami-mayhem/'],
+            ],
+        },
         'gamebred-grappling-opinion-miami-mayhem': {
             'published_at': '2026-12-11T03:55:55+00:00',
             'published_on': '2026-12-10',
@@ -1908,6 +1936,33 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fl-bkfc-97-hollywood': {
+        'bryce-henry-stops-clay-collard-bkfc-97-results': {
+            'published_at': '2026-12-12T19:21:50+00:00',
+            'published_on': '2026-12-12',
+            'type': 'Event recap',
+            'title': 'Bryce Henry Stops Clay Collard for His Ninth Straight Finish at BKFC 97',
+            'summary': (
+                'Collard stayed on his stool after three rounds. Gorjan Slaveski rallied to stop Joe'
+                ' Elmore, and Jessica Eye edged Sofia Landi in Hollywood.'
+            ),
+            'body': (
+                'Bryce Henry moved to 9–0 on Friday at Hard Rock Live in Hollywood, Florida, when Clay'
+                ' Collard stayed on his stool after the third round. BKFC recorded the welterweight main'
+                ' event as a TKO at 2:00 of Round 3. All nine of Henry’s wins have come by stoppage.'
+                '\n\nGorjan Slaveski had to get off the canvas to win the co-main event. The former'
+                ' welterweight champion dropped Joe Elmore four times after being knocked down himself and'
+                ' ended the fight 59 seconds into the second round. It was his third straight win.'
+                '\n\nJessica Eye got a split decision over Sofia Landi to go 2–0 in BKFC. One judge gave Eye'
+                ' all five rounds. The other two each scored it 48–47, one for Eye and one for Landi.'
+                '\n\nHoward Davis and Elvin Brito fought to a majority draw. One judge had Davis ahead, but'
+                ' the other two turned in 47–47 cards. Brito lost a point in the fourth round for repeated'
+                ' blows to the back of the head.'
+            ),
+            'reader_links': [
+                ['Official BKFC 97 results',
+                 'https://www.bkfc.com/news/bkfc-97-results'],
+            ],
+        },
         'opinion-bryce-henry-title-path-bkfc-97': {
             'published_at': '2026-12-10T17:00:00+00:00',
             'published_on': '2026-12-10',
