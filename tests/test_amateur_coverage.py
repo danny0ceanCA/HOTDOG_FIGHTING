@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from bs4 import BeautifulSoup
 
-from amateur_coverage import ARTICLES_BY_EVENT
+from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from app import create_app
 from regional_editorial import LocalArticles
 
@@ -93,7 +93,9 @@ class AmateurCoverageTests(unittest.TestCase):
 
         for opponent, expected in [('John Parreira', poll_path), ('New Opponent', None)]:
             lineup = [dict(number=3, red='Daniel Stonefield', blue=opponent, details='170 lbs')]
-            with self.subTest(opponent=opponent), patch('regional_poll_routes.cached_amateur_lineup', return_value=lineup):
+            with (self.subTest(opponent=opponent),
+                  patch.dict(COVERAGE['battle-at-the-hive-5'], lineup_final=False),
+                  patch('regional_poll_routes.cached_amateur_lineup', return_value=lineup)):
                 link = self.page(TITLE_STORY_PATH).select_one('.story-prose [data-regional-action="open_poll"]')
                 self.assertEqual(link['href'] if link else None, expected)
 
@@ -188,7 +190,10 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertIsNone(event.find('a', href=INTERVIEW_PATH))
         self.assertEqual(self.client.get(INTERVIEW_PATH).status_code, 404)
         bouts = event.select_one('.amateur-bout-list')
-        self.assertIn('Jayden Allanach vs. Ryan Harwell', bouts.get_text(' ', strip=True))
+        self.assertIn('Ryan Harwell vs. Jayden Allanach', bouts.get_text(' ', strip=True))
+        results = bouts.select('.bout-result')
+        self.assertEqual(len(results), 10)
+        self.assertEqual(results[-1].get_text(strip=True), 'John Parreira won by TKO · Round 2, 0:45')
         self.assertIsNotNone(event.find('a', href=EVENT_PATH + '/stories/first-time-fan'))
 
     def test_unknown_story_returns_404(self):

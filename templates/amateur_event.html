@@ -48,7 +48,7 @@
         <nav class="event-section-nav" aria-label="On this event page">
             {% if matchups %}<a href="#both-corners" data-regional-action="jump_section" data-regional-section="coverage">Both Corners</a>{% endif %}
             <a href="#coverage-heading" data-regional-action="jump_section" data-regional-section="coverage">Coverage</a>
-            <a href="#bout-card-heading" data-regional-action="jump_section" data-regional-section="lineup">Lineup{% if polls %} &amp; picks{% endif %}{% if lineup %} <span>({{ lineup|length }})</span>{% endif %}</a>
+            <a href="#bout-card-heading" data-regional-action="jump_section" data-regional-section="lineup"> {{- 'Results' if event.lineup_final else 'Lineup' }}{% if polls %} &amp; picks{% endif %}{% if lineup %} <span>({{ lineup|length }})</span>{% endif %}</a>
             <a href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Community board</a>
         </nav>
         {% if matchups %}
@@ -94,7 +94,7 @@
                 {% if not event.articles and not interviews %}<p>No interviews or articles have been published for this card yet.</p>{% endif %}
             </section>
             <section aria-labelledby="bout-card-heading" data-regional-section="lineup">
-                <h2 id="bout-card-heading" tabindex="-1">Bout Lineup</h2>
+                <h2 id="bout-card-heading" tabindex="-1">{{ 'Official Results' if event.lineup_final else 'Bout Lineup' }}</h2>
                 {% if event.promoter_bouts %}
                 <h3>{{ 'Professional bout card' if event.sport == 'Pro MMA' else 'Also announced by the promoter' }}</h3>
                 {% if event.promoter_bouts|length > 4 %}<div class="lineup-scroll" role="region" aria-label="All {{ event.promoter_bouts|length }} promoter-listed bouts" tabindex="0">{% endif %}

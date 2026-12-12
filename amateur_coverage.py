@@ -242,8 +242,30 @@ COVERAGE = {
         'venue': 'The Hornets Nest at Sacramento State, Sacramento',
         'official_url': 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr',
         'tapology_url': 'https://www.tapology.com/fightcenter/events/150613-combat-u-batle-at-the-hive-5',
-        'lineup_note': 'The bout lengths and records shown here follow CAMO.',
-        'club_title_bout': ('John Parreira', 'Daniel Stonefield'),
+        'lineup_note': 'Official results for all 10 bouts, in CAMO’s bout order.',
+        'lineup_final': True,
+        'archived_lineup': [
+            dict(number=1, red='Ryan Harwell', blue='Jayden Allanach',
+                 details='135 lbs · 3 × 2:00', result='Ryan Harwell won by Unanimous Decision · Round 3, 2:00'),
+            dict(number=2, red='Andre Huddleston', blue='Ali Hashimi',
+                 details='160 lbs · 3 × 2:00', result='Andre Huddleston won by Unanimous Decision · Round 3, 2:00'),
+            dict(number=3, red='Viktor Oliver', blue='Niko Perez',
+                 details='170 lbs · 3 × 2:00', result='Niko Perez won by TKO · Round 1, 1:46'),
+            dict(number=4, red='Jacob Davis', blue='Ty Crisp',
+                 details='170 lbs · 3 × 2:00', result='Jacob Davis won by Unanimous Decision · Round 3, 2:00'),
+            dict(number=5, red='Ciaran Kemptner', blue='Preston Scharf',
+                 details='155 lbs · 3 × 2:00', result='Preston Scharf won by TKO · Round 1, 0:39'),
+            dict(number=6, red='Carson Lutz', blue='Michael Peretti',
+                 details='155 lbs · 3 × 2:00', result='Michael Peretti won by TKO · Round 1, 1:21'),
+            dict(number=7, red='Colin Phillips', blue='Adrian Gonzalez Madrigal',
+                 details='145 lbs · 3 × 2:00', result='Colin Phillips won by TKO · Round 1, 0:35'),
+            dict(number=8, red='Hakob Stepanyan', blue='Logan Dias',
+                 details='135 lbs · 3 × 3:00', result='Hakob Stepanyan won by Split Decision · Round 3, 3:00'),
+            dict(number=9, red='Josiah Sandoval', blue='Jared Hunter',
+                 details='135 lbs · 3 × 2:00', result='Josiah Sandoval won by Unanimous Decision · Round 3, 2:00'),
+            dict(number=10, red='John Parreira', blue='Daniel Stonefield',
+                 details='170 lbs · 3 × 3:00', result='John Parreira won by TKO · Round 2, 0:45'),
+        ],
         'fighter_briefs': BATTLE_AT_THE_HIVE_5_BRIEFS,
         'bouts': list(HIVE_5_ORIGINAL_BOUTS),
     },
@@ -3861,6 +3883,67 @@ ARTICLES_BY_EVENT = {
         },
     },
     'battle-at-the-hive-5': {
+        'john-parreira-stays-unbeaten-battle-at-the-hive-5': {
+            'published_at': '2026-12-12T07:15:55+00:00',
+            'published_on': '2026-12-11',
+            'type': 'Event recap',
+            'title': 'John Parreira Needed a Second Round. He Only Used 45 Seconds of It.',
+            'summary': (
+                'The Turlock amateur stopped Daniel Stonefield in the final bout at Battle at the Hive 5'
+                ' in Sacramento. CAMO now lists him at 3–0.'
+            ),
+            'body': (
+                'Eight seconds in May. Twenty-six in August. On Friday night at Sacramento State, John'
+                ' Parreira finally heard the bell for a second round. He needed just 45 seconds of it to'
+                ' stop Daniel Stonefield.'
+                '\n\nCAMO recorded a second-round TKO at 0:45 in the final bout of Battle at the Hive 5, a'
+                ' 170-pound matchup at the Hornets Nest. The win moved the Turlock amateur to 3–0. All'
+                ' three of those wins have come inside the distance.'
+                '\n\nParreira knocked out Bakhtyar Ahmadzai in eight seconds in May and submitted Richard'
+                ' Nguyen in 26 seconds in August. That made Friday’s opening round longer than his first'
+                ' two wins combined. Stonefield came in with two TKO wins on his CAMO record and gave'
+                ' Parreira his first trip past the opening round.'
+                '\n\nThree opponents, three finishes. The one who took Parreira furthest still had more than'
+                ' two minutes left in the second round when the fight ended.'
+            ),
+            'reader_links': [
+                ['Official CAMO results',
+                 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr'],
+                ['Parreira’s CAMO fight history',
+                 'https://camomma.org/fighters/07f512e7-241f-4e6d-b4cc-761f9ba750d0'],
+            ],
+        },
+        'battle-at-the-hive-5-results-scharf-phillips-stepanyan': {
+            'published_at': '2026-12-12T07:15:55+00:00',
+            'published_on': '2026-12-11',
+            'type': 'Event recap',
+            'title': 'Five TKOs and a Split Decision at Battle at the Hive 5',
+            'summary': (
+                'Colin Phillips and Preston Scharf finished in under 40 seconds, Hakob Stepanyan edged'
+                ' Logan Dias, and Josiah Sandoval stayed unbeaten on the Sacramento card.'
+            ),
+            'body': (
+                'The fastest two finishes at Battle at the Hive 5 were four seconds apart. Colin Phillips'
+                ' stopped Adrian Gonzalez Madrigal at 0:35 of Round 1 at the Hornets Nest. Two bouts'
+                ' earlier, Preston Scharf stopped Ciaran Kemptner at 0:39. They accounted for two of the'
+                ' five TKOs CAMO recorded on the Dec. 11 card at Sacramento State.'
+                '\n\nMichael Peretti beat Carson Lutz by TKO at 1:21 of Round 1, and Niko Perez stopped'
+                ' Viktor Oliver at 1:46 of the first. John Parreira supplied the fifth stoppage in the'
+                ' final bout, beating Daniel Stonefield by TKO at 0:45 of Round 2.'
+                '\n\nThe closest scorecard result came at 135 pounds. Hakob Stepanyan beat Logan Dias by'
+                ' split decision after three three-minute rounds. In the next bout, Sacramento’s Josiah'
+                ' Sandoval beat Jared Hunter by unanimous decision. CAMO lists Sandoval at 2–0.'
+                '\n\nThree more bouts ended in unanimous decisions. Ryan Harwell defeated Jayden Allanach,'
+                ' Andre Huddleston defeated Ali Hashimi, and Jacob Davis defeated Ty Crisp. All three went'
+                ' to 2:00 of Round 3.'
+            ),
+            'reader_links': [
+                ['Official CAMO results',
+                 'https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr'],
+                ['All 10 results on Hotdog Fighting',
+                 'https://hotdogfighting.com/regional/events/battle-at-the-hive-5#bout-card-heading'],
+            ],
+        },
         'stepanyan-dias-battle-at-the-hive-5': {
             'published_at': '2026-12-10T22:50:32+00:00',
             'published_on': '2026-12-10',
@@ -4205,7 +4288,7 @@ def event_bout_lineup(event, official):
             details += ' · Club title'
         curated.append(dict(number=number, red=red, blue=blue, details=details,
                             anchor=f'bout-{number}', story_slug=story_slug))
-    if not official and 'archived_lineup' in event:
+    if 'archived_lineup' in event and (event.get('lineup_final') or not official):
         official = event['archived_lineup']
     if official is None:
         return curated
