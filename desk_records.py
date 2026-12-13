@@ -2,12 +2,13 @@
 
 from datetime import datetime, timezone
 import json
+from time import time
 
 from flask import abort, g, redirect, render_template, request, url_for
 
 from amateur_events import PACIFIC, regional_event
 from interview_storage import STANDALONE_SLUG
-from nationwide_store import STATES
+from nationwide_store import OUTREACH_FOLLOW_UP_SECONDS, STATES
 from regional_editorial import publication_time, published_catalog
 
 
@@ -17,6 +18,32 @@ TABS = {'events': ('Events', 'Event', 'Date', 'Venue'),
         'coverage': ('Coverage', 'Article', 'Published', 'Type')}
 PAGE_SIZE = 30
 RECORD_ENDPOINTS = {tab: 'desk_' + tab for tab in TABS}
+OUTREACH_STAGES = ('Follow-up due', 'Ready', 'Claimed', 'Awaiting reply', 'Replied', 'Archived')
+NEEDS_CONTACT = 'Needs contact'
+
+
+def outreach_rows(store, now, slug=None):
+    if not store:
+        return []
+    today = datetime.fromtimestamp(now, PACIFIC).date().isoformat()
+    rows = []
+    for key, email, payload, claimed, sent, replied, note, followed_up in store.outreach_records(slug):
+        card = json.loads(payload)
+        active = card.get('calendar_visible', True) and card['date'] >= today
+        if replied:
+            stage = 'Replied'
+        elif not active:
+            stage = 'Archived'
+        elif sent:
+            stage = 'Follow-up due' if now - (followed_up or sent) >= OUTREACH_FOLLOW_UP_SECONDS else 'Awaiting reply'
+        else:
+            stage = 'Claimed' if claimed else 'Ready'
+        rows.append(dict(slug=key, email=email, title=card['name'], date=card['date'],
+                         state=card['state'], stage=stage, active=active, sent=sent, replied=replied,
+                         note=note or '', followed_up=followed_up,
+                         due_date=datetime.fromtimestamp((followed_up or sent) + OUTREACH_FOLLOW_UP_SECONDS,
+                                                         PACIFIC).date().isoformat() if sent else ''))
+    return sorted(rows, key=lambda row: (OUTREACH_STAGES.index(row['stage']), row['date'], row['title']))
 
 
 def preload_cards(nationwide):
@@ -56,7 +83,7 @@ def promoter_records(outreach):
         yield dict(title=email, state=state, context=f"{len(history)} event{'s' if len(history) != 1 else ''}",
                    search=' '.join(entry[0] for entry in history),
                    date=datetime.fromtimestamp(latest, PACIFIC).date().isoformat() if latest else '',
-                   status=f'{replied} replied · {sent} sent', url=url_for('desk_outreach', state=state, q=email))
+                   status=f'{replied} replied · {sent} sent', url=url_for('desk_events', state=state, q=email))
 
 
 def promoter_directory(app, nationwide, get_cards, state, missing_only):
@@ -134,10 +161,20 @@ def register_records_desk(app, owner_signed_in, get_cards, get_interviews):
         contact_view = request.args.get('contacts', '') if tab == 'promoters' else ''
         contact_view = 'missing' if contact_view == 'missing' else ''
         contact_coverage = None
+        stage = request.args.get('stage', '') if tab == 'events' else ''
         if tab != 'promoters':
             preload_cards(nationwide)
         if tab == 'events':
-            records = event_records(app, get_cards())
+            contacts = {row['slug']: row for row in outreach_rows(nationwide, int(time()))}
+            slugs = dict.fromkeys([*get_cards(), *g.get('nationwide_cards', {})])
+            records = []
+            for row in event_records(app, slugs):
+                contact = contacts.get(row['slug'])
+                row['outreach'] = contact
+                row['stage'] = contact['stage'] if contact else (
+                    NEEDS_CONTACT if row['status'] == 'Upcoming' else '')
+                row['search'] = contact['email'] if contact else ''
+                records.append(row)
         elif tab == 'promoters':
             records, contact_coverage = promoter_directory(app, nationwide, get_cards, state, bool(contact_view))
         elif tab == 'interviews':
@@ -168,6 +205,7 @@ def register_records_desk(app, owner_signed_in, get_cards, get_interviews):
             row for row in rows
             if (not state or row['state'] == state) and (not status or row['status'] == status)
             and (not sport or row.get('sport') == sport)
+            and (not stage or row['stage'] == stage)
             and query.casefold() in ' '.join((row['title'], row['context'], row.get('search', ''), names.get(row['state'], ''),
                                             row.get('sport', ''), row['date'], row['status'])).casefold()
         ]
@@ -177,6 +215,7 @@ def register_records_desk(app, owner_signed_in, get_cards, get_interviews):
                                rows=matches[start:start + PAGE_SIZE], total=len(matches),
                                names=names, states=available_states, statuses=statuses,
                                state=state, status=status, sport=sport, sports=sports, query=query, page=page,
+                               stage=stage, outreach_stages=(*OUTREACH_STAGES[:-1], NEEDS_CONTACT, OUTREACH_STAGES[-1]),
                                contact_view=contact_view, contact_coverage=contact_coverage,
                                endpoint=RECORD_ENDPOINTS[tab],
                                has_next=start + PAGE_SIZE < len(matches), outreach_enabled=bool(nationwide))

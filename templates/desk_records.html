@@ -1,7 +1,7 @@
 <section class="desk-ed" aria-labelledby="records-title">
     <header class="desk-ed-header work-heading">
         <div><h1 id="records-title">{{ tabs[tab][0] }}</h1>
-            <p>{{ {'events':'Find a card and open its workspace. Upcoming cards are shown soonest first.',
+            <p>{{ {'events':'Browse Regional cards and manage promoter outreach. Upcoming cards are shown soonest first.',
                    'promoters':'Find saved promoter emails by state or event. Check which upcoming cards still need an email.',
                    'interviews':'Find invites and drafts across cards. Open a participant’s workspace to manage the interview.',
                    'coverage':'Find live articles across Regional and see which are on the National Spotlight.'}[tab] }}</p>
@@ -31,8 +31,11 @@
                 {% if sports %}<label>Sport <select name="sport"><option value="">All sports</option>
                     {% for option in sports %}<option{% if sport == option %} selected{% endif %}>{{ option }}</option>{% endfor %}
                 </select></label>{% endif %}
+                {% if tab == 'events' %}<label>Outreach <select name="stage"><option value="">All outreach stages</option>
+                    {% for option in outreach_stages %}<option{% if stage == option %} selected{% endif %}>{{ option }}</option>{% endfor %}
+                </select></label>{% endif %}
                 <button class="work-button work-button-gold">Filter</button>
-                {% if state or status or sport or query %}<a class="work-button" href="{{ url_for(endpoint, contacts=contact_view or none) }}">Clear filters</a>{% endif %}
+                {% if state or status or sport or stage or query %}<a class="work-button" href="{{ url_for(endpoint, contacts=contact_view or none) }}">Clear filters</a>{% endif %}
             </form>
             <p class="desk-ed-meta">{{ total }} {% if contact_view %}{{ 'card' if total == 1 else 'cards' }}{% else %}{{ 'record' if total == 1 else 'records' }}{% endif %}</p>
         </div>
@@ -41,7 +44,22 @@
             <thead><tr><th scope="col">{{ 'Event' if contact_view else tabs[tab][1] }}</th><th scope="col">State</th><th scope="col">{{ 'Date' if contact_view else tabs[tab][2] }}</th><th scope="col">{{ 'Venue' if contact_view else tabs[tab][3] }}</th><th scope="col">Status</th></tr></thead>
             <tbody>
                 {% for row in rows %}
-                <tr><th scope="row">{% if row.url %}<a href="{{ row.url }}">{{ row.title }}</a>{% else %}{{ row.title }}{% endif %}{% if row.sport or row.label %}<span class="work-row-meta">{{ row.label or row.sport|upper }}</span>{% endif %}</th><td>{{ names.get(row.state, row.state|upper) or '—' }}</td><td>{% if row.date %}<time datetime="{{ row.date }}">{{ row.date }}</time>{% else %}—{% endif %}</td><td>{{ row.context }}</td><td>{{ row.status }}</td></tr>
+                <tr>
+                    <th scope="row">
+                        {% if row.url %}<a href="{{ row.url }}">{{ row.title }}</a>{% else %}{{ row.title }}{% endif %}
+                        {% if row.sport or row.label %}<span class="work-row-meta">{{ row.label or row.sport|upper }}</span>{% endif %}
+                        {% if row.outreach %}<span class="work-row-meta">{{ row.outreach.email }}</span>{% endif %}
+                    </th>
+                    <td>{{ names.get(row.state, row.state|upper) or '—' }}</td>
+                    <td>{% if row.date %}<time datetime="{{ row.date }}">{{ row.date }}</time>{% else %}—{% endif %}</td>
+                    <td>{{ row.context }}</td>
+                    <td>{{ row.status }}
+                        {% if row.outreach %}
+                        <span class="work-row-meta"><a class="work-badge" href="{{ url_for('desk_outreach_contact', slug=row.slug) }}" aria-label="Outreach for {{ row.title }} · {{ row.stage }}"{% if row.stage == 'Follow-up due' %} data-urgent{% endif %}>{{ row.stage }}</a></span>
+                        {% if row.stage == 'Awaiting reply' %}<span class="work-row-meta">Follow up {{ row.outreach.due_date }}</span>{% endif %}
+                        {% elif row.stage %}<span class="work-row-meta">{{ row.stage }}</span>{% endif %}
+                    </td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -50,9 +68,9 @@
         {% endif %}
         {% if page > 1 or has_next %}
         <nav class="desk-ed-pagination" aria-label="Records pages">
-            {% if page > 1 %}<a href="{{ url_for(endpoint, state=state, status=status, sport=sport, q=query, contacts=contact_view or none, page=page-1) }}">Previous</a>{% endif %}
+            {% if page > 1 %}<a href="{{ url_for(endpoint, state=state, status=status, sport=sport, stage=stage or none, q=query, contacts=contact_view or none, page=page-1) }}">Previous</a>{% endif %}
             <span>Page {{ page }}</span>
-            {% if has_next %}<a href="{{ url_for(endpoint, state=state, status=status, sport=sport, q=query, contacts=contact_view or none, page=page+1) }}">Next</a>{% endif %}
+            {% if has_next %}<a href="{{ url_for(endpoint, state=state, status=status, sport=sport, stage=stage or none, q=query, contacts=contact_view or none, page=page+1) }}">Next</a>{% endif %}
         </nav>
         {% endif %}
     </section>

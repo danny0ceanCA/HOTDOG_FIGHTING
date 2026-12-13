@@ -50,8 +50,7 @@
                 <p class="ld-nav-label">Regional operations</p>
                 {% for endpoint, label, symbol, active in [
                     ('interview_desk','Overview','grid',view == 'workspace'),
-                    ('desk_outreach','Outreach','pulse',view in ('outreach','contact')),
-                    ('desk_events','Events','calendar',(view == 'records' and tab == 'events') or view == 'desk'),
+                    ('desk_events','Events','calendar',(view == 'records' and tab == 'events') or view in ('desk','contact')),
                     ('desk_fighters','Fighters','roster',view in ('fighters','fighter_outreach')),
                     ('desk_assignments','Brief assignments','file',view == 'assignments'),
                     ('desk_promoters','Promoters','roster',view == 'records' and tab == 'promoters'),
@@ -250,7 +249,7 @@
         {% elif view == 'assignments' %}{% include 'desk_assignments.html' %}
         {% elif view == 'fighter_outreach' %}{% include 'desk_fighter_outreach.html' %}
         {% elif view == 'workspace' %}{% include 'desk_workspace.html' %}
-        {% elif view in ('outreach','contact') %}{% include 'desk_outreach.html' %}
+        {% elif view == 'contact' %}{% include 'desk_outreach.html' %}
         {% elif view == 'comments' %}{% include 'desk_comments.html' %}{% endif %}
     </main>
 </div>

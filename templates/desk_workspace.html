@@ -7,21 +7,20 @@
         </div>
         <div class="work-actions">
             <a class="work-button work-button-gold" href="{{ url_for('desk_fighters') }}">Find fighters <span aria-hidden="true">→</span></a>
-            <a class="work-button" href="{{ url_for('desk_outreach') }}">Promoter outreach</a>
             <a class="work-button" href="{{ url_for('desk_events', status='Upcoming') }}">Browse upcoming events</a>
         </div>
     </header>
     <div class="work-metrics" aria-label="Regional totals">
         <a href="{{ url_for('desk_events', status='Upcoming') }}"><span>Upcoming cards</span><strong>{{ upcoming }}</strong><small>{{ events }} total events · {{ states }} active {{ 'state' if states == 1 else 'states' }}</small></a>
         <a href="{{ url_for('desk_promoters') }}"><span>Promoter contacts</span><strong>{{ contacts if outreach_enabled else '—' }}</strong><small>{{ 'Unique email addresses' if outreach_enabled else 'Outreach data unavailable here' }}</small></a>
-        <a href="{{ url_for('desk_outreach', stage='Ready') }}"><span>Ready for outreach</span><strong>{{ totals.Ready if outreach_enabled else '—' }}</strong><small>Cards with a contact and no outreach yet</small></a>
-        <a href="{{ url_for('desk_outreach', stage='Follow-up due') }}"><span>Follow-ups due</span><strong>{{ totals['Follow-up due'] if outreach_enabled else '—' }}</strong><small>Upcoming cards awaiting a reply</small></a>
+        <a href="{{ url_for('desk_events', stage='Ready') }}"><span>Ready for outreach</span><strong>{{ totals.Ready if outreach_enabled else '—' }}</strong><small>Cards with a contact and no outreach yet</small></a>
+        <a href="{{ url_for('desk_events', stage='Follow-up due') }}"><span>Follow-ups due</span><strong>{{ totals['Follow-up due'] if outreach_enabled else '—' }}</strong><small>Upcoming cards awaiting a reply</small></a>
         <a href="{{ url_for('desk_interviews', status='Draft ready') }}"><span>Draft ready</span><strong>{{ interviews['Draft ready'] }}</strong><small>{{ interviews.Invited }} invited · {{ interviews['In progress'] }} in progress</small></a>
         <a href="{{ url_for('desk_coverage') }}"><span>Published stories</span><strong>{{ coverage }}</strong><small>Regional articles and interviews</small></a>
     </div>
     <div class="work-columns">
         <section class="work-panel" aria-labelledby="work-priority-title">
-            <header><h2 id="work-priority-title">Next outreach</h2><a href="{{ url_for('desk_outreach') }}">Full queue</a></header>
+            <header><h2 id="work-priority-title">Next outreach</h2><a href="{{ url_for('desk_events') }}">All events</a></header>
             {% if priorities %}
             <ul class="work-priorities">
                 {% for row in priorities %}
@@ -34,9 +33,9 @@
             {% else %}<p class="work-empty">{{ 'No cards currently need outreach or follow-up.' if outreach_enabled else 'This local desk has no connection to the live outreach database.' }}</p>{% endif %}
             {% if outreach_enabled %}
             <div class="work-panel-links">
-                <a href="{{ url_for('desk_outreach', stage='Claimed') }}">{{ totals.Claimed }} claimed</a>
-                <a href="{{ url_for('desk_outreach', stage='Awaiting reply') }}">{{ totals['Awaiting reply'] }} awaiting reply</a>
-                <a href="{{ url_for('desk_outreach', stage='Replied') }}">{{ totals.Replied }} replied</a>
+                <a href="{{ url_for('desk_events', stage='Claimed') }}">{{ totals.Claimed }} claimed</a>
+                <a href="{{ url_for('desk_events', stage='Awaiting reply') }}">{{ totals['Awaiting reply'] }} awaiting reply</a>
+                <a href="{{ url_for('desk_events', stage='Replied') }}">{{ totals.Replied }} replied</a>
             </div>
             {% endif %}
         </section>
@@ -61,7 +60,7 @@
                 <tr><th scope="row"><a href="{{ url_for('desk_events', state=state, status='Upcoming') }}">{{ names.get(state, state|upper) }}</a></th>
                     <td>{{ count }}</td>
                     <td>{% if outreach_enabled %}<a href="{{ url_for('desk_promoters', state=state) }}">{{ contacts }}</a>{% else %}—{% endif %}</td>
-                    <td>{% if outreach_enabled %}<a href="{{ url_for('desk_outreach', state=state, stage='Follow-up due') }}">{{ followups }}</a>{% else %}—{% endif %}</td></tr>
+                    <td>{% if outreach_enabled %}<a href="{{ url_for('desk_events', state=state, stage='Follow-up due') }}">{{ followups }}</a>{% else %}—{% endif %}</td></tr>
             {% endfor %}</tbody>
         </table>
         {% else %}<p class="work-empty">No upcoming cards in the calendar.</p>{% endif %}

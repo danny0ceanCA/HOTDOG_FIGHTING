@@ -74,12 +74,15 @@ class DeskRecordsTests(unittest.TestCase):
         self.assertEqual(self.client.get(route).status_code, 302)
         self.sign_in('Aiden', self.password)
         for path in ('/interview-desk', '/interview-desk/events', '/interview-desk/promoters',
-                     '/interview-desk/coverage', '/interview-desk/outreach'):
+                     '/interview-desk/coverage'):
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200, path)
             self.assertIn('no-store', response.headers['Cache-Control'])
         self.assertIn(b'promoter@example.org', self.client.get('/interview-desk/promoters?state=nv').data)
-        self.assertNotIn(b'Example Invitational', self.client.get('/interview-desk/outreach?state=ca').data)
+        legacy = self.client.get('/interview-desk/outreach?state=ca&stage=Ready')
+        self.assertEqual(legacy.status_code, 302)
+        self.assertEqual(legacy.location, '/interview-desk/events?state=ca&stage=Ready')
+        self.assertNotIn(b'Example Invitational', self.client.get(legacy.location).data)
         response = self.client.get(route)
         token = BeautifulSoup(response.data, 'html.parser').select_one('[name=csrf]')['value']
         self.assertIn(b'utm_campaign=regional_outreach', response.data)
@@ -117,7 +120,7 @@ class DeskRecordsTests(unittest.TestCase):
             response = self.client.get('/interview-desk/analytics')
         self.assertEqual(response.status_code, 200)
 
-    def test_outreach_lists_upcoming_cards_that_need_contacts(self):
+    def test_events_combines_calendar_records_with_outreach(self):
         self.sign_in('Aiden', self.password)
         store = NationwideStore(self.path.with_name('outreach.db'), sqlite=True)
         store.initialize()
@@ -132,18 +135,20 @@ class DeskRecordsTests(unittest.TestCase):
             'other-state': dict(event, name='Other State Card', state='wa'),
         }, int(time()))
         self.app.extensions['nationwide'] = store
-        route = '/interview-desk/outreach'
-        page = BeautifulSoup(self.client.get(route + '?state=nv').data, 'html.parser')
-        all_rows = page.select('.work-queue tbody tr')
-        rows = [row for row in all_rows if row.a.get_text(strip=True) in ('Ready Card', 'Missing Contact Card')]
-        self.assertEqual(len(rows), 2)
+        route = '/interview-desk/events'
+        page = BeautifulSoup(self.client.get(route + '?state=nv&status=Upcoming&sport=mma').data, 'html.parser')
+        all_rows = page.select('.desk-record-table tbody tr')
+        rows = {row.a.get_text(strip=True): row for row in all_rows}
         self.assertTrue({'Cancelled Card', 'Past Card', 'Other State Card'}.isdisjoint(
-            row.a.get_text(strip=True) for row in all_rows))
-        self.assertIn('Ready Card', rows[0].get_text())
-        self.assertEqual(rows[0].a['href'], route + '/ready')
-        self.assertIn('Missing Contact Card', rows[1].get_text())
-        self.assertIn('Needs contact', rows[1].get_text())
-        self.assertEqual(rows[1].a['href'], '/interview-desk/events/missing')
+            rows))
+        ready = rows['Ready Card']
+        missing = rows['Missing Contact Card']
+        self.assertEqual(ready.a['href'], route + '/ready')
+        self.assertEqual(ready.select_one('.work-badge')['href'], '/interview-desk/outreach/ready')
+        self.assertIn('promoter@example.org', ready.get_text())
+        self.assertIn('Needs contact', missing.get_text())
+        self.assertEqual(missing.a['href'], route + '/missing')
+        self.assertIsNone(page.select_one('.ld-workspace-nav a[href="/interview-desk/outreach"]'))
         filtered = self.client.get(route + '?stage=Needs+contact&state=nv&q=Missing')
         self.assertIn(b'Missing Contact Card', filtered.data)
         self.assertNotIn(b'Ready Card', filtered.data)

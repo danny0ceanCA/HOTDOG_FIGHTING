@@ -1,53 +1,6 @@
 <section class="desk-ed work-desk" aria-labelledby="outreach-title">
-    {% if view == 'outreach' %}
     <header class="desk-ed-header work-heading">
-        <div><h1 id="outreach-title">Outreach</h1><p>Browse upcoming Regional cards, find events that need a promoter contact, and track emails and replies.</p></div>
-    </header>
-    <nav class="work-stages" aria-label="Outreach stage">
-        <a href="{{ url_for('desk_outreach', state=state or none, q=query or none) }}"{% if not stage %} aria-current="page"{% endif %}>All <strong>{{ totals.values()|sum }}</strong></a>
-        {% for name in stages %}
-        <a href="{{ url_for('desk_outreach', stage=name, state=state or none, q=query or none) }}"{% if name == stage %} aria-current="page"{% endif %}>{{ name }} <strong>{{ totals[name] }}</strong></a>
-        {% endfor %}
-    </nav>
-    <section class="work-panel" aria-labelledby="outreach-list">
-        <header><h2 id="outreach-list">Promoter queue</h2><span>{{ total }} {{ 'card' if total == 1 else 'cards' }}</span></header>
-        <div class="desk-record-controls">
-            <form method="get" class="desk-record-filters">
-                {% if stage %}<input type="hidden" name="stage" value="{{ stage }}">{% endif %}
-                <label>Search <input type="search" name="q" value="{{ query }}" maxlength="150" placeholder="Event or contact"></label>
-                <label>State <select name="state"><option value="">All states</option>
-                    {% for code in states %}<option value="{{ code }}"{% if state == code %} selected{% endif %}>{{ names.get(code, code|upper) }}</option>{% endfor %}
-                </select></label>
-                <button class="work-button work-button-gold">Filter queue</button>
-                {% if query or state or stage %}<a class="work-button" href="{{ url_for('desk_outreach') }}">Clear filters</a>{% endif %}
-            </form>
-        </div>
-        {% if rows %}
-        <table class="work-table work-queue">
-            <thead><tr><th scope="col">Event &amp; contact</th><th scope="col">Event date</th><th scope="col">Status</th></tr></thead>
-            <tbody>{% for row in rows %}
-                <tr><th scope="row">
-                        {% if row.email %}<a href="{{ url_for('desk_outreach_contact', slug=row.slug) }}">{{ row.title }}</a>
-                        {% else %}<a href="{{ row.url }}">{{ row.title }}</a>{% endif %}
-                        <span class="work-row-meta">{{ names.get(row.state, row.state|upper) }} · {{ row.email or 'No promoter email on file' }}</span></th>
-                    <td><time datetime="{{ row.date }}">{{ row.date }}</time></td>
-                    <td><span class="work-badge"{% if row.stage == 'Follow-up due' %} data-urgent{% endif %}>{{ row.stage }}</span>
-                        {% if row.stage == 'Awaiting reply' %}<span class="work-row-meta">Follow up {{ row.due_date }}</span>{% endif %}</td>
-                </tr>
-            {% endfor %}</tbody>
-        </table>
-        {% else %}<p class="work-empty">No cards match these filters.</p>{% endif %}
-        {% if page > 1 or has_next %}
-        <nav class="desk-ed-pagination" aria-label="Outreach pages">
-            {% if page > 1 %}<a href="{{ url_for('desk_outreach', stage=stage, state=state, q=query, page=page-1) }}">Previous</a>{% endif %}
-            <span>Page {{ page }}</span>
-            {% if has_next %}<a href="{{ url_for('desk_outreach', stage=stage, state=state, q=query, page=page+1) }}">Next</a>{% endif %}
-        </nav>
-        {% endif %}
-    </section>
-    {% else %}
-    <header class="desk-ed-header work-heading">
-        <div><p><a href="{{ url_for('desk_outreach') }}">← Outreach queue</a></p>
+        <div><p><a href="{{ url_for('desk_events') }}">← Events</a></p>
             <h1 id="outreach-title">{{ contact.title }}</h1>
             <p>{{ names.get(contact.state, contact.state|upper) }} · <time datetime="{{ contact.date }}">{{ contact.date }}</time></p></div>
         <a class="work-button" href="{{ url_for('desk_event_workspace', event_slug=contact.slug) }}">Open event workspace</a>
@@ -94,5 +47,4 @@
             </div>
         </section>
     </div>
-    {% endif %}
 </section>
