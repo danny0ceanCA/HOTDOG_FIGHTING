@@ -41,6 +41,7 @@ from desk_records import register_records_desk
 from desk_outreach import register_outreach_desk
 from desk_fighters import register_fighters_desk
 from fighter_brief_api import register_fighter_brief_api
+from nationwide_store import DISCOVERY_DAYS, EDITORIAL_DAYS, OUTREACH_LEAD_DAYS, verified_lineup
 from fighter_outreach_store import FighterOutreachStore
 from regional_editorial import public_articles, register_local_editorial
 from regional_spotlight import register_spotlight_desk
@@ -397,6 +398,38 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     register_records_desk(app, owner_signed_in, get_cards, get_interviews)
     workspace_overview = register_outreach_desk(app, owner_signed_in, get_cards, get_interviews)
 
+    @app.get('/interview-desk/assignments')
+    def desk_assignments():
+        require_owner()
+        today = datetime.now(PACIFIC).date()
+        leads = []
+        nationwide = app.extensions.get('nationwide')
+        if nationwide:
+            with nationwide.transaction() as db:
+                rows = db('''SELECT c.slug,c.payload,c.status,d.first_seen,o.email IS NOT NULL,
+                                    c.story IS NOT NULL, l.lineup,c.state,c.sport
+                             FROM nationwide_cards c
+                             LEFT JOIN nationwide_discovered d ON d.slug=c.slug
+                             LEFT JOIN nationwide_outreach o ON o.slug=c.slug
+                             LEFT JOIN nationwide_lineups l ON l.slug=c.slug AND l.fingerprint=c.fingerprint
+                             WHERE c.day BETWEEN ? AND ? AND c.status!='cancelled'
+                             ORDER BY c.day,c.state,c.slug''',
+                          ((today + timedelta(days=OUTREACH_LEAD_DAYS)).isoformat(),
+                           (today + timedelta(days=DISCOVERY_DAYS)).isoformat())).fetchall()
+            for slug, raw, status, found, contact, published, lineup, state, sport in rows:
+                card = json.loads(raw)
+                if not card.get('calendar_visible', True):
+                    continue
+                days = (datetime.fromisoformat(card['date']).date() - today).days
+                leads.append(dict(slug=slug, title=card['name'], state=state, sport=sport, days=days,
+                                  day=card['date'], new=bool(found and found >= time() - 86400),
+                                  contact=contact, covered=published or status == 'covered',
+                                  bouts=len(verified_lineup(lineup, state, sport)) if lineup else 0))
+        return render_template('local_desk.html', view='assignments', totals=store().brief_assignment_totals(),
+                               outreach=[row for row in leads if row['days'] <= EDITORIAL_DAYS],
+                               advance=[row for row in leads if row['days'] > EDITORIAL_DAYS],
+                               connected=bool(nationwide))
+
     @app.get('/interview-desk/nationwide')
     def nationwide_status():
         require_owner()
@@ -407,17 +440,23 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         with nationwide.transaction() as db:
             counts = db('''SELECT state,sport,status,COUNT(*) FROM nationwide_cards
                 WHERE day>=? AND day<=? GROUP BY state,sport,status ORDER BY state,sport,status''',
-                (today.isoformat(), (today + timedelta(days=60)).isoformat())).fetchall()
+                (today.isoformat(), (today + timedelta(days=DISCOVERY_DAYS)).isoformat())).fetchall()
+            last_scan = db('''SELECT started,finished,sources,failed FROM nationwide_scan_runs
+                              ORDER BY started DESC LIMIT 1''').fetchone()
+            retries = db('SELECT COUNT(*) FROM nationwide_scan_retries').fetchone()[0]
             usage = db('SELECT month,reserved FROM nationwide_api_budget ORDER BY month DESC LIMIT 1').fetchone()
             outreach = db('''SELECT COUNT(*),COUNT(claimed),COUNT(sent) FROM nationwide_outreach''').fetchone()
         scans = [(source, datetime.fromtimestamp(checked, timezone.utc), status, count)
-                 for source, checked, status, count in nationwide.scans()]
+                 for source, checked, status, count in nationwide.scans()
+                 if not last_scan or checked >= last_scan[0] or source.endswith(': MMA web search')]
         state_counts = {code: {'mma': 0, 'boxing': 0} for code in app.jinja_env.globals['regional_state_names']}
         for state, sport, status, count in counts:
             if status != 'cancelled':
                 state_counts[state][sport] += count
         return render_template('nationwide_status.html', scans=scans, counts=counts, usage=usage,
-                               state_counts=state_counts, outreach=outreach)
+                               state_counts=state_counts, outreach=outreach, retries=retries,
+                               last_scan=last_scan, horizon=DISCOVERY_DAYS,
+                               scanned_at=datetime.fromtimestamp(last_scan[1], PACIFIC) if last_scan else None)
 
     @app.get('/interview-desk/<slug>/share-kit/<key>')
     def interview_share_kit(slug, key):
@@ -726,6 +765,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                entries=entries, previous_articles=previous_articles, used=used,
                                limit=limits['slots'], batch=batch,
                                matched_brief_count=len(briefs), brief_records=briefs, fighter_numbers=numbers,
+                               contributors=store().brief_contributors(slug),
                                promoters=promoters, promoter_number=PROMOTER_NUMBER,
                                demos=demos, demo_number=DEMO_NUMBER,
                                demo_open_label=lambda value: time_label(recorded_time(value)),

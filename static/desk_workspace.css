@@ -1,4 +1,14 @@
 .work-desk { display: grid; gap: 22px; }
+.ld-view-assignments .work-desk, .ld-view-assignments .work-panel { min-width: 0; }
+.assignment-prompt summary { cursor: pointer; font-weight: 700; }
+.assignment-prompt textarea { width: 100%; margin-top: 12px; resize: vertical; font: inherit; }
+.assignment-list { overflow: auto; max-height: 32rem; }
+.assignment-list .work-table { min-width: 590px; }
+.assignment-list small { display: block; margin-top: 3px; font-weight: 500; }
+.ld-view-assignments .work-audience { overflow-wrap: anywhere; }
+.ld-view-assignments .work-hero .work-actions { max-width: 27rem; }
+.ld-view-assignments .work-hero button[hidden] { display: none; }
+.ld-view-assignments .work-hero #dot-copy-status { font-size: .9rem; }
 .work-hero {
     display: flex;
     flex-wrap: wrap;

@@ -78,6 +78,7 @@ Private interview link: {{ interview_invite_url(slug, number, item) }}
                         <h3>Research brief</h3>
                         {% if config.REGIONAL_RESEARCH_CONTROLS %}<a class="dr-record-link" href="{{ url_for('desk_fighter_brief',slug=slug,number=row.number,fighter=row.fighter,opponent=row.opponent) }}">{{ 'Edit brief' if row.brief else 'Add brief' }}</a>{% endif %}
                         {% if row.brief %}
+                        {% if contributors.get(row.fighter) %}<p class="dr-verification">Submitted by {{ contributors[row.fighter] }}</p>{% endif %}
                         {% if row.verified_on %}<p class="dr-verification">Checked <time datetime="{{ row.verified_on.isoformat() }}">{{ row.verified_on.strftime('%b %d, %Y') }}</time></p>{% endif %}
                         {% for paragraph in row.brief.split('\n\n') if paragraph.strip() %}
                         {% if paragraph.startswith('Interview leads:\n') %}

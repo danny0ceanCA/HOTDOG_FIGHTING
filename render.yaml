@@ -4,7 +4,7 @@ services:
     runtime: python
     region: oregon
     plan: 0.5c-512mb
-    schedule: '0 14 * * 1'
+    schedule: '0 14 * * *'
     buildCommand: pip install -r requirements.txt
     startCommand: python nationwide.py scan
     envVars:

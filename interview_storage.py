@@ -9,12 +9,14 @@ import json
 import os
 from pathlib import Path
 from secrets import token_urlsafe
-from threading import Lock
+import sqlite3
+from threading import RLock
 from unicodedata import normalize
 from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.types.json import Jsonb
+from brief_assignments import BriefAssignments, initialize_assignments
 from regional_corners import verified_corner
 
 STANDALONE_SLUG = 'standalone'
@@ -199,11 +201,13 @@ class InterviewStore:
                    for fighter, brief in event.get('fighter_briefs', {}).items() if fighter in self._opponents[slug]}
             for slug, event in events.items()
         }
-        self._lock = Lock()
+        self._lock = RLock()
+        self._assignment_db = None
         if not database_url:
             return
         with self._connect() as conn:
             conn.execute("SELECT pg_advisory_xact_lock(hashtextextended('hotdog-interview-schema', 0))")
+            initialize_assignments(conn)
             conn.execute('''CREATE TABLE IF NOT EXISTS amateur_fighter_briefs (
                 event_slug text NOT NULL,
                 fighter text NOT NULL,
@@ -356,33 +360,76 @@ class InterviewStore:
                      previous.text, previous.verified_on))
             return result.rowcount == 1
 
-    def submit_missing_briefs(self, slug, updates, previous):
+    @contextmanager
+    def _assignments(self, *, write=False):
+        if self.database_url:
+            with self._connect() as conn:
+                if write:
+                    # Serialize just the reservation / save step across web processes.
+                    conn.execute("SELECT pg_advisory_xact_lock(hashtextextended('hotdog-brief-assignments', 0))")
+                yield BriefAssignments(conn, postgres=True)
+            return
+        with self._lock:
+            if self._assignment_db is None:
+                self._assignment_db = sqlite3.connect(':memory:', check_same_thread=False)
+                initialize_assignments(self._assignment_db)
+            with self._assignment_db as conn:
+                yield BriefAssignments(conn)
+
+    def claim_briefs(self, cards, contributor, limit):
+        with self._assignments(write=True) as assignments:
+            # Recheck after acquiring the lock so an intervening submit cannot be assigned again.
+            saved = self.desk_briefs([card['event'] for card in cards])
+            return assignments.claim(cards, contributor, limit, saved)
+
+    def release_briefs(self, contributor, claim_id, defer_hours):
+        with self._assignments(write=True) as assignments:
+            return assignments.release(contributor, claim_id, defer_hours)
+
+    def brief_contributors(self, slug):
+        current = self.stored_briefs(slug)
+        with self._assignments() as assignments:
+            return {fighter: contributor for fighter, opponent, contributor in assignments.execute(
+                """SELECT fighter, opponent, contributor FROM fighter_brief_assignments
+                   WHERE event_slug=? AND status='submitted'""", (slug,))
+                if fighter in current and current[fighter].opponent == opponent}
+
+    def brief_assignment_totals(self):
+        with self._assignments() as assignments:
+            return assignments.totals()
+
+    def submit_missing_briefs(self, slug, updates, previous, *, contributor, claim_id=None):
         """Atomically apply a batch only where the previously read brief still matches."""
-        if not self.database_url:
-            with self._lock:
-                existing = self._briefs.setdefault(slug, {})
-                saved = {fighter: brief for fighter, brief in updates.items()
-                         if existing.get(fighter) == previous.get(fighter)}
-                existing.update(saved)
-                return list(saved)
-        with self._connect() as conn:
-            saved = []
-            for fighter, brief in sorted(updates.items()):
-                snapshot = previous.get(fighter)
-                if snapshot is None:
-                    row = conn.execute('''INSERT INTO amateur_fighter_briefs
-                        (event_slug, fighter, opponent, brief, verified_on) VALUES (%s, %s, %s, %s, %s)
-                        ON CONFLICT (event_slug, fighter) DO NOTHING RETURNING fighter''',
-                        (slug, fighter, brief.opponent, brief.text, brief.verified_on)).fetchone()
-                else:
-                    row = conn.execute('''UPDATE amateur_fighter_briefs SET opponent=%s, brief=%s, verified_on=%s
-                        WHERE event_slug=%s AND fighter=%s AND opponent=%s AND brief=%s
-                        AND verified_on IS NOT DISTINCT FROM %s RETURNING fighter''',
-                        (brief.opponent, brief.text, brief.verified_on, slug, fighter,
-                         snapshot.opponent, snapshot.text, snapshot.verified_on)).fetchone()
-                if row:
-                    saved.append(row[0])
+        with self._assignments(write=True) as assignments:
+            pending = assignments.permitted(slug, updates, contributor, claim_id)
+            saved = self._write_missing_briefs(assignments.conn, slug, pending, previous)
+            assignments.record(slug, saved, pending, contributor, claim_id)
             return saved
+
+    def _write_missing_briefs(self, conn, slug, updates, previous):
+        if not self.database_url:
+            existing = self._briefs.setdefault(slug, {})
+            saved = {fighter: brief for fighter, brief in updates.items()
+                     if existing.get(fighter) == previous.get(fighter)}
+            existing.update(saved)
+            return list(saved)
+        saved = []
+        for fighter, brief in sorted(updates.items()):
+            snapshot = previous.get(fighter)
+            if snapshot is None:
+                row = conn.execute('''INSERT INTO amateur_fighter_briefs
+                    (event_slug, fighter, opponent, brief, verified_on) VALUES (%s, %s, %s, %s, %s)
+                    ON CONFLICT (event_slug, fighter) DO NOTHING RETURNING fighter''',
+                    (slug, fighter, brief.opponent, brief.text, brief.verified_on)).fetchone()
+            else:
+                row = conn.execute('''UPDATE amateur_fighter_briefs SET opponent=%s, brief=%s, verified_on=%s
+                    WHERE event_slug=%s AND fighter=%s AND opponent=%s AND brief=%s
+                    AND verified_on IS NOT DISTINCT FROM %s RETURNING fighter''',
+                    (brief.opponent, brief.text, brief.verified_on, slug, fighter,
+                     snapshot.opponent, snapshot.text, snapshot.verified_on)).fetchone()
+            if row:
+                saved.append(row[0])
+        return saved
 
     def due_voice_sessions(self, now, limit=24):
         """Only new, confirmed sessions have a durable provider cutoff."""

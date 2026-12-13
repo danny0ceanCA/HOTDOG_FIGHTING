@@ -6,7 +6,7 @@
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='flying-frank.png') }}">
     {% set page_labels = {'desk':'Event workspace','workspace':'Overview','outreach':'Outreach','contact':'Promoter outreach','fighters':'Fighters','fighter_outreach':'Fighter outreach','desk_empty':'Interview desk','review':'Review interview','comments':'Regional comments','login':'Sign in',
         'standalone':'Standalone interviews','lineup':'Bout lineup','card_details':'Event details','articles':'Article desk','article_edit':'Article editor',
-        'research':'Fighter research','brief':'Edit fighter brief','operations':'Desk operations','analytics':'Analytics',
+        'research':'Fighter research','assignments':'Brief assignments','brief':'Edit fighter brief','operations':'Desk operations','analytics':'Analytics',
         'spotlight':'National Spotlight','records': {'events':'Events','promoters':'Promoters','interviews':'Interviews','coverage':'Coverage'}.get(tab, 'Regional records')} %}
     <title>{{ 'Interview desk' if view == 'desk' else page_labels[view] }} | Hotdog Fighting</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='local_desk.css') }}">
@@ -16,7 +16,7 @@
     {% else %}
     <link rel="stylesheet" href="{{ url_for('static', filename='desk_secondary.css') }}">
     {% endif %}
-    {% if view in ('research','brief') %}
+    {% if view in ('research','brief','assignments') %}
     <link rel="stylesheet" href="{{ url_for('static',filename='owner_research.css') }}">
     <script defer src="{{ url_for('static',filename='owner_research.js') }}"></script>
     {% endif %}
@@ -53,6 +53,7 @@
                     ('desk_outreach','Outreach','pulse',view in ('outreach','contact')),
                     ('desk_events','Events','calendar',(view == 'records' and tab == 'events') or view == 'desk'),
                     ('desk_fighters','Fighters','roster',view in ('fighters','fighter_outreach')),
+                    ('desk_assignments','Brief assignments','file',view == 'assignments'),
                     ('desk_promoters','Promoters','roster',view == 'records' and tab == 'promoters'),
                     ('desk_interviews','Interviews','mic',view == 'records' and tab == 'interviews'),
                     ('desk_coverage','Coverage','print',view == 'records' and tab == 'coverage'),
@@ -246,6 +247,7 @@
         {% elif view == 'spotlight' %}{% include 'desk_spotlight.html' %}
         {% elif view == 'records' %}{% include 'desk_records.html' %}
         {% elif view == 'fighters' %}{% include 'desk_fighters.html' %}
+        {% elif view == 'assignments' %}{% include 'desk_assignments.html' %}
         {% elif view == 'fighter_outreach' %}{% include 'desk_fighter_outreach.html' %}
         {% elif view == 'workspace' %}{% include 'desk_workspace.html' %}
         {% elif view in ('outreach','contact') %}{% include 'desk_outreach.html' %}

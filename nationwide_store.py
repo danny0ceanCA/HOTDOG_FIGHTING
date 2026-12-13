@@ -15,6 +15,9 @@ STATES = dict(zip(
     strict=True,
 ))
 GAP_STATES = frozenset('ct de hi il ky me mi nh nm nc ri sd wy'.split())
+DISCOVERY_DAYS = 90
+EDITORIAL_DAYS = 40
+OUTREACH_LEAD_DAYS = 7
 MMA_LINEUP_EVIDENCE_VERSION = 2
 OUTREACH_FOLLOW_UP_SECONDS = 3 * 24 * 60 * 60
 
@@ -34,9 +37,17 @@ def worker_article(event_slug, story_slug, raw_story):
 
 
 class NationwideStore:
-    def __init__(self, database, *, sqlite=False):
+    def __init__(self, database, *, sqlite=False, reuse_connection=False):
         self.database = database
         self.sqlite = sqlite
+        # Only the single-threaded editorial loop owns a persistent connection.
+        self._reuse_connection = reuse_connection
+        self._connection = None
+
+    def close(self):
+        if self._connection is not None:
+            self._connection.close()
+            self._connection = None
 
     @contextmanager
     def transaction(self, *, write=False):
@@ -45,6 +56,15 @@ class NationwideStore:
                 if write:
                     conn.execute('BEGIN IMMEDIATE')
                 yield conn.execute
+        elif self._reuse_connection:
+            if self._connection is None or self._connection.closed:
+                self._connection = psycopg.connect(self.database, connect_timeout=5, autocommit=True)
+            try:
+                with self._connection.transaction():
+                    yield lambda query, params=(): self._connection.execute(query.replace('?', '%s'), params)
+            except psycopg.Error:
+                self.close()
+                raise
         else:
             with psycopg.connect(self.database, connect_timeout=5) as conn:
                 yield lambda query, params=(): conn.execute(query.replace('?', '%s'), params)
@@ -55,6 +75,13 @@ class NationwideStore:
                 db("SELECT pg_advisory_xact_lock(172840911)")
             db('''CREATE TABLE IF NOT EXISTS nationwide_scans (
                 source TEXT PRIMARY KEY, checked BIGINT NOT NULL, status TEXT NOT NULL, count INTEGER)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_scan_retries (
+                source TEXT PRIMARY KEY, attempts INTEGER NOT NULL, retry_at BIGINT NOT NULL)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_scan_runs (
+                started BIGINT PRIMARY KEY, finished BIGINT NOT NULL, sources INTEGER NOT NULL,
+                failed INTEGER NOT NULL)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_discovered (
+                slug TEXT PRIMARY KEY, first_seen BIGINT NOT NULL)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_cards (
                 slug TEXT PRIMARY KEY, state TEXT NOT NULL, sport TEXT NOT NULL, day TEXT NOT NULL,
                 payload TEXT NOT NULL, fingerprint TEXT NOT NULL, checked BIGINT NOT NULL,
@@ -62,6 +89,8 @@ class NationwideStore:
                 story TEXT, published_at TEXT, attempts INTEGER NOT NULL DEFAULT 0)''')
             db('''CREATE INDEX IF NOT EXISTS nationwide_due
                 ON nationwide_cards(status, next_check, day)''')
+            db('''CREATE INDEX IF NOT EXISTS nationwide_check_time
+                ON nationwide_cards(next_check, day)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_api_budget (
                 month TEXT PRIMARY KEY, reserved INTEGER NOT NULL)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_lineups (
@@ -211,3 +240,28 @@ class NationwideStore:
             return [row[0] for row in db("""SELECT slug FROM nationwide_cards
                 WHERE day>=? AND status IN ('queued','waiting-briefs','ready','retry','processing')
                 ORDER BY day, slug""", (today.isoformat(),))]
+
+    def research_snapshot(self, event, state, sport, end, starts_after, local_slugs):
+        """Read eligible cards and their matching lineup revisions without loading any article text."""
+        if event:
+            condition, params = 'c.slug=?', [event]
+        else:
+            condition, params = 'c.day<=?', [end]
+            for clause, value in [('c.state=?', state), ('c.sport=?', sport), ('c.day>?', starts_after)]:
+                if value:
+                    condition += ' AND ' + clause
+                    params.append(value)
+            # A rescheduled / cancelled shared card must still supersede an older local listing.
+            if local_slugs:
+                condition += ' OR c.slug IN (SELECT value FROM json_each(?))' if self.sqlite else ' OR c.slug=ANY(?::text[])'
+                params.append(json.dumps(list(local_slugs)) if self.sqlite else list(local_slugs))
+        with self.transaction() as db:
+            rows = db(f'''SELECT c.slug, c.state, c.sport, c.payload, l.lineup,
+                    c.story IS NOT NULL OR c.status='covered' OR EXISTS(
+                        SELECT 1 FROM nationwide_features f WHERE f.event_slug=c.slug AND f.visible=1)
+                FROM nationwide_cards c LEFT JOIN nationwide_lineups l
+                ON c.slug=l.slug AND c.fingerprint=l.fingerprint WHERE {condition}''', params).fetchall()
+        cards = {slug: (category, json.loads(payload)) for slug, _, category, payload, _, _ in rows}
+        lineups = {slug: verified_lineup(lineup, code, category)
+                   for slug, code, category, _, lineup, _ in rows if lineup is not None}
+        return cards, lineups, {slug for slug, *_, covered in rows if covered}

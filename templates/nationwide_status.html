@@ -6,7 +6,12 @@
     <h1>Nationwide Regional coverage</h1>
     {% if usage %}<p>OpenAI budget reserved in {{ usage[0] }} · ${{ '%.2f'|format(usage[1] / 1000000) }}</p>{% endif %}
     <p>Promoter notices · {{ outreach[0] - outreach[1] }} queued · {{ outreach[1] - outreach[2] }} awaiting send confirmation · {{ outreach[2] }} sent</p>
-    <h2>Cards found for the next 60 days</h2>
+    <p><a href="{{ url_for('desk_assignments') }}">View upcoming outreach and brief assignments →</a></p>
+    {% if last_scan %}
+    <h2>Latest daily scan</h2>
+    <p>{{ scanned_at.strftime('%b %d, %Y · %H:%M %Z') }} · {{ last_scan[2] - last_scan[3] }} of {{ last_scan[2] }} sources read · {{ last_scan[3] }} failed · {{ retries }} awaiting retry</p>
+    {% endif %}
+    <h2>Cards found for the next {{ horizon }} days</h2>
     <table>
         <thead><tr><th scope="col">State</th><th scope="col">MMA</th><th scope="col">Boxing</th></tr></thead>
         <tbody>{% for state, sports in state_counts.items() %}

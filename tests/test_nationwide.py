@@ -188,7 +188,7 @@ class NationwideTests(TestCase):
             <tr><td>Boxing Night</td><td>2027-01-24</td><td>Island Arena</td><td>HI</td><td>Boxing</td></tr></table>'''
         def read(url, _):
             return url, html if url == source else '<h1>Promoter</h1>'
-        with patch('nationwide.GAP_STATES', {'hi'}), patch('nationwide.fetch_source', side_effect=read), \
+        with patch('nationwide.STATES', {'hi': 'Hawaii'}), patch('nationwide.fetch_source', side_effect=read), \
                 patch('nationwide.editorial_request', return_value={'urls': ['https://other.test/e/candidate', source]}) as ai:
             discover_gaps(self.store, self.now.date(), '2027-02-07', self.stamp, {})
             with self.store.transaction() as db:
@@ -457,6 +457,7 @@ class NationwideTests(TestCase):
         with patch.dict('os.environ', {'NATIONWIDE_ENABLED': '1', 'NATIONWIDE_AUTO_PUBLISH': '1',
                                      'OPENAI_API_KEY': ''}), \
                 patch('app.NationwideStore', return_value=self.store), \
+                patch('regional_spotlight.NationwideStore', return_value=self.store), \
                 patch('app.register_event_discussions', side_effect=lambda app, _: register_event_discussions(app, '')), \
                 patch('app.register_regional_polls', side_effect=lambda app, _: register_regional_polls(app, '')), \
                 patch('app.register_fight_sheet', side_effect=lambda app, _: register_fight_sheet(app, '')), \

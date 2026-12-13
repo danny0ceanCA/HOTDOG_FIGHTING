@@ -7,6 +7,7 @@ import os
 from secrets import token_urlsafe
 import sqlite3
 
+from brief_assignments import BriefAssignments, initialize_assignments
 from interview_storage import FighterBrief, Interview, InterviewStore, PublishedInterview
 
 
@@ -18,6 +19,7 @@ class LocalInterviewStore(InterviewStore):
         # Windows inherits the user's workspace permissions.
         os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
         with self.transaction(write=True) as conn:
+            initialize_assignments(conn)
             conn.execute('CREATE TABLE IF NOT EXISTS desk_secrets (name TEXT PRIMARY KEY, value TEXT NOT NULL)')
             row = conn.execute("SELECT value FROM desk_secrets WHERE name='signing_key'").fetchone()
             self.signing_key = row[0] if row else token_urlsafe(48)
@@ -134,22 +136,26 @@ class LocalInterviewStore(InterviewStore):
                      previous.verified_on.isoformat() if previous.verified_on else None))
             return result.rowcount == 1
 
-    def submit_missing_briefs(self, slug, updates, previous):
-        with self.transaction(write=True) as conn:
-            saved = []
-            for fighter, brief in sorted(updates.items()):
-                snapshot = previous.get(fighter)
-                if snapshot is None:
-                    row = conn.execute('''INSERT INTO fighter_briefs VALUES (?, ?, ?, ?, ?)
-                        ON CONFLICT(event, fighter) DO NOTHING RETURNING fighter''',
-                        (slug, fighter, brief.opponent, brief.text, brief.verified_on.isoformat())).fetchone()
-                else:
-                    row = conn.execute('''UPDATE fighter_briefs SET opponent=?, brief=?, verified_on=?
-                        WHERE event=? AND fighter=? AND opponent=? AND brief=? AND verified_on IS ?
-                        RETURNING fighter''',
-                        (brief.opponent, brief.text, brief.verified_on.isoformat(), slug, fighter,
-                         snapshot.opponent, snapshot.text,
-                         snapshot.verified_on.isoformat() if snapshot.verified_on else None)).fetchone()
-                if row:
-                    saved.append(row[0])
-            return saved
+    @contextmanager
+    def _assignments(self, *, write=False):
+        with self.transaction(write=write) as conn:
+            yield BriefAssignments(conn)
+
+    def _write_missing_briefs(self, conn, slug, updates, previous):
+        saved = []
+        for fighter, brief in sorted(updates.items()):
+            snapshot = previous.get(fighter)
+            if snapshot is None:
+                row = conn.execute('''INSERT INTO fighter_briefs VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(event, fighter) DO NOTHING RETURNING fighter''',
+                    (slug, fighter, brief.opponent, brief.text, brief.verified_on.isoformat())).fetchone()
+            else:
+                row = conn.execute('''UPDATE fighter_briefs SET opponent=?, brief=?, verified_on=?
+                    WHERE event=? AND fighter=? AND opponent=? AND brief=? AND verified_on IS ?
+                    RETURNING fighter''',
+                    (brief.opponent, brief.text, brief.verified_on.isoformat(), slug, fighter,
+                     snapshot.opponent, snapshot.text,
+                     snapshot.verified_on.isoformat() if snapshot.verified_on else None)).fetchone()
+            if row:
+                saved.append(row[0])
+        return saved

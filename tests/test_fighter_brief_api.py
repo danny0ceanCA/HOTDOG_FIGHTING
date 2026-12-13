@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from hashlib import sha256
 import json
@@ -21,13 +22,15 @@ class FighterBriefApiTests(unittest.TestCase):
     submit = '/api/fighter-briefs'
     slug = 'brief-test-card'
     key = 'test-key-for-the-fighter-briefs-api-only'
+    other = 'another-scope-for-the-fighter-briefs-api-only'
 
     def setUp(self):
         folder = Path(self.enterContext(TemporaryDirectory()))
         self.private = folder / 'private.db'
         self.today = datetime.now(PACIFIC).date()
         digest = sha256(self.key.encode()).hexdigest()
-        with patch.dict('os.environ', {'HOTDOG_BRIEFS_API_KEY_HASHES': json.dumps({'test': digest})}):
+        keys = {'test': digest, 'other': sha256(self.other.encode()).hexdigest()}
+        with patch.dict('os.environ', {'HOTDOG_BRIEFS_API_KEY_HASHES': json.dumps(keys)}):
             app = create_preview_app(folder / 'news.db', database_url='', local_interview_db=self.private)
         nationwide = NationwideStore(folder / 'regional.db', sqlite=True)
         nationwide.initialize()
@@ -44,6 +47,7 @@ class FighterBriefApiTests(unittest.TestCase):
         app.extensions['nationwide'] = nationwide
         self.client = app.test_client()
         self.headers = {'Authorization': f'Bearer {self.key}'}
+        self.other_headers = {'Authorization': f'Bearer {self.other}'}
         self.store = LocalInterviewStore(self.private, COVERAGE)
 
     def test_key_limits_access_and_queue_contains_only_missing_confirmed_fighters(self):
@@ -102,11 +106,11 @@ class FighterBriefApiTests(unittest.TestCase):
         })
         submit = LocalInterviewStore.submit_missing_briefs
 
-        def concurrent_edit(store, slug, updates, previous):
+        def concurrent_edit(store, slug, updates, previous, **assignment):
             self.store.submit_briefs(slug, {
                 'Avery Red': FighterBrief('Late Replacement', 'New staff research.', self.today),
             })
-            return submit(store, slug, updates, previous)
+            return submit(store, slug, updates, previous, **assignment)
 
         with patch.object(LocalInterviewStore, 'submit_missing_briefs', concurrent_edit):
             response = self.client.post(self.submit, json=self.single_brief(), headers=self.headers)
@@ -123,3 +127,121 @@ class FighterBriefApiTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertIn('error', response.json)
         self.assertEqual(self.store.stored_briefs(self.slug), {})
+
+    def claim(self, headers=None, **filters):
+        response = self.client.post(self.submit + '/claim', json={'event': self.slug, **filters},
+                                    headers=headers or self.headers)
+        self.assertEqual(response.status_code, 200)
+        return response.json['assignment']
+
+    def test_claims_authenticate_and_validate_inputs_before_reserving(self):
+        for path in ('/claim', '/release'):
+            self.assertEqual(self.client.post(self.submit + path, json={}).status_code, 401)
+        for invalid in ({'state': []}, {'event': None}, {'limit': True}, {'limit': 21}, {'days': -1}):
+            response = self.client.post(self.submit + '/claim', json=invalid, headers=self.headers)
+            self.assertEqual(response.status_code, 400)
+        self.assertIsNone(self.claim(state='ca'))
+        self.assertEqual(self.store.brief_assignment_totals(), [])
+
+    def test_private_assignment_page_shows_lead_time_and_activity_without_credentials(self):
+        desk = '/interview-desk/assignments'
+        self.assertEqual(self.client.get(desk, headers=self.headers).status_code, 403)
+        claim = self.claim()
+        self.assertIsNotNone(claim)
+        with self.client.session_transaction() as session:
+            session.update(interview_owner=int(time()) + 600, csrf='test-only')
+        shared = self.client.application.extensions['nationwide']
+        card = dict(shared.card(self.slug)[1], name='Early prospect', date=(self.today + timedelta(days=21)).isoformat())
+        save_scan(shared, 'fixture', {'early-mma': card}, int(time()))
+        response = self.client.get(desk)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('no-store', response.headers['Cache-Control'])
+        self.assertIn(b'21 days', response.data)
+        self.assertIn(b'Early prospect', response.data)
+        self.assertIn(b'Copy Dot instructions', response.data)
+        self.assertIn(b'active', response.data.lower())
+        self.assertNotIn(self.key.encode(), response.data)
+        self.assertNotIn(claim['claim_id'].encode(), response.data)
+        self.assertNotIn(b'Brief Test Invitational', response.data)
+        self.assertEqual(self.client.get('/interview-desk/nationwide').status_code, 200)
+
+    def test_concurrent_claims_and_retries_are_exclusive_and_fulfilment_is_attributed(self):
+        def request_claim(headers):
+            client = self.client.application.test_client()
+            return client.post(self.submit + '/claim', json={'event': self.slug, 'limit': 1},
+                               headers=headers).json['assignment']
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            mine, theirs = pool.map(request_claim, [self.headers, self.other_headers])
+        self.assertNotEqual(mine['fighters'], theirs['fighters'])
+        self.assertEqual(self.claim(), mine)
+        self.assertEqual(mine['priority'], 'fight-week')
+        self.assertNotIn('contributor', mine)
+        payload = self.single_brief(**mine['fighters'][0])
+        name = mine['fighters'][0]['fighter']
+        for token in (None, mine['claim_id'], theirs['claim_id']):
+            other = dict(payload, claim_id=token) if token else payload
+            result = self.client.post(self.submit, json=other, headers=self.other_headers)
+            self.assertEqual(result.json['conflicts'], [name])
+        payload['claim_id'] = mine['claim_id']
+        self.assertEqual(self.client.post(self.submit, json=payload, headers=self.headers).json['saved'], [name])
+        retry = self.client.post(self.submit, json=payload, headers=self.headers)
+        self.assertEqual(retry.json['already_on_file'], [name])
+        self.assertIsNone(self.claim())
+        self.assertEqual(self.store.brief_contributors(self.slug), {name: 'test'})
+        self.assertEqual(self.store.brief_assignment_totals(), [
+            dict(contributor='other', active=1, deferred=0, submitted=0),
+            dict(contributor='test', active=0, deferred=0, submitted=1),
+        ])
+
+    def test_partial_resume_release_deferral_and_expiry(self):
+        now = int(time())
+        with patch('brief_assignments.time', return_value=now):
+            mine = self.claim()
+            self.assertEqual(len(mine['fighters']), 2)
+            token = dict(claim_id=mine['claim_id'])
+            payload = dict(self.single_brief(), **token)
+            self.client.post(self.submit, json=payload, headers=self.headers)
+            resume = self.claim()
+            self.assertEqual(resume['claim_id'], mine['claim_id'])
+            self.assertEqual([row['fighter'] for row in resume['fighters']], ['Jordan Blue'])
+            for headers, expected in ((self.other_headers, 0), (self.headers, 1), (self.headers, 0)):
+                result = self.client.post(self.submit + '/release', json=token, headers=headers)
+                self.assertEqual(result.json['released'], expected)
+            self.assertIsNone(self.claim(self.other_headers))
+            self.assertEqual(self.store.brief_assignment_totals()[0]['deferred'], 1)
+        with patch('brief_assignments.time', return_value=now + 86400):
+            fresh = self.claim(self.other_headers)
+            self.assertEqual(fresh['fighters'], resume['fighters'])
+        with patch('brief_assignments.time', return_value=now + 86400 + 7200):
+            payload = self.single_brief(**fresh['fighters'][0])
+            payload['claim_id'] = fresh['claim_id']
+            response = self.client.post(self.submit, json=payload, headers=self.other_headers)
+            self.assertEqual(response.json['conflicts'], ['Jordan Blue'])
+            self.assertNotEqual(self.claim()['claim_id'], fresh['claim_id'])
+
+    def test_outreach_before_fight_week_and_advance_and_never_claim_today(self):
+        nationwide = self.client.application.extensions['nationwide']
+        stamp = int(time())
+        dates = dict(today=0, tomorrow=1, prime=7, later=40, far=90, outside=91)
+        cards = {slug: dict(name=slug, date=(self.today + timedelta(days=days)).isoformat(),
+                            state='ny', category='mma', venue='Test venue', source='Commission',
+                            url='https://example.org/' + slug) for slug, days in dates.items()}
+        save_scan(nationwide, 'assignments', cards, stamp)
+        lineup = [dict(number=1, red='Avery Red', blue='Jordan Blue', details=''),
+                  dict(number=2, red='Morgan Green', blue='Robin White', details='Title bout')]
+        with nationwide.transaction(write=True) as db:
+            for slug in cards:
+                db('''INSERT INTO nationwide_lineups SELECT slug, fingerprint, ?, ?
+                    FROM nationwide_cards WHERE slug=?''', (json.dumps(lineup), stamp, slug))
+        self.assertEqual(self.client.get(self.queue + '?state=ny', headers=self.headers).json['cards'][0]['event'],
+                         'today')
+        self.assertIsNone(self.claim(event='today'))
+        for slug, priority in [('prime', 'outreach'), ('later', 'outreach'), ('tomorrow', 'fight-week'),
+                               ('far', 'advance')]:
+            assignment = self.claim(event='', state='ny')
+            self.assertEqual((assignment['event'], assignment['priority']), (slug, priority))
+            self.assertEqual(assignment['fighters'][0]['fighter'], 'Morgan Green')
+            self.client.post(self.submit + '/release', json={'claim_id': assignment['claim_id']},
+                             headers=self.headers)
+        self.assertIsNone(self.claim(event='', state='ny'))

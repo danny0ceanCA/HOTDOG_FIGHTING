@@ -29,9 +29,12 @@ MMA_STRUCTURED_SOURCES = (
     ('co', 'Battle MMA on ThunderTix', 'https://battlemmachampionships.thundertix.com/events/274442?only_one=true', ''),
 )
 MMA_DETAIL_INDEXES = (
-    ('ut', 'Fierce Fighting Championship', 'https://www.fiercefightingchampionship.com/event-calendar',
+    (None, 'Fierce Fighting Championship', 'https://www.fiercefightingchampionship.com/event-calendar',
      r'/event-calendar/\d{1,4}/\d{1,2}/[^/]+(?:/[^/]+)?', r'(?:FFC|Fierce FC)\s+\d+\b'),
     ('wa', 'Combat Games', 'https://www.coga.tv/events', r'/events/coga-[\w-]+', r'COGA\s+\d+\b'),
+    ('ut', 'Crown Fighting Championships', 'https://www.crownfc.net/events', r'/events/cfc-\d+', r'CFC\s+\d+\b'),
+    ('ca', 'FXC', 'https://www.eventbrite.com/o/33425863563',
+     r'/e/(?:fxc-presents-)?west-coast-fighting-[\w-]+-tickets-\d+', r'(?:FXC Presents )?West Coast Fighting\b'),
 )
 FIGHTERTIX_PATH = re.compile(r'/event/[^/]+-(\d+)')
 
