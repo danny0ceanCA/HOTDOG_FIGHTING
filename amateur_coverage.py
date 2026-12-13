@@ -332,6 +332,24 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'registry-9ae74604-427b-4ec4-a7cc-64ef735b5977': {
+        'drew-gigax-first-round-tko-warriors-series-4': {
+            'published_at': '2026-12-13T21:52:22+00:00',
+            'published_on': '2026-12-13',
+            'type': 'Results',
+            'title': 'Drew Gigax Stops Pawel Zawistowski in One Round to Win Inaugural WBC Kickboxing Title',
+            'summary': 'Warriors Cup confirmed a first-round TKO for Gigax in the Warriors Series IV main event at Madison Square Garden.',
+            'body': (
+                'Drew Gigax needed one round to settle his rematch with Pawel Zawistowski. Warriors Cup'
+                ' confirmed to Hotdog Fighting that Gigax won by first-round TKO on Saturday, Dec. 12, in'
+                ' the Warriors Series IV main event at the Infosys Theater at Madison Square Garden. The win'
+                ' made him the first WBC Kickboxing super middleweight national champion.'
+                '\n\nGigax and Zawistowski first met in 2025 for a WBC Muay Thai national title. Gigax won that'
+                " meeting by unanimous decision. Saturday's rematch put a new belt on the line under"
+                ' kickboxing rules. This time, the judges had no decision to make.'
+            ),
+        },
+    },
     'ak-event-7c62199c99a3c0811c': {
         'afc-180-military-appreciation-night-guide': {
             'published_at': '2026-12-11T03:42:08+00:00',
