@@ -103,6 +103,7 @@ def create_app(db_file=None, discussion_database_url=None):
     if regional_database and os.getenv('NATIONWIDE_ENABLED') == '1':
         nationwide = NationwideStore(regional_database)
         nationwide.initialize()
+        nationwide.activate_saved_promoter_contacts(datetime.now(PACIFIC).date().isoformat())
         app.extensions['nationwide'] = nationwide
         app.config['NATIONWIDE_ENABLED'] = True
         state_names = STATES

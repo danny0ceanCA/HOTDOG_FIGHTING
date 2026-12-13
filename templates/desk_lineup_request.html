@@ -79,13 +79,8 @@
                 <p><a href="{{ lead.source_url }}" rel="noopener noreferrer">Check source</a>
                 {% if lead.contact_url %} · <a href="{{ lead.contact_url }}" rel="noopener noreferrer">Contact page</a>{% endif %}</p>
                 {% if lead.day != card.date %}<p>Submitted for {{ lead.day }}. Verify again for the current event date.</p>
-                {% elif kind == 'promoter' and lead.approved %}<p>Approved for outreach</p>
-                {% elif kind == 'promoter' and lead.email and active %}
-                <form method="post">
-                    {{ form_token() }}
-                    <input type="hidden" name="revision" value="{{ lead.revision }}">
-                    <button class="work-button" name="action" value="approve_contact">Approve promoter email</button>
-                </form>
+                {% elif kind == 'promoter' and lead.approved %}<p>Email saved for outreach drafts</p>
+                {% elif kind == 'promoter' and lead.email %}<p>Saved privately. Check existing outreach for this event.</p>
                 {% else %}<p>Reference only</p>{% endif %}
             </div>
             {% endif %}

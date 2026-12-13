@@ -74,17 +74,12 @@ def register_outreach_desk(app, owner_signed_in, get_cards, get_interviews):
                     revision = store.save_outreach_submission(
                         slug, contact['kind'], token_urlsafe(18), card['date'], contact)
                     if contact['kind'] == 'promoter' and contact['email']:
-                        if store.approve_promoter_contact(slug, revision, today):
+                        if store.activate_promoter_contact(slug, revision, today):
                             flash('Promoter email saved for outreach.')
                         else:
-                            flash('Contact saved for review. The existing outreach record may already have activity.')
+                            flash('Contact saved privately. The existing outreach record may already have activity.')
                     else:
                         flash('Contact saved privately.')
-            elif action == 'approve_contact' and active:
-                if store.approve_promoter_contact(slug, request.form.get('revision', ''), today):
-                    flash('Promoter contact approved.')
-                else:
-                    flash('Contact was not approved. Check the current card, submission and outreach status.')
             elif action == 'sent' and active:
                 saved = store.mark_lineup_request_sent(slug, now)
                 flash('Lineup request marked sent.' if saved else 'This request already has a recent send or reply.')

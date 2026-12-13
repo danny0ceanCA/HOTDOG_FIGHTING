@@ -128,14 +128,18 @@ def register_outreach_api(app, assignment_leads):
             if not entry:
                 return reply({'error': 'Use the event ID from the queue.'}, 404)
             _, card = entry
-            if (card['date'] != day or day < datetime.now(PACIFIC).date().isoformat()
+            today = datetime.now(PACIFIC).date().isoformat()
+            if (card['date'] != day or day < today
                     or card.get('duplicate_of') or not card.get('calendar_visible', True)):
                 return reply({'error': 'The current upcoming event and date must match.'}, 409)
             kind = 'lineup' if lineup else submission['kind']
-            store.save_outreach_submission(slug, kind, token_urlsafe(18), day, submission)
+            revision = store.save_outreach_submission(slug, kind, token_urlsafe(18), day, submission)
+            saved_email = (kind == 'promoter' and bool(submission['email'])
+                           and store.activate_promoter_contact(slug, revision, today))
         except STORAGE_ERRORS:
             return reply({'error': 'The research submission could not be saved.'}, 503)
-        return reply({'saved_for_review': True, 'event': slug,
+        return reply({'saved': True, 'saved_for_review': not saved_email,
+                      'email_saved_for_outreach': saved_email, 'event': slug,
                       'review_path': url_for('desk_lineup_request', slug=slug)})
 
     @app.post(PREFIX + '/contacts')

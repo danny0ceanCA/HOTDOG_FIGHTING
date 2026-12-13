@@ -158,7 +158,7 @@ class NationwideStore:
             return db('SELECT revision FROM nationwide_outreach_submissions WHERE slug=? AND kind=?',
                       (slug, kind)).fetchone()[0]
 
-    def approve_promoter_contact(self, slug, revision, today):
+    def activate_promoter_contact(self, slug, revision, today):
         with self.transaction(write=True) as db:
             lock = '' if self.sqlite else ' FOR UPDATE'
             card = db('SELECT day,payload FROM nationwide_cards WHERE slug=?' + lock, (slug,)).fetchone()
@@ -167,24 +167,35 @@ class NationwideStore:
             day, raw = card
             if day < today or not json.loads(raw).get('calendar_visible', True):
                 return False
-            saved = db('''SELECT payload FROM nationwide_outreach_submissions
-                          WHERE slug=? AND kind='promoter' AND revision=? AND day=? AND approved=0''' + lock,
+            saved = db('''SELECT payload,approved FROM nationwide_outreach_submissions
+                          WHERE slug=? AND kind='promoter' AND revision=? AND day=?''' + lock,
                        (slug, revision, day)).fetchone()
             if not saved:
                 return False
             contact = json.loads(saved[0])
-            if contact['email']:
-                accepted = db('''INSERT INTO nationwide_outreach(slug,email,source)
-                                 SELECT ?,?,? WHERE NOT EXISTS (
-                                     SELECT 1 FROM nationwide_lineup_drafts WHERE slug=?)
-                                 ON CONFLICT(slug) DO UPDATE SET email=excluded.email,source=excluded.source
-                                 WHERE nationwide_outreach.claimed IS NULL AND nationwide_outreach.sent IS NULL''',
-                              (slug, contact['email'], 'desk:' + contact['source_url'], slug))
-                if not accepted.rowcount:
-                    return False
+            if not contact['email']:
+                return False
+            if saved[1]:
+                return bool(db('SELECT slug FROM nationwide_outreach WHERE slug=? AND email=?',
+                               (slug, contact['email'])).fetchone())
+            accepted = db('''INSERT INTO nationwide_outreach(slug,email,source)
+                             SELECT ?,?,? WHERE NOT EXISTS (
+                                 SELECT 1 FROM nationwide_lineup_drafts WHERE slug=?)
+                             ON CONFLICT(slug) DO UPDATE SET email=excluded.email,source=excluded.source
+                             WHERE nationwide_outreach.claimed IS NULL AND nationwide_outreach.sent IS NULL''',
+                          (slug, contact['email'], 'desk:' + contact['source_url'], slug))
+            if not accepted.rowcount:
+                return False
             db('''UPDATE nationwide_outreach_submissions SET approved=1
                   WHERE slug=? AND kind='promoter' AND revision=?''', (slug, revision))
             return True
+
+    def activate_saved_promoter_contacts(self, today):
+        with self.transaction() as db:
+            pending = db('''SELECT s.slug,s.revision FROM nationwide_outreach_submissions s
+                            JOIN nationwide_cards c ON c.slug=s.slug AND c.day=s.day
+                            WHERE s.kind='promoter' AND s.approved=0 AND s.day>=?''', (today,)).fetchall()
+        return sum(self.activate_promoter_contact(slug, revision, today) for slug, revision in pending)
 
     def lineup_request(self, slug):
         with self.transaction() as db:

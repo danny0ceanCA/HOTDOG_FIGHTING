@@ -76,7 +76,7 @@ class OutreachApiTests(TestCase):
         self.assertEqual(self.store.lineup_draft('only-card'), ('r100',))
         self.assertIsNone(self.store.lineup_request('only-card'))
 
-    def test_cloud_contacts_and_lineups_require_review(self):
+    def test_cloud_promoter_email_becomes_eligible_while_lineup_and_referral_stay_private(self):
         self.add_card('research-card', 14)
         day = (self.today + timedelta(days=14)).isoformat()
         contact = dict(event='research-card', date=day, kind='promoter', name='Example Promotions',
@@ -85,10 +85,13 @@ class OutreachApiTests(TestCase):
         self.assertEqual(self.client.post(contacts, json=contact).status_code, 401)
         self.assertEqual(self.client.post(contacts, json=dict(contact, date='2099-01-01'),
                                           headers=self.headers).status_code, 409)
-        self.assertTrue(self.client.post(contacts, json=contact, headers=self.headers).json['saved_for_review'])
+        for _ in range(2):
+            outcome = self.client.post(contacts, json=contact, headers=self.headers).json
+            self.assertTrue(outcome['email_saved_for_outreach'])
+            self.assertFalse(outcome['saved_for_review'])
         referral = dict(contact, kind='venue', name='Example Arena', email='boxoffice@example.org')
         self.assertTrue(self.client.post(contacts, json=referral, headers=self.headers).json['saved_for_review'])
-        self.assertIsNone(self.client.post(self.endpoint + '/claim', headers=self.headers).json['draft'])
+        self.assertEqual(self.store.outreach_records('research-card')[0][1], 'matchmaker@example.org')
         lineup = dict(event='research-card', date=day, source_url='https://example.org/card',
                       bouts=[dict(red='Alice Red', blue='Bob Blue', red_instagram='@alice_fights')])
         self.assertEqual(self.client.post(self.endpoint + '/lineups', headers=self.headers,
@@ -102,11 +105,22 @@ class OutreachApiTests(TestCase):
         page = self.client.get(route)
         self.assertIn(b'@example_mma', page.data)
         self.assertIn(b'@alice_fights', page.data)
-        submissions = self.store.outreach_submissions('research-card')
-        result = self.client.post(route, data={'csrf': 'test-only', 'action': 'approve_contact',
-                                               'revision': submissions['promoter']['revision']})
-        self.assertEqual(result.status_code, 303)
+        self.assertNotIn(b'Approve promoter email', page.data)
         self.assertFalse(self.store.outreach_submissions('research-card')['venue']['approved'])
         self.add_card('research-card', 14, organizer_email='scanner@example.org')
         draft = self.client.post(self.endpoint + '/claim', headers=self.headers).json['draft']
         self.assertEqual(draft['to'], 'matchmaker@example.org')
+
+    def test_existing_cloud_submissions_activate_once_without_using_referrals(self):
+        self.add_card('existing-promoter', 14)
+        self.add_card('existing-referral', 15)
+        day = (self.today + timedelta(days=14)).isoformat()
+        data = dict(email='matchmaker@example.org', source_url='https://example.org/about')
+        self.store.save_outreach_submission('existing-promoter', 'promoter', 'one', day, data)
+        self.store.save_outreach_submission('existing-referral', 'venue', 'two',
+                                            (self.today + timedelta(days=15)).isoformat(), data)
+        self.assertEqual(self.store.activate_saved_promoter_contacts(self.today.isoformat()), 1)
+        self.assertEqual(self.store.activate_saved_promoter_contacts(self.today.isoformat()), 0)
+        self.assertEqual(self.store.outreach_records('existing-promoter')[0][1], 'matchmaker@example.org')
+        self.assertEqual(self.store.outreach_records('existing-referral'), [])
+        self.assertIsNone(self.store.lineup_draft('existing-promoter'))
