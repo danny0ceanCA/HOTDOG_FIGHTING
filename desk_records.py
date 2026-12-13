@@ -173,6 +173,8 @@ def register_records_desk(app, owner_signed_in, get_cards, get_interviews):
                 row['outreach'] = contact
                 row['stage'] = contact['stage'] if contact else (
                     NEEDS_CONTACT if row['status'] == 'Upcoming' else '')
+                if row['stage'] == NEEDS_CONTACT and row['slug'] in g.get('nationwide_cards', {}):
+                    row['contact_form'] = url_for('desk_lineup_request', slug=row['slug'], _anchor='save-contact')
                 row['search'] = contact['email'] if contact else ''
                 records.append(row)
         elif tab == 'promoters':

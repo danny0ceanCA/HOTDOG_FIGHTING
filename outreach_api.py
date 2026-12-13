@@ -1,5 +1,6 @@
-"""Scoped queue and Gmail draft receipts for promoter lineup requests."""
+"""Scoped promoter outreach and research submissions."""
 
+from datetime import datetime
 from hashlib import sha256
 import os
 import re
@@ -8,14 +9,15 @@ from time import time
 
 from flask import jsonify, request, url_for
 
+from amateur_events import PACIFIC
 from desk_outreach import lineup_message
 from nationwide_store import EDITORIAL_DAYS
+from outreach_submissions import EMAIL, contact_submission, field, lineup_submission
 from regional_discussion import STORAGE_ERRORS
 
 
 PREFIX = '/api/lineup-outreach'
 FROM_ADDRESS = 'contact@hotdogfighting.com'
-EMAIL = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 
 
 def register_outreach_api(app, assignment_leads):
@@ -106,3 +108,40 @@ def register_outreach_api(app, assignment_leads):
         if not saved:
             return reply({'error': 'The reservation is unknown or has a different Gmail draft.'}, 409)
         return reply({'recorded': True})
+
+    def submit_research(lineup=False):
+        if (denied := authorize()) is not None:
+            return denied
+        request.max_content_length = 32768
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return reply({'error': 'Send one event as a JSON object.'}, 400)
+        try:
+            slug = field(data, 'event', 128, True)
+            day = field(data, 'date', 10, True)
+            submission = lineup_submission(data) if lineup else contact_submission(data)
+        except ValueError as exc:
+            return reply({'error': str(exc)}, 400)
+        store = app.extensions['nationwide']
+        try:
+            entry = store.card(slug)
+            if not entry:
+                return reply({'error': 'Use the event ID from the queue.'}, 404)
+            _, card = entry
+            if (card['date'] != day or day < datetime.now(PACIFIC).date().isoformat()
+                    or card.get('duplicate_of') or not card.get('calendar_visible', True)):
+                return reply({'error': 'The current upcoming event and date must match.'}, 409)
+            kind = 'lineup' if lineup else submission['kind']
+            store.save_outreach_submission(slug, kind, token_urlsafe(18), day, submission)
+        except STORAGE_ERRORS:
+            return reply({'error': 'The research submission could not be saved.'}, 503)
+        return reply({'saved_for_review': True, 'event': slug,
+                      'review_path': url_for('desk_lineup_request', slug=slug)})
+
+    @app.post(PREFIX + '/contacts')
+    def lineup_outreach_submit_contact():
+        return submit_research()
+
+    @app.post(PREFIX + '/lineups')
+    def lineup_outreach_submit_lineup():
+        return submit_research(lineup=True)

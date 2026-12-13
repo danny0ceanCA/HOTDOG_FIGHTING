@@ -117,6 +117,9 @@ class NationwideStore:
             db('''CREATE TABLE IF NOT EXISTS nationwide_lineup_drafts (
                 slug TEXT PRIMARY KEY, reservation TEXT NOT NULL UNIQUE, reserved BIGINT NOT NULL,
                 gmail_draft_id TEXT UNIQUE)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_outreach_submissions (
+                slug TEXT NOT NULL, kind TEXT NOT NULL, revision TEXT NOT NULL, day TEXT NOT NULL,
+                payload TEXT NOT NULL, approved INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(slug,kind))''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_features (
                 event_slug TEXT NOT NULL, story_slug TEXT NOT NULL, story TEXT NOT NULL,
                 visible INTEGER NOT NULL DEFAULT 1, pairing TEXT NOT NULL,
@@ -137,6 +140,52 @@ class NationwideStore:
                 SET checked=excluded.checked,payload=excluded.payload
                 WHERE nationwide_research.checked<=excluded.checked''', (job, checked, json.dumps(payload)))
 
+    def outreach_submissions(self, slug):
+        with self.transaction() as db:
+            return {kind: dict(json.loads(payload), revision=revision, approved=bool(approved), day=day)
+                    for kind, payload, revision, approved, day in db(
+                        'SELECT kind,payload,revision,approved,day FROM nationwide_outreach_submissions WHERE slug=? ORDER BY kind',
+                        (slug,))}
+
+    def save_outreach_submission(self, slug, kind, revision, day, payload):
+        with self.transaction(write=True) as db:
+            db('''INSERT INTO nationwide_outreach_submissions(slug,kind,revision,day,payload)
+                  VALUES (?,?,?,?,?) ON CONFLICT(slug,kind) DO UPDATE SET
+                  revision=excluded.revision, day=excluded.day, payload=excluded.payload, approved=0
+                  WHERE nationwide_outreach_submissions.payload!=excluded.payload
+                  OR nationwide_outreach_submissions.day!=excluded.day''',
+               (slug, kind, revision, day, json.dumps(payload, sort_keys=True)))
+            return db('SELECT revision FROM nationwide_outreach_submissions WHERE slug=? AND kind=?',
+                      (slug, kind)).fetchone()[0]
+
+    def approve_promoter_contact(self, slug, revision, today):
+        with self.transaction(write=True) as db:
+            lock = '' if self.sqlite else ' FOR UPDATE'
+            card = db('SELECT day,payload FROM nationwide_cards WHERE slug=?' + lock, (slug,)).fetchone()
+            if not card:
+                return False
+            day, raw = card
+            if day < today or not json.loads(raw).get('calendar_visible', True):
+                return False
+            saved = db('''SELECT payload FROM nationwide_outreach_submissions
+                          WHERE slug=? AND kind='promoter' AND revision=? AND day=? AND approved=0''' + lock,
+                       (slug, revision, day)).fetchone()
+            if not saved:
+                return False
+            contact = json.loads(saved[0])
+            if contact['email']:
+                accepted = db('''INSERT INTO nationwide_outreach(slug,email,source)
+                                 SELECT ?,?,? WHERE NOT EXISTS (
+                                     SELECT 1 FROM nationwide_lineup_drafts WHERE slug=?)
+                                 ON CONFLICT(slug) DO UPDATE SET email=excluded.email,source=excluded.source
+                                 WHERE nationwide_outreach.claimed IS NULL AND nationwide_outreach.sent IS NULL''',
+                              (slug, contact['email'], 'desk:' + contact['source_url'], slug))
+                if not accepted.rowcount:
+                    return False
+            db('''UPDATE nationwide_outreach_submissions SET approved=1
+                  WHERE slug=? AND kind='promoter' AND revision=?''', (slug, revision))
+            return True
+
     def lineup_request(self, slug):
         with self.transaction() as db:
             return db('''SELECT last_sent, received, note, lineup_url FROM nationwide_lineup_requests
@@ -144,6 +193,8 @@ class NationwideStore:
 
     def reserve_lineup_draft(self, slug, reservation, now, email, day):
         with self.transaction(write=True) as db:
+            if not self.sqlite:
+                db('SELECT slug FROM nationwide_cards WHERE slug=? FOR UPDATE', (slug,)).fetchone()
             # Keep ambiguous Gmail requests reserved so a retry cannot create another draft.
             return db('''INSERT INTO nationwide_lineup_drafts(slug,reservation,reserved)
                          SELECT c.slug,?,? FROM nationwide_cards c JOIN nationwide_outreach o ON o.slug=c.slug

@@ -66,4 +66,69 @@
             </div>
         </section>
     </div>
+    <section class="work-panel" id="save-contact" aria-labelledby="lineup-contacts-title">
+        <header><h2 id="lineup-contacts-title">Promoter contacts and referrals</h2></header>
+        <div class="work-contact">
+            {% for kind, label in contact_types.items() %}
+            {% if kind in submissions %}
+            {% set lead = submissions[kind] %}
+            <div>
+                <strong>{{ label }} · {{ lead.name }}</strong>
+                {% if lead.email %}<p>{{ lead.email }}</p>{% endif %}
+                {% if lead.instagram %}<p><a href="https://www.instagram.com/{{ lead.instagram }}/" rel="noopener noreferrer">@{{ lead.instagram }}</a></p>{% endif %}
+                <p><a href="{{ lead.source_url }}" rel="noopener noreferrer">Check source</a>
+                {% if lead.contact_url %} · <a href="{{ lead.contact_url }}" rel="noopener noreferrer">Contact page</a>{% endif %}</p>
+                {% if lead.day != card.date %}<p>Submitted for {{ lead.day }}. Verify again for the current event date.</p>
+                {% elif kind == 'promoter' and lead.approved %}<p>Approved for outreach</p>
+                {% elif kind == 'promoter' and lead.email and active %}
+                <form method="post">
+                    {{ form_token() }}
+                    <input type="hidden" name="revision" value="{{ lead.revision }}">
+                    <button class="work-button" name="action" value="approve_contact">Approve promoter email</button>
+                </form>
+                {% else %}<p>Reference only</p>{% endif %}
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% if active %}
+            <details>
+                <summary>Add a verified contact</summary>
+                <form method="post">
+                    {{ form_token() }}
+                    <label for="lineup-contact-kind">Contact type</label>
+                    <select id="lineup-contact-kind" name="kind">
+                        {% for kind, label in contact_types.items() %}<option value="{{ kind }}">{{ label }}</option>{% endfor %}
+                    </select>
+                    <label for="lineup-contact-name">Promoter or organization</label>
+                    <input id="lineup-contact-name" name="name" maxlength="160" required>
+                    <label for="lineup-contact-email">Business email</label>
+                    <input id="lineup-contact-email" name="email" type="email" maxlength="254">
+                    <label for="lineup-contact-instagram">Instagram handle</label>
+                    <input id="lineup-contact-instagram" name="instagram" maxlength="31" placeholder="@handle">
+                    <label for="lineup-contact-page">Official contact page</label>
+                    <input id="lineup-contact-page" name="contact_url" type="url" maxlength="1000">
+                    <label for="lineup-contact-source">Source that verifies the contact</label>
+                    <input id="lineup-contact-source" name="source_url" type="url" maxlength="1000" required>
+                    <button class="work-button" name="action" value="save_contact">Save contact</button>
+                </form>
+            </details>
+            {% endif %}
+        </div>
+    </section>
+    {% if 'lineup' in submissions %}
+    {% set lineup = submissions['lineup'] %}
+    <section class="work-panel" aria-labelledby="submitted-lineup-title">
+        <header><h2 id="submitted-lineup-title">Submitted lineup</h2><span>Private review</span></header>
+        <div class="work-contact">
+            <p><a href="{{ lineup.source_url }}" rel="noopener noreferrer">Check official lineup</a> · Submitted for {{ lineup.day }}</p>
+            <ol>
+                {% for bout in lineup.bouts %}
+                <li>{{ bout.red }}{% if bout.red_instagram %} <a href="https://www.instagram.com/{{ bout.red_instagram }}/" rel="noopener noreferrer">@{{ bout.red_instagram }}</a>{% endif %}
+                    vs. {{ bout.blue }}{% if bout.blue_instagram %} <a href="https://www.instagram.com/{{ bout.blue_instagram }}/" rel="noopener noreferrer">@{{ bout.blue_instagram }}</a>{% endif %}
+                    {% if bout.details %} · {{ bout.details }}{% endif %}</li>
+                {% endfor %}
+            </ol>
+        </div>
+    </section>
+    {% endif %}
 </section>

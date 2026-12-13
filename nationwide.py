@@ -411,7 +411,8 @@ def save_scan(store, key, cards, started, *, status=None, retryable=False):
             elif email:
                 db('''INSERT INTO nationwide_outreach(slug,email,source) VALUES (?,?,?)
                     ON CONFLICT(slug) DO UPDATE SET email=excluded.email, source=excluded.source
-                    WHERE nationwide_outreach.claimed IS NULL AND nationwide_outreach.sent IS NULL''',
+                    WHERE nationwide_outreach.claimed IS NULL AND nationwide_outreach.sent IS NULL
+                    AND nationwide_outreach.source NOT LIKE 'desk:%' ''',
                    (slug, email, card['url']))
             elif contact_checked:
                 db('''DELETE FROM nationwide_outreach WHERE slug=? AND source IN (?,?)

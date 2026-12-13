@@ -75,3 +75,38 @@ class OutreachApiTests(TestCase):
         self.assertIsNone(claim(None))
         self.assertEqual(self.store.lineup_draft('only-card'), ('r100',))
         self.assertIsNone(self.store.lineup_request('only-card'))
+
+    def test_cloud_contacts_and_lineups_require_review(self):
+        self.add_card('research-card', 14)
+        day = (self.today + timedelta(days=14)).isoformat()
+        contact = dict(event='research-card', date=day, kind='promoter', name='Example Promotions',
+                       email='matchmaker@example.org', instagram='@example_mma', source_url='https://example.org/about')
+        contacts = self.endpoint + '/contacts'
+        self.assertEqual(self.client.post(contacts, json=contact).status_code, 401)
+        self.assertEqual(self.client.post(contacts, json=dict(contact, date='2099-01-01'),
+                                          headers=self.headers).status_code, 409)
+        self.assertTrue(self.client.post(contacts, json=contact, headers=self.headers).json['saved_for_review'])
+        referral = dict(contact, kind='venue', name='Example Arena', email='boxoffice@example.org')
+        self.assertTrue(self.client.post(contacts, json=referral, headers=self.headers).json['saved_for_review'])
+        self.assertIsNone(self.client.post(self.endpoint + '/claim', headers=self.headers).json['draft'])
+        lineup = dict(event='research-card', date=day, source_url='https://example.org/card',
+                      bouts=[dict(red='Alice Red', blue='Bob Blue', red_instagram='@alice_fights')])
+        self.assertEqual(self.client.post(self.endpoint + '/lineups', headers=self.headers,
+                                          json=dict(lineup, bouts=[dict(red='Alice Red', blue='TBD')])).status_code, 400)
+        self.assertTrue(self.client.post(self.endpoint + '/lineups', json=lineup, headers=self.headers).json['saved_for_review'])
+        self.assertIsNone(self.store.lineup('research-card'))
+        self.assertNotIn(b'alice_fights', self.client.get('/regional/events/research-card').data)
+        route = '/interview-desk/lineup-request/research-card'
+        with self.client.session_transaction() as session:
+            session.update(interview_owner=int(time()) + 600, csrf='test-only')
+        page = self.client.get(route)
+        self.assertIn(b'@example_mma', page.data)
+        self.assertIn(b'@alice_fights', page.data)
+        submissions = self.store.outreach_submissions('research-card')
+        result = self.client.post(route, data={'csrf': 'test-only', 'action': 'approve_contact',
+                                               'revision': submissions['promoter']['revision']})
+        self.assertEqual(result.status_code, 303)
+        self.assertFalse(self.store.outreach_submissions('research-card')['venue']['approved'])
+        self.add_card('research-card', 14, organizer_email='scanner@example.org')
+        draft = self.client.post(self.endpoint + '/claim', headers=self.headers).json['draft']
+        self.assertEqual(draft['to'], 'matchmaker@example.org')

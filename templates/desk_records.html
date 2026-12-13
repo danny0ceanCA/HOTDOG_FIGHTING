@@ -57,6 +57,7 @@
                         {% if row.outreach %}
                         <span class="work-row-meta"><a class="work-badge" href="{{ url_for('desk_outreach_contact', slug=row.slug) }}" aria-label="Outreach for {{ row.title }} · {{ row.stage }}"{% if row.stage == 'Follow-up due' %} data-urgent{% endif %}>{{ row.stage }}</a></span>
                         {% if row.stage == 'Awaiting reply' %}<span class="work-row-meta">Follow up {{ row.outreach.due_date }}</span>{% endif %}
+                        {% elif row.contact_form %}<span class="work-row-meta"><a href="{{ row.contact_form }}">{{ row.stage }}</a></span>
                         {% elif row.stage %}<span class="work-row-meta">{{ row.stage }}</span>{% endif %}
                     </td>
                 </tr>

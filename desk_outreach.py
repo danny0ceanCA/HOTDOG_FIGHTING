@@ -2,6 +2,7 @@
 
 from collections import Counter
 from datetime import datetime, timezone
+from secrets import token_urlsafe
 from time import time
 from urllib.parse import urlsplit
 
@@ -11,6 +12,7 @@ from amateur_events import PACIFIC
 from desk_records import (OUTREACH_STAGES, coverage_records, event_records, interview_status,
                           outreach_rows, preload_cards)
 from nationwide_store import OUTREACH_FOLLOW_UP_SECONDS, STATES
+from outreach_submissions import CONTACT_TYPES, contact_submission
 
 
 def lineup_request_status(last_sent, received, now):
@@ -63,7 +65,27 @@ def register_outreach_desk(app, owner_signed_in, get_cards, get_interviews):
         stage = lineup_request_status(last_sent, received, now)
         if request.method == 'POST':
             action = request.form.get('action')
-            if action == 'sent' and active:
+            if action == 'save_contact' and active:
+                try:
+                    contact = contact_submission(request.form)
+                except ValueError as exc:
+                    flash(str(exc))
+                else:
+                    revision = store.save_outreach_submission(
+                        slug, contact['kind'], token_urlsafe(18), card['date'], contact)
+                    if contact['kind'] == 'promoter' and contact['email']:
+                        if store.approve_promoter_contact(slug, revision, today):
+                            flash('Promoter email saved for outreach.')
+                        else:
+                            flash('Contact saved for review. The existing outreach record may already have activity.')
+                    else:
+                        flash('Contact saved privately.')
+            elif action == 'approve_contact' and active:
+                if store.approve_promoter_contact(slug, request.form.get('revision', ''), today):
+                    flash('Promoter contact approved.')
+                else:
+                    flash('Contact was not approved. Check the current card, submission and outreach status.')
+            elif action == 'sent' and active:
                 saved = store.mark_lineup_request_sent(slug, now)
                 flash('Lineup request marked sent.' if saved else 'This request already has a recent send or reply.')
             elif action == 'reply' and (active or last_sent or received):
@@ -96,7 +118,8 @@ def register_outreach_desk(app, owner_signed_in, get_cards, get_interviews):
         return render_template('local_desk.html', view='lineup_request', card=card, event_slug=slug,
                                active=active, stage=stage, last_sent=last_sent, note=note,
                                lineup_url=lineup_url, email=email, draft=draft, dot_prompt=dot_prompt,
-                               public_url=public_url, state_name=STATES[card['state']])
+                               public_url=public_url, state_name=STATES[card['state']],
+                               contact_types=CONTACT_TYPES, submissions=store.outreach_submissions(slug))
 
     @app.route('/interview-desk/outreach/<slug>', methods=['GET', 'POST'])
     def desk_outreach_contact(slug):
