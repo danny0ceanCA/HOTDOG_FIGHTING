@@ -986,6 +986,21 @@ ARTICLES_BY_EVENT = {
         },
     },
     'registry-8d78e936-ef17-4dcf-bc6d-0793f51f1e5b': {
+        'rhys-santarsiero-38-second-knockout-dsmma-73': {
+            'published_at': '2026-12-13T18:39:04+00:00',
+            'published_on': '2026-12-13',
+            'type': 'Fight recap',
+            'title': 'Rhys Santarsiero Had the Shortest Night at the Showboat',
+            'summary': 'Santarsiero stopped Andre Broomes in 38 seconds at Dead Serious MMA 73 in Atlantic City.',
+            'body': (
+                'Thirty-eight seconds was enough for Rhys Santarsiero. He knocked out Andre Broomes with a'
+                ' punch in the first round Saturday at Dead Serious MMA 73, the quickest finish on the posted'
+                ' Atlantic City card.'
+                '\n\nThere were other fast finishes at the Showboat. Jacob Ramos submitted Clayton Cusson in 74'
+                ' seconds, and Ibrahim Simreen finished Logan Noel before the first round ended. Santarsiero'
+                " had the card's only recorded knockout."
+            ),
+        },
         'rivera-santarsiero-dsmma-73-recap': {
             'published_at': '2026-12-13T17:33:04+00:00',
             'published_on': '2026-12-13',
@@ -3947,6 +3962,22 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-ssp-mma-l1919': {
+        'dominik-king-first-win-over-tyson-harris-ssp-mma': {
+            'published_at': '2026-12-13T18:39:04+00:00',
+            'published_on': '2026-12-13',
+            'type': 'Fight recap',
+            'title': "Dominik King Gets His First Win Against a Fighter Who'd Already Won at SparStar",
+            'summary': 'King earned a unanimous decision over Tyson Harris at 205 pounds in Commerce.',
+            'body': (
+                'Tyson Harris had already won a decision at SparStar. On Saturday in Commerce, Dominik King'
+                ' got his first recorded amateur win the same way, taking a unanimous decision over Harris at'
+                ' 205 pounds.'
+                '\n\nWe went into the fight looking at what Harris would do in his second SparStar appearance'
+                ' after winning his debut. King went all three rounds and got the vote from every judge. CAMO'
+                " now lists King at 1-0 and Harris at 1-1. If SparStar brings King back, he'll be the one"
+                ' coming in off a win.'
+            ),
+        },
         'gonzalez-club-title-ssp-mma-recap': {
             'published_at': '2026-12-13T17:33:04+00:00',
             'published_on': '2026-12-13',
