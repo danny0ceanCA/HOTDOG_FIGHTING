@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import time
@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 from werkzeug.security import generate_password_hash
 
 from amateur_coverage import COVERAGE
+from amateur_events import PACIFIC
 from interview_preview import create_preview_app, DEMO_PASSCODE
 from interview_storage import FighterBrief
 from local_interview_store import LocalInterviewStore
@@ -115,6 +116,37 @@ class DeskRecordsTests(unittest.TestCase):
         with patch.dict(self.app.extensions, {'nationwide': NationwideSnapshot()}):
             response = self.client.get('/interview-desk/analytics')
         self.assertEqual(response.status_code, 200)
+
+    def test_outreach_lists_upcoming_cards_that_need_contacts(self):
+        self.sign_in('Aiden', self.password)
+        store = NationwideStore(self.path.with_name('outreach.db'), sqlite=True)
+        store.initialize()
+        today = datetime.now(PACIFIC).date()
+        event = dict(date=(today + timedelta(days=14)).isoformat(), state='nv', category='mma',
+                     venue='Example Hall', source='Official promoter', url='https://example.org/event')
+        save_scan(store, 'test', {
+            'ready': dict(event, name='Ready Card', organizer_email='promoter@example.org'),
+            'missing': dict(event, name='Missing Contact Card'),
+            'cancelled': dict(event, name='Cancelled Card', calendar_visible=False),
+            'past': dict(event, name='Past Card', date=(today - timedelta(days=2)).isoformat()),
+            'other-state': dict(event, name='Other State Card', state='wa'),
+        }, int(time()))
+        self.app.extensions['nationwide'] = store
+        route = '/interview-desk/outreach'
+        page = BeautifulSoup(self.client.get(route + '?state=nv').data, 'html.parser')
+        all_rows = page.select('.work-queue tbody tr')
+        rows = [row for row in all_rows if row.a.get_text(strip=True) in ('Ready Card', 'Missing Contact Card')]
+        self.assertEqual(len(rows), 2)
+        self.assertTrue({'Cancelled Card', 'Past Card', 'Other State Card'}.isdisjoint(
+            row.a.get_text(strip=True) for row in all_rows))
+        self.assertIn('Ready Card', rows[0].get_text())
+        self.assertEqual(rows[0].a['href'], route + '/ready')
+        self.assertIn('Missing Contact Card', rows[1].get_text())
+        self.assertIn('Needs contact', rows[1].get_text())
+        self.assertEqual(rows[1].a['href'], '/interview-desk/events/missing')
+        filtered = self.client.get(route + '?stage=Needs+contact&state=nv&q=Missing')
+        self.assertIn(b'Missing Contact Card', filtered.data)
+        self.assertNotIn(b'Ready Card', filtered.data)
 
     def test_promoter_state_filter_and_missing_email_coverage(self):
         self.sign_in('Aiden', self.password)

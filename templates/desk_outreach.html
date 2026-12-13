@@ -1,7 +1,7 @@
 <section class="desk-ed work-desk" aria-labelledby="outreach-title">
     {% if view == 'outreach' %}
     <header class="desk-ed-header work-heading">
-        <div><h1 id="outreach-title">Outreach</h1><p>Work the next card, copy a promoter email, and record replies. Follow-ups appear three days after the last message for upcoming cards.</p></div>
+        <div><h1 id="outreach-title">Outreach</h1><p>Browse upcoming Regional cards, find events that need a promoter contact, and track emails and replies.</p></div>
     </header>
     <nav class="work-stages" aria-label="Outreach stage">
         <a href="{{ url_for('desk_outreach', state=state or none, q=query or none) }}"{% if not stage %} aria-current="page"{% endif %}>All <strong>{{ totals.values()|sum }}</strong></a>
@@ -26,15 +26,17 @@
         <table class="work-table work-queue">
             <thead><tr><th scope="col">Event &amp; contact</th><th scope="col">Event date</th><th scope="col">Status</th></tr></thead>
             <tbody>{% for row in rows %}
-                <tr><th scope="row"><a href="{{ url_for('desk_outreach_contact', slug=row.slug) }}">{{ row.title }}</a>
-                        <span class="work-row-meta">{{ names.get(row.state, row.state|upper) }} · {{ row.email }}</span></th>
+                <tr><th scope="row">
+                        {% if row.email %}<a href="{{ url_for('desk_outreach_contact', slug=row.slug) }}">{{ row.title }}</a>
+                        {% else %}<a href="{{ row.url }}">{{ row.title }}</a>{% endif %}
+                        <span class="work-row-meta">{{ names.get(row.state, row.state|upper) }} · {{ row.email or 'No promoter email on file' }}</span></th>
                     <td><time datetime="{{ row.date }}">{{ row.date }}</time></td>
                     <td><span class="work-badge"{% if row.stage == 'Follow-up due' %} data-urgent{% endif %}>{{ row.stage }}</span>
                         {% if row.stage == 'Awaiting reply' %}<span class="work-row-meta">Follow up {{ row.due_date }}</span>{% endif %}</td>
                 </tr>
             {% endfor %}</tbody>
         </table>
-        {% else %}<p class="work-empty">{{ 'No matching outreach records.' if outreach_enabled else 'Promoter outreach records appear when the desk is connected to the Regional database.' }}</p>{% endif %}
+        {% else %}<p class="work-empty">No cards match these filters.</p>{% endif %}
         {% if page > 1 or has_next %}
         <nav class="desk-ed-pagination" aria-label="Outreach pages">
             {% if page > 1 %}<a href="{{ url_for('desk_outreach', stage=stage, state=state, q=query, page=page-1) }}">Previous</a>{% endif %}

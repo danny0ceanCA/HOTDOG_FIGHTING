@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import json
 from time import time
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, g, redirect, render_template, request, url_for
 
 from amateur_events import PACIFIC
 from desk_records import PAGE_SIZE, coverage_records, event_records, interview_status, preload_cards
@@ -13,6 +13,8 @@ from nationwide_store import OUTREACH_FOLLOW_UP_SECONDS, STATES
 
 
 STAGES = ('Follow-up due', 'Ready', 'Claimed', 'Awaiting reply', 'Replied', 'Archived')
+NEEDS_CONTACT = 'Needs contact'
+QUEUE_STAGES = (*STAGES[:-1], NEEDS_CONTACT, STAGES[-1])
 
 
 def outreach_rows(store, now, slug=None):
@@ -54,6 +56,15 @@ def register_outreach_desk(app, owner_signed_in, get_cards, get_interviews):
         if not owner_signed_in():
             return redirect(url_for('interview_login', next='outreach'))
         rows = snapshot()
+        contacted = {row['slug'] for row in rows}
+        preload_cards(outreach_store())
+        candidates = dict.fromkeys([*get_cards(), *g.get('nationwide_cards', {})])
+        rows.extend(
+            dict(event, email='', stage=NEEDS_CONTACT)
+            for event in event_records(app, (slug for slug in candidates if slug not in contacted))
+            if event['status'] == 'Upcoming'
+        )
+        rows.sort(key=lambda row: (QUEUE_STAGES.index(row['stage']), row['date'], row['title'], row['slug']))
         stage = request.args.get('stage', '')
         query = request.args.get('q', '').strip()[:150]
         state = request.args.get('state', '')
@@ -63,7 +74,7 @@ def register_outreach_desk(app, owner_signed_in, get_cards, get_interviews):
         page = min(max(1, request.args.get('page', 1, type=int)), max(1, (len(matches) + PAGE_SIZE - 1) // PAGE_SIZE))
         start = (page - 1) * PAGE_SIZE
         return render_template('local_desk.html', view='outreach', rows=matches[start:start + PAGE_SIZE],
-                               stages=STAGES, totals=counts(rows), total=len(matches), query=query,
+                               stages=QUEUE_STAGES, totals=counts(rows), total=len(matches), query=query,
                                stage=stage, state=state, names=STATES, page=page,
                                states=sorted({row['state'] for row in rows}),
                                has_next=start + PAGE_SIZE < len(matches), outreach_enabled=bool(outreach_store()))
