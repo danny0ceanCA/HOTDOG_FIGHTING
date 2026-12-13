@@ -1,6 +1,7 @@
 """Shared storage for Regional event discovery and publication."""
 from contextlib import closing, contextmanager
 from datetime import datetime
+from hashlib import sha256
 import json
 import sqlite3
 from zoneinfo import ZoneInfo
@@ -23,6 +24,13 @@ def verified_lineup(lineup, state, sport):
     if state in GAP_STATES and sport == 'mma':
         return [bout for bout in bouts if bout.get('evidence_version') == MMA_LINEUP_EVIDENCE_VERSION]
     return bouts
+
+
+def worker_article(event_slug, story_slug, raw_story):
+    # Use the story's identity so the pen name survives edits and redeploys.
+    identity = f'worker-byline:{event_slug}/{story_slug}'.encode('utf-8')
+    name = ('Aiden', 'Daniel')[sha256(identity).digest()[0] % 2]
+    return dict(json.loads(raw_story), staff_pen_name=name)
 
 
 class NationwideStore:
@@ -188,11 +196,14 @@ class NationwideStore:
         sql = 'SELECT slug, story FROM nationwide_cards WHERE story IS NOT NULL'
         with self.transaction() as db:
             rows = db(sql + ' AND slug=?', (slug,)) if slug else db(sql)
-            articles = {key: {'regional-card-preview': json.loads(story)} for key, story in rows}
+            articles = {
+                key: {'regional-card-preview': worker_article(key, 'regional-card-preview', story)}
+                for key, story in rows
+            }
             features = 'SELECT event_slug, story_slug, story FROM nationwide_features WHERE visible=1'
             rows = db(features + ' AND event_slug=?', (slug,)) if slug else db(features)
             for event_slug, story_slug, story in rows:
-                articles.setdefault(event_slug, {})[story_slug] = json.loads(story)
+                articles.setdefault(event_slug, {})[story_slug] = worker_article(event_slug, story_slug, story)
             return articles
 
     def pending(self, today):
