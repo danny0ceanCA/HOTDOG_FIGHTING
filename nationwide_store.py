@@ -50,6 +50,15 @@ class NationwideStore:
             self._connection = None
 
     @contextmanager
+    def scan_lock(self):
+        """Hold a session lock across the scan without keeping a transaction open."""
+        if self.sqlite:
+            yield True
+            return
+        with psycopg.connect(self.database, connect_timeout=5, autocommit=True) as conn:
+            yield conn.execute('SELECT pg_try_advisory_lock(172840912)').fetchone()[0]
+
+    @contextmanager
     def transaction(self, *, write=False):
         if self.sqlite:
             with closing(sqlite3.connect(self.database, timeout=10)) as conn, conn:

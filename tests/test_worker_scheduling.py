@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -9,7 +10,7 @@ from amateur_events import PACIFIC
 from brief_assignments import BriefAssignments, initialize_assignments
 from interview_storage import FighterBrief, InterviewStore
 from nationwide import (
-    HOUR, NationwideStore, claim, next_card_check, process_discovery, process_one,
+    HOUR, NationwideStore, claim, main, next_card_check, process_discovery, process_one,
     retry_source, run_worker, save_scan, scan,
 )
 
@@ -67,6 +68,16 @@ class WorkerSchedulingTests(TestCase):
         self.assertEqual(delays, [15, 30, 60, 120, 240, 300, 300, 15])
         self.assertEqual(discovery.call_count, 9)
         self.assertEqual(repairs.call_count, 9)
+
+    def test_scheduled_and_manual_starts_cannot_duplicate_a_scan(self):
+        with patch('sys.argv', ['nationwide.py', 'scan', '--sqlite', str(self.store.database)]), \
+                patch('nationwide.NationwideStore', return_value=self.store), \
+                patch.object(self.store, 'scan_lock', side_effect=[nullcontext(False), nullcontext(True)]), \
+                patch('nationwide.scan') as scan_job:
+            main()
+            scan_job.assert_not_called()
+            main()
+            scan_job.assert_called_once_with(self.store)
 
     def test_unavailable_search_is_retried_until_a_real_empty_result(self):
         with self.store.transaction(write=True) as db:

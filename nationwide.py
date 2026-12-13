@@ -1523,7 +1523,11 @@ def main():
     store.initialize()
     briefs = InterviewStore(database, COVERAGE) if args.command != 'scan' and not store.sqlite else None
     if args.command == 'scan':
-        scan(store)
+        with store.scan_lock() as acquired:
+            if acquired:
+                scan(store)
+            else:
+                log.info('Another nationwide scan is running. Skipping this overlapping start.')
     elif args.command == 'work-once':
         process_one(store, briefs=briefs)
     else:
