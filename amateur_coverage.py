@@ -986,6 +986,19 @@ ARTICLES_BY_EVENT = {
         },
     },
     'registry-8d78e936-ef17-4dcf-bc6d-0793f51f1e5b': {
+        'rivera-santarsiero-dsmma-73-recap': {
+            'published_at': '2026-12-13T17:33:04+00:00',
+            'published_on': '2026-12-13',
+            'type': 'Event recap',
+            'title': 'Jared Rivera Edges Nart Gokeh as Rhys Santarsiero Gets It Done in 38 Seconds',
+            'summary': 'Rivera took a majority decision in Atlantic City, and Santarsiero scored the quickest finish on the posted Dead Serious MMA 73 card.',
+            'body': (
+                'Jared Rivera needed the judges. Rhys Santarsiero needed 38 seconds. Both left the Showboat Hotel with wins Saturday at Dead Serious MMA 73 in Atlantic City.'
+                '\n\nRivera took a majority decision over Nart Gokeh after three rounds. Justin Rosario and Razohnn Gross Jr. also went the distance, with Rosario taking a unanimous decision over Mark Thacina and Gross doing the same against Ralph McLean.'
+                '\n\nSantarsiero recorded the quickest finish on the posted card, knocking out Andre Broomes with a punch in the opening minute. Jacob Ramos needed just 1:14 to submit Clayton Cusson with a rear-naked choke. Ibrahim Simreen used the same hold to finish Logan Noel later in the first round.'
+                '\n\nAshley Ikner picked up a TKO after Mary Kupp did not answer the bell for the second. Ben Bagbek had to wait considerably longer for his finish. He submitted Julian Rodriguez with a rear-naked choke at 2:57 of the third.'
+            ),
+        },
         'cabello-dimes-dead-serious-73': {
             'published_at': '2026-12-10T22:25:45+00:00',
             'published_on': '2026-12-10',
@@ -3934,6 +3947,18 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-ssp-mma-l1919': {
+        'gonzalez-club-title-ssp-mma-recap': {
+            'published_at': '2026-12-13T17:33:04+00:00',
+            'published_on': '2026-12-13',
+            'type': 'Event recap',
+            'title': 'Andrew Gonzalez Gets His Fourth Win and a Club Title in Commerce',
+            'summary': 'Gonzalez stopped Eden Ibarra in the third round, and Dominik King took a unanimous decision over Tyson Harris at SSP MMA.',
+            'body': (
+                "Andrew Gonzalez went into Saturday's welterweight club title bout with three wins. He left The Compound by Dirt Dog with four after stopping Eden Ibarra in the third round at SSP MMA in Commerce. The official time was 2:00."
+                '\n\nGonzalez was one of four club title winners on the card. Joseph Munoz submitted Lance Conway in the first round at 125 pounds. Kasandra Piccirilli took a split decision over Kimberly Padilla at 130 to move to 2-0, and Michael Martinez beat Shawnee Buss by unanimous decision at 145.'
+                '\n\nAt light heavyweight, Dominik King gave Tyson Harris his first amateur loss. Harris had won his SparStar debut by decision. This time all three judges went with King, who came away with his first recorded amateur win.'
+            ),
+        },
         'harris-king-ssp-mma-commerce': {
             'published_at': '2026-12-10T22:50:32+00:00',
             'published_on': '2026-12-10',
