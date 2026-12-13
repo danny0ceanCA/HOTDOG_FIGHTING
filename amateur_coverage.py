@@ -1428,6 +1428,67 @@ ARTICLES_BY_EVENT = {
         },
     },
     'nj-cffc-163': {
+        'dante-rivera-hall-of-fame-lleshi-cffc-163': {
+            'published_at': '2026-12-13T03:55:00+00:00',
+            'published_on': '2026-12-12',
+            'scheduled': True,
+            'type': 'Feature',
+            'title': 'Dante Rivera Gets His Hall of Fame Night Before Lleshi Fights for the Belt',
+            'summary': (
+                'Cage Fury will honor Rivera, Bill Algeo and Jared Gordon in Atlantic City the night'
+                ' before CFFC 163.'
+            ),
+            'body': (
+                'Dante Rivera is set to be inducted into Cage Fury’s Hall of Fame on Friday, Dec. 18. The'
+                ' next night, one of the fighters from his gym, Jerry Lleshi, is booked to face Moshe'
+                ' Aladi for the unified flyweight title in the same Atlantic City hotel.'
+                '\n\nCage Fury is inducting Rivera alongside Bill Algeo and Jared Gordon at the Hard Rock. In'
+                ' announcing its class, the promotion pointed to Rivera’s work in the corners of Luke'
+                ' Fernandez, Nick Galanti and Eric Nolan, all of whom went on to the UFC. Lleshi came'
+                ' through Rivera’s gym and won Cage Fury’s NextGen title before becoming its interim'
+                ' professional flyweight champion.'
+                '\n\nSaturday is a chance to see someone from Rivera’s current team try to take the next'
+                ' step. For fans who know the names on the Hall of Fame program, seeing Lleshi fight at'
+                ' CFFC 163 is a reason to make it a two-night visit.'
+            ),
+            'reader_links': [
+                ['Cage Fury Hall of Fame announcement',
+                 'https://cffc.tv/news/2026/11/13/cage-fury-fighting-championships-reveals-cffc-hall-of-fame-class-of-2026-bill-algeo-jared-gordon-dante-rivera'],
+                ['CFFC 163 title bout announcement',
+                 'https://cffc.tv/news/2026/10/16/tickets-on-sale-now-for-cffc-162-hard-rock-hotel-casino-bristol-cffc-163-hard-rock-hotel-casino-atlantic-city'],
+            ],
+        },
+        'aladi-lleshi-flyweight-unification-cffc-163': {
+            'published_at': '2026-12-13T02:55:00+00:00',
+            'published_on': '2026-12-12',
+            'scheduled': True,
+            'type': 'Card preview',
+            'title': 'Aladi and Lleshi Finally Meet to Settle Cage Fury’s Flyweight Title',
+            'summary': (
+                'A September withdrawal led to an interim championship. Now both CFFC flyweight belt'
+                ' holders are set to meet on Dec. 19.'
+            ),
+            'body': (
+                'Moshe Aladi and Jerry Lleshi were supposed to fight in September. Aladi withdrew three'
+                ' weeks before CFFC 161, and Erik Calvert stepped in to face Lleshi for an interim'
+                ' flyweight belt. Lleshi now holds that belt. The original matchup is back on for Dec. 19'
+                ' at CFFC 163 in Atlantic City.'
+                '\n\nCage Fury lists Aladi as its flyweight champion and Lleshi as its interim champion. Both'
+                ' men enter at 6–1 according to the promotion. Lleshi has already held the promotion’s'
+                ' NextGen belt, and the September booking was his first chance at a professional CFFC'
+                ' title.'
+                '\n\nCage Fury has booked three professional title bouts at Hard Rock Live at Etess Arena.'
+                ' This is the one that began as a title defense and came back as a unification fight.'
+            ),
+            'reader_links': [
+                ['CFFC 163 announcement',
+                 'https://cffc.tv/news/2026/10/16/tickets-on-sale-now-for-cffc-162-hard-rock-hotel-casino-bristol-cffc-163-hard-rock-hotel-casino-atlantic-city'],
+                ['CFFC 161 announcement',
+                 'https://cffc.tv/news/2026/9/7/cffc-161-preview-jerry-lleshi-erik-calvert-bid-for-interim-flyweight-gold-close-out-stacked-lineup-rockford'],
+                ['Current Cage Fury champions',
+                 'https://cffc.tv/champions'],
+            ],
+        },
         'bobe-blockhus-cffc-163-atlantic-city': {
             'published_at': '2026-12-09T21:37:43+00:00',
             'published_on': '2026-12-09',
