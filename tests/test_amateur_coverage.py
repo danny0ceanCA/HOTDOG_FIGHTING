@@ -71,14 +71,19 @@ class AmateurCoverageTests(unittest.TestCase):
         event = 'battle-at-the-hive-5'
         slug = 'article-with-sources'
         url = 'https://example.com/reference'
+        reader_url = 'https://example.com/official-results'
         article = dict(title='Sourced card preview', type='Card preview', body='Preview text.',
-                       published_on='2026-12-06', sources=[('Official reference', url)])
+                       published_on='2026-12-06', sources=[('Official reference', url)],
+                       reader_links=[('Official results', reader_url)])
         with patch.dict(ARTICLES_BY_EVENT, {event: {slug: article}}):
             story = self.page(f'/regional/events/{event}/stories/{slug}')
         prose = story.select_one('.story-prose')
         self.assertIn('Preview text.', prose.get_text(' ', strip=True))
         self.assertNotIn('Sources', [heading.get_text(strip=True) for heading in prose.select('h2')])
         self.assertIsNone(prose.find('a', href=url))
+        self.assertIsNone(prose.find('a', href=reader_url))
+        self.assertNotIn('Official results', prose.get_text(' ', strip=True))
+        self.assertIsNotNone(story.select_one('.story-event a[href="' + EVENT_PATH + '"]'))
 
     def test_title_story_is_linked_from_card_and_mma_feed_and_opens_its_bout_poll(self):
         event = self.page(EVENT_PATH)
