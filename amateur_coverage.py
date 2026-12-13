@@ -4330,6 +4330,85 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-unf-37-mv5sus8m': {
+        'three-fights-at-unf-37-have-a-little-history': {
+            'published_at': '2026-12-13T20:22:00+00:00',
+            'published_on': '2026-12-13',
+            'scheduled': True,
+            'type': 'Card preview',
+            'title': 'Three Fights at UNF 37 Have a Little History Between Them',
+            'summary': 'The undercard connects Michael Williams, Rafayel Ktikyan and one of the men in the state title main event.',
+            'body': (
+                'Michael Williams and Rafayel Ktikyan fought each other on an UpNext Fighting card in March'
+                " 2024. Ktikyan won a unanimous decision at 145 pounds. On Dec. 19 in Burbank, they're back"
+                ' on the same card with different opponents, and the man who handed Ktikyan his first loss is'
+                ' fighting for a state title.'
+                '\n\nWilliams draws Kyle Pearce at 155 pounds. His November stoppage of Jiquelill Jordan ended a'
+                " four-fight skid, and it came on UNF's last show, at Commerce Casino. Pearce has won two in"
+                ' a row, most recently a unanimous decision over Moses Gomez at lightweight. For Williams,'
+                ' the question is whether that November win can turn into something he carries into 2027.'
+                ' Pearce already has a little momentum of his own.'
+                "\n\nKtikyan gets Colin Lauterbach at 165 pounds. It's his first scheduled fight since Brendan"
+                " Farnsworth submitted him in July. Lauterbach's last recorded bout was a September 2025"
+                ' decision win over Mustafaa Bell, so he comes into Burbank after about 15 months away.'
+                ' Ktikyan gets a chance to put a loss behind him. Lauterbach gets a chance to pick up where'
+                ' he left off.'
+                '\n\nBy the time Farnsworth meets Diego Sanchez for the 170-pound state title, two fighters'
+                ' connected to his last win will have had their own chances to move forward. That gives the'
+                ' undercard a story worth following well before the main event.'
+            ),
+        },
+        'patrick-becker-sergio-perez-unf-37-grappling': {
+            'published_at': '2026-12-13T23:22:00+00:00',
+            'published_on': '2026-12-13',
+            'scheduled': True,
+            'type': 'Card preview',
+            'title': 'Patrick Becker Is Back in the UNF Cage for a Different Kind of Fight',
+            'summary': 'The UNF 1 veteran meets Sergio Perez in a submission grappling match on the Burbank card.',
+            'body': (
+                'UpNext Fighting still has the full bout between Patrick Becker and Dion Young from UNF 1 on'
+                " its YouTube channel. On Dec. 19, Becker is back on the promotion's card in Burbank. This"
+                " time he's booked for submission grappling against Sergio Perez."
+                "\n\nBecker's history in the sport goes beyond the cage. UCLA Club Sports lists him as a"
+                ' Brazilian jiu-jitsu instructor and credits him with a silver medal at the 2012 Pan-Ams.'
+                ' Fans who know him from UNF can watch a part of his game that usually has to share time with'
+                ' everything else an MMA fight demands.'
+                '\n\nThe first exchange is worth watching even if nobody gets close to a submission. Who chooses'
+                ' where the match takes place? If one man gets on top, can he keep the other there long'
+                ' enough to work? A scramble that looks like a reset from the seats might be the moment one'
+                ' of them gets the grip he wanted.'
+                '\n\nOn a card with three California amateur state-title bouts, Perez and Becker are easy to'
+                " miss on the lineup. Becker was there for UNF's first show. There's a reason to look for him"
+                ' on its thirty-seventh.'
+            ),
+        },
+        'what-upnext-fighting-gives-southern-california-fighters': {
+            'published_at': '2026-12-14T02:22:00+00:00',
+            'published_on': '2026-12-13',
+            'scheduled': True,
+            'type': 'Feature',
+            'title': 'What UpNext Fighting Gives Southern California Fighters',
+            'summary': "UNF's return to the Burbank Marriott puts amateur debuts and state-title contenders on the same card.",
+            'body': (
+                'In October 2022, UpNext Fighting held its first Rising Stars event at the Burbank Marriott.'
+                ' Four years later, the promotion is returning to that hotel for UNF 37, with first-time'
+                ' amateurs and state-title contenders on the same bill.'
+                '\n\nThe Buckner family, Steve Bash, and George Bastrmajyan founded UNF in May 2022. The'
+                ' promotion has put on amateur and professional MMA in Southern California, with Burbank and'
+                ' Commerce among its recurring stops. On the December card, Diego Nunez is booked for his'
+                ' first recorded amateur fight. Farther up the lineup, 5-0 Jovani Castaneda and 4-0 Eduard'
+                ' Zohrabyan meet for the California amateur flyweight title. A coach bringing a debutant to'
+                ' Burbank and a fan coming to see how two unbeaten fighters handle each other have reasons to'
+                ' be in the same room.'
+                "\n\nSome of UNF's work happens before the cage goes up. Its website takes applications from"
+                ' fighters and gives them a place to find medical and licensing forms. After the show, full'
+                ' bouts and clips go up on its YouTube channel, and past cards are available as paid replays.'
+                ' That gives a fighter something to send a coach or a matchmaker when the night is over. It'
+                ' also gives a fan who remembers a name a way to find that fighter again.'
+                "\n\nThat's how a local crowd gets to know an amateur. Someone sees a debut, remembers the name,"
+                ' and looks for it on the next card. A few shows later, they might be buying a ticket because'
+                ' that fighter is on it.'
+            ),
+        },
         'eleven-seconds-to-make-a-case-for-the-heavyweight-belt': {
             'published_at': '2026-12-08T19:33:14+00:00',
             'published_on': '2026-12-08',
