@@ -69,7 +69,15 @@
         </div>
         {% if rows %}
         <table class="work-table work-fighter-table" role="table" aria-labelledby="fighter-results-title">
-            <thead role="rowgroup"><tr role="row"><th scope="col">Fighter</th><th scope="col">Card</th><th scope="col">Interview</th><th scope="col">Outreach</th></tr></thead>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col">Fighter</th>
+                    <th scope="col">Card</th>
+                    <th scope="col" class="fighter-card-state">State</th>
+                    <th scope="col" class="fighter-card-interview">Interview</th>
+                    <th scope="col">Outreach</th>
+                </tr>
+            </thead>
             {% for row in rows %}
             <tbody role="rowgroup">
                 <tr role="row" data-fighter-row>
@@ -77,7 +85,8 @@
                         <span class="work-row-meta">vs. {{ row.opponent }}</span>
                         {% if not row.brief %}<span class="work-row-meta">Brief missing</span>{% endif %}</th>
                     <td class="fighter-card-event" role="cell"><a href="{{ row.url }}">{{ row.title }}</a>
-                        <span class="work-row-meta">{{ names.get(row.state, row.state|upper) }} · {{ 'MMA' if row.sport == 'mma' else 'Boxing' }} · <time datetime="{{ row.date }}">{{ row.date|publication_label }}</time></span></td>
+                        <span class="work-row-meta">{{ 'MMA' if row.sport == 'mma' else 'Boxing' }} · <time datetime="{{ row.date }}">{{ row.date|publication_label }}</time></span></td>
+                    <td class="fighter-card-state" role="cell"><span class="fighter-card-label" aria-hidden="true">State</span>{{ names.get(row.state, row.state|upper) }}</td>
                     <td class="fighter-card-interview" role="cell"><span class="fighter-card-label">Interview</span><span class="work-badge">{{ row.invite_status }}</span></td>
                     <td class="fighter-card-outreach" role="cell">
                         <div>
@@ -90,7 +99,7 @@
                 </tr>
                 {% if row.brief %}
                 <tr class="work-brief-row" role="row">
-                    <td colspan="4" role="cell">
+                    <td colspan="5" role="cell">
                         <details>
                             <summary>Read fighter brief for {{ row.name }}</summary>
                             {% if row.brief.verified_on %}<p class="work-row-meta">Verified <time datetime="{{ row.brief.verified_on }}">{{ row.brief.verified_on|publication_label }}</time></p>{% endif %}

@@ -186,9 +186,11 @@
 .work-table thead { background: #f2eee4; }
 .work-queue th:first-child { width: 52%; }
 .work-fighter-table { table-layout: fixed; }
-.work-fighter-table th:first-child { width: 26%; }
-.work-fighter-table th:nth-child(3) { width: 18%; }
-.work-fighter-table th:last-child { width: 20%; }
+.work-fighter-table thead th:first-child { width: 24%; }
+.work-fighter-table thead .fighter-card-state { width: 16%; }
+.work-fighter-table thead .fighter-card-interview { width: 15%; }
+.work-fighter-table thead th:last-child { width: 16%; }
+.work-fighter-table td.fighter-card-state { overflow-wrap: anywhere; }
 .fighter-card-outreach { font-size: .9rem; }
 .fighter-card-action { display: inline-block; margin-top: 4px; font-weight: 750; }
 .work-fighter-table .work-brief-row td { padding-block: 7px; background: #fff4d7; }
@@ -270,7 +272,7 @@
         padding: 0;
         min-width: 0;
     }
-    .work-fighter-table .fighter-card-interview { display: flex; align-items: center; gap: 8px; }
+    .work-fighter-table td:is(.fighter-card-state, .fighter-card-interview) { display: flex; align-items: center; gap: 8px; }
     .work-fighter-table tr[data-fighter-row] > th > a { display: inline-flex; align-items: center; min-height: 32px; font-size: 1.08rem; }
     .fighter-card-event { font-weight: 650; }
     .work-fighter-table .fighter-card-outreach {

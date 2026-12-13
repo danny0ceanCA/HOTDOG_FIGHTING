@@ -219,6 +219,11 @@ class DeskRecordsTests(unittest.TestCase):
         self.assertIn('no-store', response.headers['Cache-Control'])
         directory = BeautifulSoup(response.data, 'html.parser')
         self.assertEqual([row.th.a.string for row in directory.select('tbody tr[data-fighter-row]')], ['Avery Red', 'Jordan Blue'])
+        self.assertEqual([th.get_text(strip=True) for th in directory.select('.work-fighter-table thead th')],
+                         ['Fighter', 'Card', 'State', 'Interview', 'Outreach'])
+        self.assertEqual([cell.get_text(' ', strip=True) for cell in directory.select('td.fighter-card-state')],
+                         ['State Nevada', 'State Nevada'])
+        self.assertEqual(directory.select_one('.work-brief-row td')['colspan'], '5')
         self.assertIn('2 fighter entries on 1 card', directory.get_text(' ', strip=True))
         self.assertIn('Verified camp notes for Avery.', directory.select_one('.work-brief-row').get_text())
         self.assertNotIn('Old opponent context.', directory.get_text())
