@@ -45,13 +45,29 @@ Check saved, already_on_file, roster_mismatches and conflicts. After a successfu
         </section>
     </div>
     {% if connected %}
-    {% for title, cards in [('Pitch now · 7–40 days', outreach), ('Plan ahead · 41–90 days', advance)] %}
-    <section class="work-panel">
+    <div class="work-actions assignment-filters" aria-label="Lineup filter" role="group">
+        {% for label, confirmed in [('All cards', false), ('Confirmed bouts only', true)] %}
+        <a class="work-button{% if with_bouts == confirmed %} work-button-gold{% endif %}"
+           href="{{ url_for('desk_assignments', sort=sort_by, direction=direction, lineup='confirmed' if confirmed else none, _anchor='pitch-now') }}"
+           {% if with_bouts == confirmed %}aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </div>
+    {% for section, title, cards in [('pitch-now', 'Pitch now · 7–40 days', outreach), ('plan-ahead', 'Plan ahead · 41–90 days', advance)] %}
+    <section class="work-panel" id="{{ section }}">
         <header><h2>{{ title }}</h2><span>{{ cards|length }} cards</span></header>
         {% if cards %}
         <div class="assignment-list" tabindex="0" role="region" aria-label="{{ title }}">
             <table class="work-table">
-                <thead><tr><th scope="col">Event</th><th scope="col">Time left</th><th scope="col">Lineup</th><th scope="col">Preview</th><th scope="col">Promoter</th></tr></thead>
+                <thead><tr>
+                    {% for key, label in [('title', 'Event'), ('days', 'Time left'), ('bouts', 'Lineup'), ('covered', 'Preview'), ('contact', 'Promoter')] %}
+                    {% set next_direction = ('asc' if direction == 'desc' else 'desc') if key == sort_by else sort_defaults[key] %}
+                    <th scope="col"{% if key == sort_by %} aria-sort="{{ 'ascending' if direction == 'asc' else 'descending' }}"{% endif %}>
+                        <a href="{{ url_for('desk_assignments', sort=key, direction=next_direction, lineup='confirmed' if with_bouts else none, _anchor=section) }}">
+                            {{ label }} <span aria-hidden="true">{{ ('↑' if direction == 'asc' else '↓') if key == sort_by else '↕' }}</span>
+                        </a>
+                    </th>
+                    {% endfor %}
+                </tr></thead>
                 <tbody>{% for card in cards %}
                     <tr>
                         <th scope="row"><a href="{{ url_for('desk_event_workspace',event_slug=card.slug) }}">{{ card.title }}</a>
@@ -68,7 +84,7 @@ Check saved, already_on_file, roster_mismatches and conflicts. After a successfu
                 {% endfor %}</tbody>
             </table>
         </div>
-        {% else %}<p class="work-empty">No cards in this window.</p>{% endif %}
+        {% else %}<p class="work-empty">{{ 'No cards with confirmed bouts in this window.' if with_bouts else 'No cards in this window.' }}</p>{% endif %}
     </section>
     {% endfor %}
     {% endif %}

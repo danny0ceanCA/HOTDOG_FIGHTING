@@ -403,6 +403,14 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     @app.get('/interview-desk/assignments')
     def desk_assignments():
         require_owner()
+        sort_defaults = {'title': 'asc', 'days': 'asc', 'bouts': 'desc', 'covered': 'asc', 'contact': 'desc'}
+        sort_by = request.args.get('sort', 'days')
+        if sort_by not in sort_defaults:
+            sort_by = 'days'
+        direction = request.args.get('direction')
+        if direction not in ('asc', 'desc'):
+            direction = sort_defaults[sort_by]
+        with_bouts = request.args.get('lineup') == 'confirmed'
         today = datetime.now(PACIFIC).date()
         leads = []
         nationwide = app.extensions.get('nationwide')
@@ -445,9 +453,15 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                   covered=published or status == 'covered' or bool(ARTICLES_BY_EVENT.get(slug)),
                                   bouts=len(confirmed) // 2))
             leads = list(outreach_events(leads))
+        if with_bouts:
+            leads = [row for row in leads if row['bouts']]
+        leads.sort(key=lambda row: row['title'].casefold() if sort_by == 'title'
+                   else bool(row['contact']) if sort_by == 'contact' else row[sort_by],
+                   reverse=direction == 'desc')
         return render_template('local_desk.html', view='assignments', totals=store().brief_assignment_totals(),
                                outreach=[row for row in leads if row['days'] <= EDITORIAL_DAYS],
                                advance=[row for row in leads if row['days'] > EDITORIAL_DAYS],
+                               sort_by=sort_by, direction=direction, sort_defaults=sort_defaults, with_bouts=with_bouts,
                                connected=bool(nationwide))
 
     @app.get('/interview-desk/nationwide')

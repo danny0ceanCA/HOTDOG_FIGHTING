@@ -3,7 +3,11 @@
 .assignment-prompt summary { cursor: pointer; font-weight: 700; }
 .assignment-prompt textarea { width: 100%; margin-top: 12px; resize: vertical; font: inherit; }
 .assignment-list { overflow: auto; max-height: 32rem; }
-.assignment-list .work-table { min-width: 590px; }
+.assignment-list .work-table { min-width: 640px; }
+.assignment-list thead th { position: sticky; top: 0; z-index: 1; background: #f2eee4; }
+.assignment-list thead th:not(:first-child) { width: 7rem; white-space: nowrap; }
+.assignment-list thead a { display: inline-flex; align-items: center; gap: .35em; }
+.assignment-filters { margin-bottom: 12px; }
 .assignment-list small { display: block; margin-top: 3px; font-weight: 500; }
 .ld-view-assignments .work-audience { overflow-wrap: anywhere; }
 .ld-view-assignments .work-hero .work-actions { max-width: 27rem; }

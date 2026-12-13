@@ -8,6 +8,8 @@ from time import time
 import unittest
 from unittest.mock import patch
 
+from bs4 import BeautifulSoup
+
 from amateur_coverage import COVERAGE
 from amateur_events import PACIFIC
 from interview_preview import create_preview_app
@@ -241,6 +243,36 @@ class FighterBriefApiTests(unittest.TestCase):
         self.assertIn('card=roster', page)
         self.assertIn('/interview-desk/outreach/arena', page)
         self.assertEqual(page.count('Also listed as'), 2)
+
+    def test_assignment_lineup_sort_and_filter_use_confirmed_bout_counts(self):
+        nationwide = self.client.application.extensions['nationwide']
+        stamp = int(time())
+        seed = nationwide.card(self.slug)[1]
+        for slug, days, count in [('first', 14, 2), ('second', 15, 10), ('pending', 16, 0),
+                                  ('later', 55, 3), ('later-pending', 56, 0)]:
+            card = dict(seed, name=slug, date=(self.today + timedelta(days=days)).isoformat())
+            save_scan(nationwide, 'fixture', {slug: card}, stamp)
+            lineup = [dict(number=i, red=f'Red Fighter {i}', blue=f'Blue Fighter {i}', details='')
+                      for i in range(1, count + 1)]
+            with nationwide.transaction(write=True) as db:
+                db('''INSERT INTO nationwide_lineups SELECT slug, fingerprint, ?, ?
+                      FROM nationwide_cards WHERE slug=?''', (json.dumps(lineup), stamp, slug))
+        with self.client.session_transaction() as session:
+            session.update(interview_owner=stamp + 600, csrf='test-only')
+        path = '/interview-desk/assignments'
+        for query, expected, direction in [
+            ('?sort=bouts', ['second', 'first', 'pending'], 'descending'),
+            ('?sort=bouts&direction=asc', ['pending', 'first', 'second'], 'ascending'),
+            ('?sort=bouts&lineup=confirmed', ['second', 'first'], 'descending'),
+        ]:
+            page = BeautifulSoup(self.client.get(path + query).data, 'html.parser')
+            self.assertEqual([row.a.get_text(strip=True) for row in page.select('#pitch-now tbody tr')], expected)
+            header = page.select_one('#pitch-now th[aria-sort]')
+            self.assertEqual(header['aria-sort'], direction)
+            self.assertIn('Lineup', header.get_text())
+            if 'lineup=confirmed' in query:
+                self.assertIn('lineup=confirmed', header.a['href'])
+                self.assertEqual([row.a.get_text(strip=True) for row in page.select('#plan-ahead tbody tr')], ['later'])
 
     def test_partial_resume_release_deferral_and_expiry(self):
         now = int(time())
