@@ -4063,6 +4063,35 @@ ARTICLES_BY_EVENT = {
         },
     },
     'battle-at-the-hive-5': {
+        'john-parreira-calls-out-andrew-beatty-battle-at-the-hive-5': {
+            'published_at': '2026-12-13T15:39:48+00:00',
+            'published_on': '2026-12-13',
+            'type': 'Feature',
+            'title': 'John Parreira Wants the Fight That Fell Through; He’s Calling Out Andrew Beatty',
+            'summary': (
+                'Parreira improved to 3–0 at Battle at the Hive 5, then called out the man he says he was'
+                ' originally booked to fight.'
+            ),
+            'body': (
+                'Daniel Stonefield found a way to slow John Parreira down. He tied him up. Parreira came'
+                ' out fast at Battle at the Hive 5, but Stonefield weathered the opening rush and made the'
+                ' first round competitive. Even when Parreira held him against the cage, Stonefield kept'
+                ' him from getting back to the flurries he’d opened with. The broadcast crew picked up on'
+                ' how well Parreira used his head position to keep Stonefield there.'
+                '\n\nStonefield appeared to land a kick early in the second. Parreira came forward again,'
+                ' backed him to the fence and let his hands go. This time, Stonefield stayed pinned as'
+                ' Parreira threw hooks and straight punches in succession. The fight was stopped 45'
+                ' seconds into the round. Parreira was 3–0, and he had a name on his mind: Andrew Beatty.'
+                '\n\nParreira and Beatty had already won on the same night at Sacramento State. In May,'
+                ' Parreira knocked out Bakhtyar Ahmadzai in eight seconds, while Beatty went all three'
+                ' rounds and won a split decision. Parreira followed that with a 26-second submission of'
+                ' Richard Nguyen in August. Stonefield made him work longer than either man had.'
+                '\n\nAn early preview listed Beatty as Parreira’s opponent for the December card. After'
+                ' beating Stonefield, Parreira said Beatty had pulled out because of his weight after'
+                ' Thanksgiving. Parreira’s callout put the matchup back in the conversation. Now the'
+                ' question is whether Beatty wants it, too.'
+            ),
+        },
         'john-parreira-stays-unbeaten-battle-at-the-hive-5': {
             'published_at': '2026-12-12T07:15:55+00:00',
             'published_on': '2026-12-11',
