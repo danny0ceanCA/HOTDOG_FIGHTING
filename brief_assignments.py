@@ -1,11 +1,66 @@
 """Short, exclusive assignments for API researchers. All mutations share the brief transaction."""
 
 from datetime import datetime, timezone
+import re
 from secrets import token_urlsafe
 from time import time
 
 
 CLAIM_SECONDS = 2 * 60 * 60
+
+
+def _show_name(title, venue):
+    """Match a numbered promotion even when a calendar adds the venue or spells it out."""
+    quoted = re.search(r'["“]([^"”]+)["”]', title)
+    if quoted and re.search(r'\bMMA$', quoted[1], re.I) and len(quoted[1].split()) >= 3:
+        title = quoted[1]
+    name = ' '.join(re.findall(r'\w+', title.casefold()))
+    for short, variants in (
+        ('cffc', r'cage fury fighting championships?(?: cffc)?'),
+        ('tfl', r'texas fight league'),
+        ('coga', r'coga combat games'),
+        ('ffc', r'fierce fc|fierce fighting championship'),
+        ('fury fc', r'fury fighting championships?'),
+    ):
+        name = re.sub(rf'^(?:{variants}) (?=\d+\b)', short + ' ', name)
+    series = re.match(r'^(?:cffc|wfc|coga|tfl|ffc|fury fc|lfa|rdc|ignite fights|sparta) \d+\b', name)
+    if series:
+        return series[0]
+    if name.endswith(' mma') and len(name.split()) >= 3:
+        return name
+    # Generic names like "Amateur Boxing" can run at multiple venues in the same state.
+    return name, ' '.join(re.findall(r'\w+', venue.casefold()))
+
+
+def outreach_events(rows):
+    """Show a lead once, keeping links to alternate records and the actual contact record."""
+    groups = {}
+    for row in rows:
+        key = row['state'], row['sport'], row['day'], _show_name(row['title'], row['venue'])
+        groups.setdefault(key, []).append(row)
+    for group in groups.values():
+        primary = max(group, key=lambda row: (row['bouts'], row['covered'], row['contact']))
+        contact = next((row['slug'] for row in [primary, *group] if row['contact']), None)
+        yield dict(primary, contact=contact, covered=any(row['covered'] for row in group),
+                   new=all(row['new'] for row in group), other_listings=[row for row in group if row is not primary])
+
+
+def available_research(cards, saved, reserved=()):
+    """An identical fighter/opponent pair on two listings of the same show needs one brief."""
+    shows = {card['event']: (card['state'], card['sport'], card['date']) for card in cards}
+
+    def identity(slug, fighter, opponent):
+        return shows[slug], ' '.join(fighter.casefold().split()), ' '.join(opponent.casefold().split())
+
+    taken = {identity(*key) for records in (saved, reserved) for key in records if key[0] in shows}
+    for card in cards:
+        pending = []
+        for row in card['fighters']:
+            key = identity(card['event'], row['fighter'], row['opponent'])
+            if key not in taken:
+                taken.add(key)
+                pending.append(row)
+        yield card, pending
 
 
 def initialize_assignments(conn):
@@ -37,17 +92,13 @@ class BriefAssignments:
                            FROM fighter_brief_assignments WHERE submitted_at IS NULL ORDER BY expires_at''')}
         # Resume before handing out new work, even if a new, earlier card just appeared.
         available = None
-        for card in cards:
+        for card, pending in available_research(cards, saved, reserved):
             slug = card['event']
-            pending = []
             resume = []
             active_id = None
             for row in card['fighters']:
                 key = (slug, row['fighter'], row['opponent'])
-                if key in saved:
-                    continue
-                if key not in reserved:
-                    pending.append(row)
+                if key in saved or key not in reserved:
                     continue
                 owner, claim_id, expiry, status = reserved[key]
                 if owner == contributor and status == 'claimed' and active_id in (None, claim_id):

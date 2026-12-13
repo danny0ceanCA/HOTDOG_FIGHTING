@@ -1,5 +1,6 @@
 """Run the local Amateur interview workflow preview."""
 
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 import argparse
@@ -40,7 +41,8 @@ from desk_staff import authenticate_staff, configured_staff, credential_version
 from desk_records import register_records_desk
 from desk_outreach import register_outreach_desk
 from desk_fighters import register_fighters_desk
-from fighter_brief_api import register_fighter_brief_api
+from brief_assignments import outreach_events
+from fighter_brief_api import confirmed_opponents, register_fighter_brief_api
 from nationwide_store import DISCOVERY_DAYS, EDITORIAL_DAYS, OUTREACH_LEAD_DAYS, verified_lineup
 from fighter_outreach_store import FighterOutreachStore
 from regional_editorial import public_articles, register_local_editorial
@@ -407,7 +409,9 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         if nationwide:
             with nationwide.transaction() as db:
                 rows = db('''SELECT c.slug,c.payload,c.status,d.first_seen,o.email IS NOT NULL,
-                                    c.story IS NOT NULL, l.lineup,c.state,c.sport
+                                    c.story IS NOT NULL OR EXISTS (
+                                        SELECT 1 FROM nationwide_features f WHERE f.event_slug=c.slug AND f.visible=1
+                                    ), l.lineup,c.state,c.sport
                              FROM nationwide_cards c
                              LEFT JOIN nationwide_discovered d ON d.slug=c.slug
                              LEFT JOIN nationwide_outreach o ON o.slug=c.slug
@@ -416,15 +420,31 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                              ORDER BY c.day,c.state,c.slug''',
                           ((today + timedelta(days=OUTREACH_LEAD_DAYS)).isoformat(),
                            (today + timedelta(days=DISCOVERY_DAYS)).isoformat())).fetchall()
+            # Batch the local fallback instead of reopening SQLite for every unannounced lineup.
+            with closing(sqlite3.connect(app.config['DB_FILE'], timeout=8)) as conn:
+                cached = dict(conn.execute('''SELECT slug, bouts_json FROM amateur_bout_lineups
+                    WHERE slug IN (SELECT value FROM json_each(?))''', (json.dumps([row[0] for row in rows]),)))
             for slug, raw, status, found, contact, published, lineup, state, sport in rows:
                 card = json.loads(raw)
-                if not card.get('calendar_visible', True):
+                if not card.get('calendar_visible', True) or card.get('duplicate_of'):
                     continue
+                event = COVERAGE.get(slug, {})
+                bouts = (verified_lineup(lineup, state, sport) if lineup is not None
+                         else json.loads(cached[slug]) if cached.get(slug) else None)
+                if event.get('replace_imported_card'):
+                    bouts = None
+                if local_cards and (override := local_cards.lineup(slug)) is not None:
+                    bouts = override
+                pairs = [(fighter, opponent) for red, blue, *_ in research_bouts(event, bouts)
+                         for fighter, opponent in ((red, blue), (blue, red))]
+                confirmed = confirmed_opponents(pairs, event.get('research_holds', ()))
                 days = (datetime.fromisoformat(card['date']).date() - today).days
                 leads.append(dict(slug=slug, title=card['name'], state=state, sport=sport, days=days,
                                   day=card['date'], new=bool(found and found >= time() - 86400),
-                                  contact=contact, covered=published or status == 'covered',
-                                  bouts=len(verified_lineup(lineup, state, sport)) if lineup else 0))
+                                  contact=contact, venue=card.get('venue') or '',
+                                  covered=published or status == 'covered' or bool(ARTICLES_BY_EVENT.get(slug)),
+                                  bouts=len(confirmed) // 2))
+            leads = list(outreach_events(leads))
         return render_template('local_desk.html', view='assignments', totals=store().brief_assignment_totals(),
                                outreach=[row for row in leads if row['days'] <= EDITORIAL_DAYS],
                                advance=[row for row in leads if row['days'] > EDITORIAL_DAYS],

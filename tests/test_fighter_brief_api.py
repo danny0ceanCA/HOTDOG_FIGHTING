@@ -194,6 +194,54 @@ class FighterBriefApiTests(unittest.TestCase):
             dict(contributor='test', active=0, deferred=0, submitted=1),
         ])
 
+    def test_calendar_aliases_do_not_duplicate_automatic_research_or_skip_the_other_corner(self):
+        shared = self.client.application.extensions['nationwide']
+        stamp = int(time())
+        alias = dict(shared.card(self.slug)[1], name='Second calendar listing')
+        save_scan(shared, 'another-source', {'second-listing': alias}, stamp)
+        with shared.transaction(write=True) as db:
+            db('''INSERT INTO nationwide_lineups SELECT c.slug,c.fingerprint,l.lineup,l.first_seen
+                  FROM nationwide_cards c, nationwide_lineups l WHERE c.slug='second-listing' AND l.slug=?''',
+               (self.slug,))
+        fixtures = dict(event='', state='nv', days=3)
+        with patch('regional_desk_cards.LocalCards.catalog', return_value={}):
+            task = self.claim(**fixtures)
+            self.assertEqual(len(task['fighters']), 2)
+            self.assertIsNone(self.claim(self.other_headers, **fixtures))
+            self.assertEqual(task, self.claim(**fixtures))
+            data = dict(self.single_brief(), event=task['event'], claim_id=task['claim_id'])
+            self.assertEqual(self.client.post(self.submit, json=data, headers=self.headers).json['saved'], ['Avery Red'])
+            self.assertEqual([f['fighter'] for f in self.claim(**fixtures)['fighters']], ['Jordan Blue'])
+            self.assertIsNone(self.claim(self.other_headers, **fixtures))
+            queue = self.client.get(self.queue + '?state=nv&days=4', headers=self.headers).json['cards']
+            self.assertEqual([f['fighter'] for c in queue for f in c['fighters']], ['Jordan Blue'])
+
+    def test_desk_groups_alternate_listings_keeps_contact_and_excludes_placeholder_bouts(self):
+        shared = self.client.application.extensions['nationwide']
+        day = (self.today + timedelta(days=21)).isoformat()
+        card = dict(shared.card(self.slug)[1], name='WFC 201 - Live MMA', date=day)
+        save_scan(shared, 'fixtures', {
+            'arena': dict(card, name='WFC 201 at Cedar Crossing', organizer_email='test@example.org'),
+            'roster': card, 'different': dict(card, name='WFC 202 at Cedar Crossing'),
+            'other': dict(card, name='WFC 201', state='az'),
+            'commission': dict(card, name='Promoter "MAIN STAGE MMA" and boxing'),
+            'registry': dict(card, name='Main Stage MMA'),
+            'club-one': dict(card, name='Amateur Boxing', category='boxing', venue='Club One'),
+            'club-two': dict(card, name='Amateur Boxing', category='boxing', venue='Club Two'),
+        }, int(time()))
+        with shared.transaction(write=True) as db:
+            db('''INSERT INTO nationwide_lineups SELECT c.slug,c.fingerprint,l.lineup,l.first_seen
+                  FROM nationwide_cards c, nationwide_lineups l WHERE c.slug='roster' AND l.slug=?''',
+               (self.slug,))
+        with self.client.session_transaction() as session:
+            session.update(interview_owner=int(time()) + 600, csrf='test-only')
+        page = self.client.get('/interview-desk/assignments').get_data(as_text=True)
+        self.assertEqual(page.count('21 days'), 6)
+        self.assertIn('1 bout</a>', page)
+        self.assertIn('card=roster', page)
+        self.assertIn('/interview-desk/outreach/arena', page)
+        self.assertEqual(page.count('Also listed as'), 2)
+
     def test_partial_resume_release_deferral_and_expiry(self):
         now = int(time())
         with patch('brief_assignments.time', return_value=now):

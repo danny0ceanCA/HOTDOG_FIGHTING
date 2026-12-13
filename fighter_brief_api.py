@@ -12,6 +12,7 @@ from flask import g, jsonify, request, url_for
 from werkzeug.exceptions import NotFound, RequestEntityTooLarge
 
 from amateur_events import PACIFIC
+from brief_assignments import available_research
 from fighter_brief_submission import brief_payload
 from nationwide_store import DISCOVERY_DAYS, EDITORIAL_DAYS, OUTREACH_LEAD_DAYS, STATES
 from regional_discussion import STORAGE_ERRORS
@@ -151,12 +152,10 @@ def register_fighter_brief_api(app, get_cards, get_event, get_roster, get_store)
         try:
             cards = research_cards(today, filters)
             briefs = get_store().desk_briefs([card['event'] for card in cards])
-            for card in cards:
-                card['fighters'] = [row for row in card['fighters']
-                                    if (card['event'], row['fighter'], row['opponent']) not in briefs]
+            cards = [dict(card, fighters=missing) for card, missing in available_research(cards, briefs) if missing]
         except STORAGE_ERRORS:
             return reply({'error': 'The research queue is temporarily unavailable.'}, 503)
-        return reply({'as_of': today.isoformat(), 'cards': [card for card in cards if card['fighters']]})
+        return reply({'as_of': today.isoformat(), 'cards': cards})
 
     def read_batch():
         if not request.is_json:

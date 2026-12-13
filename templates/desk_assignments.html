@@ -56,11 +56,14 @@ Check saved, already_on_file, roster_mismatches and conflicts. After a successfu
                     <tr>
                         <th scope="row"><a href="{{ url_for('desk_event_workspace',event_slug=card.slug) }}">{{ card.title }}</a>
                             {% if card.new %}<span class="work-badge">New in 24h</span>{% endif %}
-                            <small>{{ card.state|upper }} · {{ card.sport|upper }} · <time datetime="{{ card.day }}">{{ card.day }}</time></small></th>
+                            <small>{{ card.state|upper }} · {{ card.sport|upper }} · <time datetime="{{ card.day }}">{{ card.day }}</time></small>
+                            {% for other in card.other_listings %}
+                            <small>Also listed as <a href="{{ url_for('desk_event_workspace', event_slug=other.slug) }}">{{ other.title }}</a></small>
+                            {% endfor %}</th>
                         <td>{{ card.days }} days</td>
                         <td>{% if card.bouts %}<a href="{{ url_for('desk_fighters',card=card.slug) }}">{{ card.bouts }} {{ 'bout' if card.bouts == 1 else 'bouts' }}</a>{% else %}Pending{% endif %}</td>
                         <td>{{ 'Covered' if card.covered else 'Open' }}</td>
-                        <td>{% if card.contact %}<a href="{{ url_for('desk_outreach_contact', slug=card.slug) }}">Outreach</a>{% else %}<a href="{{ url_for('amateur_event_page', slug=card.slug) }}">View event</a>{% endif %}</td>
+                        <td>{% if card.contact %}<a href="{{ url_for('desk_outreach_contact', slug=card.contact) }}">Outreach</a>{% else %}<a href="{{ url_for('amateur_event_page', slug=card.slug) }}">View event</a>{% endif %}</td>
                     </tr>
                 {% endfor %}</tbody>
             </table>
