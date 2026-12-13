@@ -2338,6 +2338,70 @@ ARTICLES_BY_EVENT = {
         },
     },
     'nv-mma-f5ce6675e65e7cb0d571': {
+        'xfc-55-fight-pass-debut-and-free-prelims': {
+            'published_at': '2026-12-13T03:54:00+00:00',
+            'published_on': '2026-12-12',
+            'scheduled': True,
+            'type': 'Opinion',
+            'title': 'Opinion: The Free Prelims Are Worth Catching at XFC 55',
+            'summary': (
+                'The Las Vegas card marks XFC’s UFC Fight Pass debut. The first three bouts are scheduled'
+                ' for the promotion’s YouTube channel.'
+            ),
+            'body': (
+                'XFC’s first card on UFC Fight Pass starts with three bouts on YouTube. The promotion has'
+                ' put the prelims for Dec. 17 at Sam’s Town Live on its own channel. If you’re there early'
+                ' or watching from home, Anwar Naser’s debut is the one I’d circle.'
+                '\n\nXFC lists Anwar Naser at 0–0 as a pro. That makes his welterweight bout with Sebastian'
+                ' Mordecai the first chance to see how he handles a professional fight. Mordecai is 1–2,'
+                ' so both men are still early enough in their careers that a single night can change what'
+                ' their record looks like. I’d want to see how Naser responds if the bout goes into the'
+                ' later rounds.'
+                '\n\nThe announced prelims also pair Eric Beck with Gavin Rice at welterweight and Michael'
+                ' Zahn with Viliami Kulu at heavyweight. The big draw remains the main event between'
+                ' unbeaten Abe Alsaghir and Jacob Rosales. The free stream gives viewers a look at three'
+                ' matchups before the broadcast switches over.'
+            ),
+            'reader_links': [
+                ['XFC’s fight card and broadcast announcement',
+                 'https://www.globenewswire.com/news-release/2026/12/02/3413888/0/en/xfc-55-features-killer-fight-card-big-finish-to-the-year.html'],
+            ],
+        },
+        'annabel-kelly-kayla-stricker-xfc-55-profile': {
+            'published_at': '2026-12-13T02:54:00+00:00',
+            'published_on': '2026-12-12',
+            'scheduled': True,
+            'type': 'Feature',
+            'title': 'Annabel Kelly Returns to Las Vegas After a July Submission Win',
+            'summary': (
+                'Kelly’s July win over Kendra McIntyre ended a two-fight skid. XFC has booked her against'
+                ' Kayla Stricker on its Dec. 17 main card.'
+            ),
+            'body': (
+                'Annabel Kelly went into July with two losses in a row. She left Tuff-N-Uff 155 with a'
+                ' third-round submission of Kendra McIntyre and a 4–2 professional record. Her next'
+                ' assignment is another Las Vegas fight. XFC has booked Kelly against Kayla Stricker at'
+                ' 115 pounds on Dec. 17 at Sam’s Town Live.'
+                '\n\nKelly made her pro debut with Fierce FC in 2023 and won her first three fights. A'
+                ' submission loss to Karli Jo Patton and a stoppage loss to Sandra Jerez interrupted that'
+                ' run. Against McIntyre, Kelly recorded the first submission win of her professional'
+                ' career.'
+                '\n\nStricker knows this promotion. She won her pro debut by split decision at XFC 50, then'
+                ' picked up two stoppage wins at Island Fights. The run ended in April when Aysia Cortez'
+                ' beat her by unanimous decision at XFC 54. She enters the matchup at 3–1.'
+                '\n\nKelly has a chance to put two wins together again. Stricker is looking for her first win'
+                ' since July 2025. Their bout is on the main card, which XFC says will stream on UFC Fight'
+                ' Pass.'
+            ),
+            'reader_links': [
+                ['XFC’s fight card and broadcast announcement',
+                 'https://www.globenewswire.com/news-release/2026/12/02/3413888/0/en/xfc-55-features-killer-fight-card-big-finish-to-the-year.html'],
+                ['Kelly’s professional record',
+                 'https://www.fightmatrix.com/fighter-profile/Annabel%20Kelly/210373/'],
+                ['Stricker’s fight history',
+                 'https://fightrec.com/fighters/ka/kayla-stricker.html'],
+            ],
+        },
         'alsaghir-rosales-xfc-55-las-vegas': {
             'published_at': '2026-12-08T23:24:05+00:00',
             'published_on': '2026-12-08',
