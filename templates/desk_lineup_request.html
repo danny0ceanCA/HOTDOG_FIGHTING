@@ -1,0 +1,67 @@
+<section class="desk-ed work-desk" aria-labelledby="lineup-request-title">
+    <header class="desk-ed-header work-heading">
+        <div>
+            <p><a href="{{ url_for('desk_assignments', lineup='pending', _anchor='pitch-now') }}">← Pending lineups</a></p>
+            <h1 id="lineup-request-title">Confirm bout lineup</h1>
+            <p>{{ card.name }} · {{ state_name }} · <time datetime="{{ card.date }}">{{ card.date }}</time></p>
+        </div>
+        <a class="work-button" href="{{ url_for('desk_event_workspace', event_slug=event_slug) }}">Open event workspace</a>
+    </header>
+    {% for message in get_flashed_messages() %}<p class="ld-notice" role="status">{{ message }}</p>{% endfor %}
+    <div class="work-columns">
+        <section class="work-panel" aria-labelledby="lineup-message-title">
+            <header><h2 id="lineup-message-title">Promoter message</h2></header>
+            <div class="work-contact">
+                {% if email %}
+                <p>Promoter email <strong>{{ email }}</strong></p>
+                {% else %}
+                <p>No promoter email on file. Use the official event listing or ask Dot to find a verified business contact.</p>
+                {% endif %}
+                <p><a href="{{ public_url }}">View the public event page</a></p>
+                {% if active %}
+                {% if not email %}
+                <details>
+                    <summary>Find a promoter contact with Dot</summary>
+                    <label for="lineup-contact-prompt">Contact research instructions</label>
+                    <textarea id="lineup-contact-prompt" rows="5" readonly>{{ dot_prompt }}</textarea>
+                    <button class="work-button" type="button" data-copy-field="lineup-contact-prompt" data-copy-message="Dot instructions copied.">Copy Dot instructions</button>
+                </details>
+                {% endif %}
+                {% if stage != 'Reply recorded' %}
+                <p>Email subject <strong>Bout lineup for {{ card.name }}</strong></p>
+                <label for="lineup-message">Message for email or DM</label>
+                <textarea id="lineup-message" rows="9" readonly>{{ draft }}</textarea>
+                <button class="work-button work-button-gold" type="button" data-copy-field="lineup-message" data-copy-message="Lineup request copied.">Copy lineup request</button>
+                <p>Send from your own email or the promoter’s official social channel, then mark it sent here.</p>
+                {% endif %}
+                <p id="outreach-copy-status" role="status"></p>
+                {% endif %}
+            </div>
+        </section>
+        <section class="work-panel" aria-labelledby="lineup-status-title">
+            <header><h2 id="lineup-status-title">Request status</h2><span class="work-badge">{{ stage if stage != 'Request lineup' else 'Not sent' }}</span></header>
+            <div class="work-contact">
+                {% if active and stage in ('Request lineup', 'Follow-up due') %}
+                <form method="post">
+                    {{ form_token() }}
+                    <button class="work-button" name="action" value="sent">{{ 'Mark follow-up sent' if last_sent else 'Mark request sent' }}</button>
+                </form>
+                {% elif active and stage == 'Request sent' %}
+                <p>Follow-up is due three days after your last message.</p>
+                {% endif %}
+                {% if active or last_sent or stage == 'Reply recorded' %}
+                <form method="post">
+                    {{ form_token() }}
+                    <label for="lineup-reply-note">Private reply notes</label>
+                    <textarea id="lineup-reply-note" name="note" rows="5" maxlength="3000">{{ note }}</textarea>
+                    <label for="lineup-reply-url">Official lineup link</label>
+                    <input id="lineup-reply-url" name="lineup_url" type="url" maxlength="1000" value="{{ lineup_url }}">
+                    {% if lineup_url %}<a href="{{ lineup_url }}" rel="noopener noreferrer">Open saved lineup link</a>{% endif %}
+                    <button class="work-button" name="action" value="reply">Save promoter reply</button>
+                </form>
+                <p>Use the reply to verify the roster before assigning fighter research. Saving a reply keeps a private record and does not update the public card.</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</section>

@@ -300,6 +300,40 @@ class FighterBriefApiTests(unittest.TestCase):
             self.assertEqual(response.json['conflicts'], ['Jordan Blue'])
             self.assertNotEqual(self.claim()['claim_id'], fresh['claim_id'])
 
+    def test_pending_lineup_request_tracks_promoter_reply_without_publishing_it(self):
+        shared = self.client.application.extensions['nationwide']
+        stamp = int(time())
+        card = dict(shared.card(self.slug)[1], name='Pending Bout Card',
+                    date=(self.today + timedelta(days=21)).isoformat())
+        save_scan(shared, 'fixture', {'pending-card': card}, stamp)
+        route = '/interview-desk/lineup-request/pending-card'
+        self.assertEqual(self.client.get(route).status_code, 302)
+        with self.client.session_transaction() as session:
+            session['csrf'] = 'test-only'
+        self.assertEqual(self.client.post(route, data={'action': 'sent', 'csrf': 'test-only'}).status_code, 403)
+        with self.client.session_transaction() as session:
+            session.update(interview_owner=stamp + 600, csrf='test-only')
+        listing = self.client.get('/interview-desk/assignments?lineup=pending')
+        self.assertIn(f'href="{route}"'.encode(), listing.data)
+        page = self.client.get(route)
+        self.assertIn(b'Copy lineup request', page.data)
+        self.assertIn(b'Find the official public promoter contact', page.data)
+        self.assertIn(b'No promoter email on file', page.data)
+        with patch('desk_outreach.time', return_value=stamp):
+            self.assertEqual(self.client.post(route, data={'action': 'sent', 'csrf': 'bad'}).status_code, 400)
+            self.assertEqual(self.client.post(route, data={'action': 'sent', 'csrf': 'test-only'}).status_code, 303)
+            self.assertIn(b'Request sent', self.client.get(route).data)
+        with patch('desk_outreach.time', return_value=stamp + 3 * 86400):
+            self.assertIn(b'Mark follow-up sent', self.client.get(route).data)
+        reply = {'csrf': 'test-only', 'action': 'reply', 'note': 'Private reply notes from promoter.',
+                 'lineup_url': 'https://example.org/confirmed-card'}
+        self.assertEqual(self.client.post(route, data=dict(reply, lineup_url='javascript:alert(1)')).status_code, 400)
+        self.assertEqual(self.client.post(route, data=reply).status_code, 303)
+        self.assertIn(b'Reply recorded', self.client.get('/interview-desk/assignments?lineup=pending').data)
+        self.assertIn(b'Private reply notes from promoter.', self.client.get(route).data)
+        self.assertNotIn(b'Private reply notes from promoter.', self.client.get('/regional/events/pending-card').data)
+        self.assertIsNone(self.claim(event='pending-card'))
+
     def test_outreach_before_fight_week_and_advance_and_never_claim_today(self):
         nationwide = self.client.application.extensions['nationwide']
         stamp = int(time())

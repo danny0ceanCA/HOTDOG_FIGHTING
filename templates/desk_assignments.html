@@ -46,10 +46,10 @@ Check saved, already_on_file, roster_mismatches and conflicts. After a successfu
     </div>
     {% if connected %}
     <div class="work-actions assignment-filters" aria-label="Lineup filter" role="group">
-        {% for label, confirmed in [('All cards', false), ('Confirmed bouts only', true)] %}
-        <a class="work-button{% if with_bouts == confirmed %} work-button-gold{% endif %}"
-           href="{{ url_for('desk_assignments', sort=sort_by, direction=direction, lineup='confirmed' if confirmed else none, _anchor='pitch-now') }}"
-           {% if with_bouts == confirmed %}aria-current="true"{% endif %}>{{ label }}</a>
+        {% for label, value in [('All cards', ''), ('Confirmed bouts only', 'confirmed'), ('Pending lineups', 'pending')] %}
+        <a class="work-button{% if lineup_filter == value %} work-button-gold{% endif %}"
+           href="{{ url_for('desk_assignments', sort=sort_by, direction=direction, lineup=value or none, _anchor='pitch-now') }}"
+           {% if lineup_filter == value %}aria-current="true"{% endif %}>{{ label }}</a>
         {% endfor %}
     </div>
     {% for section, title, cards in [('pitch-now', 'Pitch now · 7–40 days', outreach), ('plan-ahead', 'Plan ahead · 41–90 days', advance)] %}
@@ -62,7 +62,7 @@ Check saved, already_on_file, roster_mismatches and conflicts. After a successfu
                     {% for key, label in [('title', 'Event'), ('days', 'Time left'), ('bouts', 'Lineup'), ('covered', 'Preview'), ('contact', 'Promoter')] %}
                     {% set next_direction = ('asc' if direction == 'desc' else 'desc') if key == sort_by else sort_defaults[key] %}
                     <th scope="col"{% if key == sort_by %} aria-sort="{{ 'ascending' if direction == 'asc' else 'descending' }}"{% endif %}>
-                        <a href="{{ url_for('desk_assignments', sort=key, direction=next_direction, lineup='confirmed' if with_bouts else none, _anchor=section) }}">
+                        <a href="{{ url_for('desk_assignments', sort=key, direction=next_direction, lineup=lineup_filter or none, _anchor=section) }}">
                             {{ label }} <span aria-hidden="true">{{ ('↑' if direction == 'asc' else '↓') if key == sort_by else '↕' }}</span>
                         </a>
                     </th>
@@ -77,14 +77,18 @@ Check saved, already_on_file, roster_mismatches and conflicts. After a successfu
                             <small>Also listed as <a href="{{ url_for('desk_event_workspace', event_slug=other.slug) }}">{{ other.title }}</a></small>
                             {% endfor %}</th>
                         <td>{{ card.days }} days</td>
-                        <td>{% if card.bouts %}<a href="{{ url_for('desk_fighters',card=card.slug) }}">{{ card.bouts }} {{ 'bout' if card.bouts == 1 else 'bouts' }}</a>{% else %}Pending{% endif %}</td>
+                        <td>{% if card.bouts %}<a href="{{ url_for('desk_fighters',card=card.slug) }}">{{ card.bouts }} {{ 'bout' if card.bouts == 1 else 'bouts' }}</a>{% else %}<span class="work-row-meta">Pending</span>{% endif %}
+                            {% if not card.bouts or card.has_request %}
+                            <a href="{{ url_for('desk_lineup_request', slug=card.request_slug) }}"
+                               class="work-row-meta" aria-label="{{ card.request_status }} for {{ card.title }}">{{ card.request_status }}</a>
+                            {% endif %}</td>
                         <td>{{ 'Covered' if card.covered else 'Open' }}</td>
                         <td>{% if card.contact %}<a href="{{ url_for('desk_outreach_contact', slug=card.contact) }}">Outreach</a>{% else %}<a href="{{ url_for('amateur_event_page', slug=card.slug) }}">View event</a>{% endif %}</td>
                     </tr>
                 {% endfor %}</tbody>
             </table>
         </div>
-        {% else %}<p class="work-empty">{{ 'No cards with confirmed bouts in this window.' if with_bouts else 'No cards in this window.' }}</p>{% endif %}
+        {% else %}<p class="work-empty">{{ {'confirmed': 'No cards with confirmed bouts in this window.', 'pending': 'No pending lineups in this window.'}.get(lineup_filter, 'No cards in this window.') }}</p>{% endif %}
     </section>
     {% endfor %}
     {% endif %}

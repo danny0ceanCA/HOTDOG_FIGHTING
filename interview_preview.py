@@ -39,7 +39,7 @@ from regional_operations import register_operations
 from desk_research import register_invite_controls, register_owner_brief_editor, register_owner_research
 from desk_staff import authenticate_staff, configured_staff, credential_version
 from desk_records import register_records_desk
-from desk_outreach import register_outreach_desk
+from desk_outreach import lineup_request_status, register_outreach_desk
 from desk_fighters import register_fighters_desk
 from brief_assignments import outreach_events
 from fighter_brief_api import confirmed_opponents, register_fighter_brief_api
@@ -410,12 +410,17 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         direction = request.args.get('direction')
         if direction not in ('asc', 'desc'):
             direction = sort_defaults[sort_by]
-        with_bouts = request.args.get('lineup') == 'confirmed'
+        lineup_filter = request.args.get('lineup', '')
+        if lineup_filter not in ('confirmed', 'pending'):
+            lineup_filter = ''
         today = datetime.now(PACIFIC).date()
+        now = int(time())
         leads = []
         nationwide = app.extensions.get('nationwide')
         if nationwide:
             with nationwide.transaction() as db:
+                requests_by_card = {slug: (sent, received) for slug, sent, received in db(
+                    'SELECT slug,last_sent,received FROM nationwide_lineup_requests')}
                 rows = db('''SELECT c.slug,c.payload,c.status,d.first_seen,o.email IS NOT NULL,
                                     c.story IS NOT NULL OR EXISTS (
                                         SELECT 1 FROM nationwide_features f WHERE f.event_slug=c.slug AND f.visible=1
@@ -453,15 +458,24 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                   covered=published or status == 'covered' or bool(ARTICLES_BY_EVENT.get(slug)),
                                   bouts=len(confirmed) // 2))
             leads = list(outreach_events(leads))
-        if with_bouts:
+            for row in leads:
+                aliases = [row['slug'], *(other['slug'] for other in row['other_listings'])]
+                request_slug = next((slug for slug in aliases if slug in requests_by_card),
+                                    row['contact'] or row['slug'])
+                sent, received = requests_by_card.get(request_slug, (None, None))
+                row.update(request_slug=request_slug, request_status=lineup_request_status(sent, received, now),
+                           has_request=bool(sent or received))
+        if lineup_filter == 'confirmed':
             leads = [row for row in leads if row['bouts']]
+        elif lineup_filter == 'pending':
+            leads = [row for row in leads if not row['bouts']]
         leads.sort(key=lambda row: row['title'].casefold() if sort_by == 'title'
                    else bool(row['contact']) if sort_by == 'contact' else row[sort_by],
                    reverse=direction == 'desc')
         return render_template('local_desk.html', view='assignments', totals=store().brief_assignment_totals(),
                                outreach=[row for row in leads if row['days'] <= EDITORIAL_DAYS],
                                advance=[row for row in leads if row['days'] > EDITORIAL_DAYS],
-                               sort_by=sort_by, direction=direction, sort_defaults=sort_defaults, with_bouts=with_bouts,
+                               sort_by=sort_by, direction=direction, sort_defaults=sort_defaults, lineup_filter=lineup_filter,
                                connected=bool(nationwide))
 
     @app.get('/interview-desk/nationwide')
@@ -645,6 +659,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 return redirect(url_for('desk_spotlight'))
             if request.args.get('next') == 'records':
                 return redirect(url_for('desk_regional_records'))
+            if request.args.get('next') == 'assignments':
+                return redirect(url_for('desk_assignments'))
             destination = request.args.get('next')
             if destination in ('outreach', 'events', 'promoters', 'fighters', 'interviews', 'coverage'):
                 return redirect(url_for('desk_' + destination))

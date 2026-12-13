@@ -111,6 +111,9 @@ class NationwideStore:
                 slug TEXT PRIMARY KEY, received BIGINT NOT NULL, note TEXT NOT NULL)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_outreach_followups (
                 slug TEXT PRIMARY KEY, sent BIGINT NOT NULL)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_lineup_requests (
+                slug TEXT PRIMARY KEY, last_sent BIGINT, received BIGINT,
+                note TEXT NOT NULL DEFAULT '', lineup_url TEXT NOT NULL DEFAULT '')''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_features (
                 event_slug TEXT NOT NULL, story_slug TEXT NOT NULL, story TEXT NOT NULL,
                 visible INTEGER NOT NULL DEFAULT 1, pairing TEXT NOT NULL,
@@ -130,6 +133,26 @@ class NationwideStore:
             db('''INSERT INTO nationwide_research VALUES (?,?,?) ON CONFLICT(job) DO UPDATE
                 SET checked=excluded.checked,payload=excluded.payload
                 WHERE nationwide_research.checked<=excluded.checked''', (job, checked, json.dumps(payload)))
+
+    def lineup_request(self, slug):
+        with self.transaction() as db:
+            return db('''SELECT last_sent, received, note, lineup_url FROM nationwide_lineup_requests
+                         WHERE slug=?''', (slug,)).fetchone()
+
+    def mark_lineup_request_sent(self, slug, now):
+        with self.transaction(write=True) as db:
+            return db('''INSERT INTO nationwide_lineup_requests(slug,last_sent) VALUES (?,?)
+                         ON CONFLICT(slug) DO UPDATE SET last_sent=excluded.last_sent
+                         WHERE nationwide_lineup_requests.received IS NULL
+                         AND (nationwide_lineup_requests.last_sent IS NULL
+                              OR nationwide_lineup_requests.last_sent<=?)''',
+                      (slug, now, now - OUTREACH_FOLLOW_UP_SECONDS)).rowcount
+
+    def record_lineup_reply(self, slug, now, note, lineup_url):
+        with self.transaction(write=True) as db:
+            db('''INSERT INTO nationwide_lineup_requests(slug,received,note,lineup_url) VALUES (?,?,?,?)
+                  ON CONFLICT(slug) DO UPDATE SET received=COALESCE(nationwide_lineup_requests.received,excluded.received),
+                       note=excluded.note,lineup_url=excluded.lineup_url''', (slug, now, note, lineup_url))
 
     def outreach(self):
         with self.transaction() as db:
