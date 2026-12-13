@@ -114,6 +114,9 @@ class NationwideStore:
             db('''CREATE TABLE IF NOT EXISTS nationwide_lineup_requests (
                 slug TEXT PRIMARY KEY, last_sent BIGINT, received BIGINT,
                 note TEXT NOT NULL DEFAULT '', lineup_url TEXT NOT NULL DEFAULT '')''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_lineup_drafts (
+                slug TEXT PRIMARY KEY, reservation TEXT NOT NULL UNIQUE, reserved BIGINT NOT NULL,
+                gmail_draft_id TEXT UNIQUE)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_features (
                 event_slug TEXT NOT NULL, story_slug TEXT NOT NULL, story TEXT NOT NULL,
                 visible INTEGER NOT NULL DEFAULT 1, pairing TEXT NOT NULL,
@@ -138,6 +141,25 @@ class NationwideStore:
         with self.transaction() as db:
             return db('''SELECT last_sent, received, note, lineup_url FROM nationwide_lineup_requests
                          WHERE slug=?''', (slug,)).fetchone()
+
+    def reserve_lineup_draft(self, slug, reservation, now, email, day):
+        with self.transaction(write=True) as db:
+            # Keep ambiguous Gmail requests reserved so a retry cannot create another draft.
+            return db('''INSERT INTO nationwide_lineup_drafts(slug,reservation,reserved)
+                         SELECT c.slug,?,? FROM nationwide_cards c JOIN nationwide_outreach o ON o.slug=c.slug
+                         WHERE c.slug=? AND c.day=? AND c.status!='cancelled' AND o.email=?
+                           AND NOT EXISTS (SELECT 1 FROM nationwide_lineup_requests r WHERE r.slug=c.slug)
+                         ON CONFLICT(slug) DO NOTHING''', (reservation, now, slug, day, email)).rowcount
+
+    def record_lineup_draft(self, reservation, draft_id):
+        with self.transaction(write=True) as db:
+            return db('''UPDATE nationwide_lineup_drafts SET gmail_draft_id=? WHERE reservation=?
+                         AND (gmail_draft_id IS NULL OR gmail_draft_id=?)''',
+                      (draft_id, reservation, draft_id)).rowcount
+
+    def lineup_draft(self, slug):
+        with self.transaction() as db:
+            return db('SELECT gmail_draft_id FROM nationwide_lineup_drafts WHERE slug=?', (slug,)).fetchone()
 
     def mark_lineup_request_sent(self, slug, now):
         with self.transaction(write=True) as db:

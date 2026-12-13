@@ -21,6 +21,14 @@ def lineup_request_status(last_sent, received, now):
     return 'Request lineup'
 
 
+def lineup_message(title, day, public_url, follow_up=False):
+    opener = 'I’m following up from Hotdog Fighting.' if follow_up else 'I’m reaching out from Hotdog Fighting.'
+    return (f"Hi, {opener} We’re putting together coverage for {title} on {day}. "
+            "Could you send the latest confirmed bout lineup or a link to the official card? "
+            "If any matchups are still pending, please flag those so we can leave them out for now.\n\n"
+            f"Here’s our event page: {public_url}\n\nThanks,\nHotdog Fighting")
+
+
 def register_outreach_desk(app, owner_signed_in, get_cards, get_interviews):
     def outreach_store():
         return app.extensions.get('nationwide')
@@ -78,11 +86,9 @@ def register_outreach_desk(app, owner_signed_in, get_cards, get_interviews):
         contacts = outreach_rows(store, now, slug)
         email = contacts[0]['email'] if contacts else ''
         public_url = 'https://hotdogfighting.com' + url_for('amateur_event_page', slug=slug)
-        opener = 'I’m following up from Hotdog Fighting.' if last_sent else 'I’m reaching out from Hotdog Fighting.'
-        draft = (f"Hi, {opener} We’re putting together coverage for {card['name']} on {card['date']}. "
-                 f"Could you send the latest confirmed bout lineup or a link to the official card? "
-                 f"If any matchups are still pending, please flag those so we can leave them out for now.\n\n"
-                 f"Here’s our event page: {public_url}\n\nThanks,\nHotdog Fighting")
+        draft = lineup_message(card['name'], card['date'], public_url, bool(last_sent))
+        if stage == 'Request lineup' and (reservation := store.lineup_draft(slug)):
+            stage = 'Gmail draft ready' if reservation[0] else 'Draft pending'
         dot_prompt = (f"Find the official public promoter contact for {card['name']} on {card['date']} "
                       f"at {card['venue']} ({card['state'].upper()}). Start with {public_url}. "
                       "Return the verified business email or official contact form or social profile and the source URL. "

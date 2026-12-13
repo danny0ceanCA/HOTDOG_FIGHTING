@@ -27,7 +27,9 @@
                     <button class="work-button" type="button" data-copy-field="lineup-contact-prompt" data-copy-message="Dot instructions copied.">Copy Dot instructions</button>
                 </details>
                 {% endif %}
-                {% if stage != 'Reply recorded' %}
+                {% if stage in ('Gmail draft ready', 'Draft pending') %}
+                <p>Review the lineup request in <a href="https://mail.google.com/mail/u/contact@hotdogfighting.com/#drafts">Hotdog Fighting Gmail Drafts</a>.</p>
+                {% elif stage != 'Reply recorded' %}
                 <p>Email subject <strong>Bout lineup for {{ card.name }}</strong></p>
                 <label for="lineup-message">Message for email or DM</label>
                 <textarea id="lineup-message" rows="9" readonly>{{ draft }}</textarea>
@@ -41,7 +43,7 @@
         <section class="work-panel" aria-labelledby="lineup-status-title">
             <header><h2 id="lineup-status-title">Request status</h2><span class="work-badge">{{ stage if stage != 'Request lineup' else 'Not sent' }}</span></header>
             <div class="work-contact">
-                {% if active and stage in ('Request lineup', 'Follow-up due') %}
+                {% if active and stage in ('Request lineup', 'Gmail draft ready', 'Follow-up due') %}
                 <form method="post">
                     {{ form_token() }}
                     <button class="work-button" name="action" value="sent">{{ 'Mark follow-up sent' if last_sent else 'Mark request sent' }}</button>

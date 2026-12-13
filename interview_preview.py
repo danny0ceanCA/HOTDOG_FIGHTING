@@ -40,6 +40,7 @@ from desk_research import register_invite_controls, register_owner_brief_editor,
 from desk_staff import authenticate_staff, configured_staff, credential_version
 from desk_records import register_records_desk
 from desk_outreach import lineup_request_status, register_outreach_desk
+from outreach_api import register_outreach_api
 from desk_fighters import register_fighters_desk
 from brief_assignments import outreach_events
 from fighter_brief_api import confirmed_opponents, register_fighter_brief_api
@@ -400,19 +401,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     register_records_desk(app, owner_signed_in, get_cards, get_interviews)
     workspace_overview = register_outreach_desk(app, owner_signed_in, get_cards, get_interviews)
 
-    @app.get('/interview-desk/assignments')
-    def desk_assignments():
-        require_owner()
-        sort_defaults = {'title': 'asc', 'days': 'asc', 'bouts': 'desc', 'covered': 'asc', 'contact': 'desc'}
-        sort_by = request.args.get('sort', 'days')
-        if sort_by not in sort_defaults:
-            sort_by = 'days'
-        direction = request.args.get('direction')
-        if direction not in ('asc', 'desc'):
-            direction = sort_defaults[sort_by]
-        lineup_filter = request.args.get('lineup', '')
-        if lineup_filter not in ('confirmed', 'pending'):
-            lineup_filter = ''
+    def assignment_leads():
         today = datetime.now(PACIFIC).date()
         now = int(time())
         leads = []
@@ -421,6 +410,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             with nationwide.transaction() as db:
                 requests_by_card = {slug: (sent, received) for slug, sent, received in db(
                     'SELECT slug,last_sent,received FROM nationwide_lineup_requests')}
+                drafts_by_card = dict(db('SELECT slug,gmail_draft_id FROM nationwide_lineup_drafts'))
                 rows = db('''SELECT c.slug,c.payload,c.status,d.first_seen,o.email IS NOT NULL,
                                     c.story IS NOT NULL OR EXISTS (
                                         SELECT 1 FROM nationwide_features f WHERE f.event_slug=c.slug AND f.visible=1
@@ -460,11 +450,33 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             leads = list(outreach_events(leads))
             for row in leads:
                 aliases = [row['slug'], *(other['slug'] for other in row['other_listings'])]
-                request_slug = next((slug for slug in aliases if slug in requests_by_card),
-                                    row['contact'] or row['slug'])
+                tracked = next((slug for slug in aliases if slug in requests_by_card), None)
+                drafting = next((slug for slug in aliases if slug in drafts_by_card), None)
+                request_slug = tracked or drafting or row['contact'] or row['slug']
                 sent, received = requests_by_card.get(request_slug, (None, None))
-                row.update(request_slug=request_slug, request_status=lineup_request_status(sent, received, now),
-                           has_request=bool(sent or received))
+                status = lineup_request_status(sent, received, now)
+                if drafting and not (sent or received):
+                    status = 'Gmail draft ready' if drafts_by_card[drafting] else 'Draft pending'
+                row.update(request_slug=request_slug, request_status=status, has_request=bool(sent or received or drafting))
+        return leads
+
+    register_outreach_api(app, assignment_leads)
+
+    @app.get('/interview-desk/assignments')
+    def desk_assignments():
+        require_owner()
+        sort_defaults = {'title': 'asc', 'days': 'asc', 'bouts': 'desc', 'covered': 'asc', 'contact': 'desc'}
+        sort_by = request.args.get('sort', 'days')
+        if sort_by not in sort_defaults:
+            sort_by = 'days'
+        direction = request.args.get('direction')
+        if direction not in ('asc', 'desc'):
+            direction = sort_defaults[sort_by]
+        lineup_filter = request.args.get('lineup', '')
+        if lineup_filter not in ('confirmed', 'pending'):
+            lineup_filter = ''
+        nationwide = app.extensions.get('nationwide')
+        leads = assignment_leads()
         if lineup_filter == 'confirmed':
             leads = [row for row in leads if row['bouts']]
         elif lineup_filter == 'pending':
