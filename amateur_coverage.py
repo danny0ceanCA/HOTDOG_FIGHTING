@@ -332,6 +332,120 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'ca-fight-club-oc-2027-02-11': {
+        'fight-club-oc-from-the-ballroom-to-the-hangar': {
+            'title': 'How Fight Club OC Took Thursday Fight Night From the Ballroom to The Hangar',
+            'type': 'Event guide',
+            'published_on': '2026-12-14',
+            'summary': 'The Feb. 11 show in Costa Mesa carries on a club-fight tradition Roy Englebrecht built at the Irvine Marriott.',
+            'body': (
+                'Before Fight Club OC took over Thursday nights at The Hangar in Costa Mesa, Roy '
+                'Englebrecht was putting on boxing shows in an Irvine hotel ballroom. SOCA Fights '
+                'traces the current series to Battle in the Ballroom, a 25-year run at the Irvine '
+                'Marriott. Shane Mosley and Johnny Tapia both fought there, according to the '
+                'promoter. The ballroom was one of those rooms where an Orange County crowd could see '
+                'a fighter up close long before the name meant much on a marquee.'
+                '\n\n'
+                'Englebrecht started putting MMA on the ballroom shows in 2007. Fight Club OC '
+                'followed in 2011 and kept both sports on the same bill. The December 2026 program '
+                'gives a sense of how that works in practice. Between six-round boxing bouts, '
+                'including one featuring Santa Ana junior welterweight Johnny Canas, the promoter '
+                'listed a three-round MMA fight. Someone who comes for the boxing can get a look at '
+                'the local MMA scene on the same ticket.'
+                '\n\n'
+                'The series returns to The Hangar at the OC Fair & Event Center on Thursday, Feb. 11. '
+                'SOCA lists doors at 6 p.m. and the first bout at 7 p.m. Public parking is through '
+                'Gate 1. It’s the first of several Costa Mesa dates the promoter has posted for 2027, '
+                'with April 8, June 10 and August 26 also on the calendar.'
+            ),
+            'sources': [
+                ['SOCA Fights promotion history',
+                 'https://socafights.com/about/'],
+                ['December 2026 Fight Club OC program',
+                 'https://socafights.com/events/fight-club-oc-december-10-2026/'],
+                ['February 11 event, parking and schedule',
+                 'https://socafights.com/events/fight-club-oc-february-11-2027/'],
+            ],
+        },
+    },
+    'mma-a1-combat-prospect-series-4-mxfb31kn': {
+        'a1-combat-prospect-series-sacramento-guide': {
+            'title': 'What Urijah Faber’s Prospect Series Brings to Sacramento MMA',
+            'type': 'Event guide',
+            'published_on': '2026-12-14',
+            'summary': 'A1 Combat’s Jan. 24 show at the DoubleTree puts amateur fighters on a card of their own.',
+            'body': (
+                'Sacramento crowds know Urijah Faber as the California Kid. At the DoubleTree on Jan. '
+                '24, his name is on the paperwork as the promoter. The California Amateur Mixed '
+                'Martial Arts Organization lists A1 Combat Prospect Series 4 as an amateur show. That '
+                'makes it a different kind of ticket from the A1 card that brought both pros and '
+                'amateurs to Cal Expo in October.'
+                '\n\n'
+                'The DoubleTree is familiar ground for the promotion. CAMO’s records show an amateur '
+                'A1 event there in August 2026, followed that fall by A1 Combat 37 at Cal Expo. Those '
+                'two dates tell you more about A1’s place in the city than Faber’s name alone. The '
+                'promotion can put on a mixed pro-am show across town and still come back to the '
+                'hotel for a night devoted to amateurs.'
+                '\n\n'
+                'For regulars who follow fighters from gym to gym, that’s a reason to pay attention '
+                'early. A name on an amateur program can become a familiar one over several local '
+                'shows. You get to follow the work between appearances, the changes in weight or '
+                'style and the way a fighter settles into a crowd.'
+                '\n\n'
+                'CAMO lists a 5 p.m. start on Sunday, Jan. 24, at the DoubleTree Sacramento, 2001 '
+                'Point West Way. The regulator’s event listing is the place to check for card '
+                'updates.'
+            ),
+            'sources': [
+                ['CAMO event listing',
+                 'https://camomma.org/events/a1-combat-prospect-series-4-mxfb31kn'],
+                ['CAMO promoter and event history',
+                 'https://camomma.org/promoters/42b77f5d-af0c-4b49-81b4-7196a9946460'],
+                ['UFC career profile',
+                 'https://www.ufc.com/athlete/urijah-faber'],
+            ],
+        },
+    },
+    'mma-hendo-s-fight-night-27-mw2m20qv': {
+        'hendos-fight-night-temecula-guide': {
+            'title': 'Why Hendo’s Fight Night Keeps Coming Back to the Same Temecula Gym',
+            'type': 'Event guide',
+            'published_on': '2026-12-14',
+            'summary': 'Dan Henderson’s Feb. 6 show pairs a youth session with an adult amateur card at the gym that has hosted the series for years.',
+            'body': (
+                'Dan Henderson took fights in the UFC and PRIDE. In Temecula, the show that bears his '
+                'nickname keeps coming back to his own gym. The California Amateur Mixed Martial Arts '
+                'Organization has Hendo’s Fight Night listings at Dan Henderson’s Athletic Fitness '
+                'Center going back at least to 2023. Its records show five dates there in 2026, from '
+                'January through November.'
+                '\n\n'
+                'That repetition is part of the show’s standing in town. A fighter’s coaches and '
+                'family know where to go. Fans who want to follow the local amateurs can return to '
+                'the same room a few months later. Henderson’s name may get a first-time spectator '
+                'through the door. The steady run of cards is what gives that spectator a reason to '
+                'come back.'
+                '\n\n'
+                'The Feb. 6 ticket page makes the local emphasis especially clear. The organizer has '
+                'Hendo’s Future Champions, its youth session, on the afternoon schedule before the '
+                'adult amateur card. Henderson is listed as the host.'
+                '\n\n'
+                'Both sessions are at the Athletic Fitness Center, 27901 Jefferson Avenue in '
+                'Temecula. The organizer lists doors at 11 a.m. and the youth session at 1 p.m. CAMO '
+                'and the ticket page show different start times for the adult event. Check the '
+                'organizer’s latest ticket details before heading over for the evening card.'
+            ),
+            'sources': [
+                ['CAMO event listing',
+                 'https://camomma.org/events/hendo-s-fight-night-27-mw2m20qv'],
+                ['CAMO promoter and event history',
+                 'https://camomma.org/promoters/36251acb-8dd3-4d95-9be0-a263e8b315ca'],
+                ['Organizer ticket schedule',
+                 'https://hendossportsmanagement.ticketspice.com/hendos-fight-night-27'],
+                ['UFC career profile',
+                 'https://www.ufc.com/athlete/dan-henderson'],
+            ],
+        },
+    },
     'registry-9ae74604-427b-4ec4-a7cc-64ef735b5977': {
         'drew-gigax-first-round-tko-warriors-series-4': {
             'published_at': '2026-12-13T21:52:22+00:00',
