@@ -4251,6 +4251,64 @@ ARTICLES_BY_EVENT = {
         },
     },
     'battle-at-the-hive-5': {
+        'ryan-harwell-first-win-battle-at-the-hive-5': {
+            'published_at': '2026-12-14T23:37:58+00:00',
+            'published_on': '2026-12-14',
+            'type': 'Fight recap',
+            'title': 'Ryan Harwell Got His First Win in the First Fight of the Night',
+            'summary': 'The Stockton bantamweight opened Battle at the Hive 5 with a unanimous decision over Jayden Allanach.',
+            'body': (
+                'Ryan Harwell had been to the third round in both of his amateur MMA fights. He went there'
+                ' again Friday at Sacramento State. This time, all three judges picked him.'
+                '\n\nHarwell beat Jayden Allanach by unanimous decision in the opening bout at Battle at the'
+                " Hive 5. It was the Stockton bantamweight's first recorded amateur win and his first"
+                " recorded fight in more than a year. He'd lost a decision to Austin Amberson in September"
+                ' 2025 after getting stopped in the closing seconds of his debut that April.'
+                "\n\nThe win came at 135 pounds, the same weight Harwell fought at against Amberson. What I'd"
+                ' like to see next is a shorter turnaround. He waited 15 months between his last two'
+                ' recorded fights. Now he has a win to build on and six more minutes of cage time to take'
+                ' back to Ultimate Fitness.'
+            ),
+        },
+        'niko-perez-jacob-davis-first-wins-battle-at-the-hive-5': {
+            'published_at': '2026-12-14T23:37:58+00:00',
+            'published_on': '2026-12-14',
+            'type': 'Fight recap',
+            'title': 'Two New Welterweights Put Their Names on the Card in Sacramento',
+            'summary': 'Niko Perez stopped Viktor Oliver and Jacob Davis went the distance against Ty Crisp at Battle at the Hive 5.',
+            'body': (
+                'Niko Perez needed 1:46. Jacob Davis used all six minutes. The two welterweights fought'
+                ' back-to-back Friday at Battle at the Hive 5, and both earned their first recorded amateur'
+                ' MMA wins.'
+                "\n\nPerez, out of San Jose, stopped Sacramento's Viktor Oliver in the first round. Davis, a"
+                ' Sacramento fighter himself, followed him into the cage and took a unanimous decision over'
+                ' Ty Crisp of Elk Grove. Both bouts were booked for three two-minute rounds at 170 pounds.'
+                "\n\nJohn Parreira's win in the final bout gave the card its biggest welterweight story. Perez"
+                ' and Davis gave the division two more names to remember. When Perez comes back, we may get'
+                ' a look at what he does with a second round. Davis has already been through three, and'
+                ' every judge liked what he did with them.'
+            ),
+        },
+        'josiah-sandoval-wrestling-title-two-mma-wins-battle-at-the-hive-5': {
+            'published_at': '2026-12-14T23:37:58+00:00',
+            'published_on': '2026-12-14',
+            'type': 'Fight recap',
+            'title': 'A Year After His Wrestling Title, Josiah Sandoval Is 2-0 in MMA',
+            'summary': 'The Sacramento City College state champion beat Jared Hunter by unanimous decision at the Hornets Nest.',
+            'body': (
+                'A year ago, Josiah Sandoval won a California community college wrestling title at 133'
+                ' pounds for Sacramento City College. On Friday, he was back competing in Sacramento, this'
+                ' time in a cage at 135. He beat Jared Hunter by unanimous decision at Battle at the Hive 5.'
+                "\n\nSandoval's first amateur MMA win came in August, when he submitted Jesus Lares in the"
+                ' second round. Against Hunter, he went the full three rounds for the first time. Hunter had'
+                ' given the matchup some intrigue with a 47-second knockout in his previous fight. Friday'
+                ' ended with every judge siding with Sandoval.'
+                "\n\nThere's a good interview in those first two fights. Sandoval already knew what it took to"
+                " win a wrestling tournament. Now he has a submission and a decision in MMA. I'd ask him"
+                " what he felt comfortable doing against Hunter that he hadn't been ready to try in August."
+                " His answer would tell us more about where he's going than the 2-0 alone."
+            ),
+        },
         'john-parreira-calls-out-andrew-beatty-battle-at-the-hive-5': {
             'published_at': '2026-12-13T15:39:48+00:00',
             'published_on': '2026-12-13',
