@@ -45,6 +45,10 @@
                     <blockquote>{{ paragraph.strip() }}</blockquote>
                     {% elif paragraph.strip().startswith('## ') %}
                     <h2>{{ paragraph.strip()[3:] }}</h2>
+                    {% elif article.paragraph_links and article.paragraph_links.get(loop.index0|string) %}
+                    {% set label, href = article.paragraph_links[loop.index0|string] %}
+                    {% set before, match, after = paragraph.strip().partition(label) %}
+                    <p>{{ before }}{% if match %}<a href="{{ href }}">{{ match }}</a>{% endif %}{{ after }}</p>
                     {% else %}
                     <p>{{ paragraph.strip() }}</p>
                     {% endif %}

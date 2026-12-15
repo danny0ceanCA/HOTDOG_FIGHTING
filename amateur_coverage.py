@@ -4520,6 +4520,51 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-unf-37-mv5sus8m': {
+        'brayan-ramirez-bringing-patience-unf-37-title-fight': {
+            'published_at': '2026-12-15T02:16:00+00:00',
+            'published_on': '2026-12-14',
+            'scheduled': True,
+            'type': 'Interview',
+            'title': 'Brayan Ramirez Is Bringing Patience to His UNF 37 Title Fight',
+            'summary': (
+                'The undefeated middleweight talks about his wrestling roots, what he learned '
+                'from going the distance, and where he wants to go after UNF 37.'
+            ),
+            'body': (
+                'Brayan Ramirez needed just 38 seconds to win his amateur MMA debut. But when he '
+                'talked to Hotdog Fighting about his path to a title shot, he pointed to a lesson '
+                'from the two fights that went the distance: patience.'
+                '\n\nRamirez said he stayed patient in his decision wins over Blake Bernard and Kevin '
+                'Qose. Against Qose, he said that patience paid off when he got the takedown. '
+                'Wrestling is part of his background, and he still watches NCAA matches to learn '
+                'from them. Ramirez’s CAMO fight record'
+                '\n\nNow 3–0, Ramirez will face Nurlan “Crazy Horse” Kismetollayev for the Rising Stars '
+                'middleweight title at UNF 37 on Saturday, Dec. 19, at the Burbank Marriott. '
+                'Ramirez said it feels good to be undefeated because the record reflects his work '
+                'in the gym. He’s proud of it, but he’s trying not to let it go to his head. He sees '
+                'the title fight as a chance to show what he can do.'
+                '\n\nKismetollayev is 2–0, with both wins coming by first-round TKO. When asked whether '
+                'those quick finishes had factored into his preparation, Ramirez said he’d watched '
+                'footage of both fights. Ramirez gave his take on Kismetollayev’s previous opponents.'
+                '\n\n“No disrespect to them, but I feel like my striking is better than theirs.”'
+                '\n\nAll three of Ramirez’s wins have asked something different of him. He’s won in under '
+                'a minute, gone three two-minute rounds with Bernard, and gone three three-minute '
+                'rounds with Qose. The title bout is set for three two-minute rounds. If it reaches '
+                'the second, it’ll be the first time Kismetollayev has had to come out for another '
+                'round in a CAMO bout. For Ramirez, it’ll be familiar ground.'
+                '\n\nRamirez said he only needed to cut about five pounds to get to 185 and hasn’t felt '
+                'drained by the cut. He’s eager to move down a weight class eventually, but he’s '
+                'taking things one fight at a time.'
+                '\n\nHis long-term goal is to fight in the UFC. Ramirez knows there’s a long road '
+                'between an amateur title shot and that goal. For now, the fight in front of him '
+                'is Kismetollayev on Saturday.'
+            ),
+            'paragraph_links': {
+                '1': ('Ramirez’s CAMO fight record', 'https://camomma.org/fighters/463a247e-af98-4d94-b005-be98acd54326'),
+                '2': ('UNF 37', 'https://hotdogfighting.com/regional/events/mma-unf-37-mv5sus8m'),
+                '3': ('Kismetollayev', 'https://camomma.org/fighters/6ef5b0e9-dc8e-4aba-b5af-5168a635dd9b'),
+            },
+        },
         'three-fights-at-unf-37-have-a-little-history': {
             'published_at': '2026-12-13T20:22:00+00:00',
             'published_on': '2026-12-13',
