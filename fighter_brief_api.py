@@ -178,7 +178,8 @@ def register_fighter_brief_api(app, get_cards, get_event, get_roster, get_store,
         return payload, None
 
     @app.post('/api/interview-articles')
-    def interview_article_submit():
+    @app.post('/api/interview-articles/test', defaults={'test_only': True})
+    def interview_article_submit(test_only=False):
         if (denied := authorize()) is not None:
             return denied
         if g.brief_contributor != 'aiden-dot':
@@ -186,6 +187,20 @@ def register_fighter_brief_api(app, get_cards, get_event, get_roster, get_store,
         payload, error = read_batch()
         if error is not None:
             return error
+        if test_only:
+            example = {
+                'submission_id': 'example-interview-001',
+                'guest': 'Example Guest',
+                'role': 'Fighter',
+                'sport': 'mma',
+                'on_record': True,
+                'transcript': [
+                    {'speaker': 'guest', 'text': 'In this fictional interview I describe adding an extra round of '
+                     'footwork drills after each practice and cutting down the length of my combinations '
+                     'so I can leave the pocket sooner.'},
+                ],
+            }
+            payload = payload or example
         slug = payload.get('event', STANDALONE_SLUG)
         if not isinstance(slug, str) or not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,127}', slug):
             return reply({'error': 'Use a valid event ID or omit event for a standalone interview.'}, 400)
@@ -198,6 +213,16 @@ def register_fighter_brief_api(app, get_cards, get_event, get_roster, get_store,
                     raise NotFound()
                 sport = event['category']
             item = submitted_interview(payload, slug, sport, g.brief_contributor)
+            if test_only:
+                return reply(dict(
+                    valid=True, test_only=True, queued=False, published=False,
+                    event=None if slug == STANDALONE_SLUG else slug, sport=sport,
+                    writer_configured=article_writer_ready, submission_id=payload['submission_id'],
+                    submission_endpoint='/api/interview-articles', example_payload=example,
+                    event_instructions='For event coverage, replace sport with event using the slug from the event URL.',
+                    transcript_instructions='Send transcript or summary with at least 25 words of on-record '
+                                            'material. Label transcript turns guest or interviewer for direct quotes.',
+                ))
             if not article_writer_ready:
                 return reply({'error': 'Interview writing is temporarily unavailable.'}, 503)
             with get_store().card(slug, write=True) as entries:

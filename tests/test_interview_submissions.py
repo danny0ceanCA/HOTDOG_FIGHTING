@@ -53,6 +53,30 @@ class InterviewSubmissionTests(TestCase):
                              timedelta(hours=1))
         self.assertEqual(store.publications(payload['event']), [])
 
+    def test_dry_run_returns_payload_example_and_validates_without_queueing(self):
+        endpoint = self.endpoint + '/test'
+        headers = {'Authorization': 'Bearer ' + self.aiden}
+        self.assertEqual(self.client.post(endpoint, json={}).status_code, 401)
+        self.assertEqual(self.client.post(endpoint, json={},
+                                          headers={'Authorization': 'Bearer ' + self.other}).status_code, 403)
+        sample = self.client.post(endpoint, json={}, headers=headers)
+        self.assertEqual(sample.status_code, 200)
+        self.assertEqual(sample.json['submission_endpoint'], self.endpoint)
+        self.assertTrue(sample.json['valid'])
+        self.assertTrue(sample.json['test_only'])
+        self.assertFalse(sample.json['queued'])
+        self.assertFalse(sample.json['published'])
+        payload = dict(sample.json['example_payload'], event='battle-at-the-hive-5')
+        del payload['sport']
+        event_test = self.client.post(endpoint, json=payload, headers=headers)
+        self.assertEqual(event_test.status_code, 200)
+        self.assertEqual(event_test.json['event'], payload['event'])
+        self.assertEqual(event_test.json['sport'], 'mma')
+        self.assertEqual(self.client.post(endpoint, json=dict(payload, on_record=False), headers=headers).status_code, 422)
+        store = LocalInterviewStore(self.private, COVERAGE)
+        self.assertEqual(store.desk_interviews(), [])
+        self.assertEqual(self.client.post(self.endpoint, json=payload, headers=headers).status_code, 201)
+
     def test_event_transcript_publishes_only_the_article_and_verified_guest_quote(self):
         slug = 'battle-at-the-hive-5'
         quote = 'The footwork made my exits cleaner'
