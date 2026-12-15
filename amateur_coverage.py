@@ -4520,6 +4520,42 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-unf-37-mv5sus8m': {
+        'at-20-jovani-castaneda-california-title-unf-37': {
+            'published_at': '2026-12-15T16:52:11+00:00',
+            'published_on': '2026-12-15',
+            'type': 'Interview',
+            'title': 'At 20, Jovani Castaneda Is Fighting for a California Title',
+            'summary': 'The Temecula flyweight went looking for the hardest sport he could find. Four years later, he heads to UNF 37 at 5–0.',
+            'body': (
+                'On a card with several of his teammates, Jovani Castaneda was the first one up. When'
+                ' Hotdog Fighting asked how it felt to go before the rest of the team, he didn’t have to'
+                ' think about it.'
+                '\n\n“I love that shit.”'
+                '\n\nAt 20, Castaneda says he has the most fights among the young fighters he trains with at'
+                ' Dan Henderson’s gym in Temecula. He takes that role seriously, even if he doesn’t put a'
+                ' title on it.'
+                "\n\n“I wouldn't call myself the leader but a lot of the people there know me.”"
+                '\n\nCastaneda was born and raised in Temecula and grew up playing soccer. At 16, he wanted to'
+                ' try something different. “I was looking for the most difficult sport,” he said. He found a'
+                ' gym nearby, took one trial class and “fell in love.” Four years later, he’s proud to'
+                ' represent his hometown when he faces Eduard Zohrabyan for the California amateur flyweight'
+                ' title at UNF 37 on Dec. 19 at the Burbank Marriott.'
+                '\n\nAll five of Castaneda’s wins have come by unanimous decision, and conditioning has been'
+                ' one of his main priorities this camp. He’s been using a VersaClimber for full-body'
+                ' workouts to build the gas tank he’ll count on if the title fight goes all three rounds.'
+                ' Away from the gym, he likes spending time outdoors to recharge.'
+                '\n\nZohrabyan is 4–0 with three stoppage wins. Castaneda sees a confident boxer who “likes to'
+                ' scrap.” He says he likes to scrap, too. As for what it means to have two unbeaten fighters'
+                ' in the cage, Castaneda put it simply: “Either I could lose or he could lose, the record is'
+                " cool but it's not everything.”"
+                '\n\n“This is definitely going to be the toughest fight at this point in my career.”'
+            ),
+            'paragraph_links': {
+                '4': ('UNF 37', 'https://hotdogfighting.com/regional/events/mma-unf-37-mv5sus8m'),
+                '5': ('All five of Castaneda’s wins', 'https://camomma.org/fighters/30523f07-7b0c-47e0-907e-da1dbe93b3d4'),
+                '6': ('Zohrabyan', 'https://camomma.org/fighters/dfb012d0-4370-4449-9e23-9cda459b81aa'),
+            },
+        },
         'brayan-ramirez-bringing-patience-unf-37-title-fight': {
             'published_at': '2026-12-15T02:16:00+00:00',
             'published_on': '2026-12-14',
