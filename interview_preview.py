@@ -644,7 +644,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     register_fighters_desk(app, owner_signed_in, get_cards, roster, get_interviews, fighter_pair_guard,
                            fighter_outreach_store, desk_event, active_fighter_invite, fighter_outreach_brief,
                            fighter_directory_briefs, outreach_brief_edit_url)
-    register_fighter_brief_api(app, get_cards, desk_event, roster, store)
+    register_fighter_brief_api(app, get_cards, desk_event, roster, store,
+                               article_writer_ready=bool(api_key and auto_articles))
     if preview:
         app.config['REGIONAL_CONTROLS'] = True
         register_operations(app, require_owner, desk_event, store, INVITES_PER_CARD, VOICE_LIMIT_SECONDS // 60)
@@ -806,6 +807,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                            key=lambda row: row.invited_at or '', reverse=True)
             coaches = sorted((item for item in interviews.values() if item.interview_kind == 'coach'),
                              key=lambda row: row.invited_at or '', reverse=True)
+            submitted_articles = sorted((item for item in interviews.values() if item.submitted_by),
+                                        key=lambda row: row.drafted_at or '', reverse=True)
             used = reserved_fighter_spots(interviews)
             batch = [(number, entries[number]) for number in session.get('invite_batch', {}).get(slug, [])
                      if number in entries and matchup_for(*numbers[number])
@@ -832,6 +835,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                                demos=demos, demo_number=DEMO_NUMBER,
                                demo_open_label=lambda value: time_label(recorded_time(value)),
                                coaches=coaches, coach_number=COACH_NUMBER,
+                               submitted_articles=submitted_articles, standalone_number=STANDALONE_NUMBER,
                                promoter_call_lengths=PROMOTER_CALL_LENGTHS)
 
     @app.get('/interview-desk/analytics')
@@ -884,7 +888,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                     flash(f'Private invite created for {item.fighter}.')
                     return redirect(url_for('standalone_desk', _anchor='guest-' + form_id), code=303)
             guests = sorted((row for row in entries.values() if row.interview_kind == 'standalone'),
-                            key=lambda row: row.invited_at or '', reverse=True)
+                            key=lambda row: row.invited_at or row.drafted_at or '', reverse=True)
         return render_template('local_desk.html', view='standalone', guests=guests, fields=fields,
                                form_id=form_id, error=error, standalone_number=STANDALONE_NUMBER,
                                max_minutes=MAX_STANDALONE_MINUTES), 422 if error else 200
@@ -1315,11 +1319,12 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     @app.route('/interview-desk/<slug>/promoter/review', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])
     @app.route('/interview-desk/<slug>/coaches/<key>/review', defaults={'number': COACH_NUMBER}, methods=['GET', 'POST'])
     @app.route('/interview-desk/<slug>/promoters/<key>/review', defaults={'number': PROMOTER_NUMBER}, methods=['GET', 'POST'])
+    @app.route('/interview-desk/<slug>/submissions/<key>/review', defaults={'number': STANDALONE_NUMBER}, methods=['GET', 'POST'])
     @app.route('/interview-desk/standalone/<key>/review', defaults={'slug': STANDALONE_SLUG, 'number': STANDALONE_NUMBER}, methods=['GET', 'POST'])
     def interview_review(slug, number, key=None):
         require_owner()
-        standalone = number == STANDALONE_NUMBER
-        if standalone != (slug == STANDALONE_SLUG):
+        standalone = slug == STANDALONE_SLUG
+        if standalone and number != STANDALONE_NUMBER:
             abort(404)
         guest_kinds = {PROMOTER_NUMBER: 'promoter', COACH_NUMBER: 'coach', STANDALONE_NUMBER: 'standalone'}
         if number in guest_kinds:
@@ -1531,10 +1536,10 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         lineup = event_bout_lineup(event, cached_amateur_lineup(app.config['DB_FILE'], slug))
         anchor = next((bout['anchor'] for bout in lineup
                        if {bout['red'], bout['blue']} == {item.fighter, item.opponent}), None)
-        promoter = item.interview_kind == 'promoter'
+        has_matchup = item.interview_kind in ('fighter', 'coach')
         article = dict(title=item.title, type=item.article_kind,
                        body=item.body, published_on=item.published_on,
-                       matchup='' if promoter else f'{item.fighter} vs. {item.opponent}', bout_anchor=anchor)
+                       matchup=f'{item.fighter} vs. {item.opponent}' if has_matchup else '', bout_anchor=anchor)
         return discussion_page(event, 'preview_interview_article', 'submit_interview_comment',
                                thread_key=interview_thread_key(item), article=article)
 

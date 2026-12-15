@@ -226,7 +226,7 @@
             {% if item.article_state == 'queued' %}
             <p>The AI feature is queued. Saving edits switches this interview to manual publishing.</p>
             {% elif item.article_state == 'written' %}
-            <p>The AI feature is scheduled to publish about ten minutes after submission. Saving edits switches it to manual publishing.</p>
+            <p>The AI feature is scheduled to publish about {{ 'an hour' if item.submitted_by else 'ten minutes' }} after submission. Saving edits switches it to manual publishing.</p>
             {% elif retry_writer %}
             <p>The AI writer could not complete this feature. The transcript is saved. Retry writing to resume automatic publication.</p>
             <form method="post">
@@ -254,6 +254,8 @@
         </section>
         <section class="story-card">
             <h2>Interview transcript</h2>
+            {% if item.source_summary %}<h3>Private interview summary</h3><p class="preserve-breaks">{{ item.source_summary }}</p>{% endif %}
+            {% if item.source_transcript %}<h3>Private transcript</h3><p class="preserve-breaks">{{ item.source_transcript }}</p>{% endif %}
             {% for speaker, line in item.transcript %}
             <h3>{{ speaker }}</h3>
             <p class="preserve-breaks">{{ line }}</p>

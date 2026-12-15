@@ -3,7 +3,7 @@
         <p class="desk-ed-kicker">{{ event.title }}</p>
         <h1 id="review-title">Review interview</h1>
         {% if item.status == 'Published' %}<p><a href="{{ url_for('interview_share_kit', slug=slug, key=interview_article_key(item)) }}">Promoter share kit</a></p>{% endif %}
-        <p class="desk-ed-subtitle"><strong>{{ item.participant_name }}</strong>{% if item.interview_kind == 'promoter' %} · Promoter Preview{% elif item.interview_kind == 'coach' %} · Coach for {{ item.fighter }} vs. {{ item.opponent }}{% else %} vs. {{ item.opponent }}{% endif %}</p>
+        <p class="desk-ed-subtitle"><strong>{{ item.participant_name }}</strong>{% if item.submitted_by %}{% if item.guest_role %} · {{ item.guest_role }}{% endif %}{% elif item.interview_kind == 'promoter' %} · Promoter Preview{% elif item.interview_kind == 'coach' %} · Coach for {{ item.fighter }} vs. {{ item.opponent }}{% else %} vs. {{ item.opponent }}{% endif %}</p>
         {% if previous_matchup %}<p>This matchup has left the current lineup. Check the opponent references before publishing.</p>{% endif %}
     </header>
     <div class="desk-ed-grid">
@@ -33,7 +33,7 @@
                 <textarea id="body" name="body" rows="13" maxlength="12000" required>{{ edit_body|default(item.body) }}</textarea>
                 {% if not conflict %}
                 {% if item.status == 'Draft ready' and item.article_state in ('queued', 'written') %}
-                <p>{{ 'This interview is queued for AI writing.' if item.article_state == 'queued' else 'This article is scheduled to publish automatically.' }} Saving this draft cancels automatic publication. You can publish it here when it’s ready.</p>
+                <p>{{ 'This interview is queued for AI writing.' if item.article_state == 'queued' else 'This article is scheduled to publish automatically.' }}{% if item.submitted_by %} Publication is scheduled for about an hour after submission.{% endif %} Saving this draft cancels automatic publication. You can publish it here when it’s ready.</p>
                 {% endif %}
                 <div class="desk-ed-actions">
                     <button type="submit" name="action" value="save" class="desk-ed-button">{{ 'Update published interview' if item.status == 'Published' else 'Save draft' }}</button>
@@ -51,6 +51,8 @@
                 <h2 id="transcript-title">Interview transcript</h2>
                 <span class="desk-ed-meta">{{ item.transcript|length }} {{ 'turn' if item.transcript|length == 1 else 'turns' }}</span>
             </header>
+            {% if item.source_summary %}<h3>Private interview summary</h3><p class="preserve-breaks">{{ item.source_summary }}</p>{% endif %}
+            {% if item.source_transcript %}<h3>Private transcript</h3><p class="preserve-breaks">{{ item.source_transcript }}</p>{% endif %}
             {% if item.transcript %}
             <ol class="desk-turns">
                 {% for speaker, line in item.transcript %}

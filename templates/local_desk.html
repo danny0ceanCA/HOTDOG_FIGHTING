@@ -204,6 +204,15 @@
                         {% else %}<p class="ld-muted">No published coverage for this card yet.</p>{% endfor %}
                         {% if config.REGIONAL_CONTROLS %}<a class="ld-text-link" href="{{ url_for('desk_articles',slug=slug) }}">Manage articles</a>{% endif %}
                     </section>
+                    {% if submitted_articles %}
+                    <section class="ld-panel" id="submitted-interviews">
+                        <h2><span class="ld-rule" aria-hidden="true"></span>Submitted interviews</h2>
+                        {% for item in submitted_articles %}
+                        <p><a href="{{ url_for('interview_review', slug=slug, number=standalone_number, key=interview_article_key(item)) }}">{{ item.title }}</a>
+                            · {{ {'queued':'Writing queued','written':'Scheduled','review':'Writing held','writer_failed':'Writing failed'}.get(item.article_state, item.status) }}</p>
+                        {% endfor %}
+                    </section>
+                    {% endif %}
                     <section class="ld-panel">
                         <h2><span class="ld-rule" aria-hidden="true"></span>Community board</h2>
                         {% if desk.stats.comments is not none %}

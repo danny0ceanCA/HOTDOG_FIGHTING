@@ -66,6 +66,17 @@ class LocalInterviewStore(InterviewStore):
                 FROM interviews WHERE json_extract(details,'$.voice_hangup_at') <= ?
                 ORDER BY json_extract(details,'$.voice_hangup_at') LIMIT ?""", (now, limit)).fetchall()
 
+    def article_jobs(self, now, limit=12, *, writing_enabled=True):
+        with self.transaction() as conn:
+            return conn.execute("""SELECT event, fighter, opponent FROM interviews
+                WHERE json_extract(details,'$.status') = 'Draft ready'
+                  AND (json_extract(details,'$.article_state') = 'written'
+                       OR (? AND json_extract(details,'$.article_state') = 'queued'))
+                  AND json_extract(details,'$.article_run_after') <= ?
+                ORDER BY (json_extract(details,'$.article_state') <> 'written'),
+                         json_extract(details,'$.article_run_after'), event, fighter, opponent
+                LIMIT ?""", (writing_enabled, now, limit)).fetchall()
+
     def desk_interviews(self):
         with self.transaction() as conn:
             rows = conn.execute("""SELECT event,

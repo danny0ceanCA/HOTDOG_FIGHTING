@@ -32,7 +32,7 @@
         <h2 id="guest-list">Guest interviews</h2>
         {% for item in guests %}
         <article class="desk-ed-panel" id="guest-{{ item.guest_id }}">
-            <p class="desk-ed-kicker">{{ 'Boxing' if item.sport == 'boxing' else 'MMA' }} · {{ item.interview_minutes }} min · {{ 'Revoked' if item.revoked_at else 'Expired' if item.expired else item.status }}</p>
+            <p class="desk-ed-kicker">{{ 'Boxing' if item.sport == 'boxing' else 'MMA' }} · {% if item.submitted_by %}Submitted interview · {{ {'queued':'Writing queued','written':'Scheduled','review':'Writing held','writer_failed':'Writing failed'}.get(item.article_state, item.status) }}{% else %}{{ item.interview_minutes }} min · {{ 'Revoked' if item.revoked_at else 'Expired' if item.expired else item.status }}{% endif %}</p>
             <h3>{{ item.participant_name }}{% if item.guest_role %} · {{ item.guest_role }}{% endif %}</h3>
             <p>{{ item.topic }}</p>
             {% if item.status == 'Invited' and not item.expired %}

@@ -14,6 +14,8 @@ from werkzeug.exceptions import NotFound, RequestEntityTooLarge
 from amateur_events import PACIFIC
 from brief_assignments import available_research
 from fighter_brief_submission import brief_payload
+from interview_submission_api import submitted_interview
+from interview_storage import STANDALONE_SLUG
 from nationwide_store import DISCOVERY_DAYS, EDITORIAL_DAYS, OUTREACH_LEAD_DAYS, STATES
 from regional_discussion import STORAGE_ERRORS
 from regional_polls import matchup_for
@@ -55,7 +57,7 @@ def priority(day, today):
     return 'fight-week' if days_left < OUTREACH_LEAD_DAYS else 'advance'
 
 
-def register_fighter_brief_api(app, get_cards, get_event, get_roster, get_store):
+def register_fighter_brief_api(app, get_cards, get_event, get_roster, get_store, *, article_writer_ready=False):
     try:
         keys = json.loads(os.getenv('HOTDOG_BRIEFS_API_KEY_HASHES', '{}'))
         if not isinstance(keys, dict) or any(not name.strip() or '\x00' in name or not isinstance(key, str)
@@ -174,6 +176,44 @@ def register_fighter_brief_api(app, get_cards, get_event, get_roster, get_store)
                                       or not re.fullmatch('[a-zA-Z0-9_-]{32}', payload['claim_id'])):
             return None, reply({'error': 'Use the claim_id from your current assignment.'}, 400)
         return payload, None
+
+    @app.post('/api/interview-articles')
+    def interview_article_submit():
+        if (denied := authorize()) is not None:
+            return denied
+        if g.brief_contributor != 'aiden-dot':
+            return reply({'error': 'This key cannot submit interview articles.'}, 403)
+        payload, error = read_batch()
+        if error is not None:
+            return error
+        slug = payload.get('event', STANDALONE_SLUG)
+        if not isinstance(slug, str) or not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,127}', slug):
+            return reply({'error': 'Use a valid event ID or omit event for a standalone interview.'}, 400)
+        try:
+            if slug == STANDALONE_SLUG:
+                sport = payload.get('sport')
+            else:
+                event = get_event(slug)
+                if not event['calendar_visible']:
+                    raise NotFound()
+                sport = event['category']
+            item = submitted_interview(payload, slug, sport, g.brief_contributor)
+            if not article_writer_ready:
+                return reply({'error': 'Interview writing is temporarily unavailable.'}, 503)
+            with get_store().card(slug, write=True) as entries:
+                existing = entries.setdefault(item.storage_pair, item)
+                if existing.submission_fingerprint != item.submission_fingerprint:
+                    return reply({'error': 'This submission ID already belongs to different material.'}, 409)
+                created = existing is item
+                result = dict(event=slug, submission_id=payload['submission_id'], article_state=existing.article_state,
+                              publish_after=existing.publish_after, published=existing.status == 'Published')
+            return reply(result, 201 if created else 200)
+        except NotFound:
+            return reply({'error': 'No listed event matches that ID.'}, 404)
+        except ValueError as exc:
+            return reply({'error': str(exc)}, 422)
+        except STORAGE_ERRORS:
+            return reply({'error': 'Interview storage is temporarily unavailable. Retry the same submission ID.'}, 503)
 
     @app.post('/api/fighter-briefs/claim')
     def fighter_brief_api_claim():

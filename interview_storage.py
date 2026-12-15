@@ -139,6 +139,10 @@ class Interview(InterviewIdentity):
     demo_memory: str = ''
     demo_first_opened_at: str | None = None
     demo_last_opened_at: str | None = None
+    submitted_by: str = ''
+    submission_fingerprint: str = ''
+    source_summary: str = ''
+    source_transcript: str = ''
 
     @classmethod
     def from_storage(cls, fighter, opponent, expires, details):
@@ -147,6 +151,9 @@ class Interview(InterviewIdentity):
     def storage_details(self):
         details = asdict(self)
         del details['expires']
+        if not self.submitted_by:
+            for field_name in ('submitted_by', 'submission_fingerprint', 'source_summary', 'source_transcript'):
+                del details[field_name]
         if self.interview_kind not in ('coach', 'standalone', 'demo'):
             del details['fighter'], details['opponent']
         if self.interview_kind != 'standalone':
