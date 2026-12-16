@@ -4251,6 +4251,56 @@ ARTICLES_BY_EVENT = {
         },
     },
     'battle-at-the-hive-5': {
+        'john-parreira-combat-u-alpha-fit-thanksgiving': {
+            'published_at': '2026-12-16T16:00:00+00:00',
+            'published_on': '2026-12-16',
+            'scheduled': True,
+            'type': 'Feature',
+            'title': 'John Parreira Trains at Combat U. He Still Comes Home for Rounds.',
+            'summary': 'Carlos Becerra started training John Parreira at seven. He describes their Thanksgiving sessions at Alpha Fit and what it meant to see John win at Sacramento State.',
+            'body': (
+                'Over Thanksgiving, John Parreira went back to the Turlock gym where he learned to fight.'
+                ' He had a bout coming up at Sacramento State, and Carlos Becerra wanted to get some rounds'
+                ' in with him at Alpha Fit, the gym he calls his shop.'
+                '\n\n“We didn’t have a Thanksgiving, bro. We trained all through Thanksgiving. We got sparring'
+                ' rounds in over here at the shop, and it was enough to basically keep that edge, that'
+                ' finisher’s edge.”'
+                '\n\nParreira is coached by Combat U at Sacramento State. Becerra said it was John’s first'
+                ' extended stretch training away from home, and he thanked Team Alpha Male for looking after'
+                ' him. In the weeks before Battle at the Hive 5, Becerra said he was seeing John on Fridays.'
+                ' He credits Sacramento State with making it possible for them to keep working together.'
+                '\n\n“They opened up the facilities to us and, man, they’ve been really accommodating and'
+                ' awesome. Can’t say enough about the whole program, bro.”'
+                '\n\nWhen I called the first round against Daniel Stonefield competitive, Becerra jumped in.'
+                ' “Actually, actually, dude, I’mma be honest with you, bro.” I’d watched Stonefield tie John'
+                ' up and slow him down. Becerra wanted John to get some separation and said he yelled until'
+                ' he lost his voice. In the second round, Parreira backed Stonefield to the fence and got'
+                ' the stoppage at 0:45.'
+                '\n\nWhen I asked what it felt like to see John win at Sacramento State, Becerra went back to a'
+                ' conversation he’d had with the family years earlier.'
+                '\n\n“I had told his parents and I had told him, you know, 10 years ago that this is where he'
+                ' was going to be. I didn’t know exactly the scenarios and the circumstances that were going'
+                ' to surround it.”'
+                '\n\nBecerra started training Parreira at seven. He calls him his youngest pupil, his prodigy,'
+                ' and a Maquina. That’s the name he gives his competition fighters at Alpha Fit. When I'
+                ' asked about training through Thanksgiving, Becerra explained what he expects of anyone who'
+                ' carries that name.'
+                '\n\n“For a Maquina, discipline has to be part of your life. It can’t just come and go for six,'
+                ' eight weeks, bro.”'
+                '\n\nThe Thanksgiving rounds were one part of what Becerra recognized in John. He recognized'
+                ' something else after the stoppage, when John took the mic and called out Andrew Beatty.'
+                ' For Becerra, the confidence was familiar.'
+                '\n\n“He’s just being on brand because that’s the way he was raised, you know? And I’m proud of'
+                ' him, bro. I’m proud of him.”'
+                '\n\nWhen I asked what he wanted for John next, Becerra went straight to a promise he’d made to'
+                ' the family.'
+                '\n\n“Right now, Sac State is the priority. … He’s studying to be a nurse. And that’s a promise'
+                ' we made to his family, his mom, and everybody that that comes first, bro.”'
+                '\n\nBecerra said he’d work with whatever Sacramento State had lined up for John. “Hit me up,'
+                ' you know, when it’s time to kick some ass,” he said. “I’ll fly across this country. I’ll'
+                ' fly across this world, bro.”'
+            ),
+        },
         'ryan-harwell-first-win-battle-at-the-hive-5': {
             'published_at': '2026-12-14T23:37:58+00:00',
             'published_on': '2026-12-14',
