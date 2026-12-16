@@ -78,20 +78,21 @@
         <div class="amateur-coverage-grid">
             <section aria-labelledby="coverage-heading" data-regional-section="coverage">
                 <h2 id="coverage-heading" tabindex="-1">Interviews &amp; Articles</h2>
-                {% for item in interviews %}
+                {% for story_slug, item in event.articles|newest_event_coverage(interviews) %}
+                {% if story_slug is none %}
                 {% set key = interview_article_key(item) %}
                 {% set matchup = item.fighter if item.interview_kind == 'promoter' else item.fighter ~ ' vs. ' ~ item.opponent %}
                 {% if item.interview_kind == 'coach' %}{% set matchup = 'Coach ' ~ item.coach_name ~ ' · ' ~ matchup %}{% endif %}
                 {{ story_card(item.title, item.article_kind, item.published_on,
                               url_for('preview_interview_article', slug=event_slug, key=key),
                               event_slug, key.rsplit('-', 1)[-1], matchup=matchup, interview=true) }}
-                {% endfor %}
-                {% for story_slug, article in event.articles.items() %}
-                {{ story_card(article.title, article.type, article.published_on,
+                {% else %}
+                {{ story_card(item.title, item.type, item.published_on,
                               url_for('amateur_story', slug=event_slug, story_slug=story_slug),
-                              event_slug, story_slug, summary=article.summary, matchup=article.matchup, anchor=story_slug) }}
+                              event_slug, story_slug, summary=item.summary, matchup=item.matchup, anchor=story_slug) }}
+                {% endif %}
+                {% else %}<p>No interviews or articles have been published for this card yet.</p>
                 {% endfor %}
-                {% if not event.articles and not interviews %}<p>No interviews or articles have been published for this card yet.</p>{% endif %}
             </section>
             <section aria-labelledby="bout-card-heading" data-regional-section="lineup">
                 <h2 id="bout-card-heading" tabindex="-1">{{ 'Official Results' if event.lineup_final else 'Bout Lineup' }}</h2>

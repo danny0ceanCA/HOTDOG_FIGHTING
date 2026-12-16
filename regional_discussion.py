@@ -14,6 +14,7 @@ from amateur_coverage import event_bout_lineup
 from amateur_events import PACIFIC, cached_amateur_lineup, regional_event
 from regional_corners import lineup_corners
 from regional_discussion_store import DiscussionStore
+from regional_editorial import publication_time
 from regional_poll_routes import event_poll_views
 
 
@@ -64,6 +65,14 @@ def register_event_discussions(app, database_url):
     db_file = app.config['DB_FILE']
     app.extensions['regional_discussions'] = DiscussionStore(db_file, database_url)
     app.add_template_filter(lineup_corners, 'lineup_corners')
+
+    @app.template_filter('newest_event_coverage')
+    def newest_event_coverage(articles, interviews):
+        coverage = [(publication_time(dict(published_at=item.published_at, published_on=item.published_on)),
+                     None, item) for item in interviews]
+        coverage.extend((publication_time(article), slug, article) for slug, article in articles.items())
+        coverage.sort(key=lambda entry: entry[0], reverse=True)
+        return [(slug, item) for _, slug, item in coverage]
 
     @app.template_filter('comment_date')
     def comment_date(value):

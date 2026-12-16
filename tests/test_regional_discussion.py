@@ -78,6 +78,29 @@ class RegionalDiscussionTests(unittest.TestCase):
             for other in (self.card, other_story):
                 self.assertNotIn(note.encode(), reader.get(other).data)
 
+    def test_event_coverage_orders_articles_and_interviews_together_by_publication_time(self):
+        interviews = InterviewStore('', COVERAGE)
+        self.enterContext(patch('interview_preview.InterviewStore', return_value=interviews))
+        register_interview_desk(self.app, '', 'test-owner-hash')
+        pair = COVERAGE[self.slug]['bouts'][0][:2]
+        with interviews.card(self.slug, write=True) as entries:
+            entries[pair] = Interview(*pair, status='Published', title='Afternoon interview',
+                                      body='An interview.', published_at='2026-12-11T14:00:00-08:00')
+        articles = {
+            'guide': dict(title='Event guide', type='Feature', published_on='2026-12-11'),
+            'late': dict(title='Evening article', type='Report', published_on='2026-12-11',
+                         published_at='2026-12-11T23:00:00+00:00'),
+            'early': dict(title='Morning article', type='Report', published_on='2026-12-11',
+                          published_at='2026-12-11T17:00:00+00:00'),
+        }
+        with patch.dict(ARTICLES_BY_EVENT, {self.slug: articles}):
+            response = self.client.get(self.card)
+        self.assertEqual(response.status_code, 200)
+        page = BeautifulSoup(response.data, 'html.parser')
+        headlines = page.select('section[aria-labelledby="coverage-heading"] .story-title')
+        self.assertEqual([headline.get_text() for headline in headlines],
+                         ['Evening article', 'Afternoon interview', 'Morning article', 'Event guide'])
+
     def test_interview_thread_follows_fighter_after_reorder_and_requires_publication(self):
         interviews = InterviewStore('', COVERAGE)
         self.enterContext(patch('interview_preview.InterviewStore', return_value=interviews))
