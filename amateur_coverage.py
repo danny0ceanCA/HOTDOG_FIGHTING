@@ -4651,6 +4651,55 @@ ARTICLES_BY_EVENT = {
                 '3': ('Kismetollayev', 'https://camomma.org/fighters/6ef5b0e9-dc8e-4aba-b5af-5168a635dd9b'),
             },
         },
+        'brendan-farnsworth-plans-his-get-back-at-unf-37': {
+            'published_at': '2026-12-16T20:11:24+00:00',
+            'published_on': '2026-12-16',
+            'type': 'Interview',
+            'title': 'Brendan Farnsworth Plans His Get-Back at UNF 37',
+            'summary': (
+                'Farnsworth knows Diego Sanchez will bring pressure. In their 170-pound title fight, '
+                'he wants to see how Sanchez handles his.'
+            ),
+            'body': (
+                'Brendan Farnsworth and Diego Sanchez have trained together once. Farnsworth remembers it as a '
+                'light session, mostly flowing. He came away thinking Sanchez was a good grappler and an '
+                'aggressive striker. So when Hotdog Fighting asked whether he expected Sanchez to dictate the '
+                'pace at UNF 37, Farnsworth jumped in.'
+                '\n\n“I’ve never said that he’s gonna dictate any of that stuff.”'
+                '\n\nFarnsworth expects Sanchez to press the action. He also expects to have a say in where it '
+                'goes. He told Hotdog Fighting he’s 6–1 heading into their title fight on Saturday, Dec. 19, in '
+                'Burbank. He usually fights at 155 pounds and is moving up to 170 against an opponent he thinks '
+                'can test him wherever the fight ends up.'
+                '\n\n“I feel very confident with him, but he is a dangerous opponent. I would say he’s probably '
+                'one of the better, well-rounded opponents that I faced, if not the best well-rounded opponent I '
+                'faced. So I think for us, we’re high-level matchups for each other.”'
+                '\n\nFarnsworth kept his game plan to himself. He did say he’s looked at his recent fights the '
+                'way Sanchez might watch them. If Sanchez sees an exchange he can win or a situation he can keep '
+                'forcing, Farnsworth wants to have already spent time there in camp. He’s preparing for the '
+                'fighter he’s seen and the one who’s had time to study him back.'
+                '\n\nThat’s where the get-back comes in. Farnsworth still thinks about his fourth amateur MMA '
+                'fight, when he leaned heavily on his grappling against Weston Quiroz and took his first loss. He '
+                'says he’s a different fighter on his feet now. Against someone who can strike and grapple, he’ll '
+                'have a chance to show how much has changed.'
+                '\n\n“I give equal attention to everything. But I think my striking, especially since that loss, '
+                'my striking has really, really developed. And so it’s, yeah, I’ve just kind of grown overall as '
+                'a fighter now.”'
+                '\n\nFarnsworth grew up on California’s Central Coast and now trains at Black House in Los '
+                'Angeles. He recently earned his jiu-jitsu brown belt and teaches at Gracie University. Several '
+                'Black House teammates are on the Burbank card, including Nurlan “Crazy Horse” Kismetollayev, who '
+                'faces Brayan Ramirez for the middleweight title.'
+                '\n\nFarnsworth made his amateur MMA debut with Up Next Fighting in April 2024 and has fought for '
+                'the promotion ever since. He remembers what it felt like to be one of the names on an amateur '
+                'card. On Saturday, he’ll be the last one to walk out.'
+                '\n\n“Yeah, man, it’s a huge honor, especially fighting with UNF. Like I said, I’ve had all my '
+                'MMA fights underneath UNF. And I remember when I first started was on an amateur card.”'
+                '\n\nFarnsworth wants to fight in the UFC someday, but the next thing he has to figure out is '
+                'Sanchez at 170. When Hotdog Fighting asked if he’d be up for a second interview after the fight, '
+                'Farnsworth already had a result in mind.'
+                '\n\n“Yeah, just let me know, bro. I mean, yeah, we can get together after the fight after I '
+                'catch this dub.”'
+            ),
+        },
         'three-fights-at-unf-37-have-a-little-history': {
             'published_at': '2026-12-13T20:22:00+00:00',
             'published_on': '2026-12-13',
