@@ -4651,6 +4651,46 @@ ARTICLES_BY_EVENT = {
                 '3': ('Kismetollayev', 'https://camomma.org/fighters/6ef5b0e9-dc8e-4aba-b5af-5168a635dd9b'),
             },
         },
+        'five-us-fights-only-tell-part-of-rafayel-ktikyans-story': {
+            'published_at': '2026-12-16T20:22:58+00:00',
+            'published_on': '2026-12-16',
+            'type': 'Interview',
+            'title': 'Five U.S. Fights Only Tell Part of Rafayel Ktikyan’s Story',
+            'summary': (
+                'The Armenian amateur used to fight three times in a day. He believes those tournament '
+                'rounds give him an edge against Colin Lauterbach at UNF 37.'
+            ),
+            'body': (
+                'Rafayel Ktikyan remembers how quickly he had to put one fight behind him on tournament days. '
+                'When Hotdog Fighting asked how the amateur scene overseas compared with California’s, he brought '
+                'up the way boxers and wrestlers can compete several times in a day. He’d done the same in MMA.'
+                '\n\n“Yeah, we will fight like three times in one day. Yeah, it’s like amateur fights there is '
+                'good, because you’re like getting ready for pros. So you fight in bigger shows, like more people '
+                'come to watch, you know, media stuff, all that.”'
+                '\n\nKtikyan moved from Armenia to the U.S. at 18. He was about to turn 22 when he spoke with '
+                'Hotdog Fighting and had fought five times here. His 165-pound catchweight bout against Colin '
+                'Lauterbach at UNF 37 on Saturday, Dec. 19, in Burbank will be his sixth. Off that record are the '
+                'bouts he says he fought in Armenia, Abu Dhabi, and Spain. Those are part of the reason he sees '
+                'himself as the more experienced fighter on Saturday.'
+                '\n\nKtikyan knows Lauterbach has been training a long time and has had his share of amateur '
+                'fights. When Hotdog Fighting asked what he’d learned from his own experience, Ktikyan went '
+                'straight to preparation. A tournament can make you put one fight behind you while you’re still '
+                'getting ready for the next. For Burbank, he’s had time to consider one opponent, and he thinks '
+                'what Lauterbach has seen of him in the U.S. mostly shows his wrestling. He’d welcome a chance to '
+                'show more of the striking he works on at KD MMA.'
+                '\n\n“Yeah, we’ll see how the fight goes. I’m ready for three rounds, but we’ll see. I think if '
+                'the finish comes, I’m gonna take the opportunity and finish it.”'
+                '\n\nKtikyan said he had about three pounds to lose for the catchweight and felt good about his '
+                'cardio. He was also asked if there was a fighter he wanted to model himself after. He said he '
+                'tries to take something from every fighter he watches. That gives some context to how he talks '
+                'about his own style. He knows what people have seen him do in competition, and he’s still adding '
+                'to what he can show them.'
+                '\n\nKtikyan says he and his team are working toward a pro debut. He sees amateur cards as a '
+                'chance to get used to bigger crowds and more attention while he’s still developing. Lauterbach '
+                'is the next test in front of one of those crowds. Burbank will count as No. 6 on his U.S. '
+                'résumé. When he sizes up the man across from him, he counts all the others, too.'
+            ),
+        },
         'brendan-farnsworth-plans-his-get-back-at-unf-37': {
             'published_at': '2026-12-16T20:11:24+00:00',
             'published_on': '2026-12-16',
