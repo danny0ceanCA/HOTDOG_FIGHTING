@@ -114,7 +114,7 @@
       if (selected) sport = selected.dataset.calendarSport;
     }
     const sports = ['mma', 'boxing'];
-    const statePage = page === 'state' && state && [...sports, 'all'].includes(sport);
+    const statePage = page === 'state' && state && sports.includes(sport);
     const sheet = page === 'fight_sheet' && sport === 'regional';
     const atlas = page === 'map' && sport === 'regional';
     if (!statePage && !atlas && !sheet && (!['calendar', 'event', 'article', 'interview', 'poll'].includes(page) || !sports.includes(sport))) return;
@@ -137,7 +137,7 @@
       if (atlas) {
         path = '/regional';
       } else if (statePage) {
-        path = '/regional/states/' + state + (sport === 'all' ? '' : '?sport=' + sport);
+        path = '/regional/states/' + state + '?sport=' + sport;
       } else if (sheet) {
         path = '/regional/friday/' + storySlug;
         fields.story_slug = storySlug;
@@ -202,7 +202,7 @@
 
     document.addEventListener('hotdog:regional-sport', event => {
       const detail = event.detail;
-      if ((!statePage && page !== 'calendar') || !detail || (!sports.includes(detail.sport) && !(statePage && detail.sport === 'all')) ||
+      if ((!statePage && page !== 'calendar') || !detail || !sports.includes(detail.sport) ||
           !['click', 'history'].includes(detail.method) || detail.sport === sport) return;
       const previous = sport;
       sport = detail.sport;

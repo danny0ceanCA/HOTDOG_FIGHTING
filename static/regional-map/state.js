@@ -8,7 +8,7 @@
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   const pinSymbol = '<svg viewBox="0 0 16 20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 0C3.7 0 .5 3.2.5 7.4c0 5 7.5 12.6 7.5 12.6s7.5-7.6 7.5-12.6C15.5 3.2 12.3 0 8 0Zm0 4a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 1 0 8 4Z"/></svg>';
   const arrow = '<svg viewBox="0 0 24 16" aria-hidden="true"><path stroke="currentColor" stroke-width="2.1" fill="none" d="M1 8h21m-7-6 7 6-7 6"/></svg>';
-  let filter = "all", visible = [], selected = 0;
+  let filter = region.dataset.sport, visible = [], selected = 0;
   function onCard(link,story){
     link.href=story.onCard;
     if (story.event) link.title='View this story on '+story.event;
@@ -202,7 +202,7 @@
     const query=searchText(block.querySelector('input').value);
     const items=type==='stories' ? archive : edition.events;
     const rows=items.filter(entry=>{
-      if(filter!=='all' && entry.sport!==filter) return false;
+      if(entry.sport!==filter) return false;
       if(!query) return true;
       const index=searchText([entry.title,entry.venue,entry.event,entry.kind,entry.summary,entry.city,entry.body,dayLabel(entry),entry.sport].join(' '));
       return query.split(' ').every(term=>index.includes(term));
@@ -216,7 +216,7 @@
     const empty = block.querySelector('.digest-empty');
     empty.hidden = rows.length>0;
     if(!rows.length){
-      const sport = filter==='all' ? '' : sportName(filter)+' ';
+      const sport = sportName(filter)+' ';
       empty.textContent=query ? 'No matches. Try another name or clear the search.' :
         type==='stories' ? 'You’re caught up on '+sport+'stories in '+edition.name+'.' :
         'No upcoming '+sport+'events listed in '+edition.name+'.';
@@ -295,7 +295,7 @@
   let spreads=[], spreadIndex=0, archive=[];
   function stateSpreads(){
     archive = edition.stories;
-    const eligible = archive.filter(story => filter === 'all' || story.sport === filter);
+    const eligible = archive.filter(story => story.sport === filter);
     const byLink = new Map(eligible.map(story => [story.link, story]));
     const top = edition.featured.map(path => byLink.get(path)).filter(Boolean);
     const featured = new Set(top.map(story => story.link));
@@ -423,7 +423,7 @@
     cityReader.scrollTop=0;
   }
 
-  function showStories(kind='all'){
+  function showStories(kind){
     filter=kind;
     selected=0;
     spreadIndex=0;
@@ -450,10 +450,6 @@
     });
     updateMapNav();
     layoutPins();
-  }
-  function selectedSport() {
-    const sport=new URLSearchParams(location.search).get('sport');
-    return ['mma','boxing'].includes(sport)?sport:'all';
   }
   for(const button of document.querySelectorAll('[data-filter]'))button.onclick=()=>setSport(button.dataset.filter);
   let sizeFrame;
@@ -488,8 +484,7 @@
       };
     }
     const url=new URL(location.href);
-    if(filter==='all')url.searchParams.delete('sport');
-    else url.searchParams.set('sport',filter);
+    url.searchParams.set('sport',filter);
     const mapView={filter,spreadIndex,selected,lists,top:scrollY};
     try{history.replaceState({...history.state,mapView},'',url)}catch{}
   }
@@ -519,7 +514,7 @@
   });
   const box = get('goldState').getBBox();
   art.setAttribute('viewBox', [box.x, box.y, box.width, box.height].join(' '));
-  showStories(selectedSport());
+  showStories(filter);
   const saved = history.state?.mapView;
   if (saved?.filter === filter) restoreMap(saved);
   document.fonts.ready.then(layoutPins);

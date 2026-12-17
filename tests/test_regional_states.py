@@ -91,6 +91,17 @@ class RegionalStateTests(TestCase):
         for path in ['/regional/states/xx', '/regional/states/ca?sport=invalid']:
             self.assertEqual(self.client.get(path).status_code, 404)
 
+    def test_state_page_offers_two_sports_and_defaults_to_mma(self):
+        for query, sport in [('', 'mma'), ('?sport=all', 'mma'), ('?sport=boxing', 'boxing')]:
+            with self.subTest(query=query):
+                response = self.client.get('/regional/states/ca' + query)
+                self.assertEqual(response.status_code, 200)
+                page = BeautifulSoup(response.data, 'html.parser')
+                self.assertEqual([button['data-filter'] for button in page.select('[data-filter]')],
+                                 ['mma', 'boxing'])
+                self.assertEqual(page.select_one('[data-filter][aria-pressed="true"]')['data-filter'], sport)
+                self.assertEqual(page.main['data-sport'], sport)
+
     def test_undated_boxing_listing_does_not_discard_other_events(self):
         html = '''<div class="card-body">
           <h4 class="card-title"><a href="/wp15/Events2/ViewEvt-wp.php?EventID=10">Undated card</a></h4>

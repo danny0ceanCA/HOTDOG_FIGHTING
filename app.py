@@ -168,11 +168,12 @@ def create_app(db_file=None, discussion_database_url=None):
     def amateur(sport='mma', state=None):
         state_page = state is not None
         if state_page:
-            sport = request.args.get('sport', 'all')
+            sport = request.args.get('sport', 'mma')
+            if sport == 'all':
+                sport = 'mma'  # Older shared links open the default sport.
         else:
             state = request.args.get('state', 'ca')
-        valid_sport = sport in AMATEUR_EVENTS or (state_page and sport == 'all')
-        if not valid_sport or state not in state_names:
+        if sport not in AMATEUR_EVENTS or state not in state_names:
             abort(404)
         today = datetime.now(PACIFIC).date()
         horizon = calendar_horizon(today)

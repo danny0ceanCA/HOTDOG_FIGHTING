@@ -9,9 +9,8 @@
 <nav id="toolbar" aria-label="State coverage">
 <a class="paper fight-map-return" href="{{ url_for('amateur') }}"><span aria-hidden="true">←</span> Fight Map</a>
 <div class="filters" role="group" aria-label="Filter by sport">
-<button class="paper" data-filter="all" aria-pressed="true">All sports</button>
-<button class="paper" data-filter="mma" aria-pressed="false">MMA</button>
-<button class="paper" data-filter="boxing" aria-pressed="false">Boxing</button>
+<button class="paper" data-filter="mma" aria-pressed="{{ 'true' if sport == 'mma' else 'false' }}">MMA</button>
+<button class="paper" data-filter="boxing" aria-pressed="{{ 'true' if sport == 'boxing' else 'false' }}">Boxing</button>
 </div>
 <div class="jump-links">
   <button class="paper" id="storiesJump"><span style="color:inherit;font:inherit">Stories<b> &amp; events</b></span> <span aria-hidden="true">↓</span></button>
@@ -48,7 +47,7 @@
   <button id="mapNext" type="button"></button>
 </nav>
 </section>
-<noscript><p><a href="{{ url_for('amateur', sport='mma', state=regional_state) }}">Browse {{ state_name }} stories and events</a></p></noscript>
+<noscript><p><a href="{{ url_for('amateur', sport=sport, state=regional_state) }}">Browse {{ state_name }} stories and events</a></p></noscript>
 {% if regional_state == 'ca' %}
 <a class="state-fight-sheet" href="{{ url_for('latest_fight_sheet') }}" data-regional-action="open_fight_sheet">Hotdog’s Friday Fight Sheet <span aria-hidden="true">→</span></a>
 {% endif %}
