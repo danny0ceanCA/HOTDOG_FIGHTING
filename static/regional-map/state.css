@@ -4,6 +4,23 @@
   font-display: swap;
 }
 #regional-state {margin-top: 18px}
+.state-identity-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 15px;
+  border: 1px solid var(--hf-ink);
+  box-shadow: 3px 3px var(--hf-ink);
+}
+/* The California banner already carries the title. Keep the map heading available to screen readers. */
+.state-heading:has(.california) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 #regional-state *, #regional-state *::before, #regional-state *::after {box-sizing: border-box}
 #regional-state [hidden] {display: none}
 #regional-state .paper {

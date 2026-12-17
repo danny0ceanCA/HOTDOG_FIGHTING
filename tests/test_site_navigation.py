@@ -112,13 +112,16 @@ class SiteNavigationTests(unittest.TestCase):
                 self.assertIsNotNone(calendar.select_one('#regional-state-data'))
                 self.assertEqual(calendar.select_one('.fight-map-return')['href'], '/regional')
                 banner = panel.select_one('h2 .atlas-state-banner')
+                state_banner = calendar.select_one('#toolbar + .state-identity-banner')
                 if code == 'ca':
                     self.assertTrue(banner['src'].endswith('/california-ringside.webp'))
+                    self.assertEqual(state_banner['src'], banner['src'])
                     self.assertIn('california', calendar.h1['class'])
                     with self.client.get(banner['src']) as image:
                         self.assertEqual(image.status_code, 200)
                 else:
                     self.assertIsNone(banner)
+                    self.assertIsNone(state_banner)
                     self.assertNotIn('california', calendar.h1['class'])
 
     def test_nevada_cards_stay_in_their_state_and_link_back_to_it(self):

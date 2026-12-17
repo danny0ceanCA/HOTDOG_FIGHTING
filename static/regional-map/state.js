@@ -295,11 +295,11 @@
   let spreads=[], spreadIndex=0, archive=[];
   function stateSpreads(){
     archive = edition.stories;
-    const byLink = new Map(archive.map(story => [story.link, story]));
-    const picks = edition.featured.map(path => byLink.get(path)).filter(Boolean);
-    const match = story => filter==='all' || story.sport===filter;
-    const top = picks.filter(match);
-    const pool = archive.filter(story=>match(story) && !picks.includes(story));
+    const eligible = archive.filter(story => filter === 'all' || story.sport === filter);
+    const byLink = new Map(eligible.map(story => [story.link, story]));
+    const top = edition.featured.map(path => byLink.get(path)).filter(Boolean);
+    const featured = new Set(top.map(story => story.link));
+    const pool = eligible.filter(story => !featured.has(story.link));
     const count = Math.ceil((top.length+pool.length)/spreadSize);
     const pages = Array.from({length:count},(_,i)=>i===0?top:[]);
     // Spread out later stories from the same cities, keeping the opening picks intact.
