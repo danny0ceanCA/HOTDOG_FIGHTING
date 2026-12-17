@@ -11,7 +11,7 @@ from itsdangerous import BadData, SignatureExpired, URLSafeTimedSerializer
 from psycopg import Error as PostgresError
 
 from amateur_coverage import event_bout_lineup
-from amateur_events import PACIFIC, cached_amateur_lineup, regional_event
+from amateur_events import PACIFIC, REGIONAL_EVENT_ALIASES, cached_amateur_lineup, regional_event
 from regional_corners import lineup_corners
 from regional_discussion_store import DiscussionStore
 from regional_editorial import publication_time
@@ -84,6 +84,8 @@ def register_event_discussions(app, database_url):
     @app.get('/regional/events/<slug>')
     @app.post('/regional/events/<slug>/comments', endpoint='submit_event_comment')
     def amateur_event_page(slug):
+        if request.method in ('GET', 'HEAD') and (canonical := REGIONAL_EVENT_ALIASES.get(slug)):
+            return redirect(url_for('amateur_event_page', slug=canonical), code=301)
         event = regional_event(db_file, slug)
         if event is None:
             abort(404)

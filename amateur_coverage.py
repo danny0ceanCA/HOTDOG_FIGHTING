@@ -308,6 +308,10 @@ COVERAGE = {
         'venue': 'Visalia Convention Center, Visalia, CA',
         'official_url': 'https://camomma.org/events/559-fights-130-mun6f9ok',
         'tapology_url': 'https://www.tapology.com/fightcenter/events/150614-559-fights-130',
+        'lineup_sources': [
+            ('Combat Registry listing',
+             'https://combatreg.com/events/559-Fights-130-Perez-vs-Arroyo:399dcc25-39ab-44ee-baba-4e1d02354e5e'),
+        ],
         'bouts': [],
     },
     'mma-fxc-mma-mw5k3ndt': {
@@ -5024,6 +5028,41 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-559-fights-130-mun6f9ok': {
+        'erique-arroyo-diego-perez-castaneda-559-fights-130': {
+            'published_at': '2026-12-17T06:14:54+00:00',
+            'published_on': '2026-12-16',
+            'type': 'Card preview',
+            'title': 'Erique Arroyo Gets the Next Shot at Diego Perez Castaneda’s Unbeaten Record',
+            'summary': (
+                'The two featherweights won on the same October card. On Jan. 8 in Visalia, they’ll fight each '
+                'other for the 559 Fights club title.'
+            ),
+            'body': (
+                'Erique Arroyo fought all six minutes against Devin Guerrero in October. Two bouts later, Diego '
+                'Martel Perez Castaneda was done in 34 seconds. Arroyo won a unanimous decision. Perez '
+                'Castaneda beat Robert Baez by technical decision. Both left 559 Fights 128 with a win, and now '
+                'they’re booked to meet at 559 Fights 130.'
+                '\n\nPerez Castaneda is 3–0, with all three wins coming under the 559 Fights banner. The Tulare '
+                'featherweight took a split decision over Anthony Martinez in August and knocked out Ignacio '
+                'Espinoza in 54 seconds in September. The Baez result was the shortest of the three, but the '
+                'Espinoza fight is the one that shows how quickly Perez Castaneda can end a bout. He’s also had '
+                'to sit through a split decision and hear his name read. He’s had both experiences in his first '
+                'three fights.'
+                '\n\nArroyo has been through more of the regional circuit. The Fresno fighter is 4–3 and has '
+                'three unanimous decision wins. He’s also fought a full nine minutes at featherweight, '
+                'including a split-decision loss to German Taboada last April. Arroyo came into the Guerrero '
+                'fight off two losses and won it on every scorecard. That’s the version of Arroyo that makes '
+                'this matchup interesting. He’s had a rough stretch in the same promotion and knows what it '
+                'takes to get a win there again.'
+                '\n\nThe title fight is scheduled for three three-minute rounds. If Arroyo can keep it close '
+                'into the third, we’ll get to see Perez Castaneda in the longest fight of his amateur career. '
+                'If Perez Castaneda can get ahead early, Arroyo will have to find a way to take rounds back. '
+                'Either way, the two men who won on the same October card have something new to settle in '
+                'Visalia.'
+                '\n\nFight night is Friday, Jan. 8, at the Visalia Convention Center. The promoter lists '
+                'general admission doors at 5 p.m. Pacific and the first fight at 5:15 p.m.'
+            ),
+        },
         'gutierrez-macleod-and-the-extra-minute': {
             'published_at': '2026-12-07T07:24:33-08:00',
             'type': 'Card preview',

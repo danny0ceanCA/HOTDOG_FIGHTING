@@ -28,6 +28,9 @@ NV_BOXING_URL = BOXING_URL.replace('evt_State=CA', 'evt_State=NV')
 NEVADA_CALENDAR_KEYS = ('nv-usab', 'nv-nsac-professional', 'nv-nsac-amateur')
 PACIFIC = ZoneInfo('America/Los_Angeles')
 RECENT_PAST_DAYS = 45
+REGIONAL_EVENT_ALIASES = {
+    'registry-399dcc25-39ab-44ee-baba-4e1d02354e5e': 'mma-559-fights-130-mun6f9ok',
+}
 
 
 def card_slug(sport, url):
@@ -287,6 +290,8 @@ def _start_on_date(value, day, state='ca'):
 
 
 def regional_event(db_file, slug):
+    if slug in REGIONAL_EVENT_ALIASES:
+        return None
     local = current_app.extensions.get('local_regional_cards') if has_app_context() else None
     shared = None
     if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):

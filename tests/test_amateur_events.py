@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from datetime import date, datetime
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from bs4 import BeautifulSoup
 
@@ -102,6 +102,31 @@ class AmateurCalendarTests(unittest.TestCase):
             with self.subTest(section=section):
                 rows = boxing.select(f'[data-regional-section="{section}"] .regional-card h3')
                 self.assertEqual([row.get_text(strip=True) for row in rows], expected)
+
+    def test_559_fights_registry_duplicate_redirects_and_is_hidden_from_the_calendar(self):
+        canonical = 'mma-559-fights-130-mun6f9ok'
+        duplicate = 'registry-399dcc25-39ab-44ee-baba-4e1d02354e5e'
+        card = dict(name='559 Fights 130', date='2027-01-08', state='ca',
+                    venue='Visalia Convention Center', source='CAMO',
+                    url='https://camomma.org/events/559-fights-130-mun6f9ok')
+        cards = {canonical: ('mma', card), duplicate: ('mma', dict(card, source='Combat Registry'))}
+        with tempfile.TemporaryDirectory() as directory:
+            app = create_app(Path(directory) / 'test.db')
+            app.extensions['nationwide'] = Mock(
+                cards=Mock(return_value=cards), card=Mock(side_effect=cards.get),
+                articles=Mock(return_value={}), lineups=Mock(return_value={}), lineup=Mock(return_value=None),
+            )
+            client = app.test_client()
+            with patch('app.datetime') as clock:
+                clock.now.return_value = datetime(2026, 12, 16)
+                calendar = BeautifulSoup(client.get('/regional/mma?state=ca').data, 'html.parser')
+            links = [link['href'] for link in calendar.select('.regional-card h3 a')]
+            self.assertEqual(links.count(f'/regional/events/{canonical}'), 1)
+            self.assertNotIn(f'/regional/events/{duplicate}', links)
+            response = client.get(f'/regional/events/{duplicate}')
+            self.assertEqual(response.status_code, 301)
+            self.assertEqual(response.location, f'/regional/events/{canonical}')
+            self.assertEqual(client.get(response.location).status_code, 200)
 
     def test_shared_event_and_story_pick_up_an_official_venue_change(self):
         with tempfile.TemporaryDirectory() as directory:
