@@ -5028,6 +5028,38 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-559-fights-130-mun6f9ok': {
+        'two-paso-robles-lightweights-two-tests-559-fights-130': {
+            'published_at': '2026-12-17T06:19:41+00:00',
+            'published_on': '2026-12-16',
+            'type': 'Card preview',
+            'title': 'Two Paso Robles Lightweights, Two Tests at 559 Fights 130',
+            'summary': (
+                'Ibrahim Peters and Trevon Bridewell won on the same August card. They’ll share a bill again in '
+                'Visalia, where two very different matchups await them.'
+            ),
+            'body': (
+                'Ibrahim Peters needed 48 seconds to win his amateur MMA debut. Trevon Bridewell had to wait '
+                'until 20 seconds remained in the third round to get his first win. Both submitted their '
+                'opponents on the same BeatDown Promotions card in August. Both are from Paso Robles and train '
+                'at Virtus BJJ. On Jan. 8, they’ll fight at 155 pounds on the same card again at 559 Fights '
+                '130.'
+                '\n\nPeters, now 2–0, draws Gemini Lopez, who has seven amateur bouts behind him. Lopez’s last '
+                'two fights both ended by first-round submission, one in his favor and one against him, a week '
+                'apart. Peters has already shown he can win quickly on the ground. He also won a split decision '
+                'over Gabriel Gutierrez at 559 Fights 128 in October. The Lopez fight gives him a different '
+                'kind of test. If they get tangled up early, both have already shown they can end a fight '
+                'there.'
+                '\n\nBridewell meets Brock Cunnings in a matchup of two 1–0 amateurs. Cunnings took a unanimous '
+                'decision over Damian Sainz on that same October card, competing at 175 pounds. He’s booked at '
+                '155 for Bridewell, who already won his debut at that weight. Cunnings has six minutes of cage '
+                'time on his record. Bridewell has five minutes and 40 seconds. Twenty seconds is all that '
+                'separates them, and those were the seconds Bridewell didn’t need once he got the submission.'
+                '\n\nThe featherweight and heavyweight belts give the Visalia card its title fights. These two '
+                'lightweight bouts give fans a chance to see how quickly young amateurs can build on their '
+                'first wins. One Paso Robles fighter gets an opponent who’s been around the regional scene. The '
+                'other gets somebody at almost exactly the same point in his career.'
+            ),
+        },
         'erique-arroyo-diego-perez-castaneda-559-fights-130': {
             'published_at': '2026-12-17T06:14:54+00:00',
             'published_on': '2026-12-16',
