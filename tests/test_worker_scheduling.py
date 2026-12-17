@@ -119,6 +119,19 @@ class WorkerSchedulingTests(TestCase):
         with self.store.transaction() as db:
             self.assertEqual(db('SELECT COUNT(*) FROM nationwide_scan_runs').fetchone()[0], 0)
 
+    def test_temporary_placeholder_on_working_calendar_gets_one_retry(self):
+        save_scan(self.store, 'tx-usab', {'fixture': self.card(10)}, self.stamp - 1)
+        with patch('nationwide.time', return_value=self.stamp) as clock, \
+                patch('nationwide.fetch_state_boxing', side_effect=ValueError('No supported event markup')) as fetch:
+            scan(self.store, only_source='tx-usab')
+            clock.return_value += 900
+            self.assertTrue(retry_source(self.store))
+            clock.return_value += 24 * HOUR
+            self.assertFalse(retry_source(self.store))
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(self.store.scans()[0][2], 'unsupported-markup')
+        self.assertEqual(self.store.card('fixture')[1], self.card(10))
+
     def test_permanent_errors_and_exhausted_transient_retries_leave_no_jobs(self):
         missing = HTTPError('https://example.org', 404, 'Missing', {}, None)
         self.addCleanup(missing.close)

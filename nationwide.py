@@ -366,6 +366,11 @@ def cancelled_preview(story, card):
 
 def save_scan(store, key, cards, started, *, status=None, retryable=False):
     with store.transaction(write=True) as db:
+        # Some sites return a temporary placeholder with HTTP 200. Retry a
+        # previously readable calendar once. Repeated layout failures stay visible.
+        if cards is None and status == 'unsupported-markup':
+            previous = db('SELECT status FROM nationwide_scans WHERE source=?', (key,)).fetchone()
+            retryable = bool(previous and previous[0] == 'checked')
         accepted = db('''INSERT INTO nationwide_scans VALUES (?,?,?,?)
             ON CONFLICT(source) DO UPDATE SET checked=excluded.checked, status=excluded.status,
             count=excluded.count WHERE nationwide_scans.checked <= excluded.checked''',
