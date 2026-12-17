@@ -23,6 +23,13 @@
         return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
     }
 
+    // Coverage, lineup and discussion are sections of one event or story.
+    // The site's Back link should leave that page, even after several section jumps.
+    function isCurrentSection(href) {
+        return href && /^\/(regional|amateur)\/events\//.test(location.pathname) &&
+            href.split('#')[0] === location.href.split('#')[0];
+    }
+
     document.addEventListener('click', event => {
         const link = event.target.closest?.('a[href]');
         if (!link || link === back || event.defaultPrevented || !ordinaryClick(event) ||
@@ -30,7 +37,7 @@
         const from = publicUrl(location.href);
         const to = publicUrl(link.href);
         if (!from || !to) return;
-        if (from === to) return;
+        if (from === to || isCurrentSection(to)) return;
         const carryNavPosition = location.pathname === home && link.hasAttribute('data-regional-home') &&
             window.matchMedia('(max-width: 640px)').matches && window.scrollY > 0;
         try {
@@ -60,6 +67,7 @@
         return source;
     }
 
+    let parentPage;
     function update() {
         const onHome = location.pathname === home;
         if (onHome) homeLink.setAttribute('aria-current', 'page');
@@ -68,15 +76,22 @@
         const remembered = rememberedSource();
         if (!back) return;
         const history = window.navigation;
-        const previous = history?.currentEntry && history.entries()[history.currentEntry.index - 1];
-        const previousUrl = publicUrl(previous?.url);
-        const source = remembered || previousUrl;
+        const entries = history?.currentEntry ? history.entries() : [];
+        const index = history?.currentEntry?.index ?? 0;
+        let distance = 1;
+        let previousUrl = publicUrl(entries[index - distance]?.url);
+        while (isCurrentSection(previousUrl)) {
+            distance++;
+            previousUrl = publicUrl(entries[index - distance]?.url);
+        }
+        if (remembered && !isCurrentSection(remembered)) parentPage = remembered;
+        const source = parentPage || previousUrl;
         const canReturn = source && source !== location.href;
         back.href = canReturn ? source : fallback;
         back.onclick = canReturn ? (event) => {
             if (!ordinaryClick(event)) return;
             event.preventDefault();
-            if (previousUrl === source) window.history.back();
+            if (previousUrl === source) window.history.go(-distance);
             else location.replace(source);
         } : null;
     }

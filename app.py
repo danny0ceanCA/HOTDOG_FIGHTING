@@ -19,7 +19,7 @@ from amateur_events import (
     refresh_amateur_lineups, refresh_nevada_events, refresh_regional_boxing, regional_event,
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
-from regional_map import STATE_SHAPES, state_highlights
+from regional_map import STATE_SHAPES, state_edition, state_highlights
 from regional_spotlight import Spotlight
 from regional_editorial import public_articles, publication_time, published_catalog
 from nationwide_store import NationwideStore, STATES
@@ -164,9 +164,15 @@ def create_app(db_file=None, discussion_database_url=None):
     @app.get('/amateur/<sport>')
     @app.get('/regional')
     @app.get('/regional/<sport>')
-    def amateur(sport='mma'):
-        state = request.args.get('state', 'ca')
-        if sport not in AMATEUR_EVENTS or state not in state_names:
+    @app.get('/regional/states/<state>', endpoint='regional_state')
+    def amateur(sport='mma', state=None):
+        state_page = state is not None
+        if state_page:
+            sport = request.args.get('sport', 'all')
+        else:
+            state = request.args.get('state', 'ca')
+        valid_sport = sport in AMATEUR_EVENTS or (state_page and sport == 'all')
+        if not valid_sport or state not in state_names:
             abort(404)
         today = datetime.now(PACIFIC).date()
         horizon = calendar_horizon(today)
@@ -191,9 +197,13 @@ def create_app(db_file=None, discussion_database_url=None):
                 card['bout_count'] = counts[card['slug']]
                 curated = COVERAGE.get(card['slug'], {})
                 if curated:
-                    card['bout_count'] = (card['bout_count'] or len(curated.get('archived_lineup', ())))
+                    archived_count = len(curated.get('archived_lineup', ()))
+                    if curated.get('lineup_final') and 'archived_lineup' in curated:
+                        card['bout_count'] = archived_count
+                    else:
+                        card['bout_count'] = card['bout_count'] or archived_count
                     card['bout_count'] += len(curated.get('promoter_bouts', ()))
-                events[card['slug']] = (name, card['name'])
+                events[card['slug']] = (name, card['name'], card['venue'])
             cards.sort(key=lambda card: (card['date'], card['name']))
             calendars[name] = {
                 'upcoming': [card for card in cards if card.get('end_date', card['date']) >= today
@@ -223,10 +233,15 @@ def create_app(db_file=None, discussion_database_url=None):
                 event = regional_event(db_file, slug)
                 events[slug] = None
                 if event and event['calendar_visible'] and event['state'] == state:
-                    events[slug] = (event['category'], event['title'])
+                    events[slug] = (event['category'], event['title'], event['venue'])
             if events[slug]:
-                category, title = events[slug]
-                calendars[category]['coverage'].append(dict(story, event_title=title))
+                category, title, venue = events[slug]
+                calendars[category]['coverage'].append(dict(story, event_title=title, venue=venue))
+        if state_page:
+            edition = state_edition(state, state_names[state], calendars)
+            shape = next(shape for shape in STATE_SHAPES if shape['code'] == state)
+            return render_template('regional_state.html', regional_state=state, sport=sport,
+                                   state_name=state_names[state], shape=shape, edition=edition)
         return render_template('amateur.html', sport=sport, calendars=calendars,
                                regional_state=state, state_name=state_names[state],
                                horizon=horizon)

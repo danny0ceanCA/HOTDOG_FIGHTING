@@ -5,7 +5,7 @@
 <script defer src="{{ url_for('static', filename='regional-map/anime.umd.min.js') }}"></script>
 <script defer src="{{ url_for('static', filename='regional-map/map.js') }}"></script>
 {% endblock %}
-{% macro scene(code) -%}{{ url_for('amateur', sport='mma', state=code if code != 'ca' else none) }}{%- endmacro %}
+{% macro scene(code) -%}{{ url_for('regional_state', state=code) }}{%- endmacro %}
 {% block content %}
 <div id="hf-fight-atlas">
   <main data-regional-page="map" data-sport="regional">
@@ -82,7 +82,7 @@
         {% for story in featured_stories %}
         <article class="atlas-spotlight-story" data-event-slug="{{ story.event_slug }}" data-story-slug="{{ story.story_slug }}">
           <div class="atlas-spotlight-copy">
-            <a class="atlas-spotlight-state" href="{{ url_for('amateur', sport=story.sport, state=story.state if story.state != 'ca' else none) }}">{{ story.state_name }}</a>
+            <a class="atlas-spotlight-state" href="{{ url_for('regional_state', state=story.state, sport=story.sport) }}">{{ story.state_name }}</a>
             <h3><a href="{{ story.path }}" data-regional-action="{{ 'open_interview' if story.interview else 'open_article' }}">{{ story.title }}</a></h3>
             {% if story.summary %}<p>{{ story.summary }}</p>{% endif %}
           </div>

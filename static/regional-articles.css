@@ -215,6 +215,10 @@
 .regional-story-card h3 a.story-title { color: var(--ink); font-size: clamp(1.3rem, 2vw, 1.65rem); line-height: 1.16; }
 .regional-story-card .story-excerpt { font: 1.06rem/1.45 Georgia, serif; }
 .regional-story-card .story-card-event { margin: 6px 0; font-size: .88rem; }
+.event-page-content .regional-story-card:target {
+    background: var(--hf-ticket);
+    box-shadow: inset 4px 0 var(--mustard);
+}
 .regional-story-card .story-card-event a { color: var(--ink); }
 .regional-story-card .story-tools { border-top: 1px solid var(--hf-line); margin-top: 16px; padding-top: 10px; }
 @media (max-width: 640px) {

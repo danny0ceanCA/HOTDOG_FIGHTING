@@ -64,4 +64,19 @@
     link.addEventListener('focus', () => selectState(link.dataset.pick));
   }
   selectState(root.querySelector('[data-panel]:not([inert])').dataset.panel, false);
+
+  root.addEventListener('click', event => {
+    const link = event.target.closest?.('a[data-pick]');
+    const state = shapes.get(link?.dataset.pick);
+    if (!state || reduced.matches || event.button !== 0 || event.ctrlKey ||
+        event.metaKey || event.altKey || event.shiftKey) return;
+    const rect = state.getBoundingClientRect();
+    try {
+      sessionStorage.setItem('hotdog-state-transition', JSON.stringify({
+        path: new URL(link.href.baseVal || link.href, location.href).pathname,
+        x: rect.left + rect.width / 2, y: rect.top + rect.height / 2,
+        width: rect.width, time: Date.now(),
+      }));
+    } catch { /* The state link works without browser storage. */ }
+  });
 })();

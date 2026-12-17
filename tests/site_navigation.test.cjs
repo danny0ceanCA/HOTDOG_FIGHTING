@@ -79,3 +79,38 @@ test('A fresh shared event URL and untrusted return entries use the local parent
         assert.equal(openPage(event, storage).back.href, origin + '/regional/mma');
     }
 });
+
+test('section jumps keep the state map as the event Back destination', () => {
+    const map = origin + '/regional?sport=mma#ca';
+    const first = event.split('#')[0] + '#first-story';
+    const storage = new Map();
+    storage.set('hotdog-nav-intent', JSON.stringify({from: map, to: first, time: Date.now()}));
+    const page = openPage(first, storage);
+    const entries = [map, first].map(url => ({url}));
+    page.window.navigation = {entries: () => entries, currentEntry: {index: 1}};
+    for (const hash of ['#bout-card-heading', '#discussion']) {
+        const href = first.split('#')[0] + hash;
+        page.document.click({button: 0, target: {closest: () => ({href, hasAttribute: () => false})}});
+        assert.equal(storage.size, 0);
+        page.location.href = href;
+        page.window.history.state = null;
+        entries.push({url: href});
+        page.window.navigation.currentEntry.index++;
+        page.window.hashchange();
+        assert.equal(page.back.href, map);
+    }
+    let distance;
+    page.window.history.go = delta => {distance = delta;};
+    page.back.onclick({button: 0, preventDefault() {}});
+    assert.equal(distance, -3);
+});
+
+test('a section jump never sends Back past a private or cross-origin visit', () => {
+    for (const source of [origin + '/interview-desk', 'https://elsewhere.example/']) {
+        const page = openPage(event, new Map());
+        const urls = [boxing, source, event.split('#')[0], event];
+        page.window.navigation = {entries: () => urls.map(url => ({url})), currentEntry: {index: 3}};
+        page.window.hashchange();
+        assert.equal(page.back.href, origin + '/regional/mma');
+    }
+});

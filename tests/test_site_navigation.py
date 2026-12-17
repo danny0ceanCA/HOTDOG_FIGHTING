@@ -17,9 +17,9 @@ class SiteNavigationTests(unittest.TestCase):
     def test_shared_pages_and_deep_links_have_internal_destinations(self):
         card = '/regional/events/battle-at-the-hive-5'
         for path, parent in [
-            (card, '/regional/mma'),
+            (card, '/regional/states/ca?sport=mma'),
             (card + '/stories/first-time-fan', card),
-            ('/amateur/events/boxing-692278', '/regional/boxing'),
+            ('/amateur/events/boxing-692278', '/regional/states/ca?sport=boxing'),
             ('/regional/friday/2026-12-11', '/regional'),
         ]:
             with self.subTest(path=path):
@@ -105,18 +105,21 @@ class SiteNavigationTests(unittest.TestCase):
                 panel = page.select_one(f'[data-panel="{code}"]')
                 self.assertEqual(panel.select_one('.atlas-open')['href'], path)
                 calendar = BeautifulSoup(self.client.get(path).data, 'html.parser')
+                self.assertEqual(path, f'/regional/states/{code}')
                 self.assertEqual(calendar.h1.get_text(' ', strip=True), panel.h2.get_text(strip=True) + ' Regional Fights')
+                self.assertEqual(calendar.main['data-regional-state'], code)
+                self.assertIsNotNone(calendar.select_one('#goldState[d]'))
+                self.assertIsNotNone(calendar.select_one('#regional-state-data'))
                 self.assertEqual(calendar.select_one('.fight-map-return')['href'], '/regional')
                 banner = panel.select_one('h2 .atlas-state-banner')
-                calendar_banner = calendar.select_one('.regional-heading-banner')
                 if code == 'ca':
                     self.assertTrue(banner['src'].endswith('/california-ringside.webp'))
-                    self.assertEqual(calendar_banner['src'], banner['src'])
+                    self.assertIn('california', calendar.h1['class'])
                     with self.client.get(banner['src']) as image:
                         self.assertEqual(image.status_code, 200)
                 else:
                     self.assertIsNone(banner)
-                    self.assertIsNone(calendar_banner)
+                    self.assertNotIn('california', calendar.h1['class'])
 
     def test_nevada_cards_stay_in_their_state_and_link_back_to_it(self):
         nevada = BeautifulSoup(self.client.get('/regional/boxing?state=nv').data, 'html.parser')
@@ -134,8 +137,8 @@ class SiteNavigationTests(unittest.TestCase):
         response = self.client.get(link['href'])
         self.assertEqual(response.status_code, 200)
         card = BeautifulSoup(response.data, 'html.parser')
-        self.assertEqual(card.select_one('[data-back]')['href'], '/regional/mma?state=nv')
-        self.assertIsNotNone(card.select_one('.regional-breadcrumbs a[href="/regional/mma?state=nv"]'))
+        self.assertEqual(card.select_one('[data-back]')['href'], '/regional/states/nv?sport=mma')
+        self.assertIsNotNone(card.select_one('.regional-breadcrumbs a[href="/regional/states/nv?sport=mma"]'))
         self.assertEqual(len(card.select('.promoter-bout-list li')), 12)
         self.assertFalse(card.select('.promoter-bout-list a[href=""]'))
         self.assertIn('Professional bout card', card.get_text())

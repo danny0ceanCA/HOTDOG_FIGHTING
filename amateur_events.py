@@ -310,7 +310,7 @@ def regional_event(db_file, slug):
         return None
     sport, card = saved
     day = date.fromisoformat(str(card['date']))
-    end = date.fromisoformat(str(card.get('end_date', card['date'])))
+    end = max(day, date.fromisoformat(str(card.get('end_date') or card['date'])))
     sources = [card, cached[1] if cached else {}, starter[1] if starter else {}, curated]
     starts_at = next((source['starts_at'] for source in sources if 'starts_at' in source), None)
     state = card.get('state', curated.get('state', 'ca'))

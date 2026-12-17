@@ -81,7 +81,7 @@
                 <h2>In conversation with</h2>
                 <strong class="story-event-name">{{ article.guest }}</strong>
                 {% if article.role %}<p>{{ article.role }}</p>{% endif %}
-                <p><a class="story-card-return" href="{{ url_for('amateur', sport=category, _anchor=category ~ '-interviews') }}" data-regional-action="site_navigation" data-destination="regional">More Regional coverage &rarr;</a></p>
+                <p><a class="story-card-return" href="{{ url_for('regional_state', state='ca', sport=category, _anchor='stories') }}" data-regional-action="site_navigation" data-destination="regional">More Regional coverage &rarr;</a></p>
             </aside>
             {% endif %}
         </div>

@@ -114,9 +114,10 @@
       if (selected) sport = selected.dataset.calendarSport;
     }
     const sports = ['mma', 'boxing'];
+    const statePage = page === 'state' && state && [...sports, 'all'].includes(sport);
     const sheet = page === 'fight_sheet' && sport === 'regional';
     const atlas = page === 'map' && sport === 'regional';
-    if (!atlas && !sheet && (!['calendar', 'event', 'article', 'interview', 'poll'].includes(page) || !sports.includes(sport))) return;
+    if (!statePage && !atlas && !sheet && (!['calendar', 'event', 'article', 'interview', 'poll'].includes(page) || !sports.includes(sport))) return;
 
     function publicSlug(value) {
       return typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/i.test(value);
@@ -126,7 +127,7 @@
     const pollKey = main.dataset.pollKey;
     if (page === 'poll' && !/^[a-f0-9]{24}$/.test(pollKey || '')) return;
     if (sheet && !/^\d{4}-\d{2}-\d{2}$/.test(storySlug || '')) return;
-    if (!atlas && !sheet && page !== 'calendar' && !publicSlug(eventSlug)) return;
+    if (!statePage && !atlas && !sheet && page !== 'calendar' && !publicSlug(eventSlug)) return;
     if (page === 'article' && !publicSlug(storySlug)) return;
     if (page === 'interview' && !/^[a-f0-9]{24}$/.test(storySlug || '')) return;
 
@@ -135,6 +136,8 @@
       let path = '/regional/' + sport;
       if (atlas) {
         path = '/regional';
+      } else if (statePage) {
+        path = '/regional/states/' + state + (sport === 'all' ? '' : '?sport=' + sport);
       } else if (sheet) {
         path = '/regional/friday/' + storySlug;
         fields.story_slug = storySlug;
@@ -199,7 +202,7 @@
 
     document.addEventListener('hotdog:regional-sport', event => {
       const detail = event.detail;
-      if (page !== 'calendar' || !detail || !sports.includes(detail.sport) ||
+      if ((!statePage && page !== 'calendar') || !detail || (!sports.includes(detail.sport) && !(statePage && detail.sport === 'all')) ||
           !['click', 'history'].includes(detail.method) || detail.sport === sport) return;
       const previous = sport;
       sport = detail.sport;

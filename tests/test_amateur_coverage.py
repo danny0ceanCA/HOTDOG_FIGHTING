@@ -26,6 +26,17 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return BeautifulSoup(response.data, 'html.parser')
 
+    def test_lineup_count_includes_promoter_bouts(self):
+        card = dict(COVERAGE['battle-at-the-hive-5'], promoter_bouts=[
+            dict(red='First fighter', blue='Second fighter', details='Lightweight')
+        ])
+        with patch.dict(COVERAGE, {'battle-at-the-hive-5': card}):
+            page = self.page(EVENT_PATH)
+        listed = page.select('.amateur-bout-list > li, .promoter-bout-list > li')
+        self.assertGreater(len(listed), 1)
+        count = page.select_one('.event-section-nav a[href="#bout-card-heading"] span')
+        self.assertEqual(count.get_text(strip=True), f'({len(listed)})')
+
     def test_both_sports_link_to_coverage_and_upcoming_events(self):
         amateur = self.page('/regional/mma')
         for sport in ('mma', 'boxing'):
@@ -155,7 +166,10 @@ class AmateurCoverageTests(unittest.TestCase):
 
     def test_regional_navigation_and_legacy_urls(self):
         home_nav = self.page('/').select_one('nav[aria-label="Main navigation"]')
-        self.assertEqual([link.get_text(strip=True) for link in home_nav.select('a:not([hidden])')],
+        # Desktop hides the phone-only sport tabs through home.css.
+        self.assertEqual([link.get_text(strip=True) for link in home_nav.select('a.home-sport-tab')],
+                         ['MMA', 'Boxing'])
+        self.assertEqual([link.get_text(strip=True) for link in home_nav.select('a:not([hidden], .home-sport-tab)')],
                          ['Home', 'Regional'])
         self.assertEqual(home_nav.find('a', string='Regional')['href'], '/regional')
         event = self.page('/amateur/events/battle-at-the-hive-5')
@@ -176,7 +190,7 @@ class AmateurCoverageTests(unittest.TestCase):
                         page = self.page(path)
                         self.assertIsNotNone(page.select_one('link[href="/static/regional-articles.css"]'))
                         self.assertIsNotNone(page.select_one('.home-masthead a[href="/"]'))
-                        self.assertIsNotNone(page.select_one(f'.regional-breadcrumbs a[href="/regional/{sport}"]'))
+                        self.assertIsNotNone(page.select_one(f'.regional-breadcrumbs a[href="/regional/states/ca?sport={sport}"]'))
                         self.assertIsNotNone(page.select_one('.story-hero h1'))
                         self.assertEqual(len(page.select('img[src="/static/flying-frank.png"]')), 1)
 

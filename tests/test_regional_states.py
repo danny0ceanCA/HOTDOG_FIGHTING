@@ -1,3 +1,4 @@
+import json
 from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,6 +11,7 @@ from amateur_events import (
     NEW_REGIONAL_STATES, brief_submission_cards, cached_amateur_events, calendar_horizon,
     parse_usa_boxing, refresh_regional_boxing,
 )
+from amateur_coverage import ARTICLES_BY_EVENT
 from app import create_app
 from regional_sources import REGIONAL_STATES
 
@@ -37,7 +39,8 @@ class RegionalStateTests(TestCase):
                     response = self.client.get('/regional/events/' + slug)
                     self.assertEqual(response.status_code, 200)
                     html = BeautifulSoup(response.data, 'html.parser')
-                    self.assertIn('state=' + state, html.select_one('[data-back]')['href'])
+                    sport = html.main['data-sport']
+                    self.assertEqual(html.select_one('[data-back]')['href'], f'/regional/states/{state}?sport={sport}')
                     self.assertNotIn('None lb', html.get_text())
                     lineup = html.select('.amateur-bout-list .bout-fighters')
                     self.assertEqual([b.get_text(' ', strip=True) for b in lineup],
@@ -66,6 +69,27 @@ class RegionalStateTests(TestCase):
         self.assertEqual(parse_usa_boxing('<p>No events match this search criteria.</p>', 'UT'), [])
         with self.assertRaises(ValueError):
             parse_usa_boxing('<p>Service unavailable</p>', 'UT')
+
+    def test_state_page_orders_new_coverage_and_uses_event_anchors(self):
+        event_path = '/regional/events/battle-at-the-hive-5'
+        added = {
+            slug: dict(title=slug, type='Feature', body='Example public story.',
+                       published_on='2026-12-10', published_at=f'2026-12-10T{hour}:00:00+00:00')
+            for slug, hour in [('earlier-story', '15'), ('later-story', '20')]
+        }
+        with patch.dict(ARTICLES_BY_EVENT['battle-at-the-hive-5'], added, clear=True):
+            state = BeautifulSoup(self.client.get('/regional/states/ca?sport=mma').data, 'html.parser')
+            self.assertEqual(state.main['data-sport'], 'mma')
+            stories = json.loads(state.select_one('#regional-state-data').string)['stories']
+            picked = [story for story in stories if story['link'].startswith(event_path)]
+            self.assertEqual([story['title'] for story in picked], ['later-story', 'earlier-story'])
+            for entry in picked:
+                path, anchor = entry['onCard'].split('#')
+                card = BeautifulSoup(self.client.get(path).data, 'html.parser')
+                self.assertEqual(card.find(id=anchor).h3.get_text(strip=True), entry['title'])
+
+        for path in ['/regional/states/xx', '/regional/states/ca?sport=invalid']:
+            self.assertEqual(self.client.get(path).status_code, 404)
 
     def test_undated_boxing_listing_does_not_discard_other_events(self):
         html = '''<div class="card-body">

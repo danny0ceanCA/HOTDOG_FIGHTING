@@ -1,0 +1,576 @@
+{
+  "ca": {
+    "locations": {
+      "mma-unf-37-mv5sus8m": [
+        "Burbank",
+        146.4,
+        352.9
+      ],
+      "registry-af077c66-ec78-4459-92ba-0da34e128ab5": [
+        "Commerce",
+        148.2,
+        357
+      ],
+      "registry-8e05d4c2-5d9c-4c73-bc4c-491da3a89fa2": [
+        "Sacramento",
+        119,
+        248.6
+      ],
+      "battle-at-the-hive-5": [
+        "Sacramento",
+        119,
+        248.6
+      ],
+      "mma-hendo-s-fight-night-27-mw2m20qv": [
+        "Temecula",
+        162.9,
+        371.5
+      ],
+      "mma-a1-combat-prospect-series-4-mxfb31kn": [
+        "Sacramento",
+        119,
+        248.6
+      ],
+      "ca-fight-club-oc-2027-02-11": [
+        "Costa Mesa",
+        152,
+        365
+      ],
+      "mma-ssp-mma-l1919": [
+        "Commerce",
+        148.2,
+        357
+      ],
+      "boxing-930708": [
+        "Victorville",
+        165.8,
+        348.3
+      ],
+      "boxing-930577": [
+        "Cudahy",
+        147.6,
+        357.7
+      ],
+      "boxing-692278": [
+        "San Jose",
+        104.7,
+        271
+      ],
+      "ca-fight-club-oc-2026-12-10": [
+        "Costa Mesa",
+        152,
+        365
+      ],
+      "mma-559-fights-129-l1828": [
+        "Porterville",
+        144.3,
+        310.8
+      ],
+      "boxing-930710": [
+        "Carson",
+        145.3,
+        360
+      ],
+      "mma-fxc-mma-mw5k3ndt": [
+        "Wheatland",
+        121.3,
+        238.4
+      ],
+      "mma-559-fights-130-mun6f9ok": [
+        "Visalia",
+        141.3,
+        303.1
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/battle-at-the-hive-5/stories/john-parreira-combat-u-alpha-fit-thanksgiving",
+        "side": "left"
+      },
+      {
+        "path": "/regional/events/mma-fxc-mma-mw5k3ndt/stories/bring-a-scorecard-for-cunha-vs-mendoza",
+        "side": "right"
+      },
+      {
+        "path": "/regional/events/boxing-692278/stories/the-name-on-the-door-at-stone-boxing",
+        "side": "left"
+      },
+      {
+        "path": "/regional/events/mma-559-fights-130-mun6f9ok/stories/gutierrez-macleod-and-the-extra-minute",
+        "side": "right"
+      },
+      {
+        "path": "/regional/events/mma-unf-37-mv5sus8m/stories/at-20-jovani-castaneda-california-title-unf-37",
+        "side": "left"
+      },
+      {
+        "path": "/regional/events/boxing-930708/stories/victorville-annual-boxing-show-guide",
+        "side": "right"
+      }
+    ]
+  },
+  "wa": {
+    "locations": {
+      "wa-wfc-200-ilani": [
+        "Ridgefield",
+        141,
+        94.4
+      ],
+      "wa-coga-95": [
+        "Suquamish",
+        154.6,
+        56.2
+      ],
+      "wa-wfc-202-emerald-queen": [
+        "Tacoma",
+        153.9,
+        65.8
+      ],
+      "boxing-930427": [
+        "Yakima",
+        177.4,
+        86.5
+      ],
+      "wa-northwest-championship-32": [
+        "Vancouver",
+        141.2,
+        97.7
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/wa-wfc-202-emerald-queen/stories/sevilla-rivera-sanchez-wfc-202-tacoma",
+        "side": "left"
+      },
+      {
+        "path": "/regional/events/boxing-930427/stories/frozen-fury-iii-yakima-local-boxing",
+        "side": "right"
+      },
+      {
+        "path": "/regional/events/wa-northwest-championship-32/stories/northwest-championship-32-vancouver-january-guide",
+        "side": "left"
+      }
+    ]
+  },
+  "or": {
+    "locations": {
+      "registry-b5b8418a-98b9-43fa-90e6-ce460d7d74fa": [
+        "Portland",
+        140.4,
+        99.9
+      ],
+      "or-rumble-at-the-roseland-136": [
+        "Portland",
+        140.4,
+        99.9
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/or-rumble-at-the-roseland-136/stories/alshujery-davtyan-roseland-lightweight-title",
+        "side": "left"
+      }
+    ]
+  },
+  "id": {
+    "locations": {
+      "id-front-street-fights-37": [
+        "Boise",
+        225,
+        162.8
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/id-front-street-fights-37/stories/meunier-arellano-front-street-fights-37",
+        "side": "left"
+      }
+    ]
+  },
+  "nv": {
+    "locations": {
+      "registry-521c1fc5-0aa6-4264-8565-be5de0776a64": [
+        "Las Vegas",
+        208.7,
+        321.7
+      ],
+      "registry-3c6c627f-4b6f-427d-accd-6a580d7a2eb2": [
+        "Las Vegas",
+        208.7,
+        321.7
+      ],
+      "nv-mma-f5ce6675e65e7cb0d571": [
+        "Las Vegas",
+        208.7,
+        321.7
+      ],
+      "nv-lfa-248": [
+        "Las Vegas",
+        208.7,
+        321.7
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/nv-mma-f5ce6675e65e7cb0d571/stories/annabel-kelly-kayla-stricker-xfc-55-profile",
+        "side": "right"
+      }
+    ]
+  },
+  "ut": {
+    "locations": {
+      "registry-a3ef0593-9238-4733-ba63-6f404c6baafe": [
+        "Salt Lake City",
+        279.4,
+        235.2
+      ],
+      "ut-fierce-fc-55": [
+        "Salt Lake City",
+        279.4,
+        235.2
+      ],
+      "ut-rival-series-vi": [
+        "Ogden",
+        279.8,
+        225.3
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/ut-rival-series-vi/stories/tabile-huerta-rival-series-vi-ogden",
+        "side": "left"
+      },
+      {
+        "path": "/regional/events/ut-fierce-fc-55/stories/zack-partridge-kent-mafileo-ufc-shot-fierce-55",
+        "side": "right"
+      }
+    ]
+  },
+  "az": {
+    "locations": {
+      "boxing-931820": [
+        "Phoenix",
+        250.4,
+        388.5
+      ],
+      "az-pbc-benavidez-cieslak-2026-12-05": [
+        "Glendale",
+        247.6,
+        387.8
+      ],
+      "az-rage-in-the-cage-2026-12-11": [
+        "Phoenix",
+        250.4,
+        388.5
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/az-rage-in-the-cage-2026-12-11/stories/solaita-jackson-rage-in-the-cage-phoenix",
+        "side": "left"
+      }
+    ]
+  },
+  "co": {
+    "locations": {
+      "co-colorado-combat-club-35": [
+        "Westminster",
+        385.4,
+        269
+      ],
+      "boxing-931486": [
+        "Windsor",
+        388.9,
+        255.6
+      ],
+      "co-young-guns-boxing-2026-12-17": [
+        "Colorado Springs",
+        387,
+        290.8
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/boxing-931486/stories/colorado-state-silver-gloves-windsor-guide",
+        "side": "right"
+      },
+      {
+        "path": "/regional/events/co-colorado-combat-club-35/stories/rego-natividad-colorado-combat-club-35",
+        "side": "left"
+      },
+      {
+        "path": "/regional/events/co-young-guns-boxing-2026-12-17/stories/troy-nash-colorado-springs-homecoming",
+        "side": "right"
+      }
+    ]
+  },
+  "tx": {
+    "locations": {
+      "registry-384b1ebc-9849-4799-9ef9-81378759eb62": [
+        "Brownsville",
+        503,
+        571.8
+      ],
+      "tx-elevate-fight-night-23": [
+        "Houston",
+        542.2,
+        490.4
+      ],
+      "registry-2fe0ed49-ad0b-400f-b743-845724236346": [
+        "Houston",
+        542.2,
+        490.4
+      ],
+      "registry-48177c37-6fab-4613-88dc-d371d5d7f6e0": [
+        "Dallas",
+        516.5,
+        426.5
+      ],
+      "tx-texas-fight-league-7": [
+        "Brownsville",
+        503,
+        571.8
+      ],
+      "tx-lone-star-fight-league-7": [
+        "Grand Prairie",
+        512.7,
+        426.5
+      ],
+      "tx-fury-fc-127": [
+        "Dallas",
+        516.5,
+        426.5
+      ],
+      "tx-peak-fighting-56": [
+        "Frisco",
+        516.6,
+        418.6
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/tx-peak-fighting-56/stories/lopes-mcdaniel-peak-fighting-56-frisco",
+        "side": "left"
+      },
+      {
+        "path": "/regional/events/tx-fury-fc-127/stories/engbrock-alderete-fury-127-dallas",
+        "side": "right"
+      }
+    ]
+  },
+  "fl": {
+    "locations": {
+      "fl-bkfc-97-hollywood": [
+        "Hollywood",
+        833,
+        543.4
+      ],
+      "fl-gamebred-13-miami-mayhem": [
+        "Miami",
+        833.3,
+        548.8
+      ],
+      "fl-probox-kissimmee-2026-12-12": [
+        "Kissimmee",
+        802,
+        500.9
+      ],
+      "fl-boxlab-project-series-2026-12-10": [
+        "Orlando",
+        801.6,
+        496.4
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/fl-boxlab-project-series-2026-12-10/stories/chaves-diaz-orlando-wbo-international-preview",
+        "side": "right"
+      },
+      {
+        "path": "/regional/events/fl-gamebred-13-miami-mayhem/stories/holobaugh-quinones-advance-gamebred-miami-mayhem",
+        "side": "left"
+      }
+    ]
+  },
+  "oh": {
+    "locations": {
+      "registry-fc750c6e-7b1d-4ce3-97ce-6b51656e778c": [
+        "Newark",
+        748,
+        255.8
+      ],
+      "oh-penguin-city-13": [
+        "Youngstown",
+        772.3,
+        229.5
+      ],
+      "oh-night-to-remember-iii": [
+        "Westlake",
+        751.4,
+        225.2
+      ],
+      "boxing-930105": [
+        "Zanesville",
+        754.7,
+        257.2
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/oh-night-to-remember-iii/stories/mason-brothers-westlake-night-to-remember-iii",
+        "side": "left"
+      },
+      {
+        "path": "/regional/events/oh-penguin-city-13/stories/armstrong-miller-penguin-city-13-youngstown",
+        "side": "right"
+      },
+      {
+        "path": "/regional/events/boxing-930105/stories/alexander-father-son-zanesville-the-awakening",
+        "side": "left"
+      }
+    ]
+  },
+  "ga": {
+    "locations": {
+      "ga-nfc-194": [
+        "Atlanta",
+        732.9,
+        393.5
+      ],
+      "ga-ennis-kelly-2027-02-27": [
+        "Atlanta",
+        732.9,
+        393.5
+      ],
+      "boxing-754936": [
+        "Atlanta",
+        732.9,
+        393.5
+      ],
+      "ga-nfc-195": [
+        "Atlanta",
+        732.9,
+        393.5
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/ga-nfc-195/stories/nfc-195-battery-atlanta-january-guide",
+        "side": "right"
+      }
+    ]
+  },
+  "pa": {
+    "locations": {
+      "registry-325746fa-dd04-45fc-891e-381ad93f2b73": [
+        "Allentown",
+        854.8,
+        224.6
+      ],
+      "pa-art-of-war-50": [
+        "King of Prussia",
+        858.1,
+        234.2
+      ],
+      "pa-brown-ramirez-payan-2027-01-09": [
+        "Philadelphia",
+        862.8,
+        237
+      ],
+      "pa-247-mma-at-the-venue-9": [
+        "North Versailles",
+        788.2,
+        242.4
+      ],
+      "pa-south-philly-showdown-3": [
+        "Philadelphia",
+        862.8,
+        237
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/pa-247-mma-at-the-venue-9/stories/goss-cantolina-trilogy-north-versailles",
+        "side": "left"
+      },
+      {
+        "path": "/regional/events/pa-south-philly-showdown-3/stories/maestre-bunch-south-philly-showdown-3",
+        "side": "right"
+      }
+    ]
+  },
+  "mn": {
+    "locations": {
+      "mn-ignite-fights-115": [
+        "Shakopee",
+        567.5,
+        169.8
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/mn-ignite-fights-115/stories/rodriguez-chapek-ignite-fights-115",
+        "side": "left"
+      }
+    ]
+  },
+  "mo": {
+    "locations": {
+      "mo-fac-37": [
+        "Independence",
+        556.6,
+        291.5
+      ],
+      "mo-carriage-club-2026-12-09": [
+        "Kansas City",
+        553.8,
+        291.5
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/mo-carriage-club-2026-12-09/stories/moore-thrall-kansas-city-carriage-club",
+        "side": "left"
+      }
+    ]
+  },
+  "nj": {
+    "locations": {
+      "registry-8d78e936-ef17-4dcf-bc6d-0793f51f1e5b": [
+        "Atlantic City",
+        877.3,
+        246.6
+      ],
+      "nj-cffc-163": [
+        "Atlantic City",
+        877.3,
+        246.6
+      ],
+      "registry-bf025afe-c1a7-4c47-9e71-a48ee56c5f20": [
+        "Atlantic City",
+        877.3,
+        246.6
+      ],
+      "boxing-930479": [
+        "Forked River",
+        878.8,
+        235.5
+      ],
+      "nj-brick-city-fight-night-8": [
+        "Newark",
+        874.5,
+        217
+      ]
+    },
+    "featured": [
+      {
+        "path": "/regional/events/nj-brick-city-fight-night-8/stories/brick-city-fight-night-8-newark-guide",
+        "side": "right"
+      },
+      {
+        "path": "/regional/events/nj-cffc-163/stories/dante-rivera-hall-of-fame-lleshi-cffc-163",
+        "side": "left"
+      }
+    ]
+  }
+}

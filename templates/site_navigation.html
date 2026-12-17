@@ -1,16 +1,16 @@
 {% set home = url_for('home') %}
 {% set nav_state = regional_state|default(event.state if event else 'ca') %}
-{% set state_query = nav_state if on_regional and nav_state in regional_state_names and nav_state != 'ca' else none %}
 {% set regional = url_for('amateur') %}
 {% set home_page = request.endpoint == 'home' %}
 {% set regional_landing = request.endpoint == 'amateur' and not calendars and not navigation_error %}
+{% set state_landing = request.endpoint == 'regional_state' and not navigation_error %}
 {% set back = home %}
 {% if article and not event and article.sport %}
-    {% set back = url_for('amateur', sport=article.sport) %}
+    {% set back = url_for('regional_state', state='ca', sport=article.sport) %}
 {% elif event_slug and (article or request.endpoint in ('regional_poll', 'submit_regional_pick')) %}
     {% set back = url_for('amateur_event_page', slug=event_slug) %}
 {% elif event_slug and event.category %}
-    {% set back = url_for('amateur', sport=event.category, state=state_query) %}
+    {% set back = url_for('regional_state', state=nav_state, sport=event.category) if nav_state in regional_state_names else regional %}
 {% elif request.endpoint == 'friday_fight_sheet' %}
     {% set back = regional %}
 {% elif request.endpoint == 'amateur' and calendars %}
@@ -25,8 +25,8 @@
 {% macro nav_tracking(destination) -%}
     {% if regional_nav %} data-regional-action="site_navigation" data-destination="{{ destination }}"{% endif %}
 {%- endmacro %}
-<nav class="site-nav{% if home_page or regional_landing %} site-nav-compact{% elif on_regional %} site-nav-regional{% endif %}" aria-label="Main navigation"{% if regional_nav %} data-regional-section="navigation"{% endif %}>
-    {% if not home_page and not regional_landing %}
+<nav class="site-nav{% if home_page or regional_landing or state_landing %} site-nav-compact{% elif on_regional %} site-nav-regional{% endif %}" aria-label="Main navigation"{% if regional_nav %} data-regional-section="navigation"{% endif %}>
+    {% if not home_page and not regional_landing and not state_landing %}
     <a class="nav-back" data-back href="{{ back }}"{{ nav_tracking('back') }}><span aria-hidden="true">&larr;</span> Back</a>
     {% endif %}
     {% if on_regional %}
@@ -36,7 +36,7 @@
     <a{% if home_page %} class="home-sport-tab" aria-controls="mma-news"{% endif %} href="{{ url_for('home', _anchor='mma-news') }}"{{ nav_tracking('mma') }}>MMA</a>
     <a{% if home_page %} class="home-sport-tab" aria-controls="boxing-news"{% endif %} href="{{ url_for('home', _anchor='boxing-news') }}"{{ nav_tracking('boxing') }}>Boxing</a>
     {% endif %}
-    {% if not regional_landing %}
+    {% if not regional_landing and not state_landing %}
     <a data-regional-home href="{{ regional }}"{{ nav_tracking('regional') }}{% if on_regional %} aria-current="location"{% endif %}>Regional</a>
     {% endif %}
 </nav>

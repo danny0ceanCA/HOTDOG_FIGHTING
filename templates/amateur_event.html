@@ -27,7 +27,7 @@
 {% block title %}{{ event.title }} | HOTDOG FIGHTING{% endblock %}
 {% block content %}
 <main class="regional-story" data-regional-page="event" data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}" data-regional-state="{{ event.state }}">
-    {{ breadcrumbs(event.title, sport=event.category, state=event.state) }}
+    {{ breadcrumbs(event.title, sport=event.category, state=event.state, event_index=true) }}
     <div class="regional-page-content event-page-content">
         {{ hero(event, 'Event', event.title) }}
         <div class="story-tools story-dateline" data-regional-section="event_details">
@@ -45,10 +45,11 @@
         {% set interviews = published_interviews(event_slug) if config.INTERVIEW_DESK_ENABLED else [] %}
         {% set matchups = lineup|lineup_corners(interviews) %}
         {% set covered_bouts = matchups|map(attribute='bout.anchor')|list %}
+        {% set bout_count = lineup|length + (event.promoter_bouts or [])|length %}
         <nav class="event-section-nav" aria-label="On this event page">
             {% if matchups %}<a href="#both-corners" data-regional-action="jump_section" data-regional-section="coverage">Both Corners</a>{% endif %}
             <a href="#coverage-heading" data-regional-action="jump_section" data-regional-section="coverage">Coverage</a>
-            <a href="#bout-card-heading" data-regional-action="jump_section" data-regional-section="lineup"> {{- 'Results' if event.lineup_final else 'Lineup' }}{% if polls %} &amp; picks{% endif %}{% if lineup %} <span>({{ lineup|length }})</span>{% endif %}</a>
+            <a href="#bout-card-heading" data-regional-action="jump_section" data-regional-section="lineup"> {{- 'Results' if event.lineup_final else 'Lineup' }}{% if polls %} &amp; picks{% endif %}{% if bout_count %} <span>({{ bout_count }})</span>{% endif %}</a>
             <a href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Community board</a>
         </nav>
         {% if matchups %}
@@ -85,7 +86,7 @@
                 {% if item.interview_kind == 'coach' %}{% set matchup = 'Coach ' ~ item.coach_name ~ ' · ' ~ matchup %}{% endif %}
                 {{ story_card(item.title, item.article_kind, item.published_on,
                               url_for('preview_interview_article', slug=event_slug, key=key),
-                              event_slug, key.rsplit('-', 1)[-1], matchup=matchup, interview=true) }}
+                              event_slug, key.rsplit('-', 1)[-1], matchup=matchup, interview=true, anchor='interview-' ~ key.rsplit('-', 1)[-1]) }}
                 {% else %}
                 {{ story_card(item.title, item.type, item.published_on,
                               url_for('amateur_story', slug=event_slug, story_slug=story_slug),
