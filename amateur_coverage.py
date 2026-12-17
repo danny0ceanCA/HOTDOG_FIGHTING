@@ -336,7 +336,328 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'registry-f2221833-0b0e-46f1-b441-e2e73d0eee00': {
+        'two-beston-fights-define-the-fight-belcourt': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Two Bestons Have Their Own Fights on the Belcourt Card',
+            'summary': (
+                'Trenton Beston and Larry Beston are booked against different opponents at Define the '
+                'Fight III.'
+            ),
+            'body': (
+                'Edward Lavallie against Thomas Eagle is the advertised matchup for Define the Fight III. '
+                'There are two other names to mark on the Jan. 9 card at Sky Dancer Casino and Resort: '
+                'Trenton Beston faces Wikus Rust, while Larry Beston is paired with Josh Lafountain.\n\n'
+                'The lineup also lists Ed Lavallie Jr. against Taras Fisun, a separate booking from the '
+                'Lavallie–Eagle fight. Read the first names when you look up the card. Between those '
+                'matchups and Seathan Amyotte against Aidan Labado, the public bill gives Belcourt fans '
+                'more people to follow than the two names at the top of the event listing.'
+            ),
+        },
+    },
+    'registry-4c40957b-b74e-468b-9381-30000515bed0': {
+        'bluefield-main-stage-john-dustin-christon-bush': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Christon Bush Has a Bluefield Date Before His Knoxville Booking',
+            'summary': (
+                'Main Stage MMA lists Bush against John Dustin at the Brushfork Armory on Jan. 9.'
+            ),
+            'body': (
+                'Christon Bush has two bookings on the calendar this winter. Main Stage MMA lists him '
+                'against John Dustin on Jan. 9 at Brushfork Armory in Bluefield. On March 5, Aries has '
+                'him scheduled to face Jadin Jones in Knoxville. The West Virginia fight comes almost two '
+                'months first.\n\n'
+                'Dustin and Bush are on the same card as Alex Patton versus Brandon Morton and Harley '
+                'Jennings versus Dakota Casey. For anyone following Bush into the spring, Bluefield is '
+                'the fight to watch first. The bookings give him two different opponents in two different '
+                'promotions, so there’s a chance for his next result to change how the March matchup '
+                'looks.'
+            ),
+        },
+    },
+    'registry-67089f96-8bb9-4924-86c2-e7673821ce23': {
+        'isaiah-benjamin-wfc-201-cedar-rapids': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Isaiah Benjamin Has Two Midwest Bookings Three Weeks Apart',
+            'summary': (
+                'WFC lists Benjamin against Andres Lugo on Jan. 16 in Cedar Rapids.'
+            ),
+            'body': (
+                'Before Isaiah Benjamin gets to his scheduled February fight with Hazen Rice in '
+                'Wisconsin, there’s a stop in Cedar Rapids. WFC 201 lists Benjamin opposite Andres Lugo '
+                'on Jan. 16 at Cedar Crossing Casino. The two dates are three weeks apart.\n\n'
+                'The Iowa card also lists Liam Aunan against Jessy Ebrecht and Sam Norris against Austin '
+                'Peterson. Benjamin’s schedule is the one worth tracking across both promotions. How the '
+                'Lugo fight goes could change the story heading into DeForest. For Cedar Rapids fans, the '
+                'immediate question is what Lugo can make him deal with on the first of those two dates.'
+            ),
+        },
+    },
+    'registry-b891adbf-c2ec-42f2-8384-a89e0383dd4b': {
+        'fusion-20-years-billings-two-willis-bookings': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Fusion’s 20th Anniversary Card Has Two Willis Matchups',
+            'summary': (
+                'Corey Willis and Haiden Willis have separate bookings at First Interstate Arena in '
+                'Billings.'
+            ),
+            'body': (
+                'Houston Alexander against Corey Willis is the matchup on the marquee. Look down the card '
+                'for Fusion Fight League’s Jan. 16 anniversary show in Billings and you’ll see another '
+                'Willis: Haiden is listed against Traevon Kroger. Bryant Acheson versus Zach Calmus and '
+                'Maria Henderson versus Katie Perez are also on the published bill.\n\n'
+                'The show is a celebration of 20 years for the Montana promotion. At First Interstate '
+                'Arena, the Alexander fight puts a familiar name at the top of the bill. The other Willis '
+                'matchup is a good reminder to check the full lineup before you decide which bout will '
+                'get you in your seat.'
+            ),
+        },
+    },
+    'registry-fc750c6e-7b1d-4ce3-97ce-6b51656e778c': {
+        'legends-newark-boxing-mma-back-to-back': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Legends Gives Newark Two Fight Nights in Two Days',
+            'summary': (
+                'Boxing comes first at Cherry Valley, then the Jan. 16 MMA card that lists Brayden Benson '
+                'and Zack Cunningham.'
+            ),
+            'body': (
+                'Legends Fight Series is using Newark’s Cherry Valley Event Center for back-to-back '
+                'shows. Friday, Jan. 15 is boxing. Saturday is MMA, with Brayden Benson against Zack '
+                'Cunningham among the published pairings. Both nights are at the same venue, so the '
+                'biggest change between them is what the fighters can do once the action starts.\n\n'
+                'The Saturday show is billed as New Year’s Resolution. For fans who usually come to '
+                'Cherry Valley for boxing, Benson and Cunningham are one matchup to follow when the '
+                'promotion switches sports. Their fight is listed at welterweight over three rounds. It’s '
+                'the clearest starting point if Saturday is the night you’re going.'
+            ),
+        },
+    },
+    'registry-48177c37-6fab-4613-88dc-d371d5d7f6e0': {
+        'geoff-neal-chris-curtis-dallas-welterweights': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Geoff Neal and Chris Curtis Give Dallas a Welterweight Fight of Its Own',
+            'summary': (
+                'The two veterans are listed on the Dallas card headlined by Yair Rodríguez and Steve '
+                'Garcia.'
+            ),
+            'body': (
+                'Yair Rodríguez and Steve Garcia are the names on the Dallas marquee, but Geoff Neal '
+                'against Chris Curtis is the matchup I’d get to American Airlines Center in time for on '
+                'Jan. 16. Neal has fought across the upper end of the UFC welterweight division, while '
+                'Curtis has spent much of his UFC run at middleweight. The listed matchup brings them '
+                'together at 170.\n\n'
+                'That weight is part of what makes it worth watching. Neal has years of UFC rounds at '
+                'welterweight. Curtis brings a lot of rounds of his own, just at a different weight for '
+                'much of that run. Watch who looks more comfortable setting the pace after the first set '
+                'of exchanges. The answer is a better read on the fight than either man’s résumé alone.'
+            ),
+        },
+    },
+    'fightertix-2777': {
+        'ford-wilkins-285-tcb-hollywood-hits-vii': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Start With the 285-Pound Fight on TCB’s Tunica Bill',
+            'summary': (
+                'Noah Ford and Aaron Wilkins are on a mixed card that also lists two bantamweight bouts.'
+            ),
+            'body': (
+                'Noah Ford and Aaron Wilkins are booked at 285 pounds for TCB’s Jan. 23 show at Hollywood '
+                'Casino in Tunica. The same lineup lists Gannon Hayes versus Nehemiah Cruz and Ashton '
+                'King versus Dalton Pugh at 135. That’s a 150-pound difference in booked weights across '
+                'one night.\n\n'
+                'Hollywood Hits VII is advertised as a mix of MMA, boxing and Muay Thai. Ford and Wilkins '
+                'are listed in MMA, so treat their fight as its own matchup amid the changes in rules '
+                'between bouts. Julian Heard against Aaron Smith at 170 is another MMA pairing on the '
+                'same bill.'
+            ),
+        },
+    },
+    'registry-521c1fc5-0aa6-4264-8565-be5de0776a64': {
+        'sabatini-oliveira-featherweights-apex-january': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Pat Sabatini and Vinicius Oliveira Get a Featherweight Meeting at the Apex',
+            'summary': (
+                'The styles are a reason to tune in before Bonfim and Brady on Jan. 23.'
+            ),
+            'body': (
+                'Pat Sabatini and Vinicius Oliveira are listed at featherweight for the Jan. 23 UFC card '
+                'at the Apex. Oliveira has spent his UFC run to this point fighting at bantamweight. '
+                'Sabatini already knows the featherweight division and has made grappling central to his '
+                'UFC wins.\n\n'
+                'The early minutes should tell you something. Does Oliveira find room to settle into his '
+                'striking, or does Sabatini turn the fight into a contest at close range? Gabriel Bonfim '
+                'and Sean Brady have the headline. Sabatini and Oliveira give the Las Vegas card another '
+                'matchup with a clear question before either fighter takes a step.'
+            ),
+        },
+    },
+    'wi-commission-5f36995953e0202d6c': {
+        'zidek-verburgt-polanco-watson-wristlock-oshkosh': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Two Lightweight Bouts Are on Wristlock’s Oshkosh Card',
+            'summary': (
+                'Jimmy Zidek meets Derek Verburgt, and Raylee Polanco is paired with Robert Watson III.'
+            ),
+            'body': (
+                'The first place I’d look on Wristlock Combat Series’ Jan. 23 card is the lightweight '
+                'division. Jimmy Zidek draws Derek Verburgt. Raylee Polanco is listed against Robert '
+                'Watson III. Both matchups are scheduled for three rounds at the Sunnyview Expo Center in '
+                'Oshkosh.\n\n'
+                'Cyrus Smith against Kyle Weber is another pairing on the same bill. The two lightweight '
+                'fights stand out because they let you watch the same division twice in one room. If one '
+                'is decided in a scramble and the other on the scorecards, you get two very different '
+                'pictures of what three rounds at the same weight can look like.'
+            ),
+        },
+    },
+    'registry-2fe0ed49-ad0b-400f-b743-845724236346': {
+        'kilmer-salamov-middleweight-fury-128-houston': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Sam Kilmer Gets Another Spotlight Fight at Fury 128',
+            'summary': (
+                'The middleweight meets Alan Salamov on Jan. 24 at Imagen Venues.'
+            ),
+            'body': (
+                'Sam Kilmer has already had his name on a Fury marquee. His fight against Mansher Khera '
+                'headlined Fury 112, and Khera won that night. Kilmer has another prominent assignment at '
+                'Imagen Venues on Jan. 24 against Alan Salamov. Fury has promoted the matchup alongside '
+                'Nicholas Piccininni versus Colton Loud.\n\n'
+                'The middleweight booking is a reason to get into the Houston card before the flyweight '
+                'headliner. Fury has experience putting Kilmer up against a meaningful opponent at the '
+                'top of a show. This time Salamov is the man who gets to see what Kilmer has brought back '
+                'from that experience.'
+            ),
+        },
+    },
+    'ca-fight-club-oc-2026-12-10': {
+        'jordan-fuentes-first-round-body-shot-fight-club-oc': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Event recap',
+            'title': 'Jordan Fuentes Closed Fight Club OC With a First-Round Body Shot',
+            'summary': (
+                'The Fresno flyweight beat Erick Nogueda Araujo in Costa Mesa to move to 9–0.'
+            ),
+            'body': (
+                'Jordan Fuentes was booked for six rounds against Erick Nogueda Araujo at Fight Club OC '
+                'on Dec. 10. He needed one. A body shot ended the fight at The Hangar in Costa Mesa and '
+                'moved the Fresno flyweight to 9–0.\n\n'
+                'Fuentes had two knockouts in his first eight professional wins. This was his third, and '
+                'it came on a night when the announced bill moved between boxing and MMA. The clearest '
+                'result to take away from the show was the last one. A flyweight who had done most of his '
+                'winning over the distance got out of there inside a round.'
+            ),
+        },
+    },
+    'registry-3eebcc45-1f68-4cbd-956d-fd2e88544551': {
+        'kluthe-ramos-familiar-faces-violence-fight-league-lincoln': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Feature',
+            'title': 'The Fighters Violence Fight League Keeps Bringing Back to Lincoln',
+            'summary': (
+                'Garrett Kluthe and Jamie Ramos give the Winter Season card some history at The Complex.'
+            ),
+            'body': (
+                'Garrett Kluthe was on the bill at Violence Fight League’s fifth show in Lincoln, and '
+                'Jamie Ramos was back for the sixth. Both turned up again on the Dec. 12 Winter Season '
+                'card, with Kluthe booked against Angelo Bonilla and Ramos against Wilmer Lopez. All '
+                'three shows were listed at The Complex.\n\n'
+                'That continuity matters for a local promotion. A fighter’s name can disappear into the '
+                'long list on a first card, then become one someone remembers when the next poster comes '
+                'out. Kluthe and Ramos have reached that point in Lincoln. Their Winter Season bookings '
+                'are worth noting even while the final results are still unavailable.'
+            ),
+        },
+    },
+    'registry-690c698a-f62f-49af-b12c-bc2579278587': {
+        'brian-weng-karate-brooklyn-holiday-havoc': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Feature',
+            'title': 'Brian Weng Brought 12 Years of Karate Into His MMA Apprenticeship',
+            'summary': (
+                'The Brooklyn MMA fighter was listed against Dillon Illerbrun at Extreme Cage Fighting’s '
+                'Holiday Havoc.'
+            ),
+            'body': (
+                'Before Brian Weng took an amateur MMA bout, he spent 12 years in karate. He told Fight '
+                'Talk ahead of Holiday Havoc that his first MMA fight ended in a first-round stoppage in '
+                'his favor and his second ended in a split-decision loss. A quick win gave him an early '
+                'taste of what his striking could do. The loss gave him a full fight against someone who '
+                'wanted to keep him tied up.\n\n'
+                'Weng trains at Brooklyn MMA. He said he lets his team look at opponents while he '
+                'concentrates on training and takes the coaches’ advice into camp. Extreme Cage Fighting '
+                'listed him against Dillon Illerbrun for Dec. 12 at Amazura in Queens. The bout result is '
+                'still unconfirmed. Weng’s account of his first two fights offers some context for anyone '
+                'following his move from karate tournaments to regional MMA.'
+            ),
+        },
+        'amazura-extreme-cage-fighting-61-queens': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Feature',
+            'title': 'Holiday Havoc Added Another Night to Amazura’s Fight History',
+            'summary': (
+                'Extreme Cage Fighting has been putting on shows in Queens since its early years. Its '
+                '61st card went back to Jamaica.'
+            ),
+            'body': (
+                'Extreme Cage Fighting used to put up a cage in the Melrose Ballroom in Astoria. The '
+                'promotion was founded by Christian DeFiris in 2014, and its seventh show returned to '
+                'that Queens venue the following year. By the time ECF reached No. 61, Holiday Havoc was '
+                'billed at another room in the same borough: Amazura in Jamaica.\n\n'
+                'The nightclub has hosted more than one promoter’s idea of what a fight show should look '
+                'like. New York Fight Exchange was putting on cards there a decade ago. ECF’s 2026 '
+                'Holiday Havoc listing put Brian Weng and Dillon Illerbrun on a bill that also named '
+                'Fares Baachaoui against Giorgi Kankava. Results for those bouts are still unconfirmed. '
+                'What’s clear is that the address remains on the local fight calendar, long after the '
+                'early Queens shows that helped give it that reputation.'
+            ),
+        },
+    },
     'nv-mma-1290ff7dfe1b8677440f': {
+        'massot-grizzelle-women-tuff-n-uff-158': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Event recap',
+            'title': 'Two Women’s Bouts, Two Kinds of Wins at Tuff-N-Uff 158',
+            'summary': (
+                'Carolina Massot stopped Hannah Silva. Brittney Victoria Grizzelle went the distance with '
+                'Katharina Lehner.'
+            ),
+            'body': (
+                'Carolina Massot and Brittney Victoria Grizzelle won on consecutive bouts at the Pearl on '
+                'Oct. 24, and the wins looked different on the score sheet. Massot stopped Hannah Silva '
+                'in the first round. Grizzelle went all three with Katharina Lehner and won a unanimous '
+                'decision.\n\n'
+                'Vince Morales’ 63-second main-event finish was the quickest story to take out of '
+                'Tuff-N-Uff 158. The two women’s results are worth going back for. Massot finished the '
+                'job before the first break. Grizzelle had to go out for every round and got all three '
+                'judges in the end.'
+            ),
+        },
         'vince-morales-63-seconds-tuff-n-uff-158': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -359,6 +680,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'nv-operation-knockout-15': {
+        'manny-salazar-28-seconds-operation-knockout-15': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Event recap',
+            'title': 'Manny Salazar Closed Operation Knockout in 28 Seconds',
+            'summary': (
+                'Salazar stopped Izech Felise in the first round of the Las Vegas card’s final bout.'
+            ),
+            'body': (
+                'The last fight at Operation Knockout 15 took less than half a minute. Manny Salazar '
+                'stopped Izech Felise with punches 28 seconds into the first round on Nov. 7 at the '
+                'Sahara in Las Vegas.\n\n'
+                'It was the second first-round TKO on the card. Joshua Andrade had already stopped Donte '
+                'Eagle Boy at 1:14 of their catchweight bout. There were three unanimous decisions in '
+                'between the finishes on the bill. Salazar’s result closed the show in a hurry after the '
+                'crowd had already seen Micah Arakawa, Arsen Gogokhia and Carlos Corona go the full '
+                'scheduled distance for their wins.'
+            ),
+        },
         'canullo-arakawa-operation-knockout-15-recap': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -381,6 +721,24 @@ ARTICLES_BY_EVENT = {
         },
     },
     'nv-mma-d62e51e891167fb456df': {
+        'malka-mohammadi-first-round-submissions-tuff-n-uff-159': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Event recap',
+            'title': 'Malka and Mohammadi Made an Early Case at Tuff-N-Uff 159',
+            'summary': (
+                'Two first-round submission results stood out before the Las Vegas main event.'
+            ),
+            'body': (
+                'Matthew Malka and Imran Mohammadi both got first-round wins before Namo Fazil and John '
+                'Simón closed Tuff-N-Uff 159. On the Dec. 4 card at Virgin Hotels Las Vegas, Malka beat '
+                'Lance Evans by technical submission. Mohammadi submitted Edgar Lopez.\n\n'
+                'Those were two of the early results to go back and watch if the only fight you saw was '
+                'the main event. Riley Helt and Gavin Rice also won by submission, both in the second '
+                'round. There’s enough there for a good rewatch of the fights that took place before the '
+                'headliners came out.'
+            ),
+        },
         'fazil-stops-simon-kulshin-stays-unbeaten-tuff-n-uff-159': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -404,6 +762,26 @@ ARTICLES_BY_EVENT = {
         },
     },
     'ne-commission-dynasty-combat-sports-6': {
+        'lavalais-white-ralston-dynasty-debut': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Kayla Lavalais Starts Her MMA Record in Ralston',
+            'summary': (
+                'Lavalais is listed for her debut against Mia White at Dynasty’s New Year’s Knockouts.'
+            ),
+            'body': (
+                'Mia White has one amateur MMA bout on the record. Kayla Lavalais is listed for her '
+                'debut. When they meet Jan. 15 in Ralston, both will be looking for a first win, and '
+                'they’ll do it on the same Dynasty Combat Sports card that has six-fight amateur Dakota '
+                'Brown facing Keenan Schmidt.\n\n'
+                'The first fight can look different from either corner. White already knows what it feels '
+                'like to go through a full fight week and walk out for an amateur MMA bout. For Lavalais, '
+                'that’s part of the assignment at Liberty First Credit Union Arena. Put their fight next '
+                'to Brown–Schmidt on the same bill and you get two glimpses of how quickly experience '
+                'starts to add up.'
+            ),
+        },
         'keenan-schmidt-dakota-brown-new-years-knockouts': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -426,6 +804,24 @@ ARTICLES_BY_EVENT = {
         },
     },
     'boxing-932474': {
+        'alvarez-jimenez-belleville-showdown': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Michele Alvarez and Ariel Jimenez Have a Slot on Belleville’s January Card',
+            'summary': (
+                'The two are listed for the Team Raposa and The Fundz Camp show at Legacy Boxing Club.'
+            ),
+            'body': (
+                'Michele Alvarez and Ariel Jimenez are one of five published pairings for Showdown in the '
+                'Ville on Jan. 16. They’ll be part of a club show at Legacy Boxing Club in Belleville, '
+                'where Team Raposa and The Fundz Camp have advertised a 6 p.m. first bout.\n\n'
+                'Mason Vassor against Muraad Green and Elijah Hamilton against King Whaley are also '
+                'listed. If you’ve been following the McQueen bookings, Alvarez and Jimenez give you a '
+                'separate pairing to look for at the same club. The announced card gives each of those '
+                'bouts its own place on the January schedule.'
+            ),
+        },
         'mcqueen-brothers-showdown-in-the-ville-belleville': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -448,6 +844,24 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-unf-38-mwtn8ry0': {
+        'rios-granado-bantamweights-unf-38-commerce': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Jordys Rios Puts a 2–0 Record Up Against Jason Granado',
+            'summary': (
+                'UNF 38 has an unbeaten bantamweight matchup to watch below the Vardanian–Watters fight.'
+            ),
+            'body': (
+                'Jordys Rios has won his first two amateur bouts. Jason Granado has been in one more '
+                'fight and brings a 1–2 record into their Jan. 29 meeting at Commerce Casino. UNF lists '
+                'them at 135 pounds for three two-minute rounds.\n\n'
+                'Rios is from Los Angeles, and Granado comes from Redlands. If you’re heading to Commerce '
+                'for the longer featherweight bout between Khachik Vardanian and Eladio Watters, don’t '
+                'miss this one. The bantamweights have three fewer minutes to make their case. One close '
+                'round can have an outsized say in what a fight that short looks like on the cards.'
+            ),
+        },
         'vardanian-watters-featherweight-unf-38-commerce': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -470,6 +884,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'registry-466b776f-215c-44e6-856f-7e0b36b45763': {
+        'jeremiah-martin-kameron-bush-nextgen-cffc-gary': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Jeremiah Martin Gets a Fellow Prospect on CFFC’s Indiana Debut',
+            'summary': (
+                'The unbeaten amateur meets Kameron Bush in a NextGen featherweight bout.'
+            ),
+            'body': (
+                'The two women’s title fights will get most of the attention at CFFC 164. There’s an '
+                'early pairing on Jan. 29 in Gary that belongs on the same watch list. Jeremiah Martin, '
+                '3–0, meets 3–1 Kameron Bush at featherweight in a CFFC NextGen bout.\n\n'
+                'Martin and Bush have won the same number of amateur fights. Bush has one more bout on '
+                'his record and has already had to deal with a defeat. That’s a fair amount of common '
+                'ground for two developing fighters making the trip to Hard Rock Casino Northern Indiana. '
+                'Watch the two title fights for what’s at stake now. Martin and Bush are fighting for '
+                'what might come later.'
+            ),
+        },
         'matsuda-maner-two-title-fights-cffc-164-gary': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -493,6 +926,26 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fightertix-2779': {
+        'howard-stokes-light-heavyweights-clash-at-coosa': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Howard and Stokes Give Gadsden a Fight at 205',
+            'summary': (
+                'The light heavyweights are on the Jan. 30 card alongside Morrison and Chernyavskiy’s '
+                'lightweight title bout.'
+            ),
+            'body': (
+                'Johnathon Howard and Jayden Stokes meet at light heavyweight on the Jan. 30 Clash at the '
+                'Coosa 5 card. The Venue at Coosa Landing already has a lightweight title fight booked '
+                'between John Morrison and Denis Chernyavskiy. Howard and Stokes give people going to '
+                'Gadsden another bout to mark as soon as they sit down.\n\n'
+                'Watch the contrast in weight jumps across the announced MMA matches. Anthony Flores and '
+                'Keith McGraw are booked at 170, Morrison and Chernyavskiy are at 155, and Howard and '
+                'Stokes are at 205. Even without a full bout order yet, the show has more to offer than '
+                'one division or one kind of matchup.'
+            ),
+        },
         'morrison-chernyavskiy-lightweight-title-clash-coosa-5': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -514,6 +967,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-fxc-mma-mw5jtd29': {
+        'peyton-hatten-46-second-debut-pleasanton': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Peyton Hatten Gets His Second MMA Fight After a 46-Second Debut',
+            'summary': (
+                'Hatten stopped Juan Garcia in Santa Cruz. Noah Lauser-Jones is next at FXC in '
+                'Pleasanton.'
+            ),
+            'body': (
+                'Peyton Hatten’s first amateur fight lasted 46 seconds. The Salinas fighter stopped Juan '
+                'Garcia at New Money Fight Club in Santa Cruz in November. At the Alameda County '
+                'Fairgrounds on Jan. 30, Hatten is booked to face Noah Lauser-Jones in his second outing.\n\n'
+                'Hatten fought at 235 pounds that night and is listed at 230 for Pleasanton. More '
+                'interesting than the five-pound difference is what we still haven’t seen from him in '
+                'MMA. He took care of the first assignment inside a minute. Lauser-Jones gets the first '
+                'chance to make him work beyond that.'
+            ),
+        },
         'lauser-jones-hatten-230-fxc-pleasanton': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -536,6 +1008,24 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-knockout-promotions-mwpj3trw': {
+        'okaguchi-hambardzumyan-flyweights-mayan': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Flyweights Keisuke Okaguchi and Erik Hambardzumyan Get the Mayan Slot',
+            'summary': (
+                'The Jan. 30 Los Angeles card gives Okaguchi a first recorded amateur MMA booking.'
+            ),
+            'body': (
+                'Keisuke Okaguchi is listed at 0–0 and Erik Hambardzumyan at 0–1. When they meet at the '
+                'Mayan Theatre on Jan. 30, one will come away with a first recorded amateur MMA win if '
+                'the bout produces a winner.\n\n'
+                'Their flyweight bout is the lightest pairing currently on the Knockout Promotions card. '
+                'It’s booked for three two-minute rounds. Hambardzumyan already has one amateur fight '
+                'behind him. Okaguchi comes in without a bout on the record. The first bell will give '
+                'both a chance to find out how much that one night of experience is worth.'
+            ),
+        },
         'long-beach-three-fighters-knockout-promotions-mayan': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -558,6 +1048,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'in-commission-ff50c0d0c0f6a86dc2': {
+        'parker-williams-heavyweights-total-fight-challenge': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'CJ Parker Is Back on a Total Fight Challenge Bill',
+            'summary': (
+                'Parker meets Nicholas Williams at heavyweight when the promotion returns to Hammond.'
+            ),
+            'body': (
+                'CJ Parker has fought for Total Fight Challenge before. He’s back on its Jan. 30 card at '
+                'Hammond Civic Center, this time paired with Nicholas Williams in a three-round '
+                'heavyweight bout. Parker is also listed by American Fight Promotions as its amateur '
+                'heavyweight champion.\n\n'
+                'The Hammond booking adds a second thread to watch beyond Parker. Marlon Vinson, who '
+                'appeared on the same older Total Fight Challenge card as Parker, is listed against '
+                'Daniel McGill at featherweight. Familiar names bring people back to the building. '
+                'Different opponents give those people something new to watch when they get there.'
+            ),
+        },
         'total-fight-challenge-hammond-civic-center-return': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -581,6 +1090,26 @@ ARTICLES_BY_EVENT = {
         },
     },
     'registry-8e54cc41-f4f3-4ce3-a810-dfd5d8306d49': {
+        'grimard-barrett-featherweight-cage-titans-fenway': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Nathaniel Grimard and Max Barrett Share the Fenway Bill',
+            'summary': (
+                'Their three-round featherweight fight adds another matchup to Cage Titans’ Boston '
+                'return.'
+            ),
+            'body': (
+                'Cage Titans’ Revolution II has a five-round bantamweight fight between Andrew Valdina '
+                'and Daeri Alderman. Another bout to mark on the Jan. 30 MGM Music Hall card is Nathaniel '
+                'Grimard against Max Barrett at featherweight. Grimard and Barrett are booked for three '
+                'rounds.\n\n'
+                'It’s a tighter assignment than the five-round booking that gets much of the attention. '
+                'The card also lists Lesther Alvarado against Drew Arpin at featherweight. For fans '
+                'heading to Fenway, those are two looks at the same weight class in one night, under the '
+                'same three-round limits and with four different fighters.'
+            ),
+        },
         'valdina-alderman-five-rounds-cage-titans-fenway': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -604,6 +1133,24 @@ ARTICLES_BY_EVENT = {
         },
     },
     'registry-4dcdb222-d94b-44d3-9e3a-801034565213': {
+        'heavyweights-johnson-caldwell-tahlequah': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Aiden Johnson and Justice Caldwell Get the Heavyweight Spot in Tahlequah',
+            'summary': (
+                'Their three-round bout stands out by weight on the Shattered Spectrum card.'
+            ),
+            'body': (
+                'John Stokes and Brendan Choat have the five-round billing at Shattered Spectrum’s Jan. '
+                '30 show. The heavyweight assignment belongs to Aiden Johnson and Justice Caldwell, who '
+                'are booked for three rounds at Cherokee Casino in Tahlequah.\n\n'
+                'There are featherweight bouts between Zachary Walker and Steven Shenold and between '
+                'Carlos Perez and Kalias Lynch on the same card. Those are three fights on the same bill '
+                'with the same number of scheduled rounds. If you’re looking for the card’s bout above '
+                'light heavyweight, Johnson and Caldwell are the two names on the published list.'
+            ),
+        },
         'stokes-choat-five-rounds-tahlequah-shattered-spectrum': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -626,6 +1173,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'registry-83468c32-2b99-429a-ab8c-f47129ef8f2a': {
+        'marinette-war-in-woods-early-card-catchweight': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'An Early Catchweight Bout Opens the Picture for War in the Woods 3',
+            'summary': (
+                'Frisinger and Horkman are listed for three rounds at the Marinette Rec Center.'
+            ),
+            'body': (
+                'Kaleb Frisinger against Zane Horkman is listed as an early preliminary bout for Inner '
+                'Strength’s Jan. 30 card in Marinette. The pairing is at a catchweight and is scheduled '
+                'for three rounds. That gives the show its first public matchup without settling what the '
+                'top of the bill will look like.\n\n'
+                'At the 2024 War in the Woods show, the same room saw Caleb Posey submit Mason Lind and '
+                'Angelo Barron stop Shane Schiff before the main event. The prelims are the part of a '
+                'small regional show where you can get acquainted with the next set of local fighters. '
+                'Frisinger and Horkman are the first names to mark this time.'
+            ),
+        },
         'frisinger-horkman-war-in-the-woods-marinette': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -647,6 +1213,26 @@ ARTICLES_BY_EVENT = {
         },
     },
     'registry-e56d2848-3113-4822-88ae-cab3f0a8d46c': {
+        'gordillo-first-air-station-card-yuma-fight-league': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'When a Marine Headlined Yuma Fight League’s First Air Station Card',
+            'summary': (
+                'The May main event gives the promotion’s Feb. 5 return a bit of history.'
+            ),
+            'body': (
+                'Max Gordillo fought in front of fellow Marines when Yuma Fight League first staged a '
+                'card at MCAS Yuma. The active-duty Marine stopped Miroslav Jocz at 2:41 of round one. '
+                'Earlier, Jaydon Aguilar took a unanimous decision over Ezekial Breuninger to improve to '
+                '4–0.\n\n'
+                'That May card was private, for Marines and their families. The promotion’s second air '
+                'station event is on the calendar for Feb. 5, with Dakota Durham against Kailinh Hanna '
+                'the first complete pairing to surface. Gordillo’s win shows what made the first card '
+                'particular to that building. The next event gives YFL another chance to put a card in '
+                'front of the community that hosted it.'
+            ),
+        },
         'durham-hanna-yuma-fight-league-mcas': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -668,6 +1254,26 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fightertix-2783': {
+        'circleville-pickaway-american-fight-promotions-season-opener': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'AFP Opens Its New Season Back at the Pickaway Event Center',
+            'summary': (
+                'AFP 11 gives the Ohio promotion a familiar venue and Slagle–Castaneda on the published '
+                'card.'
+            ),
+            'body': (
+                'American Fight Promotions will open its 2027 schedule at the Pickaway Event Center, the '
+                'same Circleville venue it used for AFP 10 in December. The Feb. 6 return has Jeremiah '
+                'Slagle against Ronald Castaneda listed at 170 pounds.\n\n'
+                'AFP held its 2026 finale in Circleville on Dec. 5. The February card makes Pickaway the '
+                'bookend between seasons, with less than two months between the last bell of one year and '
+                'the first card of the next. Slagle represents Grove City BJJ & MMA, while Castaneda '
+                'enters as a name people who follow the promotion’s championship listings will already '
+                'recognize.'
+            ),
+        },
         'slagle-castaneda-welterweight-afp-11-circleville': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -690,6 +1296,26 @@ ARTICLES_BY_EVENT = {
         },
     },
     'registry-a58bee4b-7f52-473b-a489-9f963cd1093f': {
+        'jay-curry-moziah-clark-chosen-few-deforest': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Jay Curry Draws Moziah Clark on Chosen Few’s DeForest Card',
+            'summary': (
+                'The February matchup follows Curry’s appearance in an Inner Strength flyweight title '
+                'fight.'
+            ),
+            'body': (
+                'Jay Curry fought for a flyweight title on Inner Strength’s Legends of the Bay card in '
+                'May. James Moreno won by second-round submission. Curry’s next listed assignment on the '
+                'Wisconsin calendar is against Moziah Clark at Chosen Few 30 on Feb. 6, booked at a '
+                'catchweight.\n\n'
+                'Hazen Rice against Isaiah Benjamin is one of the featherweight bouts on the same bill, '
+                'but Curry’s fight is an early reason to follow DeForest in its own right. The last time '
+                'he fought for a belt, the fight was over before the last round. Against Clark, he gets a '
+                'new opponent and a chance to put a different result next to his name in Wisconsin.'
+            ),
+        },
         'hazen-rice-isaiah-benjamin-chosen-few-30': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -711,6 +1337,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'boxing-930585': {
+        'orozco-soto-gomez-rumble-in-the-den-stroudsburg': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Jaydlyn Oropeza Soto and Maya Gomez Get a Stroudsburg Slot',
+            'summary': (
+                'The Wolf’s Den Boxing card has a published pairing worth catching before the rest of the '
+                'afternoon unfolds.'
+            ),
+            'body': (
+                'Jaydlyn Oropeza Soto and Maya Gomez are paired on the nine-bout list for Rumble in the '
+                'Den 6. It’s an amateur show on Feb. 13 at the Wolf’s Den Boxing address on Main Street '
+                'in Stroudsburg, with bouts advertised to start at 2 p.m.\n\n'
+                'Daniel Perez against David DiTota and Jeshoua Bell against Alex Velazquez are also on '
+                'the bill. You can go for one boxer and leave knowing three or four more. For a Saturday '
+                'afternoon club show, that’s a better reason to get to the gym early than waiting for '
+                'whichever matchup ends up closing the program.'
+            ),
+        },
         'noah-mcqueen-ari-jackson-rumble-in-the-den-6': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -732,6 +1377,26 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-new-money-fight-club-9-mx55wiek': {
+        'eddie-garcia-new-money-return-san-francisco': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Eddie Garcia Has Already Made His Mark at New Money',
+            'summary': (
+                'The Oakland welterweight has a previous knockout on a New Money card. Garrett Thompson '
+                'is next.'
+            ),
+            'body': (
+                'Eddie Garcia has already won by knockout under the New Money banner. Alexander Myers was '
+                'on the other side of that result at the Continental Club in Oakland in November 2025. On '
+                'Feb. 20, Garcia is booked against Garrett Thompson when New Money Fight Club goes across '
+                'the bay to City Nights in San Francisco.\n\n'
+                'Thompson has won four of his six amateur MMA bouts. Garcia has won three of five. '
+                'They’re scheduled for three three-minute rounds at 170 pounds. The Myers fight gives you '
+                'footage of Garcia bringing a night to an early end. Thompson has enough experience to '
+                'make it interesting if those first few exchanges don’t go the same way.'
+            ),
+        },
         'garcia-thompson-welterweights-new-money-fight-club-9': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -754,6 +1419,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-bakersfieldcombat-mwe3mgnz': {
+        'parker-alvarez-anthony-leon-bakersfield-175': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Alvarez and Leon Have the 175-Pound Spot in Bakersfield',
+            'summary': (
+                'Their bout is the heaviest matchup on the portion of the Feb. 27 card released so far.'
+            ),
+            'body': (
+                'Parker Alvarez and Anthony Leon are booked for 175 pounds at the Kern County Fairgrounds '
+                'on Feb. 27. The other two published matchups are at 125, so theirs will bring a 50-pound '
+                'swing from one part of the Bakersfield Combat card to another.\n\n'
+                'Alvarez and Leon are scheduled for three two-minute rounds. The flyweight fight between '
+                'Markus Thomas and Fernando Plascencia runs on a longer clock. That leaves the heavier '
+                'pairing with less time to change a round once it starts getting away. If you’re going '
+                'for the two flyweight fights, the 175-pound booking is a good reason to keep an eye on '
+                'the rest of the order.'
+            ),
+        },
         'thomas-plascencia-flyweights-bakersfield-combat': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -776,6 +1460,24 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fightertix-2785': {
+        'dougherty-mitchell-lightweight-title-aries-knoxville': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Brandon Dougherty and Zach Mitchell Have a Belt Fight at Aries 37',
+            'summary': (
+                'The lightweight title bout joins Jankowski–Silvey on the March 5 Knoxville card.'
+            ),
+            'body': (
+                'Jeff Jankowski and Adam Silvey are fighting for a middleweight belt at Aries 37. There’s '
+                'a second title on the March 5 bill at Cotton Eyed Joe. Brandon Dougherty and Zach '
+                'Mitchell are booked for the lightweight championship at 155.\n\n'
+                'That makes Dougherty–Mitchell a fight to catch in its own right. The promotion has also '
+                'booked Brody Ford against Thomas Greer at bantamweight and Christon Bush against Jadin '
+                'Jones at flyweight, but the lightweight pairing brings another belt into the room. If '
+                'you’re going to Knoxville for one title fight, make room in the night for the other.'
+            ),
+        },
         'jankowski-silvey-middleweight-title-aries-37': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -797,6 +1499,26 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-zhong-luo-cage-fight-series-l1933': {
+        'castro-hayward-first-amateur-booking-kezar': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Pablo Castro Gets His First Listed MMA Fight at Kezar',
+            'summary': (
+                'The Hayward bantamweight is booked against Jason Xiong at the Zhong Luo Cage Fight '
+                'Series.'
+            ),
+            'body': (
+                'Pablo Castro’s first listed amateur MMA opponent already knows what it’s like to win in '
+                'the same building. Castro is booked against Jason Xiong on March 20 at Kezar Pavilion. '
+                'Xiong won by third-round stoppage there in November, while Castro is listed at 0–0.\n\n'
+                'Castro comes from Hayward and Xiong from Rohnert Park. The fight gives the two Bay Area '
+                'amateurs a small amount of time to find their feet: three two-minute rounds at 135 '
+                'pounds. Xiong’s first outing in this room went into the third. Castro’s first trip into '
+                'an amateur cage is the other side of that matchup, and it’s the part no existing fight '
+                'footage can answer.'
+            ),
+        },
         'jason-xiong-pablo-castro-kezar-bantamweight': {
             'published_at': '2026-12-17T18:57:59+00:00',
             'published_on': '2026-12-17',
@@ -1868,6 +2590,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'co-young-guns-boxing-2026-12-17': {
+        'ochoa-salazar-six-rounds-young-guns': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Malikah Salazar Brings an Unbeaten Record to the Young Guns Undercard',
+            'summary': (
+                'The 4–0 boxer is booked for six rounds with Brady Ochoa in Colorado Springs.'
+            ),
+            'body': (
+                'The Young Guns main event is built around Troy Nash’s Colorado Springs homecoming. The '
+                'matchup I’d get to Norris Penrose Event Center early for is Brady Ochoa against Malikah '
+                'Salazar. Ochoa comes in 9–1–1. Salazar is 4–0 and gets a six-round fight at 140 pounds '
+                'against someone who has been through more than twice as many professional bouts.\n\n'
+                'Cristian Escobedo brings another unbeaten record to the Dec. 17 undercard against '
+                'Wilfred Hall. Promoters can put an unbeaten boxer in a fight that asks very little of '
+                'them. This card has a couple of spots where the record actually tells you why the '
+                'matchup is interesting.'
+            ),
+        },
         'troy-nash-colorado-springs-homecoming': {
             'published_at': '2026-12-09T21:37:43+00:00',
             'published_on': '2026-12-09',
@@ -2006,6 +2747,26 @@ ARTICLES_BY_EVENT = {
         },
     },
     'ga-ennis-kelly-2027-02-27': {
+        'josh-kelly-ibf-road-to-jaron-ennis-atlanta': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Josh Kelly Brings the Belt He Took From Murtazaliev to Atlanta',
+            'summary': (
+                'Kelly’s route to a three-belt fight with Jaron Ennis started with a difficult title '
+                'assignment of his own.'
+            ),
+            'body': (
+                'Josh Kelly was already willing to take a fight plenty of people thought was a bad idea. '
+                'He challenged Bakhram Murtazaliev for the IBF super-welterweight title and came out with '
+                'the belt. That’s the belt he brings to State Farm Arena on Feb. 27 against Jaron Ennis.\n\n'
+                'Ennis has the WBA and WBO titles after stopping Xander Zayas. Kelly’s last title '
+                'assignment and Ennis’ win over Zayas give Atlanta two very different fights to look back '
+                'on before the first bell. Kelly has already shown he can stick to a plan against a '
+                'champion who looks dangerous on paper. Ennis will make him do it against an opponent who '
+                'can change the terms of the fight from round to round.'
+            ),
+        },
         'ennis-kelly-atlanta-world-title-unification': {
             'published_at': '2026-12-09T21:37:43+00:00',
             'published_on': '2026-12-09',
@@ -2205,6 +2966,27 @@ ARTICLES_BY_EVENT = {
         },
     },
     'boxing-930479': {
+        'hard-knox-club-team-gladiator-forked-river': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Feature',
+            'title': 'Three Hard Knox Boxers Were on the Call Sheet for Forked River',
+            'summary': (
+                'The visiting gym announced Ryan Rinn, Jason Furloug and Jeremiah Robinson for Team '
+                'Gladiator’s December show.'
+            ),
+            'body': (
+                'The matchup on the public list for Seasons Beatings was Jahzair Williams from Adam & Eve '
+                'Boxing Clinic against Michael Edwards from Parabellum Boxing. Team Gladiator’s Dec. 12 '
+                'card at Gladiator Gym had another group making the trip. I Believe / Hard Knox Boxing '
+                'Academy announced Ryan Rinn, Jason Furloug and Jeremiah Robinson for the Forked River '
+                'show.\n\n'
+                'That adds some context to a small amateur card with little public bout-by-bout coverage. '
+                'Supporters who came for Williams or Edwards also had a chance to see names from another '
+                'New Jersey gym. Results for the Hard Knox boxers weren’t available in the public '
+                'listing, but the club’s announcement tells us which names it sent to the show.'
+            ),
+        },
         'williams-edwards-forked-river-seasons-beatings': {
             'published_at': '2026-12-09T21:37:43+00:00',
             'published_on': '2026-12-09',
@@ -2400,6 +3182,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'pa-247-mma-at-the-venue-9': {
+        'goss-cantolina-155-return-pittsburgh': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'The Goss–Cantolina Trilogy Moves to 155 Pounds',
+            'summary': (
+                'The Pittsburgh-area rivals will meet as professionals at Sunny Days Arena.'
+            ),
+            'body': (
+                'Ethan Goss and Richie Cantolina have already shared two sets of scorecards. Both went '
+                'Cantolina’s way when they were amateurs. At 247 MMA at the Venue 9, the matchup is being '
+                'advertised at 155 pounds and under professional rules.\n\n'
+                'That gives the Jan. 30 fight in North Versailles a different context from either of the '
+                'first two meetings. Years of separate careers stand between those scorecards and these '
+                'walkouts. Cantolina gets to see how familiar Goss still feels under a different ruleset. '
+                'Goss gets a chance to change the most persistent line in their shared history, one '
+                'neither man has been able to rewrite since the amateur days.'
+            ),
+        },
         'goss-cantolina-trilogy-north-versailles': {
             'published_at': '2026-12-09T21:37:43+00:00',
             'published_on': '2026-12-09',
@@ -2437,6 +3238,27 @@ ARTICLES_BY_EVENT = {
         },
     },
     'pa-art-of-war-50': {
+        'art-of-war-50-from-2300-arena-to-valley-forge': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Feature',
+            'title': 'Art of War Reached 50 at a Venue It Keeps Coming Back To',
+            'summary': (
+                'The Dec. 12 card was another stop in a regular rotation between Philadelphia and King of '
+                'Prussia.'
+            ),
+            'body': (
+                'Art of War Cage Fighting staged No. 50 at Valley Forge Casino Resort on Dec. 12. The '
+                'promotion’s first show was in East Petersburg in 2017, and it spent much of its early '
+                'run at 2300 Arena in South Philadelphia. By the time it reached 50, King of Prussia had '
+                'become one of the places fans could expect to see it again.\n\n'
+                'Valley Forge had already hosted Nos. 45, 46 and 48. The 50th card was booked with Mikeal '
+                'Kennedy against Travis Foster and Philadelphia-area names elsewhere on the bill, '
+                'including Chauncey Simmons Jr. The milestone puts a number on what has become routine '
+                'for local fans: another Art of War card within a drive of the city where the promotion '
+                'spent its early years.'
+            ),
+        },
         'kennedy-foster-art-of-war-50-middleweight-title': {
             'published_at': '2026-12-09T21:37:43+00:00',
             'published_on': '2026-12-09',
@@ -2473,6 +3295,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'pa-south-philly-showdown-3': {
+        'blumenfeld-tenth-knockout-south-philly-showdown': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Event recap',
+            'title': 'Thomas Blumenfeld Got Knockout No. 10 in South Philly',
+            'summary': (
+                'The unbeaten lightweight stopped Oscar Barajas in the third at 2300 Arena.'
+            ),
+            'body': (
+                'Shinard Bunch upset Gabriel Maestre at the top of the Dec. 11 South Philly Showdown. '
+                'Earlier at 2300 Arena, Thomas Blumenfeld brought his own night to a stop in the third '
+                'round. He beat Oscar Barajas to move to 14–0 with 10 knockouts.\n\n'
+                'The lightweight fight was scheduled for six rounds, and Blumenfeld finished it before '
+                'the second half. It was his third appearance of the year. Dennis Thompson was even '
+                'quicker on the same bill, with a stoppage at 54 seconds. South Philly got a main event '
+                'that needed the judges and an undercard where two fighters took the cards out of play '
+                'early.'
+            ),
+        },
         'maestre-bunch-south-philly-showdown-3': {
             'published_at': '2026-12-09T21:37:43+00:00',
             'published_on': '2026-12-09',
@@ -2507,6 +3348,24 @@ ARTICLES_BY_EVENT = {
         },
     },
     'pa-brown-ramirez-payan-2027-01-09': {
+        'two-more-matchups-philadelphia-2300-arena-january': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Pagan and Villa Campuzano Give the 2300 Arena Undercard a Matchup to Watch',
+            'summary': (
+                'The Jan. 9 Philadelphia card has named pairings below Brown versus Ramirez Payan.'
+            ),
+            'body': (
+                'Rasheen Brown against Andy Ramirez Payan is the eight-round headliner to plan around on '
+                'Jan. 9. The Philadelphia show has a couple of undercard pairings worth keeping in view, '
+                'too. Anthony Pagan is listed against Carlos Villa Campuzano at super lightweight, while '
+                'Steven Williams is matched with Julio Dos Santos at heavyweight.\n\n'
+                'Several other boxers on the announced bill are still waiting for opponents to be listed. '
+                'Pagan and Villa Campuzano already have one another. They’re the pair to circle if you '
+                'usually wait until the main event before looking at who’s fighting at 2300 Arena.'
+            ),
+        },
         'brown-ramirez-payan-philadelphia-2300-arena': {
             'published_at': '2026-12-09T21:37:43+00:00',
             'published_on': '2026-12-09',
@@ -2969,6 +3828,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'fl-boxlab-project-series-2026-12-10': {
+        'quincey-williams-eight-round-sweep-project-series': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Event recap',
+            'title': 'Quincey Williams Won Every Round in a Meeting of Unbeaten Boxers',
+            'summary': (
+                'Williams took three 80–72 scorecards against Eric Sanchez-Medina in Orlando.'
+            ),
+            'body': (
+                'Quincey Williams and Eric Sanchez-Medina both came to Orlando unbeaten, each with six '
+                'knockouts. Only one left with his record still clean. Williams won all eight rounds on '
+                'all three cards on Dec. 10 at Caribe Royale, taking a unanimous decision and improving '
+                'to 8–0.\n\n'
+                'It was a different kind of result from the other big undercard wins. Angel Barrientes '
+                'stopped Alex Vallecillo in the fifth, and Jeremy Adorno stopped Roberto Raul Rivera '
+                'Gomez in the same round. Williams had to go every round with a fellow unbeaten boxer and '
+                'didn’t give away one on any judge’s scorecard.'
+            ),
+        },
         'chaves-diaz-orlando-wbo-international-preview': {
             'published_at': '2026-12-08T23:24:05+00:00',
             'published_on': '2026-12-08',
@@ -3005,6 +3883,26 @@ ARTICLES_BY_EVENT = {
         },
     },
     'ut-rival-series-vi': {
+        'palafox-gallegos-two-ogden-debuts-rival-series': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Feature',
+            'title': 'Two Debut Bookings Stood Out on Ogden’s Rival Series VI Card',
+            'summary': (
+                'Mark Palafox and Luis Gallegos were paired at super middleweight on the All Heart bill.'
+            ),
+            'body': (
+                'Bobby Tabile drew most of the local attention going into Rival Series VI at Golden Spike '
+                'Event Center. Mark Palafox and Luis Gallegos had a different billing on the Dec. 12 '
+                'card. Both were listed for their professional debuts, and they were booked against each '
+                'other at super middleweight.\n\n'
+                'The lineup also advertised Josefina Soto against Rebekah Robinson with both boxers at '
+                'the start of their pro records. Looking back at an Ogden card that had an unbeaten '
+                'headliner to follow, those two pairings tell another part of the story. There were '
+                'people on the same bill starting the record fans will look up the next time they’re '
+                'announced.'
+            ),
+        },
         'tabile-huerta-rival-series-vi-ogden': {
             'published_at': '2026-12-08T23:24:05+00:00',
             'published_on': '2026-12-08',
@@ -3217,6 +4115,25 @@ ARTICLES_BY_EVENT = {
         },
     },
     'tx-peak-fighting-56': {
+        'joy-sheppard-marilyn-perez-five-rounds-frisco': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Marilyn Perez Gets a Five-Round Booking at Peak 56',
+            'summary': (
+                'Perez is 2–0 under the Peak banner and is listed against Joy Sheppard in Frisco.'
+            ),
+            'body': (
+                'Marilyn Perez picked up her first two wins on Peak Fighting cards, beating Jessica Smith '
+                'at PFC 52 and Essence Capers at PFC 53. On Jan. 23, the Richardson fighter is booked '
+                'against Joy Sheppard at bantamweight. The matchup is listed for five rounds on the '
+                'Frisco card.\n\n'
+                'That gives Sheppard and Perez a different fight to prepare for than the three-round '
+                'bookings elsewhere on the bill. The first exchange won’t tell you whether either can '
+                'keep winning rounds late. If they get that far, the fourth and fifth are the most '
+                'interesting part of a booking that takes place just a short drive from Perez’s hometown.'
+            ),
+        },
         'lopes-mcdaniel-peak-fighting-56-frisco': {
             'published_at': '2026-12-08T23:24:05+00:00',
             'published_on': '2026-12-08',
@@ -5610,6 +6527,27 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-fxc-mma-mw5k3ndt': {
+        'juarez-todorov-featherweight-title-wheatland': {
+            'published_at': '2026-12-17T19:18:46+00:00',
+            'published_on': '2026-12-17',
+            'type': 'Card preview',
+            'title': 'Ernie Juarez Has a 4–0 Challenger in Wheatland',
+            'summary': (
+                'Tsvetomir Todorov meets the 10–4 Juarez for the FXC featherweight title at Hard Rock '
+                'Live.'
+            ),
+            'body': (
+                'Ernie Juarez has 14 professional fights behind him. Tsvetomir Todorov has four, and he’s '
+                'won all four. They’re booked for the pro featherweight title at Hard Rock Live in '
+                'Wheatland on Jan. 23.\n\n'
+                'Todorov has kept a clean record through his first four fights, but comparing the two by '
+                'win percentage tells you very little about how that booking was made. Juarez has had '
+                'enough fights to know what an opponent looks like after the first plan falls apart. '
+                'Todorov is getting the chance to answer that kind of problem early in his pro career. '
+                'That’s the draw of the main event on a card that also has Sabrina Cunha and Veronica '
+                'Mendoza at strawweight.'
+            ),
+        },
         'bring-a-scorecard-for-cunha-vs-mendoza': {
             'published_at': '2026-12-07T07:24:33-08:00',
             'type': 'Card preview',
