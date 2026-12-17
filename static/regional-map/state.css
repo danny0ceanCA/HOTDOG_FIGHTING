@@ -93,6 +93,21 @@
 #points{z-index:3}.road{stroke:#f4d690;stroke-width:1.8;fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #041c32b0)}
 .road.hot{stroke:#fff8dc;stroke-width:3}
 .road-shadow{stroke:#112940;stroke-width:4;opacity:.8;fill:none;vector-effect:non-scaling-stroke}
+@keyframes trace-route {
+  from {stroke-dashoffset:1}
+  to {stroke-dashoffset:0}
+}
+@keyframes reveal-pin {
+  from {opacity:0}
+  to {opacity:1}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #routes.drawing path {
+    stroke-dasharray:1 2;
+    animation:trace-route 400ms cubic-bezier(.32,.05,.2,1) backwards;
+  }
+  #routes.drawing + #points .dot {animation:reveal-pin 130ms ease-out}
+}
 .dot{pointer-events:auto;position:absolute;background:none;border:none;padding:0;width:26px;height:26px;display:grid;place-items:center;transform:translate(-50%,-50%);border-radius:50%;outline:none}
 .dot:before{content:"";width:10px;height:10px;background:#b8352a;border-radius:50%;border:2.5px solid #fff7d1;box-shadow:0 0 0 2px #142b42,0 2px 5px #29211888}
 .dot.hot:before,.dot:hover:before,.dot:focus-visible:before{background:#102b47;box-shadow:0 0 0 2px #ae281e,0 0 0 7px #f85a3450}

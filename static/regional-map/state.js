@@ -9,6 +9,7 @@
   const pinSymbol = '<svg viewBox="0 0 16 20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 0C3.7 0 .5 3.2.5 7.4c0 5 7.5 12.6 7.5 12.6s7.5-7.6 7.5-12.6C15.5 3.2 12.3 0 8 0Zm0 4a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 1 0 8 4Z"/></svg>';
   const arrow = '<svg viewBox="0 0 24 16" aria-hidden="true"><path stroke="currentColor" stroke-width="2.1" fill="none" d="M1 8h21m-7-6 7 6-7 6"/></svg>';
   let filter = region.dataset.sport, visible = [], selected = 0;
+  let pinsReady = false;
   function onCard(link,story){
     link.href=story.onCard;
     if (story.event) link.title='View this story on '+story.event;
@@ -59,21 +60,31 @@
   function makeWire(index, x,y,endX,endY) {
     const dir=Math.sign(endX-x);
     const bend=Math.min(Math.abs(endX-x)*.66,Math.abs(endY-y)*.8);
-    const path='M'+x+' '+y+' L'+(x+dir*bend)+' '+endY+' H'+endX;
+    const elbow=x+dir*bend;
+    // Round just the corner, keeping the last stretch level with the card.
+    const length=Math.hypot(bend,endY-y);
+    const inset=Math.min(9,length/3,Math.abs(endX-elbow)/2);
+    const t=length ? inset/length : 0;
+    const path=`M${x} ${y} L${elbow-dir*bend*t} ${endY-(endY-y)*t} Q${elbow} ${endY} ${elbow+dir*inset} ${endY} H${endX}`;
+    const routes=get('routes');
+    const delay=45+routes.childElementCount/2*28;
     for(const kind of ['road-shadow','road']){
       const road=document.createElementNS('http://www.w3.org/2000/svg','path');
       road.setAttribute('class',kind);
       road.setAttribute('d',path);
+      road.setAttribute('pathLength','1');
+      road.style.animationDelay=delay+'ms';
       if(kind==='road') road.dataset.link=index;
-      get('routes').append(road);
+      routes.append(road);
     }
   }
-  function layoutPins(){
-    if(!visible.length) return;
+  function layoutPins(reveal=false){
+    if(!pinsReady || !visible.length) return;
     const layer=get('points');
     const active=layer.contains(document.activeElement)?document.activeElement:null;
     layer.replaceChildren();
     get('routes').replaceChildren();
+    get('routes').classList.toggle('drawing',reveal);
     const frame=layer.getBoundingClientRect();
     const transform=art.getScreenCTM();
     if(!transform)return;
@@ -125,7 +136,10 @@
       attach(dot,ids.join(','));
       layer.append(dot);
     }
+    // A ticket may already be hovered or focused when its line is first drawn.
+    const linked=scene.querySelector('.ticket.linked');
     if(phone.matches)linkPin(selected);
+    else if(linked)linkPin(linked.dataset.link);
     if(active){
       const first=active.dataset.link.split(',')[0];
       const target=[...layer.children].find(el=>el.matches('.dot')===active.matches('.dot')&&el.dataset.link.split(',').includes(first));
@@ -363,7 +377,7 @@
     if(!reduced.matches){
       const tickets=scene.querySelectorAll('.ticket:not([hidden])');
       tickets.forEach((el,i)=>el.animate(
-        [{opacity:.32,transform:'translateX('+(direction*7)+'px)'},{opacity:1,transform:'none'}],
+        [{opacity:.32},{opacity:1}],
         {duration:190,delay:i*18,easing:'ease-out',fill:'backwards'}
       ));
     }
@@ -436,7 +450,7 @@
     for(const type of blocks) renderBlock(type);
     renderPins();
   }
-  function renderPins() {
+  function renderPins(reveal=true) {
     get('routes').replaceChildren();
     get('points').replaceChildren();
     get('leftStories').replaceChildren();
@@ -449,7 +463,7 @@
       get(column).append(item);
     });
     updateMapNav();
-    layoutPins();
+    layoutPins(reveal);
   }
   for(const button of document.querySelectorAll('[data-filter]'))button.onclick=()=>setSport(button.dataset.filter);
   let sizeFrame;
@@ -465,7 +479,7 @@
       const card=active.closest('.ticket');
       const keep=card || active.closest('#points');
       if(card && phone.matches)selected=Number(card.dataset.link);
-      renderPins();
+      renderPins(false);
       if(keep){
         const next=scene.querySelector('.ticket[data-link="'+selected+'"] '+(active.matches('.to-event')?'.to-event':'.headline'));
         next?.focus({preventScroll:true});
@@ -517,7 +531,6 @@
   showStories(filter);
   const saved = history.state?.mapView;
   if (saved?.filter === filter) restoreMap(saved);
-  document.fonts.ready.then(layoutPins);
   window.addEventListener('pagehide', rememberMap);
   function animateArrival() {
     let source;
@@ -531,25 +544,22 @@
     const x = source.x - target.left - target.width / 2;
     const y = source.y - target.top - target.height / 2;
     const scale = source.width / target.width;
-    const animations = [
-      get('stateCenter').animate([
-        {transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: .45},
-        {transform: 'none', opacity: 1},
-      ], {duration: 450, easing: 'cubic-bezier(.22,.8,.25,1)'}),
-      ...['points', 'routes'].map(id => get(id).animate([{opacity: 0}, {opacity: 1}],
-        {duration: 160, delay: 350, fill: 'backwards'})),
-    ];
-    const finish = () => {
-      animations.forEach(animation => animation.cancel());
-      layoutPins();
-    };
+    const zoom = get('stateCenter').animate([
+      {transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: .45},
+      {transform: 'none', opacity: 1},
+    ], {duration: 450, easing: 'cubic-bezier(.22,.8,.25,1)'});
+    const finish = () => zoom.finish();
     scene.addEventListener('pointerdown', finish, {once: true, capture: true});
     scene.addEventListener('focusin', finish, {once: true});
-    Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+    return zoom.finished.finally(() => {
       scene.removeEventListener('pointerdown', finish, true);
       scene.removeEventListener('focusin', finish);
-      layoutPins();
     });
   }
-  animateArrival();
+  // getScreenCTM includes the zoom. Wait for the final shape and card positions
+  // before measuring, including when a resize or sport change interrupts arrival.
+  Promise.allSettled([animateArrival(), document.fonts.ready]).then(() => {
+    pinsReady = true;
+    layoutPins(!saved);
+  });
 })();
