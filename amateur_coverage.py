@@ -3233,6 +3233,29 @@ ARTICLES_BY_EVENT = {
         },
     },
     'wa-coga-95': {
+        'charon-spain-has-made-quick-work-of-clearwater': {
+            'published_at': '2026-12-17T04:58:04+00:00',
+            'published_on': '2026-12-16',
+            'type': 'Card preview',
+            'title': 'Charon Spain Has Made Quick Work of Clearwater This Year',
+            'summary': (
+                'After two first-round submissions at Clearwater this year, Spain is listed against Malique Lee '
+                'at COGA 95.'
+            ),
+            'body': (
+                'Charon Spain needed 29 seconds to submit Dustin Praxedes at Clearwater in February. In May, he '
+                'came back to the same venue and submitted Dylan Aparis before the first round ended. Now '
+                'Spectation Sports lists the Yakima veteran against Malique Lee at COGA 95 on Dec. 19.'
+                '\n\nLee has already won on a Combat Games card this year. He took a unanimous decision over '
+                'Makinde Adeyemi at COGA 90 in January, then went three rounds with Alex Martinez in a July '
+                'decision loss. Spain’s two Clearwater wins show how quickly a fight there can end. Lee’s '
+                'recent bouts give this one a different question. What happens if Spain has to work into the '
+                'second and third rounds?'
+                '\n\nSpain has fought across the Northwest for years and has also competed in bare-knuckle '
+                'boxing. His two trips to Clearwater this year ended the same way, by rear-naked choke in the '
+                'first round. That’s the piece of tape worth pulling up before Saturday.'
+            ),
+        },
         'cartier-calpito-coga-95-flyweight-title': {
             'published_at': '2026-12-09T21:22:22+00:00',
             'published_on': '2026-12-09',
@@ -3351,6 +3374,30 @@ ARTICLES_BY_EVENT = {
         },
     },
     'wa-northwest-championship-32': {
+        'austin-springer-vancouver-northwest-championship-32': {
+            'published_at': '2026-12-17T04:58:04+00:00',
+            'published_on': '2026-12-16',
+            'type': 'Feature',
+            'title': 'The UFC Veteran Behind Vancouver’s NorthWest Championship',
+            'summary': (
+                'Austin Springer owns the Vancouver gym and the promotion staging its 32nd show at Fortitude '
+                'Fitness Gym on Jan. 9.'
+            ),
+            'body': (
+                'In June 2018, Austin Springer submitted Giga Chikadze in the third round on Dana White’s '
+                'Contender Series. On Jan. 9, the Vancouver gym owner has a different role. His promotion, '
+                'NorthWest Championship, is putting on its 32nd show at Fortitude Fitness Gym.'
+                '\n\nSpringer owns Vancouver Elite MMA as well as the promotion. His gym bio describes a '
+                'coaching résumé that runs from tumbling classes for three-year-olds to preparing professionals '
+                'for title fights. He also works full-time for Clark-Cowlitz Fire & Rescue. His own fight '
+                'record is the quickest way to introduce him, but the January show offers a look at what he’s '
+                'built in Vancouver.'
+                '\n\nThe gym hosted NorthWest Championship 31 in November and will open its doors again for a '
+                'card that includes MMA, tag-team jiu-jitsu, and combat jiu-jitsu. Individual matchups are '
+                'still pending. For now, the story is the gym itself. For a night, the place where people come '
+                'to learn how to fight is also the place where Vancouver can come watch them compete.'
+            ),
+        },
         'northwest-championship-32-vancouver-january-guide': {
             'published_at': '2026-12-09T21:22:22+00:00',
             'published_on': '2026-12-09',
@@ -3386,6 +3433,28 @@ ARTICLES_BY_EVENT = {
         },
     },
     'wa-wfc-200-ilani': {
+        'mitch-reed-wayne-williams-wfc-200-muay-thai-title': {
+            'published_at': '2026-12-17T04:58:04+00:00',
+            'published_on': '2026-12-16',
+            'type': 'Card preview',
+            'title': 'The Other Belt at WFC 200 Belongs to Muay Thai',
+            'summary': (
+                'Portland’s Mitch Reed and Bellingham’s Wayne Williams meet for the amateur Muay Thai title at '
+                '185 pounds in Ridgefield.'
+            ),
+            'body': (
+                'The 300-pound bare-knuckle bout gets the headline at WFC 200. There’s another fight worth '
+                'circling on Saturday’s card at ilani. Mitch Reed of Portland and Wayne Williams of Bellingham '
+                'meet for the amateur Muay Thai title at 185 pounds.'
+                '\n\nWilliams, who goes by “Batman Smoov,” has described a path from playing for the Bellingham '
+                'Bulldogs semi-pro football team to competing for belts in kickboxing and Muay Thai. He says he '
+                'began fighting in 2022. At ilani, the Bellingham fighter gets another title bout against an '
+                'opponent coming up from Portland.'
+                '\n\nWFC is marking its 200th show with several disciplines on the same card. We’ve already '
+                'covered the bare-knuckle headliner and the amateur MMA title fight. Reed and Williams are the '
+                'reason to make time for the Muay Thai bout, too.'
+            ),
+        },
         'garcia-gill-wfc-200-welterweight-title': {
             'published_at': '2026-12-09T21:22:22+00:00',
             'published_on': '2026-12-09',
