@@ -9,6 +9,7 @@ from flask import Flask
 from jinja2 import ChoiceLoader, DictLoader, FileSystemLoader
 
 from amateur_events import PACIFIC
+from boxing_lineups import read_sheet
 from app import create_app, register_event_discussions, register_fight_sheet, register_regional_polls
 from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
 from mma_discovery import allowed_url, fallback_cards, fetch_source
@@ -23,6 +24,26 @@ from regional_mma_sources import (COMMISSION_TABLES, commission_cards, event_det
 
 
 class NationwideTests(TestCase):
+    def test_public_boxing_sheet_requires_sanction_and_uses_only_confirmed_pairs(self):
+        url = 'https://www.matchmyboxer.com/bout_sheet/5158'
+        results = ('<h3>Event Details</h3><table><tr><th>Date</th><th>Name</th><th>Type</th>'
+                   '<th>Address</th><th>Contact</th></tr><tr><td>2027-01-16 18:00:00</td>'
+                   '<td>New Year Showdown</td><td>Sanctioned 932474</td><td>Belleville NJ, 07109</td>'
+                   '<td>Contact information</td></tr></table>'
+                   '<h3>Confirmed Matchups</h3><table><tr><th>Name</th><th>vs.</th><th>Name</th></tr>'
+                   '<tr><td>First Boxer</td><td></td><td>Second Boxer</td></tr>'
+                   '<tr><td>Third Boxer</td><td></td><td>To be announced</td></tr></table>'
+                   '<h3>Pending Matchups</h3><table><tr><th>Name</th><th>vs.</th><th>Name</th></tr>'
+                   '<tr><td>Pending Boxer</td><td></td><td>Yet Another Boxer</td></tr></table>')
+        card = dict(self.card, name='New Year Showdown', state='nj', category='boxing', date='2027-01-16',
+                    listing_only=True, lineup_sources=[('Match My Boxer confirmed bout sheet', url)])
+        with patch('nationwide.fetch_source', return_value=(url, results)), \
+                patch('nationwide.fetch_html', return_value=''):
+            self.assertEqual(public_lineup('boxing-932474', card), [('First Boxer', 'Second Boxer', 'Amateur boxing')])
+            self.assertIsNone(public_lineup('boxing-932475', card))
+            self.assertIsNone(public_lineup('boxing-932474', dict(card, date='2027-01-17')))
+        self.assertEqual(read_sheet(results.replace('Sanctioned 932474', 'Sparring 0')), (None, []))
+
     def test_tkotix_matches_alternate_ticket_and_commission_titles(self):
         self.assertTrue(matching_tkotix_title('Chaos in the Coop I', 'Chaos in the Coop - Chicken Ranch Casino Resort'))
         self.assertTrue(matching_tkotix_title('Foundation Fight Series 4 - Unfinished Business',
