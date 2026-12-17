@@ -26,7 +26,8 @@ from waitress import serve
 
 from ai_grouping import settings
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, LEGACY_INTERVIEW_PAIRS, event_bout_lineup
-from amateur_events import PACIFIC, brief_submission_cards, cached_amateur_lineup, regional_event, research_bouts
+from amateur_events import (PACIFIC, REGIONAL_EVENT_ALIASES, brief_submission_cards, cached_amateur_lineup,
+                            regional_event, research_bouts)
 from fighter_brief_submission import register_brief_submission
 from interview_articles import process_articles, queue_article, timestamp
 from interview_desk import card_dashboard, recorded_time, time_label
@@ -498,9 +499,12 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             abort(404)
         today = datetime.now(PACIFIC).date()
         with nationwide.transaction() as db:
+            window = (today.isoformat(), (today + timedelta(days=DISCOVERY_DAYS)).isoformat())
             counts = db('''SELECT state,sport,status,COUNT(*) FROM nationwide_cards
                 WHERE day>=? AND day<=? GROUP BY state,sport,status ORDER BY state,sport,status''',
-                (today.isoformat(), (today + timedelta(days=DISCOVERY_DAYS)).isoformat())).fetchall()
+                window).fetchall()
+            cards = db('''SELECT slug,state,sport,payload FROM nationwide_cards
+                WHERE day>=? AND day<=? AND status!='cancelled' ''', window).fetchall()
             last_scan = db('''SELECT started,finished,sources,failed FROM nationwide_scan_runs
                               ORDER BY started DESC LIMIT 1''').fetchone()
             retries = db('SELECT COUNT(*) FROM nationwide_scan_retries').fetchone()[0]
@@ -510,11 +514,13 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                  for source, checked, status, count in nationwide.scans()
                  if not last_scan or checked >= last_scan[0] or source.endswith(': MMA web search')]
         state_counts = {code: {'mma': 0, 'boxing': 0} for code in app.jinja_env.globals['regional_state_names']}
-        for state, sport, status, count in counts:
-            if status != 'cancelled':
-                state_counts[state][sport] += count
+        for slug, state, sport, payload in cards:
+            if slug not in REGIONAL_EVENT_ALIASES and json.loads(payload).get('calendar_visible', True):
+                state_counts[state][sport] += 1
+        missing = {sport: sorted(state for state, totals in state_counts.items() if not totals[sport])
+                   for sport in ('mma', 'boxing')}
         return render_template('nationwide_status.html', scans=scans, counts=counts, usage=usage,
-                               state_counts=state_counts, outreach=outreach, retries=retries,
+                               state_counts=state_counts, missing=missing, outreach=outreach, retries=retries,
                                last_scan=last_scan, horizon=DISCOVERY_DAYS,
                                scanned_at=datetime.fromtimestamp(last_scan[1], PACIFIC) if last_scan else None)
 

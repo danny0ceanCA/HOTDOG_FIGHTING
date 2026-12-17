@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
 from html import unescape
+from http.client import HTTPException
 import json
 import logging
 import os
@@ -32,8 +33,11 @@ from nationwide_store import (DISCOVERY_DAYS, EDITORIAL_DAYS, MMA_LINEUP_EVIDENC
 from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_sources import REGIONAL_SOURCES
-from regional_calendar_readers import (FURY_SCHEDULE, NJ_SCHEDULE, REFERENCE_PAGES, already_listed,
-                                       fury_cards, new_jersey_cards, soca_cards)
+from regional_calendar_readers import (DYNASTY_SCHEDULE, FURY_SCHEDULE, NE_SCHEDULE, NJ_SCHEDULE,
+                                       REFERENCE_PAGES, already_listed, asap_cards, dynasty_lineup,
+                                       fury_cards, nebraska_cards, new_jersey_cards, soca_cards)
+import eastern_calendars
+import western_calendars
 from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
 from mma_discovery import (GAP_STATES, TICKET_HOSTS, TKOTIX_MMA, allowed_url, candidate_url, event_page,
                            explicitly_empty, fallback_cards, fetch_source, linked_sources, matching_title,
@@ -52,6 +56,8 @@ REGISTRY_HOSTS = ('combatreg.com', 'www.combatreg.com')
 REGISTRY_ID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.I)
 SOL = 'gpt-6.2-sol'
 LUNA = 'gpt-6-luna'
+CALENDAR_READERS = {**eastern_calendars.READERS, **western_calendars.READERS, 'ASAP Fight League': asap_cards}
+CALENDAR_URLS = {**eastern_calendars.URLS, **western_calendars.URLS}
 
 
 def editorial_request(store, model, prompt, data, schema, *, web_domains=()):
@@ -203,6 +209,11 @@ def promoter_cards(state, label, source_url, *, mma_names=None, html=None):
     html = fetch_html(source_url) if html is None else html
     items = list(structured_events(html, promoter=label))
     if not items:
+        if state and origin:
+            cards = list(fallback_cards(state, label, source_url, html, (origin,)))
+            if cards:
+                yield from cards
+                return
         raise ValueError('No supported event markup')
     for item in items:
         name = item.get('name', '')
@@ -318,6 +329,8 @@ def existing_slug(card, cards):
 
 
 def matching_mma_card(card, cards):
+    if card.get('category', 'mma') != 'mma':
+        return None
     name = normalize(unescape(card['name']))
     numbering = re.compile(r'^(?:lfa|wfc|coga|cffc|ffc|fierce fc|rdc|ignite fights|sparta)\s+\d+\b')
     series = numbering.match(name)
@@ -731,12 +744,15 @@ def scan(store, *, today=None, only_source=None):
                 cards[slug] = card
             save_scan(store, key, cards, started, status=status)
             known.update({slug: (card['category'], card) for slug, card in cards.items()})
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, HTTPException) as error:
             failed.add(key)
-            reason = f'http-{error.code}' if isinstance(error, HTTPError) else (
-                'unsupported-markup' if str(error) == 'No supported event markup' else type(error).__name__)
+            reason = type(error).__name__
+            if isinstance(error, HTTPError):
+                reason = f'http-{error.code}'
+            elif isinstance(error, ValueError):
+                reason = 'unconfirmed-sport' if str(error) == 'Unconfirmed event sport' else 'unsupported-markup'
             log.warning('%s scan failed (%s)', key, reason)
-            retryable = isinstance(error, OSError)
+            retryable = isinstance(error, (OSError, HTTPException))
             if isinstance(error, HTTPError):
                 retryable = error.code in (408, 429) or error.code >= 500
             save_scan(store, key, None, started, status=reason, retryable=retryable)
@@ -774,26 +790,39 @@ def scan(store, *, today=None, only_source=None):
             continue
         ingest(f'{state}: {label}', lambda: commission_cards(state, label, url, columns, fmt, fetch_html(url)),
                match_mma=True)
+    def supplemental(cards):
+        return (card for card in cards if card and not already_listed(card, known))
+
+    # Preserve scan and retry keys when a discovery seed gains a dedicated reader.
+    seeds = {(state, label) for state, label, *_ in GAP_STRUCTURED_SOURCES}
+    specialized = {(state, label) for state, label, *_ in (*HTML_SCHEDULE_SOURCES, *EMPTY_SCHEDULE_SOURCES)}
     for state, label, url, pattern in (*MMA_STRUCTURED_SOURCES, *GAP_STRUCTURED_SOURCES):
-        ingest(f'mma: {label}', lambda: promoter_cards(state, label, url, mma_names=pattern), match_mma=True)
+        if (state, label) in specialized:
+            continue
+        if label in CALENDAR_READERS:
+            ingest(f'mma: {label}', lambda: supplemental(CALENDAR_READERS[label](state, label, url, fetch_html(url))))
+        else:
+            ingest(f'mma: {label}', lambda: promoter_cards(state, label, url, mma_names=pattern), match_mma=True)
     for state, label, url, reader in HTML_SCHEDULE_SOURCES:
-        ingest(f'{state}: {label}', lambda: html_schedule_cards(state, label, url, reader, fetch_html(url)),
-               match_mma=True)
+        key = f'mma: {label}' if (state, label) in seeds else f'{state}: {label}'
+        def schedule():
+            cards = html_schedule_cards(state, label, url, reader, fetch_html(url), fetch=fetch_html)
+            return supplemental(cards) if (state, label) in seeds else cards
+        ingest(key, schedule, match_mma=True)
     for state, label, url, empty_message in EMPTY_SCHEDULE_SOURCES:
         def confirmed_empty():
             html = fetch_html(url)
             if empty_message.casefold() in BeautifulSoup(html, 'html.parser').get_text(' ', strip=True).casefold():
                 return []
             return promoter_cards(state, label, url, mma_names='', html=html)
-        ingest(f'{state}: {label}', confirmed_empty, match_mma=True)
-
-    def supplemental(cards):
-        return (card for card in cards if not already_listed(card, known))
+        key = f'mma: {label}' if (state, label) in seeds else f'{state}: {label}'
+        ingest(key, confirmed_empty, match_mma=True)
 
     ingest('ca: Fight Club OC', lambda: soca_cards(fetch_html, today.isoformat(), horizon), match_mma=True)
     ingest('tx: Fury FC', lambda: supplemental(fury_cards(fetch_html(FURY_SCHEDULE))), match_mma=True)
     ingest('nj: New Jersey State Athletic Control Board schedule and results',
            lambda: supplemental(new_jersey_cards(fetch_html(NJ_SCHEDULE))))
+    ingest('ne: Nebraska Athletic Commission', lambda: supplemental(nebraska_cards(fetch_html(NE_SCHEDULE))))
     for state, label, url, path_pattern, name_pattern in MMA_DETAIL_INDEXES:
         def details():
             links = list(event_detail_urls(url, path_pattern, fetch_html(url)))
@@ -825,7 +854,14 @@ def scan(store, *, today=None, only_source=None):
             if urlsplit(url).path.lower().endswith('.pdf') or urlsplit(url).hostname in (
                     'instagram.com', 'www.instagram.com', 'combatreg.com', 'www.combatreg.com'):
                 continue
-            if 'commission-upcoming-events-professional' in url:
+            if label == 'Shamrock Fighting Championships':
+                # The promoter publishes an image. The commission provides dated text for all Missouri cards.
+                ingest(f'{state}: {label}', lambda: supplemental(eastern_calendars.missouri_cards()))
+            elif label in CALENDAR_READERS:
+                url = CALENDAR_URLS.get(label, url)
+                ingest(f'{state}: {label}', lambda: supplemental(
+                    CALENDAR_READERS[label](state, label, url, fetch_html(url))))
+            elif 'commission-upcoming-events-professional' in url:
                 ingest(f'{state}: {label}', lambda: florida_cards(label, url))
             else:
                 ingest(f'{state}: {label}', lambda: promoter_cards(state, label, url))
@@ -910,6 +946,8 @@ def public_lineup(slug, card, *, store=None):
         return None
     if card.get('lineup_adapter') == 'fightertix':
         return fightertix_lineup(fetch_html(card['url']))
+    if card.get('lineup_adapter') == 'dynasty':
+        return dynasty_lineup(card, fetch_html(DYNASTY_SCHEDULE))
     discovery_domains = card.get('discovery_domains')
     scoped = (card.get('state') in GAP_STATES or bool(discovery_domains)) and card.get('category') == 'mma'
     if discovery_domains and urlsplit(card['url']).hostname in ('fightertix.com', 'www.fightertix.com'):

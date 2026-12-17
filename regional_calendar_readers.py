@@ -2,16 +2,18 @@
 from datetime import datetime
 from hashlib import sha256
 import re
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
-from mma_gap_sources import day_from_text
+from mma_gap_sources import MMA, as_card, day_from_text, text
 
 
 SOCA_SCHEDULE = 'https://socafights.com/upcoming-events/'
 FURY_SCHEDULE = 'https://www.furyfc.tv/events'
 NJ_SCHEDULE = 'https://www.njoag.gov/about/divisions-and-offices/state-athletic-control-board-home/event-schedule/'
+NE_SCHEDULE = 'https://athcomm.nebraska.gov/events/upcoming-events'
+DYNASTY_SCHEDULE = 'https://dynasty.mmafutures.com/'
 UNCONFIRMED = re.compile(r'\b(?:cancell?ed|postponed|tentative|tba|tbd|results?)\b', re.I)
 
 # These are directory, licensing, results, agenda or download pages, or landing
@@ -117,6 +119,81 @@ def new_jersey_cards(html):
         raise ValueError('Missing dated New Jersey commission events')
 
 
+def nebraska_cards(html):
+    tiles = BeautifulSoup(html, 'html.parser').select('main .event-tile-contain')
+    if not tiles:
+        raise ValueError('Missing Nebraska commission calendar')
+    for tile in tiles:
+        if UNCONFIRMED.search(tile.get_text(' ', strip=True)):
+            continue
+        sport = text(tile, '.event-type')
+        category = 'mma' if MMA.search(sport) else 'boxing' if re.search(r'\bboxing\b', sport, re.I) else None
+        name = text(tile, '.event-title')
+        venue = text(tile, '.building')
+        city = text(tile, '.city')
+        link = tile.select_one('.event-link a[href]')
+        if not category or not name or not venue or not re.search(r', NE \d{5}$', city) or not link:
+            continue
+        target = urljoin(NE_SCHEDULE, link['href'])
+        if not re.fullmatch(r'https://athcomm\.nebraska\.gov/(?:events/)?[\w-]+', target):
+            continue
+        day = datetime.strptime(text(tile, '.date'), '%m/%d/%y').date().isoformat()
+        card = dict(slug='ne-commission-' + urlsplit(target).path.rsplit('/', 1)[-1],
+                    name=name, date=day, end_date=day, state='ne', venue=f'{venue}, {city}',
+                    category=category, sport_label=sport, url=target, source='Nebraska Athletic Commission',
+                    listing_only=True)
+        if category == 'mma' and name == 'Dynasty Combat Sports':
+            card.update(lineup_sources=[('Dynasty Combat Sports', DYNASTY_SCHEDULE)],
+                        lineup_adapter='dynasty', listing_only=False)
+        yield card
+
+
+def dynasty_lineup(card, html):
+    """A rotating promoter page also contains results and archived videos."""
+    soup = BeautifulSoup(html, 'html.parser')
+    section = soup.select_one('section#card')
+    hero = soup.select_one('.pk-hero')
+    if not section or not hero:
+        return None
+    event = hero.get_text(' ', strip=True)
+    venue = re.sub(r' \d{5}$', '', card['venue'])
+    if (not text(hero, 'h1').startswith('Dynasty Combat Sports ') or venue.replace(', ', ' · ', 1) not in event
+            or day_from_text(event) != card['date'] or day_from_text(text(section, '.pk-eyebrow')) != card['date']
+            or text(section, 'h2') != 'Fight card' or UNCONFIRMED.search(event)):
+        return None
+    bouts = []
+    for row in section.select('.dcs-bout-row'):
+        names = [node.get_text(' ', strip=True) for node in row.select('.dcs-bout-row__corner .dcs-bout-row__name')]
+        if (len(names) != 2 or names[0].casefold() == names[1].casefold()
+                or text(row, '.dcs-bout-row__vs').casefold() != 'vs'
+                or any(len(name.split()) < 2 for name in names)
+                or UNCONFIRMED.search(row.get_text(' ', strip=True))):
+            continue
+        weight = text(row, '.dcs-bout-row__wc')
+        details = f'MMA · {weight}' if re.fullmatch(r'\d{2,3} lbs', weight) else 'MMA'
+        bouts.append((*names, details))
+    return bouts or None
+
+
+def asap_cards(state, label, url, html):
+    section = BeautifulSoup(html, 'html.parser').select_one('#section-next-event-details')
+    if not section:
+        raise ValueError('Missing ASAP event logistics')
+    headings = [node.get_text(' ', strip=True) for node in section.select('h3')]
+    when = next((value for value in headings if day_from_text(value)), '')
+    venue = next((value for value in headings if value.endswith(', RI')), '')
+    if not when or not venue:
+        raise ValueError('Missing ASAP date or venue')
+    # ASAP runs multiple disciplines. A general fight-night announcement is insufficient.
+    description = section.get_text(' ', strip=True)
+    if not MMA.search(description):
+        raise ValueError('Unconfirmed event sport')
+    if not UNCONFIRMED.search(description):
+        card = as_card(state, label, url, 'ASAP Fight Night', when, venue)
+        if card:
+            yield card
+
+
 def already_listed(card, known):
     """Prefer the existing event URL and lineup when calendar names use aliases."""
     def series(title):
@@ -125,14 +202,19 @@ def already_listed(card, known):
             return 'fxc'
         if re.match(r'^(?:cffc\b|cage fury fighting championships?\b)', title):
             return 'cffc'
+        peak = re.match(r'^(?:pfc|peak fighting championship) (\d+)\b', title)
+        if peak:
+            return f'peak {peak[1]}'
+        if card['state'] == 'tx' and re.match(r'^(?:texas fight (?:corp|league)\b|tfl \d+\b)', title):
+            return 'texas fight league'
         fury = re.match(r'^fury (?:fc|fighting championships?) (\d+)\b', title)
         if fury:
             return f'fury fc {fury[1]}'
         return title
 
-    for sport, existing in known.values():
+    for slug, (sport, existing) in known.items():
         if (sport != card['category'] or existing['state'] != card['state']
-                or existing['date'] != card['date'] or existing['url'] == card['url']):
+                or existing['date'] != card['date'] or slug == card.get('slug')):
             continue
         if series(existing['name']) == series(card['name']):
             return True

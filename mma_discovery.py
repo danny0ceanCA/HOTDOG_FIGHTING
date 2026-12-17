@@ -146,7 +146,7 @@ def fetch_source(url, domains):
         try:
             path = urlunsplit(('', '', parts.path, parts.query, ''))
             with_connection.request('GET', path, headers={'User-Agent': 'HotdogFighting/1.0 (public event reader)',
-                                                           'Accept': 'text/html, text/calendar, text/plain'})
+                                                           'Accept': 'text/html, text/calendar, text/plain, text/csv, application/octet-stream'})
             response = with_connection.getresponse()
             if response.status in (301, 302, 303, 307, 308) and response.getheader('Location'):
                 url = allowed_link(url, response.getheader('Location'), domains)

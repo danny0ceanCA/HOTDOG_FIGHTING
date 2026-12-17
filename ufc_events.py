@@ -9,6 +9,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+import gzip
+from io import BytesIO
+import zlib
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 
@@ -32,24 +35,40 @@ def official_url(value, kind):
     return 'https://www.ufc.com' + parsed.path.rstrip('/')
 
 
-def fetch_html(url):
+def fetch_document(url, accept):
     # System trust can obtain intermediates missing from the site's certificate chain.
     context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     request = Request(url, headers={'User-Agent': 'HotdogFighting/1.0 (public event reader)',
-                                   'Accept': 'text/html'})
+                                   'Accept': accept})
     deadline = time.monotonic() + 20
+    limit = 4 * 1024 * 1024
     with urlopen(request, timeout=15, context=context) as response:
         size, chunks = 0, []
         while True:
             if time.monotonic() > deadline:
-                raise TimeoutError('UFC download deadline exceeded')
+                raise TimeoutError('Calendar download deadline exceeded')
             chunk = response.read1(64 * 1024)
             if not chunk:
-                return b''.join(chunks).decode('utf-8')
+                break
             size += len(chunk)
-            if size > 4 * 1024 * 1024:
-                raise ValueError('UFC page exceeds size limit')
+            if size > limit:
+                raise ValueError('Calendar page exceeds size limit')
             chunks.append(chunk)
+        data = b''.join(chunks)
+        # Some venue calendars send gzip even without an Accept-Encoding header.
+        if response.headers.get('Content-Encoding', '').lower() == 'gzip':
+            try:
+                with gzip.GzipFile(fileobj=BytesIO(data)) as compressed:
+                    data = compressed.read(limit + 1)
+            except (EOFError, gzip.BadGzipFile, zlib.error) as error:
+                raise ValueError('Invalid gzip page') from error
+            if len(data) > limit:
+                raise ValueError('Decompressed page exceeds size limit')
+        return data
+
+
+def fetch_html(url):
+    return fetch_document(url, 'text/html').decode('utf-8')
 
 
 def parse_events(html):

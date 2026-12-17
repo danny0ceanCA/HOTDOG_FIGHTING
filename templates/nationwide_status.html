@@ -12,6 +12,13 @@
     <p>{{ scanned_at.strftime('%b %d, %Y · %H:%M %Z') }} · {{ last_scan[2] - last_scan[3] }} of {{ last_scan[2] }} sources read · {{ last_scan[3] }} failed · {{ retries }} awaiting retry</p>
     {% endif %}
     <h2>Cards found for the next {{ horizon }} days</h2>
+    {% for sport, label in [('mma', 'MMA'), ('boxing', 'boxing')] %}
+    {% if missing[sport] %}
+    <p><strong>{{ missing[sport]|length }} states without a listed {{ label }} card</strong><br>
+        {% for state in missing[sport] %}<a href="{{ url_for('regional_state', state=state, sport=sport) }}">{{ regional_state_names[state] }}</a>{{ ', ' if not loop.last }}{% endfor %}
+    </p>
+    {% endif %}
+    {% endfor %}
     <table>
         <thead><tr><th scope="col">State</th><th scope="col">MMA</th><th scope="col">Boxing</th></tr></thead>
         <tbody>{% for state, sports in state_counts.items() %}

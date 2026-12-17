@@ -1,18 +1,74 @@
 from datetime import date
+import gzip
+from io import BytesIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from nationwide import NationwideStore, promoter_cards, scan
+from nationwide import NationwideStore, promoter_cards, public_lineup, scan
 from regional_calendar_readers import (
-    SOCA_SCHEDULE, already_listed, fury_cards, new_jersey_cards, soca_cards,
+    SOCA_SCHEDULE, already_listed, fury_cards, nebraska_cards, new_jersey_cards, soca_cards,
 )
 from regional_mma_sources import MMA_DETAIL_INDEXES, event_detail_urls
+from ufc_events import fetch_html
 
 
 class CalendarReaderTests(unittest.TestCase):
+    def test_compressed_calendar_is_bounded_after_decoding(self):
+        for content in (b'venue schedule', b'x' * (4 * 1024 * 1024 + 1)):
+            response = BytesIO(gzip.compress(content))
+            response.headers = {'Content-Encoding': 'gzip'}
+            with patch('ufc_events.urlopen', return_value=response):
+                if len(content) > 100:
+                    with self.assertRaisesRegex(ValueError, 'size limit'):
+                        fetch_html('https://example.org/')
+                else:
+                    self.assertEqual(fetch_html('https://example.org/'), 'venue schedule')
+
+    def test_nebraska_pairs_only_current_dated_promoter_bouts(self):
+        tile = '''<div class="event-tile-contain">
+            <div class="date">01/15/27</div><div class="event-type">Pro/Am MMA</div>
+            <div class="event-title">Dynasty Combat Sports</div><div class="building">Arena</div>
+            <div class="city">Ralston, NE 68127</div><div class="event-link"><a href="/dynasty-1">More</a></div>
+            </div>'''
+        card, = nebraska_cards('<main>' + tile + tile.replace('NE 68127', 'IL 60007') +
+                               tile.replace('Pro/Am MMA', 'Kickboxing') + '</main>')
+        self.assertEqual(card['date'], '2027-01-15')
+        row = '''<div class="dcs-bout-row"><div class="dcs-bout-row__corner">
+            <span class="dcs-bout-row__name">Ari Hill</span></div><span class="dcs-bout-row__vs">VS</span>
+            <div class="dcs-bout-row__corner"><span class="dcs-bout-row__name">Sam Cruz</span></div></div>'''
+        page = f'''<section class="pk-hero"><h1>Dynasty Combat Sports 113</h1>
+            January 15, 2027 · Arena · Ralston, NE</section>{row}
+            <section id="card"><span class="pk-eyebrow">January 15, 2027</span><h2>Fight card</h2>
+            {row}{row.replace('Ari Hill', 'TBD')}</section>'''
+        with patch('nationwide.fetch_html', return_value=page):
+            self.assertEqual(public_lineup(card['slug'], card), [('Ari Hill', 'Sam Cruz', 'MMA')])
+            self.assertIsNone(public_lineup(card['slug'], dict(card, date='2027-02-27')))
+
+    def test_switched_reader_preserves_scan_key_and_rejects_unspecified_sport(self):
+        directory = self.enterContext(TemporaryDirectory())
+        store = NationwideStore(Path(directory) / 'calendar.db', sqlite=True)
+        store.initialize()
+        html = '''<div id="section-next-event-details"><h3>January 10, 2027</h3>
+            <h3>Rhodes, Cranston, RI</h3></div>'''
+        with patch('nationwide.fetch_html', return_value=html) as fetch:
+            self.assertTrue(scan(store, today=date(2026, 12, 17), only_source='mma: ASAP Fight League'))
+            self.assertFalse(store.cards())
+            self.assertEqual(store.scans()[0][2], 'unconfirmed-sport')
+            fetch.return_value = 'Date and venue to be announced'
+            self.assertTrue(scan(store, today=date(2026, 12, 17), only_source='mma: X-1 World Events'))
+            self.assertEqual(fetch.call_count, 2)
+            self.assertEqual(store.scans()[1][2:], ('checked', 0))
+
+    def test_matching_promoter_aliases_deduplicate_only_within_sport_and_day(self):
+        incoming = dict(name='Texas Fight Corp', date='2026-12-19', state='tx', category='mma', url='schedule')
+        existing = dict(incoming, name='Texas Fight League 7', url='promoter')
+        self.assertTrue(already_listed(incoming, {'tx-card': ('mma', existing)}))
+        self.assertFalse(already_listed(incoming, {'tx-card': ('boxing', existing)}))
+        self.assertFalse(already_listed(incoming, {'tx-card': ('mma', dict(existing, date='2026-12-20'))}))
+
     def test_soca_confirms_event_date_and_skips_out_of_window_details(self):
         def entry(day):
             return f'''<a href="/events/fight-club-oc-{day}/" class="upcoming-event-card">

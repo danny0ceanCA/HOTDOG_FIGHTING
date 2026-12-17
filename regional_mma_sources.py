@@ -154,18 +154,30 @@ def rdc_cards(html):
     soup = BeautifulSoup(html, 'html.parser')
     matches = soup.select('.rich-text__blocks .rich-text__text')
     for block in matches:
+        if re.search(r'\b(?:cancelled|canceled|postponed|tentative|TBA|TBD)\b', block.parent.get_text(' ', strip=True), re.I):
+            continue
         entry = re.fullmatch(r'(RDC\s+\d+)\s+([A-Z][a-z]+ \d{1,2}, \d{4})\s+.+?, AR\s+(.+)',
                              block.get_text(' ', strip=True))
-        if not entry:
-            continue
-        name, announced, venue = entry.groups()
+        if entry:
+            name, announced, venue = entry.groups()
+        else:
+            heading = block.parent.select_one('.rich-text__heading')
+            name_match = re.match(r'RDC\s+\d+\b', heading.get_text(' ', strip=True)) if heading else None
+            lines = list(block.stripped_strings)
+            if not name_match or len(lines) < 2 or not re.search(r',\s*AR\s+\d{5}\b', lines[1]):
+                continue
+            details = re.fullmatch(r'([A-Z][a-z]+ \d{1,2}, \d{4})\s*\|\s*(.+)', lines[0])
+            if not details:
+                continue
+            name = name_match[0]
+            announced, venue = details.groups()
         day = datetime.strptime(announced, '%B %d, %Y').date().isoformat()
         anchor = block.parent.find('a', href=True)
-        ticket = urlsplit(anchor['href'] if anchor else '')
+        ticket = urlsplit(urljoin(RDC_URL, anchor['href']) if anchor else '')
         yield dict(slug='ar-rdc-' + name.split()[-1], state='ar', category='mma', sport_label='MMA',
                    name=name, date=day, end_date=day, venue=venue, url=RDC_URL,
                    source='Real Deal Championship',
                    ticket_url=ticket.geturl() if ticket.scheme == 'https' and ticket.netloc in
-                   ('eventbrite.com', 'www.eventbrite.com') else '')
+                   ('eventbrite.com', 'www.eventbrite.com', 'realdealchampionship.com') else '')
         return
     raise ValueError('No readable Real Deal Championship event announcement')
