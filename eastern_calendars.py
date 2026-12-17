@@ -1,7 +1,10 @@
 """Readers for public promoter, venue and sanctioner calendars."""
 from datetime import datetime
+from hashlib import sha256
 from io import BytesIO
 import re
+import ssl
+from urllib.error import URLError
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
@@ -47,8 +50,26 @@ def sport_card(state, label, url, title, when, venue, ticket=''):
     return None
 
 
+def missouri_document():
+    try:
+        return fetch_document(MISSOURI_SCHEDULE, 'application/pdf')
+    except URLError as error:
+        if not isinstance(error.reason, ssl.SSLCertVerificationError) or error.reason.verify_code != 20:
+            raise
+    # pr.mo.gov sends only its leaf certificate. Supply DigiCert's published
+    # intermediate for this request and still require a trusted root and hostname.
+    issuer = fetch_document('https://cacerts.digicert.com/DigiCertGlobalG2TLSRSASHA2562020CA1-1.crt',
+                            'application/pkix-cert, application/octet-stream')
+    if sha256(issuer).hexdigest() != 'c8025f9fc65fdfc95b3ca8cc7867b9a587b5277973957917463fc813d0b625a9':
+        raise ValueError('Unexpected Missouri calendar issuer')
+    context = ssl.create_default_context()
+    context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+    context.load_verify_locations(cadata=issuer)
+    return fetch_document(MISSOURI_SCHEDULE, 'application/pdf', context=context)
+
+
 def missouri_cards():
-    data = fetch_document(MISSOURI_SCHEDULE, 'application/pdf')
+    data = missouri_document()
     if not data.startswith(b'%PDF-'):
         raise ValueError('Missing Missouri commission PDF')
     try:

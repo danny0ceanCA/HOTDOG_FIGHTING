@@ -12,10 +12,12 @@ from mma_gap_sources import as_card, day_from_text, link, text
 from regional_calendar_readers import UNCONFIRMED
 
 
+MAX_DETAILS = 12
 URLS = {
     'Tuff-N-Uff': 'https://tuffnuff.com/events/',
     'Full Contact Fighting Federation': 'https://www.cagedpromotions.com/upcoming-events',
     'Spokane Tribe Resort & Casino': 'https://spokanetribecasino.com/upcoming-events/',
+    'Elevate Fighting Championship': 'https://elevatefcmma.simpletix.com/',
 }
 
 
@@ -31,6 +33,12 @@ def detail_html(url, host):
     if final != url:
         raise ValueError('Unexpected calendar redirect')
     return html
+
+
+def confirmed_card(state, label, url, name, when, venue, ticket=''):
+    card = as_card(state, label, url, name, when, venue, ticket)
+    if card:
+        yield card
 
 
 def central_california(state, label, url, html):
@@ -56,9 +64,7 @@ def central_california(state, label, url, html):
         if not re.fullmatch(r'https://www\.eventbrite\.com/e/559-fights-[\w-]+', ticket):
             ticket = ''
         venue = f"{fields['venue']}, {fields['location']}"
-        card = as_card(state, label, url, fields['name'], fields['date'], venue, ticket)
-        if card:
-            yield card
+        yield from confirmed_card(state, label, url, fields['name'], fields['date'], venue, ticket)
     if not found:
         raise ValueError('Missing 559 Fights event records')
 
@@ -75,7 +81,7 @@ def tuff_n_uff(state, label, url, html):
         city = text(row, '.tnu-event-card-meta span')
         detail = link(row, 'a[href*="/event/"]', url)
         if (venue and city.endswith(', NV') and re.fullmatch(r'https://tuffnuff\.com/event/[\w-]+/?', detail)):
-            yield as_card(state, label, detail, name, when, f'{venue}, {city}')
+            yield from confirmed_card(state, label, detail, name, when, f'{venue}, {city}')
 
 
 def fcff(state, label, url, html):
@@ -86,10 +92,8 @@ def fcff(state, label, url, html):
         if not match or not day_from_text(match[2]):
             continue
         found = True
-        card = as_card(state, label, url, 'Rumble at the Roseland ' + match[1], match[2],
-                       'Roseland Theater, Portland, OR')
-        if card:
-            yield card
+        yield from confirmed_card(state, label, url, 'Rumble at the Roseland ' + match[1], match[2],
+                                  'Roseland Theater, Portland, OR')
     if not found:
         raise ValueError('Missing FCFF schedule')
 
@@ -97,6 +101,7 @@ def fcff(state, label, url, html):
 def roseland(state, label, url, html):
     # The list omits the year. Require the matching venue event's complete
     # local date and address, including on calendars that span New Year's.
+    seen = set()
     for row in schedule(html, '.rhpSingleEvent'):
         name = text(row, '.rhp-event__title--list')
         title = re.fullmatch(r'Rumble at the Roseland #?(\d+)', name, re.I)
@@ -106,6 +111,11 @@ def roseland(state, label, url, html):
         expected = f'https://roselandpdx.com/event/rumble-at-the-roseland-{title[1]}/roseland-theater/portland-oregon/'
         if detail != expected:
             raise ValueError('Unknown Roseland event link')
+        if detail in seen:
+            continue
+        if len(seen) >= MAX_DETAILS:
+            break
+        seen.add(detail)
         page = detail_html(detail, 'roselandpdx.com')
         for script in schedule(page, 'script[type="application/ld+json"]'):
             event = json.loads(script.get_text())
@@ -119,8 +129,8 @@ def roseland(state, label, url, html):
             if re.search('cancell?ed|postponed', str(event.get('eventStatus')), re.I):
                 break
             day = datetime.fromisoformat(str(event.get('startDate'))).strftime('%B %d, %Y')
-            yield as_card(state, label, detail, 'Rumble at the Roseland ' + title[1], day,
-                          'Roseland Theater, Portland, OR')
+            yield from confirmed_card(state, label, detail, 'Rumble at the Roseland ' + title[1], day,
+                                      'Roseland Theater, Portland, OR')
             break
         else:
             raise ValueError('Missing matching Roseland detail')
@@ -137,7 +147,8 @@ def spokane(state, label, url, html):
             continue
         found = True
         if re.search(r'\bMMA\b', name, re.I) and not UNCONFIRMED.search(row.get_text(' ', strip=True)):
-            yield as_card(state, label, detail, name, when, 'Spokane Live, Spokane Tribe Resort & Casino, Airway Heights, WA')
+            yield from confirmed_card(state, label, detail, name, when,
+                                      'Spokane Live, Spokane Tribe Resort & Casino, Airway Heights, WA')
     if not found:
         raise ValueError('Missing Spokane Live listings')
 
@@ -155,14 +166,14 @@ def front_street(state, label, url, html):
             continue
         found = True
         if not UNCONFIRMED.search(value):
-            yield as_card(state, label, detail, name, value, 'Idaho Central Arena, Boise, ID')
+            yield from confirmed_card(state, label, detail, name, value, 'Idaho Central Arena, Boise, ID')
     if not found:
         raise ValueError('Missing Front Street Fights listings')
 
 
 def king_of_the_cage(state, label, url, html):
     links = schedule(html, 'a[href^="https://www.cdacasino.com/event/king-of-the-cage-"]')
-    for detail in dict.fromkeys(item['href'] for item in links):
+    for detail in list(dict.fromkeys(item['href'] for item in links))[:MAX_DETAILS]:
         if not re.fullmatch(r'https://www\.cdacasino\.com/event/king-of-the-cage-[\w-]+/?', detail):
             continue
         page = BeautifulSoup(detail_html(detail, 'www.cdacasino.com'), 'html.parser')
@@ -173,7 +184,7 @@ def king_of_the_cage(state, label, url, html):
                 or text(page, '.tribe-region') != 'ID' or text(page, '.tribe-locality') != 'Worley'):
             raise ValueError('Unverified King of the Cage venue listing')
         if not UNCONFIRMED.search(f'{name} {when} {venue}'):
-            yield as_card(state, label, detail, 'King of the Cage', when, f'{venue}, Worley, ID')
+            yield from confirmed_card(state, label, detail, 'King of the Cage', when, f'{venue}, Worley, ID')
 
 
 def peak(state, label, url, html):
@@ -189,10 +200,41 @@ def peak(state, label, url, html):
             continue
         found = True
         if venue.upper().endswith(', TX') and not UNCONFIRMED.search(row.get_text(' ', strip=True)):
-            yield as_card(state, label, detail, 'Peak Fighting Championship ' + name[1], when,
-                          venue.replace(' | ', ', '))
+            yield from confirmed_card(state, label, detail, 'Peak Fighting Championship ' + name[1], when,
+                                      venue.replace(' | ', ', '))
     if not found:
         raise ValueError('Missing Peak Fighting schedule')
+
+
+def elevate(state, label, url, html):
+    # SimpleTix keeps archived shows in the Upcoming Events list.
+    events = {}
+    for row in schedule(html, '#showlist .list-box a.links[href]'):
+        if text(row, '.red-label').casefold() == 'event is over' or UNCONFIRMED.search(row.get_text(' ', strip=True)):
+            continue
+        name = text(row, 'h4')
+        if not re.search(r'\bMMA\b', name, re.I):
+            continue
+        detail = row['href']
+        if not re.fullmatch(r'https://www\.simpletix\.com/e/elevate-[\w-]+-tickets-\d+', detail):
+            raise ValueError('Unrecognized Elevate ticket link')
+        date_field = text(row, '.event_date_time').partition(' ')[0]
+        day = datetime.strptime(date_field, '%m/%d/%Y').strftime('%B %d, %Y')
+        events[detail] = (name, day)
+        if len(events) == MAX_DETAILS:
+            break
+    for detail, (name, day) in events.items():
+        page = BeautifulSoup(detail_html(detail, 'www.simpletix.com'), 'html.parser')
+        if text(page, 'h1.st_event_title') != name:
+            raise ValueError('Mismatched Elevate event title')
+        if re.search(r'\b(?:this event is now over|event (?:is )?(?:cancell?ed|postponed))\b',
+                     page.get_text(' ', strip=True), re.I):
+            continue
+        venue = text(page, '.st_event_basic_info .st_location p')
+        address = text(page, '.st_event_basic_info .st_location')
+        location = re.search(r',\s*(?:Texas|TX)\s+\d{5}\b', address, re.I)
+        if venue and location:
+            yield from confirmed_card(state, label, detail, name, day, address, detail)
 
 
 def texas(state, label, url, html):
@@ -237,5 +279,6 @@ READERS = {
     'Front Street Fights': front_street,
     'King of the Cage': king_of_the_cage,
     'Peak Fighting Championship': peak,
+    'Elevate Fighting Championship': elevate,
     'Texas Department of Licensing and Regulation events': texas,
 }

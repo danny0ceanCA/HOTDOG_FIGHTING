@@ -35,9 +35,10 @@ def official_url(value, kind):
     return 'https://www.ufc.com' + parsed.path.rstrip('/')
 
 
-def fetch_document(url, accept):
+def fetch_document(url, accept, *, context=None):
     # System trust can obtain intermediates missing from the site's certificate chain.
-    context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    if context is None:
+        context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     request = Request(url, headers={'User-Agent': 'HotdogFighting/1.0 (public event reader)',
                                    'Accept': accept})
     deadline = time.monotonic() + 20

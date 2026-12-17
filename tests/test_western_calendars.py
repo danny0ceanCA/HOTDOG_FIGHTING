@@ -13,6 +13,26 @@ def read(label, html):
 
 
 class WesternCalendarTests(TestCase):
+    def test_elevate_requires_live_valid_texas_details_with_bounded_requests(self):
+        row = '''<div class="list-box">
+                 <a class="links" href="https://www.simpletix.com/e/elevate-mma-tickets-123">
+                 <h4>Elevate MMA</h4><li class="event_date_time">2/12/2027 5:00 PM</li></a></div>'''
+        archive = row.replace('<h4>', '<div class="red-label">Event is Over</div><h4>')
+        detail = '''<h1 class="st_event_title">Elevate MMA</h1>
+                    <ul class="st_event_basic_info"><li class="st_location"><p>ULH Event Center</p>
+                    <span>Houston, </span><span>Texas </span><span>77060</span></li></ul>'''
+        label = 'Elevate Fighting Championship'
+        with patch('western_calendars.detail_html', return_value=detail) as fetch:
+            self.assertEqual(read(label, f'<div id="showlist">{archive}</div>'), [])
+            fetch.assert_not_called()
+            entries = ''.join(row.replace('123', str(number)) for number in range(15))
+            cards = read(label, f'<div id="showlist">{entries}</div>')
+            self.assertEqual(fetch.call_count, 12)
+            self.assertEqual(cards[0]['date'], '2027-02-12')
+            self.assertIn('Houston', cards[0]['venue'])
+        with patch('western_calendars.detail_html', return_value=detail.replace('Texas', 'Florida')):
+            self.assertEqual(read(label, f'<div id="showlist">{row}</div>'), [])
+
     def test_missing_calendar_is_reported(self):
         for label in READERS:
             with self.subTest(label=label), self.assertRaises(ValueError):

@@ -1,10 +1,26 @@
+import ssl
 from unittest import TestCase
 from unittest.mock import patch
+from urllib.error import URLError
 
-from eastern_calendars import READERS, URLS, missouri_rows
+from eastern_calendars import READERS, URLS, missouri_document, missouri_rows
 
 
 class EasternCalendarTests(TestCase):
+    @patch('eastern_calendars.fetch_document')
+    def test_missouri_rejects_unknown_issuer_and_does_not_retry_wrong_hostname(self, fetch):
+        error = ssl.SSLCertVerificationError()
+        error.verify_code = 20
+        fetch.side_effect = [URLError(error), b'unexpected certificate']
+        with self.assertRaisesRegex(ValueError, 'issuer'):
+            missouri_document()
+        self.assertEqual(fetch.call_count, 2)
+        error.verify_code = 62
+        fetch.side_effect = URLError(error)
+        with self.assertRaises(URLError):
+            missouri_document()
+        self.assertEqual(fetch.call_count, 3)
+
     def test_missouri_reads_sports_under_their_own_date_and_skips_wrestling(self):
         page = '''January 23, 2027
         Saturday
