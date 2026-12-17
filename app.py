@@ -9,7 +9,7 @@ from pathlib import Path
 from secrets import token_urlsafe
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from flask import Flask, abort, g, render_template, request, url_for
+from flask import Flask, abort, g, redirect, render_template, request, url_for
 from werkzeug.exceptions import HTTPException
 
 from news import aggregate_news, init_db
@@ -22,6 +22,7 @@ from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from regional_map import STATE_SHAPES, state_edition, state_highlights
 from regional_spotlight import Spotlight
 from regional_editorial import public_articles, publication_time, published_catalog
+from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from nationwide_store import NationwideStore, STATES
 from fight_sheet import register_fight_sheet
 from friday_editions import refresh_weekend_edition
@@ -158,7 +159,8 @@ def create_app(db_file=None, discussion_database_url=None):
                 if 'local_regional_cards' in app.extensions:
                     cards = app.extensions['local_regional_cards'].calendar(name, cards)
                 state_cards[name] = cards
-        return state_cards
+        return {name: [card for card in cards if card['slug'] not in REGIONAL_EVENT_ALIASES]
+                for name, cards in state_cards.items()}
 
     @app.get('/amateur')
     @app.get('/amateur/<sport>')
@@ -251,6 +253,10 @@ def create_app(db_file=None, discussion_database_url=None):
     @app.get('/regional/events/<slug>/stories/<story_slug>')
     @app.post('/regional/events/<slug>/stories/<story_slug>/comments', endpoint='submit_story_comment')
     def amateur_story(slug, story_slug):
+        if request.method in ('GET', 'HEAD') and (canonical := REGIONAL_EVENT_ALIASES.get(slug)):
+            if story_slug not in public_articles(canonical):
+                abort(404)
+            return redirect(url_for('amateur_story', slug=canonical, story_slug=story_slug), code=301)
         event = regional_event(app.config['DB_FILE'], slug)
         if event is None or story_slug not in event['articles']:
             abort(404)

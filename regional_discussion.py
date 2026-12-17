@@ -11,7 +11,8 @@ from itsdangerous import BadData, SignatureExpired, URLSafeTimedSerializer
 from psycopg import Error as PostgresError
 
 from amateur_coverage import event_bout_lineup
-from amateur_events import PACIFIC, REGIONAL_EVENT_ALIASES, cached_amateur_lineup, regional_event
+from amateur_events import PACIFIC, cached_amateur_lineup, regional_event
+from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_corners import lineup_corners
 from regional_discussion_store import DiscussionStore
 from regional_editorial import publication_time

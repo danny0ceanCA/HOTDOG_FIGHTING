@@ -15,6 +15,7 @@ from flask import current_app, g, has_app_context
 
 from amateur_coverage import COVERAGE, COVERAGE_BY_CARD_URL, research_promoter_bouts
 from nevada_calendar import nsac_feed, parse_nsac_calendar
+from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_sources import REGIONAL_SOURCES, REGIONAL_STATES
 from regional_editorial import public_articles
 from ufc_events import fetch_html
@@ -28,9 +29,6 @@ NV_BOXING_URL = BOXING_URL.replace('evt_State=CA', 'evt_State=NV')
 NEVADA_CALENDAR_KEYS = ('nv-usab', 'nv-nsac-professional', 'nv-nsac-amateur')
 PACIFIC = ZoneInfo('America/Los_Angeles')
 RECENT_PAST_DAYS = 45
-REGIONAL_EVENT_ALIASES = {
-    'registry-399dcc25-39ab-44ee-baba-4e1d02354e5e': 'mma-559-fights-130-mun6f9ok',
-}
 
 
 def card_slug(sport, url):
@@ -407,7 +405,8 @@ def brief_submission_cards(db_file, *, include_unconfirmed=False):
                 bouts = confirmed_bouts(lineup or [])
                 cards[slug] = dict(title=card['name'], date=card['date'],
                                    sport=card.get('sport_label', AMATEUR_SPORTS[sport]), bouts=bouts)
-    return dict(sorted(cards.items(), key=lambda row: (row[1]['date'], row[1]['title']), reverse=True))
+    return dict(sorted(((slug, card) for slug, card in cards.items() if slug not in REGIONAL_EVENT_ALIASES),
+                       key=lambda row: (row[1]['date'], row[1]['title']), reverse=True))
 
 
 def fetch_camo_lineup(event):

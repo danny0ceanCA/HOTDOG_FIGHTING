@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from flask import abort, current_app, flash, g, has_app_context, redirect, render_template, request, url_for
 
 from amateur_coverage import ARTICLES_BY_EVENT
+from regional_event_aliases import ALIASES_BY_EVENT, REGIONAL_EVENT_ALIASES
 
 
 STORY_TYPES = ('Card preview', 'Report', 'Feature', 'Q&A', 'Results')
@@ -137,20 +138,29 @@ def seeded_catalog():
 
 def published_catalog():
     store = current_app.extensions.get('local_articles') if has_app_context() else None
+    catalog = store.public() if store else seeded_catalog()
     if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
-        catalog = store.public() if store else seeded_catalog()
-        g.regional_articles = {slug: dict(stories) for slug, stories in catalog.items()}
         all_articles = g.nationwide_articles if 'nationwide_articles' in g else nationwide.articles()
         for slug, stories in all_articles.items():
-            g.regional_articles.setdefault(slug, {}).update(stories)
-        return g.regional_articles
-    if store is None:
-        return seeded_catalog()
-    g.regional_articles = store.public()
-    return g.regional_articles
+            catalog.setdefault(slug, {}).update(stories)
+    if has_app_context():
+        g.regional_articles = catalog
+    primary_catalog = {slug: stories for slug, stories in catalog.items() if slug not in REGIONAL_EVENT_ALIASES}
+    for canonical, aliases in ALIASES_BY_EVENT.items():
+        inherited = {key: story for alias in aliases for key, story in catalog.get(alias, {}).items()}
+        if inherited:
+            # Keep the primary page's version when both feeds published the same story key.
+            primary_catalog[canonical] = {**inherited, **catalog.get(canonical, {})}
+    return primary_catalog
 
 
 def public_articles(slug):
+    aliases = ALIASES_BY_EVENT.get(slug, ())
+    inherited = {key: story for alias in aliases for key, story in _public_articles(alias).items()}
+    return {**inherited, **_public_articles(slug)}
+
+
+def _public_articles(slug):
     store = current_app.extensions.get('local_articles') if has_app_context() else None
     if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
         if 'regional_articles' not in g:

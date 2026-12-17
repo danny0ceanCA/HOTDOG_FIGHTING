@@ -103,18 +103,21 @@ class AmateurCalendarTests(unittest.TestCase):
                 rows = boxing.select(f'[data-regional-section="{section}"] .regional-card h3')
                 self.assertEqual([row.get_text(strip=True) for row in rows], expected)
 
-    def test_559_fights_registry_duplicate_redirects_and_is_hidden_from_the_calendar(self):
+    def test_559_fights_duplicate_consolidates_event_and_articles(self):
         canonical = 'mma-559-fights-130-mun6f9ok'
         duplicate = 'registry-399dcc25-39ab-44ee-baba-4e1d02354e5e'
         card = dict(name='559 Fights 130', date='2027-01-08', state='ca',
                     venue='Visalia Convention Center', source='CAMO',
                     url='https://camomma.org/events/559-fights-130-mun6f9ok')
         cards = {canonical: ('mma', card), duplicate: ('mma', dict(card, source='Combat Registry'))}
+        story = dict(title='Registry-only article', type='Feature', summary='An existing story.',
+                     body='Published on the registry listing.', published_on='2026-12-15')
+        shared_articles = {duplicate: {'registry-story': story}}
         with tempfile.TemporaryDirectory() as directory:
             app = create_app(Path(directory) / 'test.db')
             app.extensions['nationwide'] = Mock(
                 cards=Mock(return_value=cards), card=Mock(side_effect=cards.get),
-                articles=Mock(return_value={}), lineups=Mock(return_value={}), lineup=Mock(return_value=None),
+                articles=Mock(return_value=shared_articles), lineups=Mock(return_value={}), lineup=Mock(return_value=None),
             )
             client = app.test_client()
             with patch('app.datetime') as clock:
@@ -123,10 +126,18 @@ class AmateurCalendarTests(unittest.TestCase):
             links = [link['href'] for link in calendar.select('.regional-card h3 a')]
             self.assertEqual(links.count(f'/regional/events/{canonical}'), 1)
             self.assertNotIn(f'/regional/events/{duplicate}', links)
+            old_article = f'/regional/events/{duplicate}/stories/registry-story'
+            article = f'/regional/events/{canonical}/stories/registry-story'
+            article_links = [link['href'] for link in calendar.select('.story-title')]
+            self.assertEqual(article_links.count(article), 1)
+            self.assertNotIn(old_article, article_links)
             response = client.get(f'/regional/events/{duplicate}')
             self.assertEqual(response.status_code, 301)
             self.assertEqual(response.location, f'/regional/events/{canonical}')
-            self.assertEqual(client.get(response.location).status_code, 200)
+            self.assertIn(article.encode(), client.get(response.location).data)
+            response = client.get(old_article)
+            self.assertEqual((response.status_code, response.location), (301, article))
+            self.assertIn(b'Registry-only article', client.get(article).data)
 
     def test_shared_event_and_story_pick_up_an_official_venue_change(self):
         with tempfile.TemporaryDirectory() as directory:
