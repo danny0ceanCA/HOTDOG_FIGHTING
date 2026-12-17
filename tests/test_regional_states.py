@@ -13,6 +13,7 @@ from amateur_events import (
 )
 from amateur_coverage import ARTICLES_BY_EVENT
 from app import create_app
+from regional_map import event_location
 from regional_sources import REGIONAL_STATES
 
 
@@ -101,6 +102,41 @@ class RegionalStateTests(TestCase):
                                  ['mma', 'boxing'])
                 self.assertEqual(page.select_one('[data-filter][aria-pressed="true"]')['data-filter'], sport)
                 self.assertEqual(page.main['data-sport'], sport)
+
+    def test_state_map_uses_upcoming_calendar_locations(self):
+        calendars = {
+            'mma': [dict(name='Burbank card', date='2026-12-19', venue='Burbank Marriott · Burbank, CA',
+                         url='https://example.org/events/burbank', source='Test calendar'),
+                    dict(name='Past card', date='2026-12-15', venue='Los Angeles, CA',
+                         url='https://example.org/events/past', source='Test calendar'),
+                    dict(name='Ongoing card', date='2026-12-15', end_date='2026-12-17',
+                         venue='San Jose, CA', url='https://example.org/events/ongoing',
+                         source='Test calendar')],
+            'boxing': [dict(name='Carson card', date='2026-12-20', venue='Carson, CA',
+                            url='https://example.org/events?EventID=4567', source='Test calendar')],
+        }
+        with patch('app.datetime') as clock, patch('app.cached_amateur_events', return_value=calendars):
+            clock.now.return_value = datetime(2026, 12, 16)
+            page = BeautifulSoup(self.client.get('/regional/states/ca').data, 'html.parser')
+        edition = json.loads(page.select_one('#regional-state-data').string)
+        events = {event['title']: event for event in edition['events']}
+        self.assertEqual(edition['mapFrom'], '2026-12-16')
+        burbank = events['Burbank card']
+        self.assertEqual((burbank['sport'], burbank['city'], burbank['day']), ('mma', 'Burbank', '2026-12-19'))
+        self.assertAlmostEqual(burbank['x'], 146.6, places=0)
+        self.assertAlmostEqual(burbank['y'], 351.8, places=0)
+        self.assertEqual(events['Carson card']['city'], 'Carson')
+        self.assertNotIn('Past card', events)
+        self.assertNotIn('x', events['Ongoing card'])
+        self.assertTrue(any(story['eventPath'] == '/regional/events/battle-at-the-hive-5'
+                            for story in edition['stories']))
+
+    def test_map_city_matching_uses_the_event_state(self):
+        self.assertEqual(event_location('id', 'Idaho', 'Idaho Central Arena, Boise, ID')[0], 'Boise')
+        self.assertEqual(event_location('fl', 'Florida', 'Miami, FL (venue TBA)')[0], 'Miami')
+        self.assertEqual(event_location('ca', 'California', 'Fresno Fair Grounds · 1121 S. Chance Ave, CA')[0], 'Fresno')
+        self.assertIsNone(event_location('il', 'Illinois', 'The Arena, Springfield, MO'))
+        self.assertIsNone(event_location('ca', 'California', 'Venue to be announced'))
 
     def test_undated_boxing_listing_does_not_discard_other_events(self):
         html = '''<div class="card-body">

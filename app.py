@@ -239,7 +239,7 @@ def create_app(db_file=None, discussion_database_url=None):
                 category, title, venue = events[slug]
                 calendars[category]['coverage'].append(dict(story, event_title=title, venue=venue))
         if state_page:
-            edition = state_edition(state, state_names[state], calendars)
+            edition = state_edition(state, state_names[state], calendars, today)
             shape = next(shape for shape in STATE_SHAPES if shape['code'] == state)
             return render_template('regional_state.html', regional_state=state, sport=sport,
                                    state_name=state_names[state], shape=shape, edition=edition)

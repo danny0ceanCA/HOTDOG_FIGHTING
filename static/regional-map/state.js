@@ -6,6 +6,15 @@
   const art = get('stateShape');
   const phone = matchMedia('(max-width:519px)');
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
+  const mapDateFormat = new Intl.DateTimeFormat('en-CA', {
+    timeZone:'America/Los_Angeles', year:'numeric', month:'2-digit', day:'2-digit',
+  });
+  function todayOnMap() {
+    const parts=Object.fromEntries(mapDateFormat.formatToParts(new Date()).map(
+      ({type,value})=>[type,value],
+    ));
+    return [parts.year,parts.month,parts.day].join('-');
+  }
   const pinSymbol = '<svg viewBox="0 0 16 20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 0C3.7 0 .5 3.2.5 7.4c0 5 7.5 12.6 7.5 12.6s7.5-7.6 7.5-12.6C15.5 3.2 12.3 0 8 0Zm0 4a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 1 0 8 4Z"/></svg>';
   const arrow = '<svg viewBox="0 0 24 16" aria-hidden="true"><path stroke="currentColor" stroke-width="2.1" fill="none" d="M1 8h21m-7-6 7 6-7 6"/></svg>';
   let filter = region.dataset.sport, visible = [], selected = 0;
@@ -14,6 +23,11 @@
     link.href=story.onCard;
     if (story.event) link.title='View this story on '+story.event;
     link.dataset.regionalAction=story.eventPath ? 'open_event' : 'open_article';
+    return link;
+  }
+  function eventLink(link, event) {
+    link.href = event.link;
+    link.dataset.regionalAction = 'open_event';
     return link;
   }
   function linkPin(index) {
@@ -31,29 +45,22 @@
     node.addEventListener('focusin',()=>linkPin(index));
     node.addEventListener('focusout',()=>linkPin(-1));
   }
-  function ticket(story,index) {
+  function ticket(event,index) {
     const card=document.createElement('div');
     card.className='ticket';
-    card.dataset.sport=story.sport.toLowerCase();
+    card.dataset.sport=event.sport;
     card.innerHTML='<span class="ticket-top"><span class="station">'+pinSymbol+
       '<span></span></span><span class="sport"></span></span><a class="headline"></a>'+
-      '<span class="ticket-bottom"><time></time><a class="to-event"><span></span>'+arrow+'</a></span>';
-    card.querySelector('.station span').textContent=story.city || edition.name;
-    if (!story.city) card.querySelector('.station svg').remove();
-    card.querySelector('.sport').textContent=story.sport;
-    card.querySelector('time').textContent=story.date;
-    const headline=onCard(card.querySelector('.headline'),story);
-    headline.textContent=story.title;
-    headline.classList.toggle('long',story.title.length>62);
-    const event=card.querySelector('.to-event');
-    if (story.eventPath) {
-      event.href=story.eventPath;
-      event.title='Open event page · '+story.event;
-      event.setAttribute('aria-label',event.title);
-      event.querySelector('span').textContent=story.event;
-    } else {
-      event.remove();
-    }
+      '<span class="ticket-bottom"><time></time><span class="ticket-bouts"></span>'+arrow+'</span>';
+    card.querySelector('.station span').textContent=event.city;
+    card.querySelector('.sport').textContent=sportName(event.sport);
+    const date=card.querySelector('time');
+    date.dateTime=event.day;
+    date.textContent=dayLabel(event);
+    const headline=eventLink(card.querySelector('.headline'),event);
+    headline.textContent=event.title;
+    headline.classList.toggle('long',event.title.length>62);
+    card.querySelector('.ticket-bouts').textContent=event.bouts;
     attach(card,index);
     return card;
   }
@@ -91,47 +98,46 @@
     get('press').setAttribute('patternTransform','scale('+(1/transform.a)+')');
     const center=get('stateCenter').getBoundingClientRect();
     const groups=[], cityLabels=new Map();
-    visible.forEach((story,index)=>{
-      if (!Number.isFinite(story.x) || !Number.isFinite(story.y)) return;
-      const pt=new DOMPoint(story.x,story.y).matrixTransform(transform);
+    visible.forEach((event,index)=>{
+      const pt=new DOMPoint(event.x,event.y).matrixTransform(transform);
       const x=pt.x-frame.left, y=pt.y-frame.top;
       // Keep neighboring pins selectable even on narrow screens.
       let group=groups.find(pt=>Math.hypot(pt.x-x,pt.y-y)<(phone.matches?22:pt.ids.length>1?21:14));
       if(!group){group={x,y,ids:[]};groups.push(group)}
       group.ids.push(index);
       if(phone.matches){
-        if(!cityLabels.has(story.city)) cityLabels.set(story.city,{side:story.side,ids:[],group});
-        cityLabels.get(story.city).ids.push(index);
+        if(!cityLabels.has(event.city)) cityLabels.set(event.city,{side:event.side,ids:[],group});
+        cityLabels.get(event.city).ids.push(index);
       }else{
         const anchor=scene.querySelector('.ticket[data-link="'+index+'"]');
         const edge=anchor.getBoundingClientRect();
         const landing=Math.min(edge.bottom-frame.top-15,Math.max(edge.top-frame.top+edge.height*.5,center.top-frame.top+12));
-        makeWire(index,group.x,group.y,(story.side==='left'?edge.right:edge.left)-frame.left,landing);
+        makeWire(index,group.x,group.y,(event.side==='left'?edge.right:edge.left)-frame.left,landing);
       }
     });
     for(const [city,item] of cityLabels){
       const {side,ids,group}=item;
-      const column=[...cityLabels.values()].filter(p=>p.side===side);
+      const column=[...cityLabels.values()].filter(p=>p.side===side).sort((a,b)=>a.group.y-b.group.y);
       const label=textNode('button',city,'pin-label '+side);
       let part=(column.indexOf(item)+.5)/column.length;
       if(column.length===1 && center.width<=220) part=side==='left' ? .28 : .72;
       const y=center.top-frame.top+center.height*part;
       label.style.top=y+'px';
-      label.onclick=()=>ids.length>1?openCluster(ids):selectPhoneStory(ids[0]);
+      label.onclick=()=>ids.length>1?openCluster(ids):selectPhoneEvent(ids[0]);
       label.dataset.link=ids.join(',');
       layer.append(label);
       const edge=label.getBoundingClientRect();
       makeWire(ids.join(','),group.x,group.y,(side==='left'?edge.right:edge.left)-frame.left,y);
     }
     for(const {x,y,ids} of groups){
-      const multi=ids.length>1, story=visible[ids[0]];
+      const multi=ids.length>1, event=visible[ids[0]];
       const dot=textNode(multi||phone.matches?'button':'a',multi?ids.length:'','dot'+(multi?' bundle':''));
       dot.style.left=x+'px';dot.style.top=y+'px';
       const cities=[...new Set(ids.map(index=>visible[index].city))].join(', ');
-      dot.setAttribute('aria-label',multi ? ids.length+' stories · '+cities : story.city+' · '+story.title);
+      dot.setAttribute('aria-label',multi ? ids.length+' events · '+cities : event.city+' · '+event.title);
       if(multi)dot.onclick=()=>openCluster(ids);
-      else if(phone.matches)dot.onclick=()=>selectPhoneStory(ids[0]);
-      else onCard(dot,story);
+      else if(phone.matches)dot.onclick=()=>selectPhoneEvent(ids[0]);
+      else eventLink(dot,event);
       if(phone.matches)dot.tabIndex=-1;
       attach(dot,ids.join(','));
       layer.append(dot);
@@ -175,10 +181,7 @@
     const title = document.createElement('h3');
     const link = textNode('a',entry.title,'row-link');
     if(story)onCard(link,entry);
-    else {
-      link.href=entry.link;
-      link.dataset.regionalAction='open_event';
-    }
+    else eventLink(link,entry);
     const label = dayLabel(entry);
     if(story){
       metadata.append(textNode('b',entry.kind));
@@ -214,7 +217,7 @@
   function renderBlock(type, page=0){
     const block=get(type);
     const query=searchText(block.querySelector('input').value);
-    const items=type==='stories' ? archive : edition.events;
+    const items=type==='stories' ? edition.stories : edition.events;
     const rows=items.filter(entry=>{
       if(entry.sport!==filter) return false;
       if(!query) return true;
@@ -297,51 +300,34 @@
     const top = get('toolbar').getBoundingClientRect().bottom;
     const inLists = get('below').getBoundingClientRect().top < Math.max(top+30,innerHeight*.48);
     const activeList = get('events').getBoundingClientRect().top < Math.max(top+30,innerHeight*.48) ? 'events' : 'stories';
-    showStories(kind);
+    showSport(kind);
     if(inLists) get(activeList).scrollIntoView({block:'start'});
     document.dispatchEvent(new CustomEvent('hotdog:regional-sport', {
       detail: {sport: kind, method: 'click'}
     }));
   }
 
-  // The initial six are editorial picks. Fill later spreads with a mix of cities.
   const spreadSize = 6;
-  let spreads=[], spreadIndex=0, archive=[];
+  let spreads=[], spreadIndex=0;
+  const northToSouth = (a,b) => a.y-b.y || a.x-b.x;
+  let mapDay = todayOnMap();
+  function upcomingMapEvents(){
+    const cutoff=mapDay>edition.mapFrom ? mapDay : edition.mapFrom;
+    return edition.events.filter(event=>event.sport===filter && event.day>=cutoff);
+  }
   function stateSpreads(){
-    archive = edition.stories;
-    const eligible = archive.filter(story => story.sport === filter);
-    const byLink = new Map(eligible.map(story => [story.link, story]));
-    const top = edition.featured.map(path => byLink.get(path)).filter(Boolean);
-    const featured = new Set(top.map(story => story.link));
-    const pool = eligible.filter(story => !featured.has(story.link));
-    const count = Math.ceil((top.length+pool.length)/spreadSize);
-    const pages = Array.from({length:count},(_,i)=>i===0?top:[]);
-    // Spread out later stories from the same cities, keeping the opening picks intact.
-    const firstOpen=pages.findIndex(batch=>batch.length<spreadSize);
-    if(firstOpen>=0){
-      const batch=pages[firstOpen];
-      while (pool.length && batch.length<spreadSize){
-        const choice=pool.findIndex(item=>!batch.some(pick=>pick.city===item.city));
-        if(choice<0)break;
-        batch.push(pool.splice(choice,1)[0]);
-      }
+    const events = upcomingMapEvents().filter(event =>
+      Number.isFinite(event.x) && Number.isFinite(event.y));
+    const pages = [];
+    for(let i=0; i<events.length; i+=spreadSize){
+      const batch = events.slice(i,i+spreadSize);
+      // Keep the phone carousel in date order and distribute pins by latitude.
+      const sides = new Map([...batch].sort(northToSouth).map((event,index)=>[
+        event, index%2?'right':'left',
+      ]));
+      pages.push(batch.map(event=>({...event, side:sides.get(event)})));
     }
-    while(pool.length){
-      for(const batch of pages){
-        if(!pool.length)break;
-        if(batch.length===spreadSize)continue;
-        const choice=pool.findIndex(item=>!batch.some(other=>item.city===other.city));
-        batch.push(pool.splice(Math.max(0,choice),1)[0]);
-      }
-    }
-    return pages.map(batch=>{
-      const allPicked=batch.every(entry=>entry.side);
-      const ordered=allPicked?batch:batch.sort((a,b)=>(a.y??Infinity)-(b.y??Infinity)||(a.x??Infinity)-(b.x??Infinity));
-      return ordered.map((entry,i)=>({
-        ...entry,sport:sportName(entry.sport),date:dayLabel(entry),
-        side:allPicked?entry.side:(i%2?'right':'left')
-      }));
-    });
+    return pages;
   }
   const prevMap=get('mapPrev'), nextMap=get('mapNext');
   prevMap.innerHTML=arrow;
@@ -356,13 +342,13 @@
     const end=single ? first : first+visible.length-1;
     const range=first===end ? first : first+'–'+end;
     get('mapProgress').innerHTML=total?'<b>'+range+'</b> of '+total:'';
-    prevMap.setAttribute('aria-label',single?'Previous story':'Previous map stories');
-    nextMap.innerHTML=(end===total?'Start over':single?'Next story':'More stories')+arrow;
+    prevMap.setAttribute('aria-label',single?'Previous event':'Previous map events');
+    nextMap.innerHTML=(end===total?'Start over':single?'Next event':'More events')+arrow;
   }
   function turnMap(direction){
+    if(refreshMapDate())return;
     if(!spreads.length)return;
     const prior=spreadIndex;
-    // A city-balanced group can be shorter than six, even in the middle.
     const step=selected+direction;
     if(phone.matches && step>=0 && step<visible.length){
       selected=step;
@@ -371,7 +357,7 @@
       selected=phone.matches && direction<0?spreads[spreadIndex].length-1:0;
     }
     visible=spreads[spreadIndex];
-    if(phone.matches && prior===spreadIndex) selectPhoneStory(selected);
+    if(phone.matches && prior===spreadIndex) selectPhoneEvent(selected);
     else renderPins();
     rememberMap(); // arrows and swipes
     if(!reduced.matches){
@@ -390,19 +376,19 @@
     turnMap(e.key==='ArrowRight'?1:-1);
   });
   let touchStart;
-  get('phoneStory').addEventListener('touchstart',e=>{
+  get('phoneEvent').addEventListener('touchstart',e=>{
     touchStart=e.touches.length===1?e.touches[0]:null;
   },{passive:true});
-  get('phoneStory').addEventListener('touchend',e=>{
+  get('phoneEvent').addEventListener('touchend',e=>{
     if(!touchStart || get('mapPager').hidden)return;
     const dx=e.changedTouches[0].clientX-touchStart.clientX;
     const dy=e.changedTouches[0].clientY-touchStart.clientY;
     touchStart=null;
     if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.6) turnMap(dx<0?1:-1);
   },{passive:true});
-  function selectPhoneStory(index){
+  function selectPhoneEvent(index){
     selected=index;
-    for(const item of get('phoneStory').children) item.hidden=Number(item.dataset.link)!==index;
+    for(const item of get('phoneEvent').children) item.hidden=Number(item.dataset.link)!==index;
     linkPin(index);
     updateMapNav();
   }
@@ -413,21 +399,21 @@
   });
   function openCluster(indices){
     const cities=[...new Set(indices.map(index=>visible[index].city))];
-    get('cityTitle').textContent=cities.length===1 ? cities[0]+' stories' : 'Nearby stories';
+    get('cityTitle').textContent=cities.length===1 ? 'Events in '+cities[0] : 'Nearby events';
     get('cityList').replaceChildren(...indices.map(index=>{
       const entry=visible[index];
       const item=textNode('li','','story-item');
       const head=document.createElement('h3');
-      const link=onCard(textNode('a',entry.title,'row-link'),entry);
+      const link=eventLink(textNode('a',entry.title,'row-link'),entry);
       link.addEventListener('click',event=>{
         if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-        if(phone.matches)selectPhoneStory(index);
+        if(phone.matches)selectPhoneEvent(index);
         cityReader.close();
       });
       head.append(link);
       const body=document.createElement('div');
       const meta=textNode('div','','story-meta');
-      meta.append(textNode('b',entry.city),textNode('span',entry.sport,'discipline '+entry.sport.toLowerCase()),textNode('time',entry.date));
+      meta.append(textNode('b',entry.city),textNode('span',sportName(entry.sport),'discipline '+entry.sport),textNode('time',dayLabel(entry)));
       body.append(meta,head);
       item.append(body);
       item.insertAdjacentHTML('beforeend',arrow);
@@ -437,7 +423,8 @@
     cityReader.scrollTop=0;
   }
 
-  function showStories(kind){
+  function showSport(kind){
+    mapDay=todayOnMap();
     filter=kind;
     selected=0;
     spreadIndex=0;
@@ -446,22 +433,31 @@
     for(const button of document.querySelectorAll('[data-filter]')){
       button.setAttribute('aria-pressed',String(filter===button.dataset.filter));
     }
-    scene.classList.toggle('no-pins',visible.length===0);
+    const mapped=visible.length>0;
+    scene.classList.toggle('no-pins',!mapped);
+    get('mapEmpty').hidden=mapped;
+    if(!mapped){
+      get('mapEmpty').textContent=upcomingMapEvents().length
+        ? 'See Upcoming Events below for cards without a mapped city.'
+        : 'No upcoming '+sportName(filter)+' events listed in '+edition.name+'.';
+    }
     for(const type of blocks) renderBlock(type);
     renderPins();
   }
   function renderPins(reveal=true) {
     get('routes').replaceChildren();
     get('points').replaceChildren();
-    get('leftStories').replaceChildren();
-    get('rightStories').replaceChildren();
-    get('phoneStory').replaceChildren();
-    visible.forEach((story,index)=>{
-      const column=phone.matches ? 'phoneStory' : story.side+'Stories';
-      const item=ticket(story,index);
+    get('leftEvents').replaceChildren();
+    get('rightEvents').replaceChildren();
+    get('phoneEvent').replaceChildren();
+    const tickets=visible.map((event,index)=>({event,index}));
+    if(!phone.matches)tickets.sort((a,b)=>northToSouth(a.event,b.event));
+    for(const {event,index} of tickets){
+      const column=phone.matches ? 'phoneEvent' : event.side+'Events';
+      const item=ticket(event,index);
       item.hidden=phone.matches && index!==selected;
       get(column).append(item);
-    });
+    }
     updateMapNav();
     layoutPins(reveal);
   }
@@ -481,7 +477,7 @@
       if(card && phone.matches)selected=Number(card.dataset.link);
       renderPins(false);
       if(keep){
-        const next=scene.querySelector('.ticket[data-link="'+selected+'"] '+(active.matches('.to-event')?'.to-event':'.headline'));
+        const next=scene.querySelector('.ticket[data-link="'+selected+'"] .headline');
         next?.focus({preventScroll:true});
       }
     });
@@ -499,14 +495,16 @@
     }
     const url=new URL(location.href);
     url.searchParams.set('sport',filter);
-    const mapView={filter,spreadIndex,selected,lists,top:scrollY};
+    const mapView={mode:'events',filter,spreadIndex,selected,lists,top:scrollY};
     try{history.replaceState({...history.state,mapView},'',url)}catch{}
   }
   function restoreMap(saved){
-    spreadIndex=Math.min(saved.spreadIndex,Math.max(0,spreads.length-1));
-    visible=spreads[spreadIndex]||[];
-    selected=Math.min(saved.selected,Math.max(0,visible.length-1));
-    renderPins();
+    if(saved.mode==='events'){
+      spreadIndex=Math.min(saved.spreadIndex,Math.max(0,spreads.length-1));
+      visible=spreads[spreadIndex]||[];
+      selected=Math.min(saved.selected,Math.max(0,visible.length-1));
+      renderPins();
+    }
     for(const type of blocks){
       const section=get(type), list=saved.lists[type];
       section.querySelector('.search-row').hidden=!list.expanded;
@@ -528,10 +526,19 @@
   });
   const box = get('goldState').getBBox();
   art.setAttribute('viewBox', [box.x, box.y, box.width, box.height].join(' '));
-  showStories(filter);
+  showSport(filter);
   const saved = history.state?.mapView;
   if (saved?.filter === filter) restoreMap(saved);
   window.addEventListener('pagehide', rememberMap);
+  function refreshMapDate(){
+    if(todayOnMap()===mapDay)return false;
+    showSport(filter);
+    return true;
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)refreshMapDate();
+  });
+  window.addEventListener('pageshow',refreshMapDate);
   function animateArrival() {
     let source;
     try {

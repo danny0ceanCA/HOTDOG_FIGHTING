@@ -72,9 +72,15 @@
 #stateShape{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #goldArt{filter:drop-shadow(0 1px 0 #ffefb5) drop-shadow(1px 3px 0 #c18830) drop-shadow(2px 4px 0 #7e491e) drop-shadow(5px 10px 9px #050e1da6);transform-box:fill-box;transform-origin:center}
 .stack{display:flex;flex-direction:column;justify-content:space-evenly;gap:clamp(15px,1.8vw,23px);z-index:2;min-width:0}
-#leftStories{grid-area:1/1}
-#rightStories{grid-area:1/3}
-@media(min-width:520px){.stack:has(.ticket:nth-child(3)){display:grid;grid-template-rows:repeat(3,1fr)}}
+#leftEvents{grid-area:1/1}
+#rightEvents{grid-area:1/3}
+@media(min-width:520px){
+  .stack:has(.ticket:nth-child(3)){
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:repeat(3,1fr);
+  }
+}
 #stateShape{pointer-events:none}
 .ticket{display:flex;flex-direction:column;gap:10px;position:relative;width:100%;color:var(--hf-ink);background:#fff9e9;box-shadow:4px 5px #071827b5;border:0;text-align:left;
  padding:clamp(14px,1.45vw,19px);border-top:4px solid #ffc956;min-height:clamp(147px,13.4vw,178px);transition:background .17s,box-shadow .17s}
@@ -113,7 +119,7 @@
 .dot.hot:before,.dot:hover:before,.dot:focus-visible:before{background:#102b47;box-shadow:0 0 0 2px #ae281e,0 0 0 7px #f85a3450}
 .dot.hot{z-index:1}
 .pin-label{display:none}
-#phoneStory{display:none}
+#phoneEvent{display:none}
 .reader-top{position:sticky;top:0;background:#142e4b;color:white;display:flex;align-items:center;justify-content:space-between;padding:10px 20px;gap:10px;border-bottom:4px solid #ffcb55}
 .reader-top button{font-weight:bold;font-size:14px;color:#ffdf96;background:none;border:0;padding:8px 0}
 @media(max-width:1020px){
@@ -163,11 +169,11 @@
  .pin-label{display:block;position:absolute;max-width:27%;overflow-wrap:anywhere;pointer-events:auto;font:700 clamp(11px,2.6vw,13px) Arial,sans-serif;color:#fff5d6;border:1px solid #bcac79;padding:10px 7px;background:#11283c;transform:translateY(-50%);box-shadow:2px 2px #071725;z-index:1}
  .pin-label.hot{background:#ffcc54;color:#11283c;border-color:#ffe793}
  .pin-label.left{left:4%}.pin-label.right{right:4%}
- #phoneStory{display:grid;gap:10px;position:relative;z-index:4;padding:0 4px}
- #phoneStory .ticket{min-height:100px;padding:12px 14px;gap:8px;scroll-margin-block:12px}
- #phoneStory .headline{font-size:clamp(17px,4.6vw,22px)}
- #phoneStory .station{font-size:12px}
- #phoneStory .ticket-bottom{font-size:12px}
+ #phoneEvent{display:grid;gap:10px;position:relative;z-index:4;padding:0 4px}
+ #phoneEvent .ticket{min-height:100px;padding:12px 14px;gap:8px;scroll-margin-block:12px}
+ #phoneEvent .headline{font-size:clamp(17px,4.6vw,22px)}
+ #phoneEvent .station{font-size:12px}
+ #phoneEvent .ticket-bottom{font-size:12px}
  .dot{width:18px;height:18px}
  .dot:before{width:8px;height:8px;border-width:2px}
  .road{stroke-width:1.4}
@@ -458,9 +464,9 @@
   #mapPager {margin:14px auto 0;gap:15px}
   #mapPager button {min-height:44px}
   #canvas:has(#mapPager:not([hidden])) #stateCenter{margin-bottom:16px}
-  #phoneStory{touch-action:pan-y pinch-zoom}
-  #phoneStory .ticket{min-height:150px;gap:7px}
-  #phoneStory .ticket .headline.long{font-size:clamp(16px,4.3vw,21px)}
+  #phoneEvent{touch-action:pan-y pinch-zoom}
+  #phoneEvent .ticket{min-height:150px;gap:7px}
+  #phoneEvent .ticket .headline.long{font-size:clamp(16px,4.3vw,21px)}
   #mapProgress{font-size:13px}
   .pin-label{padding:9px 5px;max-width:25%;line-height:1.15}
   #stateCenter {width:47%}
@@ -473,7 +479,7 @@
   #mapPager button{padding-inline:9px;font-size:13px}
   #mapPager #mapNext{min-width:111px}
   #mapProgress{font-size:12px}
-  #phoneStory .ticket{min-height:165px}
+  #phoneEvent .ticket{min-height:165px}
 }
 
 
@@ -483,14 +489,10 @@
 .ticket .headline:focus-visible::after {outline:3px solid #ffda6c;outline-offset:3px}
 .ticket a:hover {text-decoration:underline;text-underline-offset:2px}
 .ticket-bottom time, .ticket-bottom svg {flex:none}
-.to-event {
-  position:relative;display:inline-flex;align-items:center;gap:7px;min-width:0;
-  margin:-6px 0 -6px auto;padding-block:6px;font-weight:700;color:#942c22
-}
-.to-event span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.ticket .to-event:focus-visible{outline-offset:1px}
+.ticket-bouts {margin-left:auto;text-align:right;min-width:0}
+.ticket-bottom .ticket-bouts:empty + svg {margin-left:auto}
+#mapEmpty {margin:12px auto 0;text-align:center;font:600 14px/1.4 Arial,sans-serif}
 @media(min-width:520px) and (max-width:770px) {
   .ticket-bottom {gap:4px}
-  .ticket-bottom .to-event{gap:3px}
   .ticket-bottom time{font-size:9px}
 }
