@@ -4,6 +4,7 @@ REGIONAL_EVENT_ALIASES = {
     'registry-399dcc25-39ab-44ee-baba-4e1d02354e5e': 'mma-559-fights-130-mun6f9ok',
     'registry-af077c66-ec78-4459-92ba-0da34e128ab5': 'mma-ssp-mma-l1919',
     'registry-8e05d4c2-5d9c-4c73-bc4c-491da3a89fa2': 'battle-at-the-hive-5',
+    'registry-d8c4681c-136b-496b-9542-3f9d33669228': 'mma-unf-37-mv5sus8m',
     'in-commission-ada71f7604380cfa47': 'registry-466b776f-215c-44e6-856f-7e0b36b45763',
     'registry-6e243394-93da-4103-b4aa-c53e44706cdb': 'registry-563d5c26-3b9d-4d68-9dfa-30414097da6f',
     'registry-bf025afe-c1a7-4c47-9e71-a48ee56c5f20': 'nj-cffc-163',

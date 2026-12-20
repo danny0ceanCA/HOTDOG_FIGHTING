@@ -188,6 +188,21 @@ class RegionalStateTests(TestCase):
                              for event in edition['pastEvents']))
         self.assertEqual(sum(event['link'].endswith('/rescheduled') for event in edition['events']), 1)
 
+    def test_unf_37_archive_uses_the_page_with_the_lineup_and_interviews(self):
+        alias = 'registry-d8c4681c-136b-496b-9542-3f9d33669228'
+        official = '/regional/events/mma-unf-37-mv5sus8m'
+        listing = dict(name='UpNext Fighting 37', date='2026-12-19', state='ca',
+                       venue='Burbank Marriott, Burbank, CA', url='https://example.org/event', source='Test')
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute('INSERT INTO amateur_event_pages VALUES (?, "mma", ?)', (alias, json.dumps(listing)))
+        with patch('app.datetime') as clock:
+            clock.now.return_value = datetime(2026, 12, 20)
+            page = BeautifulSoup(self.client.get('/regional/states/ca?events=past').data, 'html.parser')
+        past = json.loads(page.select_one('#regional-state-data').string)['pastEvents']
+        self.assertEqual([e['link'] for e in past if e['title'] in ('UpNext Fighting 37', 'UNF 37')], [official])
+        response = self.client.get('/regional/events/' + alias)
+        self.assertEqual((response.status_code, response.location), (301, official))
+
     def test_map_city_matching_uses_the_event_state(self):
         self.assertEqual(event_location('id', 'Idaho', 'Idaho Central Arena, Boise, ID')[0], 'Boise')
         self.assertEqual(event_location('fl', 'Florida', 'Miami, FL (venue TBA)')[0], 'Miami')
