@@ -1,5 +1,5 @@
 """Pre-lineup coverage for the existing nationwide editorial worker."""
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import lru_cache
 from hashlib import sha256
 import json
@@ -211,14 +211,55 @@ def write_guide(request, card, sources):
                 sources=[[sources[i]['label'], sources[i]['url']] for i in sorted(used)])
 
 
+def matches_listing(prepared, card):
+    return (prepared.get('body') and prepared['date'] == card['date']
+            and prepared['state'] == card['state'] and prepared['category'] == card['category']
+            and comparable(prepared['venue']) == comparable(card['venue'])
+            and comparable(prepared['name']) == comparable(card['name'])
+            and prepared['end_date'] == (card.get('end_date') or card['date'])
+            and prepared['url'] == card['url'])
+
+
+def reported_fields(prepared):
+    return {key: prepared[key] for key in ('title', 'summary', 'body', 'sources')}
+
+
+def publish_recent_checks(store, instant, today):
+    """Apply fresh, individually checked reports before starting the slower web-search queue.
+
+    The timestamp records an external check of both the public card and the official source.
+    Older reports go through the ordinary lineup fetch. Never displace a lease or an existing story.
+    """
+    published = 0
+    lock = '' if store.sqlite else ' FOR UPDATE SKIP LOCKED'
+    for slug, item in reporting().items():
+        if not item.get('lineup_checked_at') or not today.isoformat() < item['date'] <= (
+                today + timedelta(days=GUIDE_DAYS)).isoformat():
+            continue
+        age = (instant - datetime.fromisoformat(item['lineup_checked_at'])).total_seconds()
+        if not 0 <= age < 3600:
+            continue
+        with store.transaction(write=True) as db:
+            row = db("""SELECT payload FROM nationwide_cards WHERE slug=? AND day=?
+                        AND story IS NULL AND (lease_until IS NULL OR lease_until<=?)
+                        AND status NOT IN ('cancelled','covered','ready','waiting-briefs','lineup-verified')""" + lock,
+                     (slug, item['date'], int(instant.timestamp()))).fetchone()
+            if not row:
+                continue
+            card = json.loads(row[0])
+            if not (matches_listing(item, card) and eligible_event(slug, card)) or has_coverage(db, slug, item['date']):
+                continue
+            article = dict(reported_fields(item), type='Event guide', published_at=instant.isoformat(),
+                           published_on=today.isoformat())
+            published += db("""INSERT INTO nationwide_features(event_slug,story_slug,story,pairing)
+                               VALUES (?,?,?,'') ON CONFLICT(event_slug,story_slug) DO NOTHING""",
+                            (slug, GUIDE_KEY, json.dumps(article))).rowcount
+    return published
+
+
 def reviewed_copy(prepared, slug, card, html, confirmed_empty):
-    """Match dated reporting to the live listing. An unavailable lineup page is not an empty card."""
-    if (not prepared.get('body') or prepared['date'] != card['date']
-            or prepared['state'] != card['state'] or prepared['category'] != card['category']
-            or comparable(prepared['venue']) != comparable(card['venue'])
-            or comparable(prepared['name']) != comparable(card['name'])
-            or prepared['end_date'] != (card.get('end_date') or card['date'])
-            or prepared['url'] != card['url']):
+    """Match dated reporting to the current event and refresh the source check."""
+    if not matches_listing(prepared, card):
         return None
     if not html and not confirmed_empty:
         return None
@@ -241,7 +282,7 @@ def reviewed_copy(prepared, slug, card, html, confirmed_empty):
             return None
         if (not confirmed_empty or slug.startswith('boxing-')) and PAIRING.search(re.split(r'\bRelated events\b', text, flags=re.I)[0]):
             return None
-    return {key: prepared[key] for key in ('title', 'summary', 'body', 'sources')}
+    return reported_fields(prepared)
 
 
 def guide_copy(store, slug, card, html, now, request, *, confirmed_empty=False):

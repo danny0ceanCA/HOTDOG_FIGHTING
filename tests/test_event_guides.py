@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 
 from amateur_events import PACIFIC
 from event_guides import (GUIDE_KEY, eligible_event, event_evidence, guide_copy, reporting,
-                          reviewed_copy, wake_guides, write_guide)
+                          publish_recent_checks, reviewed_copy, wake_guides, write_guide)
 from mma_discovery import candidate_url
 from nationwide import DAY, process_one, save_scan
 from nationwide_store import NationwideStore
@@ -144,3 +144,35 @@ class GuideTests(TestCase):
             self.assertGreaterEqual(len(item['body'].split()), 65, slug)
             self.assertIsNone(reviewed_copy(item, slug, item, None, False))
             self.assertIsNone(reviewed_copy(item, slug, dict(item, venue='Other'), self.html, True))
+
+    def test_recent_check_is_idempotent_and_expires_without_moving_the_lineup_queue(self):
+        self.save()
+        item = dict(self.card, end_date=self.card['date'], lineup_checked_at=self.today.isoformat(),
+                    title='Headline', summary='Deck', body='Report', sources=[['Host', self.card['url']]])
+        with patch('event_guides.reporting', return_value={self.slug: item}):
+            def backfill(seconds):
+                return publish_recent_checks(self.store, self.today + timedelta(seconds=seconds), self.today.date())
+            self.assertEqual(backfill(-1), 0)
+            self.assertEqual(backfill(3600), 0)
+            self.assertEqual(backfill(300), 1)
+            self.assertEqual(backfill(310), 0)
+        with self.store.transaction() as db:
+            self.assertEqual(db('SELECT status,next_check FROM nationwide_cards').fetchone(), ('queued', self.now))
+        self.assertEqual(self.store.articles()[self.slug][GUIDE_KEY]['body'], 'Report')
+
+    def test_recent_checks_respect_current_lineups_leases_and_listing_changes(self):
+        keys = ['cancelled', 'moved', 'leased', 'known', 'submitted']
+        cards = {k: dict(self.card, slug=k) for k in keys}
+        checked = {k: dict(c, end_date=c['date'], lineup_checked_at=self.today.isoformat(),
+                           title='Headline', summary='Deck', body='Report', sources=[['Host', c['url']]])
+                   for k, c in cards.items()}
+        cards['cancelled']['calendar_visible'] = False
+        cards['moved']['venue'] = 'A different arena'
+        save_scan(self.store, 'test', cards, self.now)
+        with self.store.transaction(write=True) as db:
+            db("UPDATE nationwide_cards SET lease_until=? WHERE slug='leased'", (self.now + 60,))
+            db("INSERT INTO nationwide_lineups VALUES ('known','original',?,?)", ('[{"red":"Red","blue":"Blue"}]', self.now))
+        self.store.save_outreach_submission('submitted', 'lineup', 'v1', self.card['date'], {'bouts': ['pair']})
+        with patch('event_guides.reporting', return_value=checked):
+            self.assertEqual(publish_recent_checks(self.store, self.today, self.today.date()), 0)
+        self.assertFalse(self.store.articles())
