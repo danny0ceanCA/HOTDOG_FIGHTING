@@ -13,7 +13,7 @@ import gzip
 from io import BytesIO
 import zlib
 from urllib.parse import urljoin, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener, urlopen
 
 from bs4 import BeautifulSoup
 import truststore
@@ -35,7 +35,22 @@ def official_url(value, kind):
     return 'https://www.ufc.com' + parsed.path.rstrip('/')
 
 
-def fetch_document(url, accept, *, context=None):
+class DocumentRedirects(HTTPRedirectHandler):
+    def __init__(self, hosts):
+        super().__init__()
+        self.hosts = hosts
+
+    def check(self, url):
+        target = urlsplit(url)
+        if target.scheme != 'https' or target.netloc not in self.hosts:
+            raise ValueError('Unexpected document host')
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        self.check(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch_document(url, accept, *, context=None, allowed_hosts=None):
     # System trust can obtain intermediates missing from the site's certificate chain.
     if context is None:
         context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -43,7 +58,14 @@ def fetch_document(url, accept, *, context=None):
                                    'Accept': accept})
     deadline = time.monotonic() + 20
     limit = 4 * 1024 * 1024
-    with urlopen(request, timeout=15, context=context) as response:
+    if allowed_hosts is not None:
+        redirects = DocumentRedirects(allowed_hosts)
+        redirects.check(url)
+        opener = build_opener(redirects, HTTPSHandler(context=context))
+        stream = opener.open(request, timeout=10)
+    else:
+        stream = urlopen(request, timeout=15, context=context)
+    with stream as response:
         size, chunks = 0, []
         while True:
             if time.monotonic() > deadline:

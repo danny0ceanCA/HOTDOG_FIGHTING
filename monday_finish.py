@@ -2,10 +2,12 @@
 from collections import defaultdict
 from datetime import timedelta
 import re
+from unicodedata import normalize
 
 from mma_discovery import candidate_url, comparable
 from nationwide_store import STATES
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
+from regional_polls import matchup_for
 
 
 DETAIL = r"(?: \([\w.,/'’ -]{1,85}\))?"
@@ -13,7 +15,10 @@ FINISH = re.compile(r'(?:KO(?:/TKO)?|TKO(?:/RSC)?|(?:technical )?(?:knockout|sub
                     + DETAIL, re.I)
 DECISION = re.compile(r'(?:(?:unanimous |majority |split |technical )?(?:decision|draw)|disqualification|DQ|no contest|NC)'
                       + DETAIL, re.I)
-EXCLUDED = re.compile(r'\b(?:ufc|pfl|one championship|bellator|national championships?)\b', re.I)
+EXCLUDED = re.compile(r"\b(?:ufc|pfl|one championship|one fight night|one friday fights|bellator|national championships?"
+                      r"|ultimate fighting championship|professional fighters league|dana white['’]s contender series"
+                      r"|bkfc|bare.knuckle|gamebred bareknuckle)\b", re.I)
+PRIORITY = {'commission': 0, 'promoter': 1}
 
 
 def seconds(bout):
@@ -27,6 +32,7 @@ def seconds(bout):
 def eligible_sheet(sheet, end):
     """Require a full result sheet. A highlight-only list can't establish a finish rate."""
     if (sheet.get('state') not in STATES or not sheet.get('event') or EXCLUDED.search(sheet['event'])
+            or EXCLUDED.search(sheet.get('promoter') or '')
             or not sheet.get('source') or not candidate_url(sheet.get('url', ''))[0]
             or sheet.get('complete') is not True or not sheet.get('bouts')
             or not (end - timedelta(days=6)).isoformat() <= sheet.get('date', '') <= end.isoformat()):
@@ -35,14 +41,29 @@ def eligible_sheet(sheet, end):
     for bout in sheet['bouts']:
         method = bout.get('method', '')
         pair = tuple(sorted(comparable(bout.get(k, '')) for k in ('winner', 'loser')))
-        if (not pair[0] or pair[0] == pair[1] or pair in pairs or
-                any(name in ('tbd', 'tba', 'unknown', 'pending') for name in pair)
+        if (not matchup_for(bout.get('winner'), bout.get('loser')) or pair[0] == pair[1] or pair in pairs
                 or (bout.get('round') is not None and (type(bout['round']) is not int or not 1 <= bout['round'] <= 12))
                 or (bout.get('time') and seconds(bout) is None)
                 or not (FINISH.fullmatch(method) or DECISION.fullmatch(method))):
             return False
         pairs.add(pair)
     return True
+
+
+def fighter_key(name):
+    # Commission spellings often omit accents, periods and apostrophes.
+    return ''.join(ch for ch in normalize('NFKD', name.casefold()) if ch.isalnum())
+
+
+def preferred_sheet(copies):
+    # A commission ruling supersedes a conflicting listing even when that listing
+    # has more bouts. Keep the event page link when a PDF provides the results.
+    best = min(copies, key=lambda c: (PRIORITY.get(c.get('authority'), 2), -len(c['bouts']), c['url']))
+    if not best.get('slug'):
+        slugs = {REGIONAL_EVENT_ALIASES.get(c['slug'], c['slug']) for c in copies if c.get('slug')}
+        if len(slugs) == 1:
+            best = dict(best, slug=slugs.pop())
+    return best
 
 
 def results_for_week(sheets, end):
@@ -56,13 +77,14 @@ def results_for_week(sheets, end):
                       ('url', sheet['url'])}
         if slug:
             identities.add(('slug', REGIONAL_EVENT_ALIASES.get(slug, slug)))
-        bouts = [b for b in sheet['bouts'] if b.get('sport', 'mma') in ('mma', 'boxing')
-                 and not re.search(r'\b(?:no contest|nc)\b', b['method'], re.I)]
-        for b in bouts:
-            pair = sorted(comparable(b[k]) for k in ('winner', 'loser'))
-            identities.add(('pair', sheet['date'], *pair))
-        if not bouts:
+        eligible = [b for b in sheet['bouts'] if b.get('sport', 'mma') in ('mma', 'boxing')]
+        if not eligible:
             continue
+        # A ruling of no contest must still identify the earlier reported win.
+        for b in eligible:
+            pair = sorted(fighter_key(b[k]) for k in ('winner', 'loser'))
+            identities.add(('pair', sheet['state'], sheet['date'], *pair))
+        bouts = [b for b in eligible if not re.search(r'\b(?:no contest|nc)\b', b['method'], re.I)]
         # A third listing can connect two otherwise unrelated copies of a show.
         group = [dict(sheet, bouts=bouts, finishes=sum(bool(FINISH.fullmatch(b['method'])) for b in bouts))]
         for keys, copies in groups[:]:
@@ -72,7 +94,9 @@ def results_for_week(sheets, end):
                 group.extend(copies)
         groups.append((identities, group))
     for _, copies in groups:
-        yield min(copies, key=lambda c: (-len(c['bouts']), c['url']))
+        best = preferred_sheet(copies)
+        if best['bouts']:
+            yield best
 
 
 def opening_time(b):

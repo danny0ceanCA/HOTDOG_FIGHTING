@@ -42,15 +42,25 @@ def source_identity(url):
         return 'CAMO', parsed.path.rstrip('/')
 
 
+def registry_name(name):
+    # Fighter links can insert a quoted nickname that the result omits.
+    name = re.sub(r'(?<=\s)(?:"[^"]{1,60}"|“[^”]{1,60}”)(?=\s)', '', name, count=1)
+    return ' '.join(name.split())
+
+
 def outcome(text, fighters=None):
     match = OUTCOME.fullmatch(text)
     if not match:
         return None
     winner, loser, method, clock, number = match.groups()
-    if fighters is not None and (len(fighters) != 2 or set(fighters) != {winner, loser}):
-        return None
+    if fighters is not None:
+        names = {registry_name(name) for name in fighters}
+        if len(fighters) != 2 or len(names) != 2 or names != {registry_name(winner), registry_name(loser)}:
+            return None
     if not matchup_for(winner, loser) or min(len(name.split()) for name in (winner, loser)) < 2:
         return None
+    if number == '1' and clock in ('0:00', '00:00'):
+        clock = ''  # A placeholder clock gives no evidence of a zero-second finish.
     return dict(winner=winner, loser=loser, method=method, round=int(number), time=clock)
 
 
@@ -102,6 +112,11 @@ def registry_results(soup, card):
     return results, True
 
 
+def clock_seconds(clock):
+    minutes, seconds = map(int, clock.split(':'))
+    return minutes * 60 + seconds
+
+
 def camo_results(soup, card):
     event = soup.select_one('h1')
     schedule = _camo_start(soup)
@@ -115,8 +130,10 @@ def camo_results(soup, card):
     if 'completed' not in badges:
         return None
     # The lineup reader restores CAMO's streamed React segments before we inspect winner badges.
-    if not _camo_bouts(soup):
+    bouts = _camo_bouts(soup)
+    if not bouts:
         return None
+    consecutive = all(b['number'] == expected for expected, b in enumerate(bouts, 1))
     results = []
     for row in soup.select('[data-slot="card"]'):
         label = next((p for p in row.select('p') if re.fullmatch(r'Bout \d+', p.get_text(' ', strip=True))), None)
@@ -139,10 +156,13 @@ def camo_results(soup, card):
         lines = [p.get_text(' ', strip=True) for p in label.find_next_siblings('p')]
         if len(lines) < 2 or not (stamp := re.fullmatch(rf'R{ROUND}\s*·\s*{CLOCK}', lines[-1])):
             continue
+        limits = re.search(rf'\b{ROUND}\s*[×x]\s*{CLOCK}\b', ' '.join(lines[:-2]), re.I)
+        if not limits or int(stamp[1]) > int(limits[1]) or clock_seconds(stamp[2]) > clock_seconds(limits[2]):
+            continue
         result = f'{names[wins.index(True)]} defeated {names[wins.index(False)]} by {lines[-2]}'
         results[-1] = outcome(f'{result} at {stamp[2]} of Round {stamp[1]}')
     # Pro-am shows can have professional bouts on a separate sheet.
-    return results, 'amateur' in badges
+    return results, 'amateur' in badges and consecutive and len(bouts) == len(results)
 
 
 def report(slug, card, source, url, results, full_sheet):
@@ -160,8 +180,11 @@ def report(slug, card, source, url, results, full_sheet):
                 complete=full_sheet and len(results) == len(bouts), bouts=list(bouts.values()), notes='')
 
 
-def read_results(slug, card):
-    """Read one verified sheet. A cached worker recap can only establish partial results."""
+def read_results(slug, card, *, invalidated=None):
+    """Read one verified sheet. Add freshly confirmed incomplete URLs to invalidated.
+
+    Missing responses, mismatched events and cached recaps cannot revoke a past result.
+    """
     if (not card.get('calendar_visible', True) or card.get('state') not in STATES or not card.get('name')
             or MAJOR.search(card['name'])
             or card.get('category', 'mma') not in ('mma', 'boxing') or not card.get('date')):
@@ -196,6 +219,8 @@ def read_results(slug, card):
         result = report(slug, card, source, url, *sheet)
         if result and result['complete']:
             return result
+        if invalidated is not None and sheet[0]:
+            invalidated.add(url)
         if result and (not partial or len(result['bouts']) > len(partial['bouts'])):
             partial = result
     if partial:

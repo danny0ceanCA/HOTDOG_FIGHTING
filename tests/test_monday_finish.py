@@ -55,6 +55,19 @@ class FinishTests(TestCase):
             self.assertIsNone(edition([card], END))
         self.assertIsNone(edition([sheet(bouts=[dict(b, method='Decision') for b in sheet()['bouts']])], END))
 
+    def test_commission_overrules_longer_registry_copy_and_preserves_card_link(self):
+        listing = sheet(source='Combat Registry')
+        listing['bouts'].append(dict(winner='Another Fighter', loser='Other Name', method='KO'))
+        official = sheet(event='Commission event 15', slug='', authority='commission',
+                         url='https://www.tdlr.texas.gov/sports/results/card.pdf')
+        official['bouts'][0].update(winner='tx Price', loser='tx Lee')
+        for copies in ([listing, official], [official, listing]):
+            row, = ranking(copies, END)
+            self.assertEqual(row['total'], 3)
+            self.assertEqual(row['quickest']['winner'], 'tx Price')
+            self.assertEqual(row['cards'][0]['url'], official['url'])
+            self.assertEqual(row['cards'][0]['slug'], 'tx')
+
     def test_only_one_copy_per_card_across_sources_aliases_and_names(self):
         primary = sheet('ut', slug='ut-fierce-fc-55')
         alias = sheet('ut', slug='ut-event-c5910a', url='https://example.org/duplicate', event='Alternate')
@@ -142,3 +155,44 @@ class WeeklyPublicationTests(TestCase):
             db("UPDATE nationwide_cards SET status='cancelled' WHERE slug='ut'")
         self.assertFalse(publish_week(self.store, MONDAY))
         self.assertIsNone(latest_week(self.store))
+
+    def test_early_week_card_gets_late_results_until_next_issue(self):
+        # A Monday night card may have its results posted on the following Tuesday.
+        result = sheet(date='2026-12-14')
+        self.collect(result, MONDAY + timedelta(days=1))
+        self.assertTrue(publish_week(self.store, MONDAY + timedelta(days=1)))
+        self.assertFalse(process_one(self.store, now=int((MONDAY + timedelta(days=7)).timestamp())))
+
+    def test_only_the_original_source_can_revoke_a_verified_sheet(self):
+        self.collect(sheet(), MONDAY)
+        self.assertTrue(publish_week(self.store, MONDAY))
+        for i, url in enumerate((None, 'https://example.org/alternate', sheet()['url']), 1):
+            def read(slug, card, *, invalidated):
+                if url:
+                    invalidated.add(url)
+                return None
+
+            later = MONDAY + timedelta(minutes=i)
+            with self.store.transaction(write=True) as db:
+                db('UPDATE nationwide_cards SET next_check=0')
+            with patch('nationwide.read_results', side_effect=read):
+                self.assertTrue(process_one(self.store, now=int(later.timestamp())))
+            self.assertEqual(publish_week(self.store, later), i == 3)
+            self.assertEqual(latest_week(self.store) is None, i == 3)
+
+    def test_last_card_withdrawal_hides_issue_until_results_are_corrected(self):
+        self.assertTrue(publish_week(self.store, MONDAY - timedelta(days=1)))
+        self.collect(sheet(), MONDAY)
+        self.assertTrue(publish_week(self.store, MONDAY))
+        with self.store.transaction(write=True) as db:
+            db("UPDATE nationwide_cards SET status='cancelled' WHERE slug='tx'")
+        self.assertTrue(publish_week(self.store, MONDAY + timedelta(minutes=1)))
+        self.assertEqual(latest_week(self.store)['end'], '2026-12-13')
+        self.assertEqual(self.client.get('/regional/monday-finish/2026-12-20').status_code, 404)
+        self.assertEqual(len(week_and_archive(self.store, '2026-12-13')[1]), 1)
+        self.collect(sheet('ut'), MONDAY + timedelta(minutes=2))
+        self.assertTrue(publish_week(self.store, MONDAY + timedelta(minutes=3)))
+        issue, archive = week_and_archive(self.store, END.isoformat())
+        self.assertEqual(issue['published_at'], MONDAY.isoformat())
+        self.assertEqual([row['code'] for row in issue['rows']], ['ut'])
+        self.assertEqual(len(archive), 2)

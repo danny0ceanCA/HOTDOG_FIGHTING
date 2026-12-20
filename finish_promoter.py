@@ -1,0 +1,142 @@
+"""Legacy Fighting Alliance's official U.S. main card and preliminary results."""
+from datetime import datetime
+import re
+
+from bs4 import BeautifulSoup
+
+from nationwide_store import STATES
+from regional_polls import matchup_for
+
+
+DOMAINS = ('www.lfa.com',)
+INDEX = 'https://www.lfa.com/news/'
+POST = re.compile(r'https://www\.lfa\.com/([a-z0-9-]{1,180})/')
+DATELINE = re.compile(
+    r"(?:FOR IMMEDIATE RELEASE )?([A-Z][A-Z .’'-]{1,60}), ([A-Z ]+) "
+    r"\(([A-Z]+ \d{1,2}, \d{4})\) [—–-] Legacy Fighting Alliance\b", re.I)
+NUMBERS = ('zero one two three four five six seven eight nine ten eleven twelve thirteen '
+           'fourteen fifteen sixteen seventeen eighteen nineteen twenty').split()
+RESULT = re.compile(r"([\w .’'()-]+): ([\w .’'-]+?) (?:defeats|def\.) ([\w .’'-]+?) (?:via|by) (.+)", re.I)
+DECISION = re.compile(r'((?:split|unanimous|majority) decision)(?: \(\d+-\d+(?:, \d+-\d+){2}\))?', re.I)
+STOP = re.compile(r"(KO/TKO|KO|TKO|(?:technical )?submission)( \([\w .’'/-]{1,70}\))?(.+)", re.I)
+CLOCK = r'((?!0:00)[0-4]:[0-5]\d|5:00)'
+ROUND_FIRST = re.compile(r'(?:, R| [—–-] Round )([1-5]),? ' + CLOCK, re.I)
+TIME_FIRST = re.compile(' at ' + CLOCK + r' of Round ([1-5])', re.I)
+
+
+def _text(node):
+    return ' '.join(node.get_text(' ', strip=True).split())
+
+
+def _dateline(text):
+    """Use the location and day from the release itself, never its posting date."""
+    match = DATELINE.match(text)
+    if not match:
+        return None
+    city, state, raw_day = match.groups()
+    code = next((key for key, name in STATES.items() if name.casefold() == state.casefold()), None)
+    if not code or city.casefold() in ('tba', 'tbd', 'unknown'):
+        return None
+    try:
+        return datetime.strptime(raw_day, '%B %d, %Y').date(), city.title(), code
+    except ValueError:
+        return None
+
+
+def _event_number(url, title):
+    post = POST.fullmatch(url)
+    numbers = re.findall(r'\bLFA (\d{1,4})\b', title, re.I)
+    if post and len(numbers) == 1 and re.findall(r'\blfa-(\d+)\b', post[1]) == numbers:
+        return numbers[0]
+
+
+def discover(start, end, get):
+    """The weekly news index includes press-release excerpts alongside previews."""
+    soup = BeautifulSoup(get(INDEX) or b'', 'html.parser')
+    seen = set()
+    for article in soup.select('article'):
+        link = article.select_one('h2.entry-title a[href]')
+        excerpt = article.select_one('.entry-content')
+        if not link or not excerpt or not _event_number(link['href'], _text(link)):
+            continue
+        info = _dateline(_text(excerpt))
+        if info and start <= info[0] <= end and link['href'] not in seen:
+            seen.add(link['href'])
+            yield info[0].isoformat(), link['href']
+
+
+def _bout(line):
+    match = RESULT.fullmatch(line)
+    if not match:
+        return None
+    division, winner, loser, outcome = match.groups()
+    if (not re.search(r'\b\w*weight\b', division, re.I) or
+            re.search(r'boxing|grappling|jiu.jitsu|BJJ|muay thai|karate', division, re.I) or
+            min(len(n.split()) for n in (winner, loser)) < 2 or not matchup_for(winner, loser)):
+        return None
+    number, clock = None, ''
+    if decision := DECISION.fullmatch(outcome):
+        method = decision[1].lower()
+    elif stop := STOP.fullmatch(outcome):
+        kind, detail, stamp = stop.groups()
+        method = (kind.capitalize() if 'submission' in kind.lower() else kind.upper()) + (detail or '')
+        if result := TIME_FIRST.fullmatch(stamp):
+            clock, number = result.groups()
+        elif result := ROUND_FIRST.fullmatch(stamp):
+            number, clock = result.groups()
+        else:
+            return None
+        number = int(number)
+    else:
+        return None
+    return dict(winner=winner, loser=loser, method=method, round=number, time=clock, sport='mma')
+
+
+def read_sheet(day, url, content):
+    """Require both official lists. An unrecognized row invalidates the whole card."""
+    soup = BeautifulSoup(content or b'', 'html.parser')
+    canonical = soup.select('link[rel="canonical"]')
+    titles = soup.select('article h1.entry-title')
+    bodies = soup.select('article .entry-content')
+    if (len(canonical) != 1 or canonical[0].get('href') != url or
+            len(titles) != 1 or len(bodies) != 1):
+        return None
+    number = _event_number(url, _text(titles[0]))
+    info = _dateline(_text(bodies[0]))
+    if not number or not info or info[0].isoformat() != day:
+        return None
+    blocks = [el for el in bodies[0].find_all(recursive=False) if _text(el)]
+    headers = [i for i, el in enumerate(blocks) if re.fullmatch(
+        rf'Official LFA {number} Results|LFA {number}: .+ Official Results', _text(el), re.I)]
+    if len(headers) != 1:
+        return None
+    start = headers[0]
+    sections = blocks[start + 1:start + 5]
+    if (len(sections) != 4 or _text(sections[0]).lower() != 'main card' or
+            _text(sections[2]).lower() != 'preliminary card' or
+            bodies[0].select('ul, ol') != sections[1::2]):
+        return None
+    bouts = []
+    fighters = set()
+    for group in sections[1::2]:
+        rows = group.find_all(recursive=False)
+        if not rows:
+            return None
+        for row in rows:
+            bout = _bout(_text(row)) if row.name == 'li' else None
+            if not bout:
+                return None
+            names = {bout[key].casefold() for key in ('winner', 'loser')}
+            if names & fighters:
+                return None
+            fighters.update(names)
+            bouts.append(bout)
+    intro = ' '.join(_text(el) for el in blocks[:start])
+    counts = re.findall(r'\b(\w+)-bout (?:fight )?card\b', intro.lower())
+    expected = {str(len(bouts))}
+    if len(bouts) < len(NUMBERS):
+        expected.add(NUMBERS[len(bouts)])
+    if not re.search(rf'\bLFA {number}\b', intro, re.I) or not set(counts) <= expected:
+        return None
+    return dict(slug='', state=info[2], date=day, city=info[1], event=f'LFA {number}',
+                source='Legacy Fighting Alliance', url=url, extra=[], complete=True, bouts=bouts)

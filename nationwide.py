@@ -36,8 +36,9 @@ from nationwide_store import (DISCOVERY_DAYS, EDITORIAL_DAYS, MMA_LINEUP_EVIDENC
 from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_sources import REGIONAL_SOURCES
+from finish_feeds import refresh_feeds
 from finish_results import read_results
-from weekly_publication import publish_week, save_result_sheet
+from weekly_publication import FIRST_WEEK, invalidate_result_sheet, publish_week, results_start, save_result_sheet
 from regional_calendar_readers import (DYNASTY_SCHEDULE, FURY_SCHEDULE, NE_SCHEDULE, NJ_SCHEDULE,
                                        REFERENCE_PAGES, already_listed, asap_cards, dynasty_lineup,
                                        fury_cards, nebraska_cards, new_jersey_cards, soca_cards)
@@ -903,13 +904,16 @@ def scan(store, *, today=None, only_source=None):
 
 
 def claim(store, now, today):
+    earliest = today - timedelta(days=7)
+    if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1':
+        earliest = min(earliest, results_start(datetime.fromtimestamp(now, PACIFIC)))
     with store.transaction(write=True) as db:
         lock = '' if store.sqlite else ' FOR UPDATE SKIP LOCKED'
         row = db('''SELECT slug,payload,fingerprint,published_at,story FROM nationwide_cards
             WHERE day>=? AND day<=? AND next_check<=? AND (lease_until IS NULL OR lease_until<=?)
             ORDER BY CASE WHEN day BETWEEN ? AND ? THEN 0 WHEN day>? THEN 1 ELSE 2 END,
                      next_check,day,slug LIMIT 1''' + lock,
-                 ((today - timedelta(days=7)).isoformat(), (today + timedelta(days=DISCOVERY_DAYS)).isoformat(),
+                 (earliest.isoformat(), (today + timedelta(days=DISCOVERY_DAYS)).isoformat(),
                   now, now, (today + timedelta(days=OUTREACH_LEAD_DAYS)).isoformat(),
                   (today + timedelta(days=EDITORIAL_DAYS)).isoformat(), today.isoformat())).fetchone()
         if row:
@@ -1420,6 +1424,7 @@ def process_one(store, *, now=None, briefs=None):
     publishing = os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1'
     consider_guide = False
     sheet = None
+    invalidated = set()
     documents = {}
     try:
         past = date.fromisoformat(card.get('end_date') or card['date']) < today
@@ -1493,7 +1498,8 @@ def process_one(store, *, now=None, briefs=None):
                     recap = None
                     status, next_check = 'retry', now + HOUR
                 try:
-                    sheet = read_results(slug, dict(card, results_html=documents, recap=recap or current))
+                    sheet = read_results(slug, dict(card, results_html=documents, recap=recap or current),
+                                         invalidated=invalidated)
                 except (OSError, HTTPException, ValueError, KeyError, TypeError) as exc:
                     log.warning('Weekly results unavailable for %s (%s)', slug, type(exc).__name__)
                 if recap:
@@ -1576,6 +1582,8 @@ def process_one(store, *, now=None, briefs=None):
             (next_check, status, result, instant.isoformat() if result else None, slug, token, fingerprint))
         if written.rowcount and sheet and sheet.get('complete'):
             save_result_sheet(db, slug, fingerprint, now, sheet)
+        elif written.rowcount and invalidated:
+            invalidate_result_sheet(db, slug, fingerprint, now, invalidated)
         # A lineup or story may have arrived while the card was being researched.
         if written.rowcount and feature and feature[0] == GUIDE_KEY and has_coverage(db, slug, card['date']):
             feature = None
@@ -1627,12 +1635,18 @@ def run_worker(store, briefs, stop):
     pending = None if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1' else set()
     retry_guides_at = 0
     check_week_at = 0
+    check_feeds_at = 0
     while not stop.is_set():
         try:
             if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1' and time() >= check_week_at:
                 check_week_at = time() + 60
+                instant = datetime.now(timezone.utc)
+                if instant.timestamp() >= check_feeds_at:
+                    check_feeds_at = instant.timestamp() + 15 * 60
+                    start = max(results_start(instant), FIRST_WEEK + timedelta(days=1))
+                    refresh_feeds(store, start, instant)
                 try:
-                    publish_week(store, datetime.now(timezone.utc))
+                    publish_week(store, instant)
                 except (OSError, ValueError, KeyError, TypeError) as exc:
                     log.warning('Weekly publication deferred (%s)', type(exc).__name__)
             if pending is None:

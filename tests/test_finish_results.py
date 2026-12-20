@@ -13,6 +13,13 @@ HEADER = f'''<title>Local Fights 2 MMA Event Results</title>
 <table><tr><th>Name:</th><td>Local Fights 2</td></tr>
 <tr><th>Date/Time:</th><td>December 12, 2026 7:00 PM +00:00</td></tr>
 <tr><th>Location:</th><td>Local Arena, Sacramento, California United States</td></tr></table>'''
+CAMO_HEADER = '''<div><span data-slot="badge">completed</span><span data-slot="badge">amateur</span>
+    <h1>Local Fights 2</h1></div><p>When</p><p>Saturday, December 12, 2026</p>
+    <h2>Bout Card</h2>'''
+CAMO_BOUT = '''<div data-slot="card">
+    <a href="/fighters/aa"><p title="Red Corner">First Fighter</p></a>
+    <div><p>Bout 1</p><p>185 lbs · 3 × 2:00</p><p>TKO</p><p>R2 · 1:44</p></div>
+    <a href="/fighters/bb"><span> Winner</span><p title="Blue Corner">Second Fighter</p></a></div>'''
 
 
 def registry_row(text):
@@ -24,8 +31,9 @@ def registry_row(text):
 class FinishResultsTests(TestCase):
     card = dict(name='Local Fights 2', date='2026-12-12', state='ca', category='mma', venue='Local Arena')
 
-    def sheet(self, html, url=REGISTRY, **options):
-        return read_results('local', dict(self.card, url=url, results_html={url: html}, **options))
+    def sheet(self, html, url=REGISTRY, *, invalidated=None, **options):
+        return read_results('local', dict(self.card, url=url, results_html={url: html}, **options),
+                            invalidated=invalidated)
 
     @patch('finish_results.fetch_html')
     def test_reuse_registry_document_and_count_complete_sheet(self, fetch):
@@ -39,6 +47,25 @@ class FinishResultsTests(TestCase):
         self.assertEqual(report['url'], REGISTRY)
         self.assertIsNotNone(self.sheet(html.replace('MMA Event', 'Boxing Event'), category='boxing'))
         self.assertIsNone(self.sheet(html, category='boxing'))
+
+    def test_registry_allows_only_quoted_middle_nickname_variations(self):
+        html = HEADER + registry_row(WIN.replace('First Fighter', 'Chevvy Bridges'))
+        for name in ('Chevvy "The Wildman" Bridges', 'Chevvy  “The Wildman” Bridges'):
+            report = self.sheet(html.replace('First Fighter', name))
+            self.assertTrue(report['complete'])
+            self.assertEqual(report['bouts'][0]['loser'], 'Chevvy Bridges')
+        for name in ('Chevvy The Wildman Bridges', 'Chevvy "The Wildman" Smith', 'Chevvy "Bridges"'):
+            self.assertIsNone(self.sheet(html.replace('First Fighter', name)))
+
+    def test_only_matching_live_sheet_can_invalidate_a_previous_report(self):
+        invalidated = set()
+        partial = HEADER + registry_row('TBD')
+        for html in ('', HEADER, HEADER + registry_row(WIN), partial.replace('12, 2026', '11, 2026'),
+                     partial.replace(IDENTITY, IDENTITY[:-1] + '3')):
+            self.sheet(html, invalidated=invalidated)
+        self.assertEqual(invalidated, set())
+        self.assertIsNone(self.sheet(partial, invalidated=invalidated))
+        self.assertEqual(invalidated, {REGISTRY})
 
     def test_registry_rejects_wrong_event_and_incomplete_or_disputed_results(self):
         html = HEADER + registry_row(WIN)
@@ -70,19 +97,16 @@ class FinishResultsTests(TestCase):
                      body='Combat Registry has posted the following bout results.\n\n' + WIN,
                      sources=[('Results', REGISTRY)])
         card = dict(self.card, url=REGISTRY, recap=recap)
-        report = read_results('local', card)
+        invalidated = set()
+        report = read_results('local', card, invalidated=invalidated)
+        self.assertEqual(invalidated, set())
         self.assertFalse(report['complete'])
         self.assertEqual(report['bouts'][0]['winner'], 'Second Fighter')
         self.assertIsNone(read_results('local', dict(card, date='2026-11-01')))
         self.assertIsNone(self.sheet(HEADER + registry_row('TBD'), recap=recap))
 
     def test_camo_requires_exact_completed_card_and_explicit_winner(self):
-        html = '''<div><span data-slot="badge">completed</span><span data-slot="badge">amateur</span>
-            <h1>Local Fights 2</h1></div><p>When</p><p>Saturday, December 12, 2026</p>
-            <h2>Bout Card</h2><div data-slot="card">
-            <a href="/fighters/aa"><p title="Red Corner">First Fighter</p></a>
-            <div><p>Bout 1</p><p>185 lbs · 3 × 2:00</p><p>TKO</p><p>R2 · 1:44</p></div>
-            <a href="/fighters/bb"><span> Winner</span><p title="Blue Corner">Second Fighter</p></a></div>'''
+        html = CAMO_HEADER + CAMO_BOUT
         report = self.sheet(html, CAMO)
         self.assertTrue(report['complete'])
         self.assertEqual(report['bouts'], [
@@ -91,3 +115,20 @@ class FinishResultsTests(TestCase):
                       html.replace('First Fighter', 'TBD'), html.replace('12, 2026', '13, 2026')):
             self.assertIsNone(self.sheet(wrong, CAMO))
         self.assertFalse(self.sheet(html.replace('amateur', 'pro_am'), CAMO)['complete'])
+
+    def test_camo_missing_bout_number_invalidates_a_previous_report(self):
+        later = CAMO_BOUT.replace('First Fighter', 'Third Fighter').replace('Second Fighter', 'Fourth Fighter')
+        invalidated = set()
+        for number in ('2', '3'):
+            html = CAMO_HEADER + CAMO_BOUT + later.replace('Bout 1', 'Bout ' + number)
+            report = self.sheet(html, CAMO, invalidated=invalidated)
+            self.assertEqual(report['complete'], number == '2')
+            self.assertEqual(invalidated, set() if number == '2' else {CAMO})
+
+    def test_camo_checks_round_and_clock_against_scheduled_limits(self):
+        html = CAMO_HEADER + CAMO_BOUT
+        for stamp in ('R4 · 0:01', 'R1 · 2:01', 'R7 · 9:00'):
+            self.assertIsNone(self.sheet(html.replace('R2 · 1:44', stamp), CAMO))
+        for stamp, time in [('R3 · 2:00', '2:00'), ('R1 · 0:00', ''), ('R1 · 00:00', ''), ('R2 · 0:00', '0:00')]:
+            report = self.sheet(html.replace('R2 · 1:44', stamp), CAMO)
+            self.assertEqual(report['bouts'][0]['time'], time)

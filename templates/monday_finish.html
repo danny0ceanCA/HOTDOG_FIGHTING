@@ -104,7 +104,20 @@
     <section class="mf-how" id="scoring">
       <h2>How we score it</h2>
       <p>We count regional MMA and boxing by the state where the fight took place. We need a full results sheet for the sport, at least three fights in the state and at least one finish. A finish is a knockout, a technical knockout, a referee stoppage, a retirement or a submission. Draws count as fights. No contests, bare-knuckle bouts, kickboxing and Muay Thai sit out.</p>
-      <p>These rankings cover the results we could verify. An unlisted state may have hosted a show whose results haven’t come in.</p>
+      <p>We count each show once. If reports disagree, we go with the state commission’s ruling. An unlisted state may have hosted a show whose results haven’t come in.</p>
+      {% if issue.source_checks %}
+      <details class="mf-checks">
+        <summary>Where we check for late results</summary>
+        <p>Along with Combat Registry and CAMO, we follow these commissions and promoters. All times are Pacific.</p>
+        <ul>
+          {% for source in issue.source_checks %}
+          <li><a href="{{ source.url }}" rel="noopener">{{ source.name }}</a>
+            · {% if source.retry %}Retry pending after{% else %}Checked{% endif %}
+            <time datetime="{{ source.checked.isoformat() }}">{{ source.checked.strftime('%b %-d, %-I:%M %p') }}</time></li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
       <ul>
         <li><b>Finishes · 35</b> &nbsp;Seven points for each of the first three finishes, seven for a finish in the opening minute and seven for a finish after round one.</li>
         <li><b>Finish rate · 25</b> &nbsp;The share of fights that ended early, multiplied by 25.</li>

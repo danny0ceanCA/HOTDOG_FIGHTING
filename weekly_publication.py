@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 
 from amateur_events import PACIFIC
+from finish_feeds import feed_sheets, source_checks
 from monday_finish import edition
 
 
@@ -21,12 +22,23 @@ def save_result_sheet(db, slug, fingerprint, now, sheet):
        ('finish:' + slug, now, json.dumps(dict(sheet=sheet, fingerprint=fingerprint))))
 
 
+def invalidate_result_sheet(db, slug, fingerprint, now, invalidated):
+    """Only a fresh, matched correction can withdraw a previously verified sheet."""
+    job = 'finish:' + slug
+    row = db('SELECT payload FROM nationwide_research WHERE job=? AND checked<=?', (job, now)).fetchone()
+    if row:
+        saved = json.loads(row[0])
+        if saved['fingerprint'] == fingerprint and saved['sheet']['url'] in invalidated:
+            db('DELETE FROM nationwide_research WHERE job=? AND payload=? AND checked<=?', (job, row[0], now))
+
+
 def load_sheets(db, end):
-    sheets = []
+    start = (end - timedelta(days=6)).isoformat()
+    sheets = list(feed_sheets(db, start, end.isoformat()))
     rows = db("""SELECT c.slug,c.payload,c.fingerprint,r.payload FROM nationwide_cards c
                  JOIN nationwide_research r ON r.job='finish:' || c.slug
                  WHERE c.day BETWEEN ? AND ? AND c.status!='cancelled' ORDER BY c.slug""",
-              ((end - timedelta(days=6)).isoformat(), end.isoformat()))
+              (start, end.isoformat()))
     for slug, raw_card, fingerprint, raw in rows:
         saved, card = json.loads(raw), json.loads(raw_card)
         sheet = saved['sheet']
@@ -43,6 +55,11 @@ def completed_week(instant):
     if local.weekday() == 0 and local.hour < 9:
         end -= timedelta(days=7)
     return end
+
+
+def results_start(instant):
+    """Keep every day of the open issue eligible for late reports until the next cutoff."""
+    return completed_week(instant) - timedelta(days=6)
 
 
 def publish_week(store, instant):
@@ -62,7 +79,7 @@ def publish_week(store, instant):
         # Commission sheets and promoter reports verified for the inaugural issue.
         launch = json.loads(Path(__file__).with_name('monday_2026_12_13.json').read_text(encoding='utf-8'))
         sheets, copy = launch['cards'], launch['copy']
-    if not sheets:
+    if not sheets and not previous:
         return False
     digest = sha256(json.dumps(sheets, sort_keys=True).encode()).hexdigest()
     last = json.loads(previous[1]) if previous else {}
@@ -70,7 +87,17 @@ def publish_week(store, instant):
         return False
     issue = edition(sheets, end, copy)
     if not issue:
-        return False
+        if not previous or not last.get('rows'):
+            return False
+        # A retraction can remove the final qualifying state. Keep the original
+        # publication time and version guard in case a corrected sheet follows.
+        hidden = dict(published_at=last['published_at'], rows=[], digest=digest)
+        with store.transaction(write=True) as db:
+            result = db("""UPDATE nationwide_weekly SET checked=?,summary=?,edition=''
+                           WHERE week_end=? AND checked=?""", (now, json.dumps(hidden), key, previous[0]))
+        if result.rowcount:
+            log.info('Withdrew The Monday Finish for %s after results changed', key)
+        return bool(result.rowcount)
     issue['published_at'] = last.get('published_at', instant.isoformat())
     issue['updated_at'] = instant.isoformat()
     summary = {k: issue[k] for k in ('start', 'end', 'headline', 'total', 'finishes', 'states', 'published_at')}
@@ -91,14 +118,18 @@ def publish_week(store, instant):
 
 def latest_week(store):
     with store.transaction() as db:
-        row = db('SELECT summary FROM nationwide_weekly ORDER BY week_end DESC LIMIT 1').fetchone()
+        row = db("SELECT summary FROM nationwide_weekly WHERE edition<>'' ORDER BY week_end DESC LIMIT 1").fetchone()
     return json.loads(row[0]) if row else None
 
 
 def week_and_archive(store, key):
     with store.transaction() as db:
-        row = db('SELECT edition FROM nationwide_weekly WHERE week_end=?', (key,)).fetchone()
+        row = db("SELECT edition FROM nationwide_weekly WHERE week_end=? AND edition<>''", (key,)).fetchone()
         if not row:
             return None, []
-        archive = [json.loads(raw) for raw, in db('SELECT summary FROM nationwide_weekly ORDER BY week_end DESC')]
-    return json.loads(row[0]), archive
+        archive = [json.loads(raw) for raw, in db(
+            "SELECT summary FROM nationwide_weekly WHERE edition<>'' ORDER BY week_end DESC")]
+        issue = json.loads(row[0])
+        if archive and archive[0]['end'] == key:
+            issue['source_checks'] = source_checks(db)
+    return issue, archive
