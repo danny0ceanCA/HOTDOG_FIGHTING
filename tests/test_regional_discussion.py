@@ -11,6 +11,7 @@ from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from app import create_app
 from interview_preview import interview_article_key, register_interview_desk
 from interview_storage import Interview, InterviewStore
+from regional_fixtures import hive_before_results
 
 
 class RegionalDiscussionTests(unittest.TestCase):
@@ -102,6 +103,7 @@ class RegionalDiscussionTests(unittest.TestCase):
                          ['Evening article', 'Afternoon interview', 'Morning article', 'Event guide'])
 
     def test_interview_thread_follows_fighter_after_reorder_and_requires_publication(self):
+        self.enterContext(hive_before_results())
         interviews = InterviewStore('', COVERAGE)
         self.enterContext(patch('interview_preview.InterviewStore', return_value=interviews))
         register_interview_desk(self.app, '', 'test-owner-hash')
@@ -277,6 +279,7 @@ class RegionalDiscussionTests(unittest.TestCase):
             self.assertEqual(len(self.store.approved(self.slug)), 1)
 
     def test_outage_keeps_card_visible_and_preserves_unconfirmed_submission(self):
+        self.enterContext(hive_before_results())
         token = self.form(self.card)
         with patch.object(self.store, 'approved', side_effect=sqlite3.OperationalError), \
                 patch.object(self.store, 'submit', side_effect=sqlite3.OperationalError):

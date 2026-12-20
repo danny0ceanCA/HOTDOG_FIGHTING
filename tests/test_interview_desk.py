@@ -14,6 +14,7 @@ from flask import template_rendered
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from interview_preview import create_preview_app
 from interview_storage import FighterBrief, Interview, InterviewStore
+from regional_fixtures import hive_before_results
 from regional_sources import REGIONAL_STATES
 
 
@@ -102,6 +103,7 @@ class LocalInterviewDeskTests(unittest.TestCase):
                     self.assertEqual(rows['Arizona'], az)
 
     def test_card_totals_and_activity_cover_previous_matchups_and_only_this_cards_threads(self):
+        self.enterContext(hive_before_results())
         published_at = '2026-12-04T02:00:00+00:00'
         archived = ('Previous fighter', 'Previous opponent')
         with self.store.card(self.slug, write=True) as items:
@@ -143,7 +145,9 @@ class LocalInterviewDeskTests(unittest.TestCase):
             desk = self.desk()
         self.assertEqual(desk['stats']['invited'], 1)
         self.assertIsNone(desk['stats']['comments'])
-        self.assertTrue(desk['rows'][0]['invited_label'])
+        invited, = [row for row in desk['rows'] if row['number'] == 0]
+        self.assertEqual((invited['fighter'], invited['opponent']), self.pairs[0])
+        self.assertTrue(invited['invited_label'])
         activity = [x for x in desk['activity'] if x['title'] == 'Invite created']
         self.assertEqual(len(activity), 1)
         self.assertEqual(activity[0]['href'], '#fighter-0')
@@ -167,7 +171,9 @@ class LocalInterviewDeskTests(unittest.TestCase):
         self.assertEqual(response.location, '/interview/thanks')
         desk = self.desk()
         self.assertEqual((desk['stats']['in_progress'], desk['stats']['drafts']), (0, 1))
-        self.assertTrue(desk['rows'][0]['drafted_label'])
+        drafted, = [row for row in desk['rows'] if row['number'] == 0]
+        self.assertEqual((drafted['fighter'], drafted['opponent']), pair)
+        self.assertTrue(drafted['drafted_label'])
         activity = next(entry for entry in desk['activity'] if entry['kind'] == 'draft')
         self.assertIn('Test answer for the draft.', self.client.get(activity['href']).get_data(as_text=True))
         self.assertEqual(fighter.get(activity['href']).status_code, 403)

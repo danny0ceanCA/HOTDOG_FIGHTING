@@ -14,6 +14,7 @@ from bs4 import BeautifulSoup
 from amateur_coverage import COVERAGE
 from interview_preview import create_preview_app
 from interview_storage import InterviewStore
+from regional_fixtures import hive_before_results
 
 
 class VoiceSessionTests(unittest.TestCase):
@@ -21,6 +22,7 @@ class VoiceSessionTests(unittest.TestCase):
     connect = '/interview/voice-session'
 
     def setUp(self):
+        self.enterContext(hive_before_results())
         self.store = InterviewStore('', COVERAGE)
         self.enterContext(patch('interview_preview.InterviewStore', return_value=self.store))
         with patch('interview_preview.settings', return_value=('test', '')):
@@ -195,8 +197,9 @@ class VoiceSessionTests(unittest.TestCase):
                 result = self.guest.post('/interview/checkpoint',
                                          data=dict(csrf=token, sequence=1, transcript=json.dumps(turns)))
                 self.assertEqual(result.status_code, 204)
-            self.owner.post(f'/interview-desk/{self.slug}/lineup', data=dict(
+            changed = self.owner.post(f'/interview-desk/{self.slug}/lineup', data=dict(
                 csrf='owner', revision=0, action='save', lineup='Jayden Allanach | Replacement'))
+            self.assertEqual(changed.status_code, 303)
             # The other corner never consented. Its original link cannot start an interview.
             self.assertEqual(self.guest.get(self.invites[1]).status_code, 404)
             for role, path in guests:

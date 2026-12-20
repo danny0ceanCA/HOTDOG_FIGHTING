@@ -153,7 +153,8 @@ class InterviewPrivacyTests(unittest.TestCase):
                 path = f'/regional/events/{slug}/interviews/{interview_article_key(Interview(*pair))}'
                 page = BeautifulSoup(self.other.get(path, base_url=self.base).data, 'html.parser')
                 self.assertEqual(page.select_one('.story-event-name').get_text(strip=True), 'War in the Bay 2')
-                self.assertIsNotNone(page.select_one('.regional-breadcrumbs a[href="/regional/boxing"]'))
+                sport = page.select_one('.regional-breadcrumbs a[href="/regional/states/ca?sport=boxing"]')
+                self.assertEqual(sport.get_text(strip=True), 'Boxing')
                 self.assertEqual(page.select_one('.story-prose blockquote').get_text(strip=True), '“A quote.”')
                 self.assertEqual(page.select_one('.story-dateline time')['datetime'], '2026-12-03')
                 self.assertEqual(page.select_one('[data-share-path]')['data-share-path'], path)

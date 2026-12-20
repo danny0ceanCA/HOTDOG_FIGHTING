@@ -12,6 +12,7 @@ from interview_preview import register_interview_desk
 from interview_storage import Interview, InterviewStore
 from local_interview_store import LocalInterviewStore
 from regional_corners import MATCHUP_QUESTION, QUESTION_HEADING
+from regional_fixtures import hive_before_results
 
 
 class BothCornersTests(unittest.TestCase):
@@ -53,9 +54,14 @@ class BothCornersTests(unittest.TestCase):
         self.assertIsNone(corners().select_one('.corner-question'))
         with store.card(self.slug, write=True) as entries:
             entries[self.red, self.blue].transcript[0] = ('Interviewer', MATCHUP_QUESTION)
+        with hive_before_results():
+            panel = corners()
+            self.assertEqual(panel.select_one('.corner-question').text, MATCHUP_QUESTION)
+            self.assertEqual([q.text for q in panel.select('blockquote')], ['“' + solo + '”', '“' + other + '”'])
+        # The final results swapped corners. Each quotation must follow its fighter.
         panel = corners()
-        self.assertEqual(panel.select_one('.corner-question').text, MATCHUP_QUESTION)
-        self.assertEqual([q.text for q in panel.select('blockquote')], ['“' + solo + '”', '“' + other + '”'])
+        self.assertEqual([(figure.figcaption.text, figure.blockquote.text) for figure in panel.select('figure')],
+                         [(self.blue + '’s take', '“' + other + '”'), (self.red + '’s take', '“' + solo + '”')])
         for link in panel.select('figure a'):
             self.assertEqual(client.get(link['href']).status_code, 200)
         with store.card(self.slug, write=True) as entries:

@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup
 
 from amateur_events import PACIFIC
 from app import create_app
+from regional_fixtures import hive_before_results
 from regional_poll_routes import voting_is_open
 
 
@@ -18,6 +19,7 @@ class RegionalPollRouteTests(unittest.TestCase):
     event = '/regional/events/battle-at-the-hive-5'
 
     def setUp(self):
+        self.enterContext(hive_before_results())
         directory = self.enterContext(TemporaryDirectory())
         self.db = Path(directory) / 'news.db'
         self.app = create_app(self.db, discussion_database_url='')

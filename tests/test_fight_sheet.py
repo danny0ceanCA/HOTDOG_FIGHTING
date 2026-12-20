@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 from amateur_events import PACIFIC
 from app import create_app
 from fight_sheet import FIRST_EDITION, weekend_label
+from regional_fixtures import hive_before_results
 from regional_polls import matchup_for
 
 
@@ -36,14 +37,15 @@ class FightSheetRoutes(TestCase):
         self.assertEqual(self.client.get('/regional/friday/2027-01-01').status_code, 404)
 
     def test_removed_opponent_is_not_promoted_as_current(self):
-        with patch('fight_sheet.cached_amateur_lineup', return_value=[]):
+        with hive_before_results(), patch('fight_sheet.cached_amateur_lineup', return_value=[]):
             page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
-        hive = page.select_one('[data-event-slug="battle-at-the-hive-5"]')
+        hive = page.select_one('.sheet-stop[data-event-slug="battle-at-the-hive-5"]')
         self.assertIn('lineup has changed', hive.text)
         self.assertNotIn('Ryan Harwell', hive.text)
         self.assertEqual(weekend_label(date(2027, 12, 31).isoformat()), 'December 31, 2027–January 2, 2028')
 
     def test_featured_title_bout_accepts_picks_on_the_sheet_and_shares_the_same_ballot(self):
+        self.enterContext(hive_before_results())
         clock = self.enterContext(patch('regional_poll_routes.datetime', wraps=datetime))
         clock.now.return_value = datetime(2026, 12, 6, tzinfo=PACIFIC)
         sheet = '/regional/friday/2026-12-11'
@@ -77,7 +79,7 @@ class FightSheetRoutes(TestCase):
                  dict(number=2, red='Chris Lee', blue='Sam Cruz', details='')]
         clock = self.enterContext(patch('regional_poll_routes.datetime', wraps=datetime))
         clock.now.return_value = datetime(2026, 12, 15, tzinfo=PACIFIC)
-        with patch('fight_sheet.cached_amateur_lineup', return_value=bouts):
+        with hive_before_results(), patch('fight_sheet.cached_amateur_lineup', return_value=bouts):
             page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
         feature = page.select_one('.sheet-poll')
         self.assertEqual([name.text for name in feature.select('.pick-name')], ['Chris Lee', 'Sam Cruz'])
@@ -87,6 +89,8 @@ class FightSheetRoutes(TestCase):
         self.assertNotIn('TBD', feature.text)
 
     def test_open_boxing_poll_takes_priority_over_a_closed_mma_title_bout(self):
+        self.enterContext(hive_before_results())
+
         def lineup(db, slug):
             if slug == 'boxing-692278':
                 return [dict(number=1, red='Jo Ray', blue='Taylor Brook', details='')]
@@ -105,6 +109,6 @@ class FightSheetRoutes(TestCase):
         with patch('fight_sheet.read_weekend_edition', return_value=issue):
             page = BeautifulSoup(self.client.get('/regional/friday/2027-01-01').data, 'html.parser')
             self.assertIsNone(page.select_one('.sheet-poll'))
-        with patch('fight_sheet.cached_amateur_lineup', return_value=[]):
+        with hive_before_results(), patch('fight_sheet.cached_amateur_lineup', return_value=[]):
             page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
             self.assertIsNone(page.select_one('.sheet-poll'))
