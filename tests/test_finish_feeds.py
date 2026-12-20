@@ -66,6 +66,14 @@ class WeeklyFeedTests(TestCase):
         self.assertEqual(self.fetch.call_args.args[0], finish_texas.INDEX)
         self.assertFalse(publish_week(self.store, MONDAY + timedelta(hours=1)))
 
+    def test_reader_update_rechecks_only_affected_source_once(self):
+        refresh_feeds(self.store, START, MONDAY)
+        self.fetch.reset_mock()
+        with patch.dict('finish_feeds.READER_VERSIONS', {'lfa': 2}):
+            for minute in (15, 30):
+                refresh_feeds(self.store, START, MONDAY + timedelta(minutes=minute))
+        self.assertEqual([call.args[0] for call in self.fetch.call_args_list], [finish_promoter.INDEX, REPORT])
+
     def test_report_correction_updates_same_week_and_temporary_outage_preserves_it(self):
         refresh_feeds(self.store, START, MONDAY)
         self.assertTrue(publish_week(self.store, MONDAY))

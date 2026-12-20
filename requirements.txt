@@ -6,4 +6,9 @@ waitress==3.0.2
 beautifulsoup4==4.15.0
 truststore==0.10.5
 psycopg[binary]==3.3.9
+Pillow==12.3.0
+pypdfium2==5.15.2
+tesserocr==2.13.0
+tessdata==1.0.0
+tessdata-fast-eng==1.0.0
 pypdf==6.13.1

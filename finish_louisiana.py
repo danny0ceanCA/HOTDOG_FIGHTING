@@ -1,4 +1,4 @@
-"""Louisiana's published boxing score sheets and electronic MMA result forms."""
+"""Louisiana's boxing score sheets, electronic forms and flattened MMA reports."""
 from datetime import date, datetime
 from io import BytesIO
 import re
@@ -8,6 +8,9 @@ from bs4 import BeautifulSoup
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 from pypdf.generic import DecodedStreamObject, NameObject
+
+from finish_louisiana_scan import scan_document
+from finish_results import registry_name
 
 
 DOMAINS = ('lsacomm.com',)
@@ -148,8 +151,47 @@ def _mma_form(fields, day, event, city):
         yield _bout(first, second, winner, method, number, clock, sport)
 
 
+def _event_name(value):
+    title = value.casefold().replace('championships ', 'championship ')
+    # The commission printed an extra L on the Bossier City report for RDC 28.
+    if title == 'real deall championship 28':
+        title = 'real deal championship 28'
+    aliases = {'bayou fighting championship': 'bfc', 'caged warrior championship': 'cwc',
+               'american kombat alliance': 'aka', 'ragin fighting championship': 'rfc',
+               'ragin fc': 'rfc', 'titan combat championship': 'tcc'}
+    match = re.fullmatch(r'([a-z ]+) (\d+)(?: - ([a-z]+\d+))?', title)
+    if match and match[1] in aliases:
+        abbreviation = aliases[match[1]]
+        if not match[3] or match[3] == abbreviation + match[2]:
+            return f'{abbreviation} {match[2]}'
+    return title
+
+
+def _scanned_bouts(content, day, event, city):
+    scan = scan_document(content)
+    if not scan or scan['date'] != day or _event_name(scan['event']) != _event_name(event):
+        return
+    if scan['city'].casefold() != city.casefold().replace('air force base', 'afb'):
+        return
+    for row in scan['bouts']:
+        sport = row['sport']
+        if sport not in ('mma', 'boxing'):
+            continue
+        method, number, clock = row['method'], row['round'], row['time']
+        if not 1 <= number <= row['scheduled'] <= (5 if sport == 'mma' else 12):
+            raise ValueError('Invalid round')
+        if method == 'Draw' or DECISION.fullmatch(method):
+            if number != row['scheduled'] or clock != 'End':
+                raise ValueError('Incomplete decision')
+            clock = ''
+        elif (not clock or clock == '0:00' or (sport == 'boxing' and 'submission' in method.lower())):
+            raise ValueError('Invalid stoppage')
+        winner = registry_name(row['winner'])
+        yield _bout(winner, registry_name(row['loser']), winner, method, number, clock, sport)
+
+
 def read_sheet(day, url, content, metadata=None):
-    """Reject scanned forms, wrong dates and locations, and partial or unscorable cards."""
+    """Use optical recognition only for the commission's image-only MMA form."""
     if not metadata or not PDF.fullmatch(url or '') or not content or not content.startswith(b'%PDF-'):
         return None
     try:
@@ -159,8 +201,14 @@ def read_sheet(day, url, content, metadata=None):
             return None
         if metadata['sport'] == 'boxing':
             bouts = [bout for page in reader.pages for bout in _boxing_page(page, day, city)]
-        elif metadata['sport'] == 'mma' and 'MIXED MARTIAL ARTS BOUT RESULTS' in reader.pages[0].extract_text():
-            bouts = list(_mma_form(reader.get_fields() or {}, day, event, city))
+        elif metadata['sport'] == 'mma':
+            header = reader.pages[0].extract_text().strip()
+            if 'MIXED MARTIAL ARTS BOUT RESULTS' in header:
+                bouts = list(_mma_form(reader.get_fields() or {}, day, event, city))
+            elif not header and not reader.get_fields() and len(reader.pages) <= 5:
+                bouts = list(_scanned_bouts(content, day, event, city))
+            else:
+                return None
         else:
             return None
         names = [b[key].casefold() for b in bouts for key in ('winner', 'loser')]

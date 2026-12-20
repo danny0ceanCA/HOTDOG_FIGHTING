@@ -31,6 +31,8 @@ SOURCE_NAMES = {
 }
 PREFIX = 'finish-feed:'
 MAX_DOCUMENTS = 20
+# Recheck the open weeks once when a reader changes, even with a warm cache.
+READER_VERSIONS = {'la': 2, 'soca': 2}
 
 
 def cached_feeds(db):
@@ -78,8 +80,10 @@ def read_feed(key, start, end, previous):
                 content = get(url)
                 sheet = module.read_sheet(day, url, content, *metadata)
                 if not sheet:
-                    # A corrected PDF can supersede the original outcome.
-                    if url in reports and content.startswith(b'%PDF-'):
+                    # Don't keep a disputed winner from an earlier reading.
+                    # An outage or an unrelated page cannot revoke a result.
+                    if url in reports and (content.startswith(b'%PDF-') or
+                                           (key == 'soca' and finish_soca.recap(day, url, content))):
                         reports.pop(url)
                     continue
                 actual = date.fromisoformat(sheet['date'])
@@ -121,7 +125,8 @@ def refresh_feeds(store, start, instant):
     for key in FEEDS:
         checked, last = saved.get(key, (0, {}))
         interval = 3600 if last.get('failed') else 12 * 3600
-        if (now - checked >= interval or last.get('through') != end.isoformat()
+        if (last.get('reader_version', 1) != READER_VERSIONS.get(key, 1)
+                or now - checked >= interval or last.get('through') != end.isoformat()
                 or last.get('start') != start.isoformat()):
             due[key] = last.get('sheets', [])
     if not due:
@@ -130,6 +135,7 @@ def refresh_feeds(store, start, instant):
         jobs = {key: pool.submit(read_feed, key, start, end, sheets) for key, sheets in due.items()}
         for key, future in jobs.items():
             snapshot = future.result()
-            snapshot.update(start=start.isoformat(), through=end.isoformat())
+            snapshot.update(start=start.isoformat(), through=end.isoformat(),
+                            reader_version=READER_VERSIONS.get(key, 1))
             store.save_research(PREFIX + key, now, snapshot)
             log.info('Monday Finish %s through %s: %d complete reports', key, end, len(snapshot['sheets']))

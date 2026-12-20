@@ -73,8 +73,8 @@ def results_for_week(sheets, end):
         if not eligible_sheet(sheet, end):
             continue
         slug = sheet.get('slug', '')
-        identities = {('title', sheet['state'], sheet['date'], comparable(sheet['event'])),
-                      ('url', sheet['url'])}
+        identities = {('url', sheet['url'])}
+        title = comparable(sheet['event'])
         if slug:
             identities.add(('slug', REGIONAL_EVENT_ALIASES.get(slug, slug)))
         eligible = [b for b in sheet['bouts'] if b.get('sport', 'mma') in ('mma', 'boxing')]
@@ -84,6 +84,10 @@ def results_for_week(sheets, end):
         for b in eligible:
             pair = sorted(fighter_key(b[k]) for k in ('winner', 'loser'))
             identities.add(('pair', sheet['state'], sheet['date'], *pair))
+            # Separate shows in a doubleheader can share even the venue and
+            # promoter name. Require a fighter in common to match by title.
+            if title:
+                identities.update(('title', sheet['state'], sheet['date'], title, name) for name in pair)
         bouts = [b for b in eligible if not re.search(r'\b(?:no contest|nc)\b', b['method'], re.I)]
         # A third listing can connect two otherwise unrelated copies of a show.
         group = [dict(sheet, bouts=bouts, finishes=sum(bool(FINISH.fullmatch(b['method'])) for b in bouts))]

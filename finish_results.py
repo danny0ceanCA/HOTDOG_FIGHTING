@@ -19,7 +19,7 @@ METHOD = (r'(?:(?:unanimous |split |majority |technical )?decision|KO|TKO(?:/RSC
           r"(?: \([\w.,/'’ -]{1,85}\))?")
 CLOCK = r'(0?[0-9]:[0-5][0-9]|10:00)'
 ROUND = r'([1-9]|1[0-2])'
-OUTCOME = re.compile(rf'(.+?) defeated (.+?) by ({METHOD}) at {CLOCK} of Round {ROUND}', re.I)
+OUTCOME = re.compile(rf'(.+?) defeated (.+?) by ({METHOD})(?: at {CLOCK})? of Round {ROUND}', re.I)
 MAJOR = re.compile(r"\b(?:UFC|PFL|Bellator|ONE (?:Fight Night|Championship|Friday Fights)|"
                    r"Ultimate Fighting Championship|Professional Fighters League|Dana White's Contender Series)\b", re.I)
 OTHER_SPORT = re.compile(r'\b(?:grappling|hybrid|BJJ|jiu.jitsu|kickboxing|muay thai|bare.knuckle|karate)\b', re.I)
@@ -48,11 +48,19 @@ def registry_name(name):
     return ' '.join(name.split())
 
 
-def outcome(text, fighters=None):
+def outcome(text, fighters=None, *, sport='mma'):
     match = OUTCOME.fullmatch(text)
     if not match:
         return None
     winner, loser, method, clock, number = match.groups()
+    if sport == 'boxing':
+        # BOX sheets often give the round alone, even for a stoppage.
+        if re.search(r'\bsubmission\b', method, re.I) or (clock and clock_seconds(clock) > 180):
+            return None
+        if decision := re.fullmatch(r'Decision \((Unanimous|Split|Majority)\)', method, re.I):
+            method = decision[1].title() + ' Decision'
+    elif not clock:
+        return None
     if fighters is not None:
         names = {registry_name(name) for name in fighters}
         if len(fighters) != 2 or len(names) != 2 or names != {registry_name(winner), registry_name(loser)}:
@@ -61,7 +69,10 @@ def outcome(text, fighters=None):
         return None
     if number == '1' and clock in ('0:00', '00:00'):
         clock = ''  # A placeholder clock gives no evidence of a zero-second finish.
-    return dict(winner=winner, loser=loser, method=method, round=int(number), time=clock)
+    result = dict(winner=winner, loser=loser, method=method, round=int(number), time=clock or '')
+    if sport == 'boxing':
+        result['sport'] = sport
+    return result
 
 
 def registry_results(soup, card):
@@ -92,6 +103,13 @@ def registry_results(soup, card):
     label = card.get('sport_label', '')
     if label == 'MMA & other combat sports':
         label = ''
+    if sport == 'boxing':
+        # The Registry calendar says Boxing, but the detail page uses BOX.
+        heading = re.sub(r'\bBOX(?= Event Results$)', 'Boxing', heading, flags=re.I)
+        if comparable(heading) != f'{name} boxing event results':
+            return None
+        if re.search(r'\b(?:Thai (?:Championship )?Boxing|BKFC|bare[- ]?knuckle)\b', heading + ' ' + label, re.I):
+            return None
     mixed = bool(OTHER_SPORT.search(heading + ' ' + label) or
                  re.search(r'\b(?:MMA.*boxing|boxing.*MMA)\b', heading + ' ' + label, re.I))
     if not comparable(heading).startswith(name + ' ') or not heading.lower().endswith(' event results'):
@@ -108,7 +126,7 @@ def registry_results(soup, card):
             continue
         fighters = {a.get_text(' ', strip=True) for a in row.select('a[href^="/fighters/"]') if a.get_text(strip=True)}
         lines = [node.get_text(' ', strip=True) for node in row.select('.col-sm-10')]
-        results.append(outcome(lines[0], fighters) if len(lines) == 1 else None)
+        results.append(outcome(lines[0], fighters, sport=sport) if len(lines) == 1 else None)
     return results, True
 
 
@@ -232,5 +250,5 @@ def read_results(slug, card, *, invalidated=None):
         for _, url in recap.get('sources', []):
             identity = source_identity(url)
             if identity in unavailable and identity[0] == 'Combat Registry':
-                rows = [outcome(line) for line in recap.get('body', '').splitlines()]
+                rows = [outcome(line, sport=card.get('category', 'mma')) for line in recap.get('body', '').splitlines()]
                 return report(slug, card, identity[0], url, rows, False)

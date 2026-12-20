@@ -1,6 +1,8 @@
 from datetime import date
 from unittest import TestCase
+from unittest.mock import patch
 
+from finish_feeds import read_feed
 from finish_soca import INDEX, discover, read_sheet
 
 
@@ -66,10 +68,37 @@ class SocaResultsTests(TestCase):
         self.assertIsNone(read_sheet(DAY, URL, conflict.encode()))
 
     def test_no_round_or_clock_from_an_earlier_exchange(self):
-        text = POST.replace('Fuentes finished him off in the first round.',
-                            'Araujo landed at 1:04 of the first round. Fuentes finished him off later.')
-        bout = read_sheet(DAY, URL, text.encode())['bouts'][-1]
-        self.assertEqual((bout['round'], bout['time']), (None, ''))
+        for link in ('. ', ', but ', ' and then '):
+            text = POST.replace('Fuentes finished him off in the first round.',
+                                f'Araujo landed at 1:04 of the first round{link}Fuentes finished him off later.')
+            with self.subTest(link=link):
+                bout = read_sheet(DAY, URL, text.encode())['bouts'][-1]
+                self.assertEqual((bout['round'], bout['time']), (None, ''))
+
+    def test_count_out_requires_a_clear_attacker_and_victim(self):
+        text = POST.replace('Terteryan dropped Chavez', 'Terteryan was dropped by Chavez')
+        bout = read_sheet(DAY, URL, text.encode())['bouts'][2]
+        self.assertEqual((bout['winner'], bout['loser'], bout['method'], bout['round']),
+                         ('Brian Damian Chavez', 'Nikolai Terteryan', 'KO', 2))
+        for unclear in ('Terteryan got dropped', 'Terteryan dropped his guard', 'Terteryan dropped Smith'):
+            with self.subTest(unclear=unclear):
+                text = POST.replace('Terteryan dropped Chavez', unclear)
+                self.assertIsNone(read_sheet(DAY, URL, text.encode()))
+
+    def test_verified_recap_can_revoke_a_cached_knockout(self):
+        show = date(2026, 12, 10)
+        index = f'<a class="post-card-link" href="{URL}"><time datetime="{DAY}"></time></a>'.encode()
+        previous = [read_sheet(DAY, URL, POST.encode())]
+        disputed = POST.replace('Terteryan dropped Chavez', 'Terteryan got dropped').encode()
+        for content, expected in [(b'<html>Maintenance</html>', previous), (disputed, [])]:
+            with patch('finish_feeds.fetch_document', side_effect=[index, content]):
+                self.assertEqual(read_feed('soca', show, show, previous)['sheets'], expected)
+
+    def test_stopping_an_advance_is_not_a_stoppage(self):
+        for action in ('stopped Araujo’s advance', "stopped Araujo's jab", 'stopped Araujo from closing in'):
+            with self.subTest(action=action):
+                text = POST.replace('finished him off', action)
+                self.assertIsNone(read_sheet(DAY, URL, text.encode()))
 
     def test_skip_incomplete_ambiguous_or_unrelated_posts(self):
         for old, new in [('six bouts', 'seven bouts'), ('December', 'February'), ('Costa Mesa', 'San Diego'),

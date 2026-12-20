@@ -77,6 +77,36 @@ class FinishTests(TestCase):
         self.assertEqual((issue['cards'], issue['total']), (1, 3))
         self.assertIn('with an armbar', issue['rows'][0]['body'])
 
+    def test_irving_doubleheader_keeps_both_texas_permits(self):
+        # Texas used the same promoter, city and date on these two result sheets.
+        def permit(number, path, rows):
+            return sheet(slug='', date='2026-03-21', event='Lone Star Fight League', city='Irving',
+                         authority='commission', source=f'Texas event {number}',
+                         url=f'https://www.tdlr.texas.gov/sports/results/2026-03-21-{number}-{path}.pdf',
+                         bouts=[dict(winner=w, loser=l, method=m, round=r, time=t, sport='mma')
+                                for w, l, m, r, t in rows])
+
+        first = permit('20260114', 'lone-star-fight-league-irving', [
+            ('Tommy Bryant', 'Duncan Paine', 'Unanimous decision', 3, ''),
+            ('Josh Wesley', 'Mason Fuller', 'TKO', 2, '1:44')])
+        second = permit('20260123', 'lone-star-fight-league-second-show-irving', [
+            ('Calipso Sanders', 'Cutter Lee', 'KO', 2, '2:12'),
+            ('Logan Targete', 'Wilmar Noriega', 'TKO', 3, '2:09'),
+            ('Luis Manqueros', 'Dexter Gabrillo', 'TKO', 2, '2:06'),
+            ('Precious Essien', 'Winston Lopez', 'TKO', 1, '2:57')])
+        for copies in ([first, second], [second, first, second]):
+            issue = edition(copies, date(2026, 3, 22))
+            self.assertEqual((issue['cards'], issue['total'], issue['finishes']), (2, 6, 5))
+            self.assertEqual(issue['rows'][0]['score'], 55.67)
+
+    def test_shared_title_and_fighter_still_identify_copy_with_variant_spellings(self):
+        primary = sheet()
+        copy = sheet(slug='other', url='https://example.org/other')
+        for bout in copy['bouts']:
+            bout['loser'] += ' Jr.'
+        issue = edition([primary, copy], END)
+        self.assertEqual((issue['cards'], issue['total']), (1, 3))
+
 
 class WeeklyPublicationTests(TestCase):
     def setUp(self):

@@ -45,8 +45,38 @@ class FinishResultsTests(TestCase):
             dict(winner='Second Fighter', loser='First Fighter', method="Submission (D'arce Choke)",
                  round=2, time='01:12')])
         self.assertEqual(report['url'], REGISTRY)
-        self.assertIsNotNone(self.sheet(html.replace('MMA Event', 'Boxing Event'), category='boxing'))
         self.assertIsNone(self.sheet(html, category='boxing'))
+
+    def test_registry_boxing_sheet_with_round_only_decisions_and_stoppages(self):
+        # Combat Registry uses these forms on DSP II and Monte Cristo Team, Dec 5.
+        lines = [
+            ('Decision (Split) of Round 4', 'Split Decision', 4, ''),
+            ('Decision (Majority) of Round 8', 'Majority Decision', 8, ''),
+            ('Decision (Unanimous) at 03:00 of Round 3', 'Unanimous Decision', 3, '03:00'),
+            ('TKO of Round 1', 'TKO', 1, ''),
+            ('KO at 02:35 of Round 1', 'KO', 1, '02:35'),
+        ]
+        rows = ''.join(registry_row(f'Second Fighter defeated First Fighter by {line}').replace('Fighter', f'Fighter {i}')
+                       for i, (line, *_) in enumerate(lines))
+        for label in ('BOX', 'Boxing'):
+            html = HEADER.replace('MMA Event', label + ' Event') + rows
+            report = self.sheet(html, category='boxing', sport_label='Boxing')
+            self.assertTrue(report['complete'])
+            self.assertEqual([(b['sport'], b['method'], b['round'], b['time']) for b in report['bouts']],
+                             [('boxing', method, number, clock) for _, method, number, clock in lines])
+            self.assertFalse(self.sheet(html + registry_row('TBD'), category='boxing')['complete'])
+            self.assertIsNone(self.sheet(html))
+
+    def test_registry_boxing_rejects_ambiguous_sports_clocks_and_methods(self):
+        header = HEADER.replace('MMA Event', 'BOX Event')
+        for method in ('Submission of Round 2', 'TKO at 03:01 of Round 1', 'TKO at of Round 1', 'Decision'):
+            row = registry_row('Second Fighter defeated First Fighter by ' + method)
+            self.assertIsNone(self.sheet(header + row, category='boxing'))
+        row = registry_row('Second Fighter defeated First Fighter by TKO of Round 1')
+        self.assertIsNone(self.sheet(HEADER + row))
+        self.assertIsNone(self.sheet(header.replace('BOX Event', 'HYB Event') + row, category='boxing'))
+        for title in ('Thai Championship Boxing 54', 'BKFC 97', 'Bareknuckle Championship'):
+            self.assertIsNone(self.sheet(header.replace('Local Fights 2', title) + row, category='boxing', name=title))
 
     def test_registry_allows_only_quoted_middle_nickname_variations(self):
         html = HEADER + registry_row(WIN.replace('First Fighter', 'Chevvy Bridges'))
