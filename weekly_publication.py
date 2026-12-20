@@ -7,7 +7,7 @@ from pathlib import Path
 
 from amateur_events import PACIFIC
 from finish_feeds import feed_sheets, source_checks
-from monday_finish import edition
+from monday_finish import edition, is_bare_knuckle
 
 
 log = logging.getLogger(__name__)
@@ -44,7 +44,7 @@ def load_sheets(db, end):
         sheet = saved['sheet']
         if (saved['fingerprint'] == fingerprint and sheet['slug'] == slug and sheet['date'] == card['date']
                 and sheet['state'] == card['state'] and card.get('calendar_visible', True)
-                and not card.get('duplicate_of')):
+                and not card.get('duplicate_of') and not is_bare_knuckle(card)):
             sheets.append(sheet)
     return sheets
 

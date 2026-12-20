@@ -37,7 +37,7 @@ from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_sources import REGIONAL_SOURCES
 from finish_feeds import refresh_feeds
-from finish_results import read_results
+from finish_results import read_results, source_identity
 from weekly_publication import FIRST_WEEK, invalidate_result_sheet, publish_week, results_start, save_result_sheet
 from regional_calendar_readers import (DYNASTY_SCHEDULE, FURY_SCHEDULE, NE_SCHEDULE, NJ_SCHEDULE,
                                        REFERENCE_PAGES, already_listed, asap_cards, dynasty_lineup,
@@ -743,6 +743,17 @@ def scan(store, *, today=None, only_source=None):
                 if not today.isoformat() <= card['date'] <= horizon:
                     continue
                 slug = existing_slug(card, known)
+                if key == 'combat-registry' and slug in known and card['state'] == 'ca' and card['category'] == 'mma':
+                    # Registry imports follow CAMO. Retain its verified alternate on
+                    # repeat scans, but never carry it across a move or a reschedule.
+                    previous = known[slug][1]
+                    if (previous['date'] == card['date'] and previous.get('calendar_visible', True)
+                            and normalize(previous['name']) == normalize(card['name'])):
+                        sources = [(previous['source'], previous['url']), *previous.get('lineup_sources', ())]
+                        camo = [(label, url) for label, url in sources
+                                if (identity := source_identity(url)) and identity[0] == 'CAMO']
+                        if camo:
+                            card = dict(card, lineup_sources=list(dict.fromkeys(camo)))
                 if match_mma and (matched := matching_mma_card(card, known)):
                     slug, previous = matched
                     if card.get('listing_only') and not previous.get('listing_only'):

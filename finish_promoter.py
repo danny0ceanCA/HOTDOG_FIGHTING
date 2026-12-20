@@ -17,6 +17,8 @@ DATELINE = re.compile(
 NUMBERS = ('zero one two three four five six seven eight nine ten eleven twelve thirteen '
            'fourteen fifteen sixteen seventeen eighteen nineteen twenty').split()
 RESULT = re.compile(r"([\w .’'()-]+): ([\w .’'-]+?) (?:defeats|def\.) ([\w .’'-]+?) (?:via|by) (.+)", re.I)
+NO_CONTEST = re.compile(r"([\w .’'()-]+): ([\w .’'-]+?) vs\.? ([\w .’'-]+?) "
+                        r"(?:declared|ruled) (?:a )?no contest\.?", re.I)
 DECISION = re.compile(r'((?:split|unanimous|majority) decision)(?: \(\d+-\d+(?:, \d+-\d+){2}\))?', re.I)
 STOP = re.compile(r"(KO/TKO|KO|TKO|(?:technical )?submission)( \([\w .’'/-]{1,70}\))?(.+)", re.I)
 CLOCK = r'((?!0:00)[0-4]:[0-5]\d|5:00)'
@@ -53,6 +55,8 @@ def _event_number(url, title):
 def discover(start, end, get):
     """The weekly news index includes press-release excerpts alongside previews."""
     soup = BeautifulSoup(get(INDEX) or b'', 'html.parser')
+    if not soup.select_one('article h2.entry-title a[href]') or not soup.select_one('article .entry-content'):
+        raise ValueError('Unrecognized LFA news index')
     seen = set()
     for article in soup.select('article'):
         link = article.select_one('h2.entry-title a[href]')
@@ -66,14 +70,19 @@ def discover(start, end, get):
 
 
 def _bout(line):
-    match = RESULT.fullmatch(line)
+    match = RESULT.fullmatch(line) or NO_CONTEST.fullmatch(line)
     if not match:
         return None
-    division, winner, loser, outcome = match.groups()
+    division, winner, loser = match.group(1, 2, 3)
     if (not re.search(r'\b\w*weight\b', division, re.I) or
             re.search(r'boxing|grappling|jiu.jitsu|BJJ|muay thai|karate', division, re.I) or
             min(len(n.split()) for n in (winner, loser)) < 2 or not matchup_for(winner, loser)):
         return None
+    if match.re is NO_CONTEST:
+        # Retain both names so the ruling can displace an earlier reported win.
+        # The weekly scorer excludes these pairs before scoring or writing copy.
+        return dict(winner=winner, loser=loser, method='No contest', round=None, time='', sport='mma')
+    outcome = match[4]
     number, clock = None, ''
     if decision := DECISION.fullmatch(outcome):
         method = decision[1].lower()
@@ -92,8 +101,8 @@ def _bout(line):
     return dict(winner=winner, loser=loser, method=method, round=number, time=clock, sport='mma')
 
 
-def read_sheet(day, url, content):
-    """Require both official lists. An unrecognized row invalidates the whole card."""
+def _recap(day, url, content):
+    """Identify the official recap independently of whether all outcomes are still readable."""
     soup = BeautifulSoup(content or b'', 'html.parser')
     canonical = soup.select('link[rel="canonical"]')
     titles = soup.select('article h1.entry-title')
@@ -111,10 +120,31 @@ def read_sheet(day, url, content):
     if len(headers) != 1:
         return None
     start = headers[0]
-    sections = blocks[start + 1:start + 5]
+    intro = ' '.join(_text(el) for el in blocks[:start])
+    if not re.search(rf'\bLFA {number}\b', intro, re.I):
+        return None
+    return number, info, intro, bodies[0], blocks[start + 1:start + 5]
+
+
+def same_recap(day, url, content, previous):
+    """Only a newly verified copy of the same release can displace cached results."""
+    recap = _recap(day, url, content)
+    if not recap:
+        return False
+    number, (_, city, state), *_ = recap
+    return (previous['date'] == day and previous['event'] == f'LFA {number}'
+            and previous['city'] == city and previous['state'] == state)
+
+
+def read_sheet(day, url, content):
+    """Require both official lists. An unrecognized row invalidates the whole card."""
+    recap = _recap(day, url, content)
+    if not recap:
+        return None
+    number, info, intro, body, sections = recap
     if (len(sections) != 4 or _text(sections[0]).lower() != 'main card' or
             _text(sections[2]).lower() != 'preliminary card' or
-            bodies[0].select('ul, ol') != sections[1::2]):
+            body.select('ul, ol') != sections[1::2]):
         return None
     bouts = []
     fighters = set()
@@ -131,12 +161,11 @@ def read_sheet(day, url, content):
                 return None
             fighters.update(names)
             bouts.append(bout)
-    intro = ' '.join(_text(el) for el in blocks[:start])
     counts = re.findall(r'\b(\w+)-bout (?:fight )?card\b', intro.lower())
     expected = {str(len(bouts))}
     if len(bouts) < len(NUMBERS):
         expected.add(NUMBERS[len(bouts)])
-    if not re.search(rf'\bLFA {number}\b', intro, re.I) or not set(counts) <= expected:
+    if not set(counts) <= expected:
         return None
     return dict(slug='', state=info[2], date=day, city=info[1], event=f'LFA {number}',
                 source='Legacy Fighting Alliance', url=url, extra=[], complete=True, bouts=bouts)

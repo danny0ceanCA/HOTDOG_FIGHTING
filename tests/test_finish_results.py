@@ -1,5 +1,5 @@
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from finish_results import read_results
 
@@ -87,6 +87,16 @@ class FinishResultsTests(TestCase):
         for name in ('Chevvy The Wildman Bridges', 'Chevvy "The Wildman" Smith', 'Chevvy "Bridges"'):
             self.assertIsNone(self.sheet(html.replace('First Fighter', name)))
 
+    def test_explicit_bare_knuckle_evidence_overrides_registry_mma_label(self):
+        title = 'Gamebred FC Miami Mayhem The Semi-Finals'
+        html = HEADER + registry_row(WIN)
+        self.assertIsNone(self.sheet(html.replace('Local Fights 2', title), name=title))
+        self.assertIsNone(self.sheet(html, sport_label='Pro Bareknuckle MMA'))
+        self.assertIsNone(self.sheet(html, promoter='Gamebred FC'))
+        self.assertIsNone(self.sheet(html.replace('class="event--basic-fight">',
+                                                  'class="event--basic-fight">Bare Knuckle MMA ')))
+        self.assertTrue(self.sheet(html, sport_label='MMA & other combat sports')['complete'])
+
     def test_only_matching_live_sheet_can_invalidate_a_previous_report(self):
         invalidated = set()
         partial = HEADER + registry_row('TBD')
@@ -146,6 +156,20 @@ class FinishResultsTests(TestCase):
             self.assertIsNone(self.sheet(wrong, CAMO))
         self.assertFalse(self.sheet(html.replace('amateur', 'pro_am'), CAMO)['complete'])
 
+    def test_registry_id_check_does_not_block_a_verified_camo_alternate(self):
+        other = REGISTRY.replace(IDENTITY, IDENTITY[:-1] + '2')
+        card = dict(self.card, url=REGISTRY, lineup_sources=[('Other registry ID', other), ('CAMO', CAMO)])
+        html = CAMO_HEADER + CAMO_BOUT
+        with patch('finish_results.fetch_html', side_effect=[OSError(), html]) as fetch:
+            report = read_results('registry-' + IDENTITY, card)
+        self.assertEqual(fetch.call_args_list, [call(REGISTRY), call(CAMO)])
+        self.assertTrue(report['complete'])
+        self.assertEqual((report['url'], report['source']), (CAMO, 'CAMO'))
+        for wrong in (html.replace('Local Fights 2', 'Local Fights 3'), html.replace('12, 2026', '13, 2026'),
+                      html.replace('completed', 'pending'), f'<link rel="canonical" href="{CAMO}-wrong">' + html):
+            with patch('finish_results.fetch_html', side_effect=[OSError(), wrong]):
+                self.assertIsNone(read_results('registry-' + IDENTITY, card))
+
     def test_camo_missing_bout_number_invalidates_a_previous_report(self):
         later = CAMO_BOUT.replace('First Fighter', 'Third Fighter').replace('Second Fighter', 'Fourth Fighter')
         invalidated = set()
@@ -154,6 +178,22 @@ class FinishResultsTests(TestCase):
             report = self.sheet(html, CAMO, invalidated=invalidated)
             self.assertEqual(report['complete'], number == '2')
             self.assertEqual(invalidated, set() if number == '2' else {CAMO})
+
+    def test_verified_camo_alias_supplies_its_own_title_and_url_only_on_the_same_date(self):
+        uid = 'af077c66-ec78-4459-92ba-0da34e128ab5'
+        registry = 'https://combatreg.com/events/SSP71:' + uid
+        camo = 'https://camomma.org/events/ssp-mma-l1919'
+        card = dict(self.card, name='SSP71', url=registry)
+        html = CAMO_HEADER.replace('Local Fights 2', 'SSP MMA') + CAMO_BOUT
+        with patch('finish_results.fetch_html', side_effect=[TimeoutError(), html]) as fetch:
+            report = read_results('registry-' + uid, card)
+            self.assertEqual(fetch.call_args_list, [call(registry), call(camo)])
+            self.assertEqual(report['url'], camo)
+        with patch('finish_results.fetch_html', side_effect=TimeoutError) as fetch:
+            self.assertIsNone(read_results('registry-' + uid, dict(card, date='2026-12-13')))
+            fetch.assert_called_once_with(registry)
+        with patch('finish_results.fetch_html', side_effect=[TimeoutError(), html.replace('SSP MMA', 'Other MMA')]):
+            self.assertIsNone(read_results('registry-' + uid, card))
 
     def test_camo_checks_round_and_clock_against_scheduled_limits(self):
         html = CAMO_HEADER + CAMO_BOUT

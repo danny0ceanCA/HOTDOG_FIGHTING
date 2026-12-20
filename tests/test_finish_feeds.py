@@ -6,7 +6,8 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from amateur_events import PACIFIC
-from finish_feeds import FEEDS, read_feed, refresh_feeds
+from finish_feeds import FEEDS, READER_VERSIONS, read_feed, refresh_feeds
+from monday_finish import edition
 import finish_promoter
 import finish_texas
 from nationwide import run_worker
@@ -69,7 +70,7 @@ class WeeklyFeedTests(TestCase):
     def test_reader_update_rechecks_only_affected_source_once(self):
         refresh_feeds(self.store, START, MONDAY)
         self.fetch.reset_mock()
-        with patch.dict('finish_feeds.READER_VERSIONS', {'lfa': 2}):
+        with patch.dict(READER_VERSIONS, {'lfa': READER_VERSIONS.get('lfa', 1) + 1}):
             for minute in (15, 30):
                 refresh_feeds(self.store, START, MONDAY + timedelta(minutes=minute))
         self.assertEqual([call.args[0] for call in self.fetch.call_args_list], [finish_promoter.INDEX, REPORT])
@@ -91,6 +92,60 @@ class WeeklyFeedTests(TestCase):
         self.assertEqual(issue['updated_at'], later.isoformat())
         with self.store.transaction() as db:
             self.assertFalse(load_sheets(db, END + timedelta(days=7)))
+
+    def test_changed_official_lfa_result_withdraws_stale_winner_and_restores_corrected_issue(self):
+        refresh_feeds(self.store, START, MONDAY)
+        self.assertTrue(publish_week(self.store, MONDAY))
+        issue, _ = week_and_archive(self.store, END.isoformat())
+        self.assertEqual(issue['rows'][0]['quickest']['winner'], 'Tim Jones')
+
+        original = 'Tim Jones defeats Chris Bay via KO, R1 0:26'
+        self.documents[REPORT] = RECAP.replace(original, 'Tim Jones vs. Chris Bay under review').encode()
+        later = MONDAY + timedelta(hours=12)
+        refresh_feeds(self.store, START, later)
+        self.assertTrue(publish_week(self.store, later))
+        self.assertEqual(week_and_archive(self.store, END.isoformat()), (None, []))
+
+        self.documents[REPORT] = RECAP.replace(original, 'Chris Bay defeats Tim Jones via KO, R1 0:26').encode()
+        later += timedelta(hours=12)
+        refresh_feeds(self.store, START, later)
+        self.assertTrue(publish_week(self.store, later))
+        issue, archive = week_and_archive(self.store, END.isoformat())
+        self.assertEqual(len(archive), 1)
+        self.assertEqual(issue['published_at'], MONDAY.isoformat())
+        self.assertEqual(issue['rows'][0]['quickest']['winner'], 'Chris Bay')
+
+    def test_official_lfa_no_contest_overrules_stale_registry_copy_and_keeps_other_bouts(self):
+        original = 'Tim Jones defeats Chris Bay via KO, R1 0:26'
+        recap = RECAP.replace('<p>Preliminary Card</p><ul>', '<p>Preliminary Card</p><ul>'
+                              '<li>Lightweight: Greg Smith defeats Karl Day via Unanimous Decision</li>')
+        self.documents[REPORT] = recap.encode()
+        previous = read_feed('lfa', START, END, [])['sheets']
+        registry = dict(previous[0], url='https://combatreg.com/events/other', source='Combat Registry', authority='')
+        self.documents[REPORT] = recap.replace(original, 'Tim Jones vs. Chris Bay declared no contest').encode()
+        corrected = read_feed('lfa', START, END, previous)['sheets']
+        issue = edition([registry, *corrected], END)
+        self.assertEqual((issue['cards'], issue['total'], issue['finishes']), (1, 3, 1))
+        self.assertEqual(issue['rows'][0]['cards'][0]['url'], REPORT)
+        self.assertNotIn('Tim Jones', issue['rows'][0]['body'])
+
+    def test_unrelated_and_maintenance_pages_preserve_lfa_report_with_hourly_retry(self):
+        refresh_feeds(self.store, START, MONDAY)
+        self.assertTrue(publish_week(self.store, MONDAY))
+        later = MONDAY + timedelta(hours=12)
+        for url, body in ((REPORT, b'<html>Maintenance</html>'),
+                          (REPORT, RECAP.replace('Official LFA 999', 'Official LFA 888').encode()),
+                          (REPORT, RECAP.replace(REPORT, REPORT + 'other/').encode()),
+                          (finish_promoter.INDEX, b'<html>Maintenance</html>')):
+            with self.subTest(body=body), patch.dict(self.documents, {url: body}):
+                self.fetch.reset_mock()
+                refresh_feeds(self.store, START, later)
+                self.assertIn(finish_promoter.INDEX, [call.args[0] for call in self.fetch.call_args_list])
+                self.assertFalse(publish_week(self.store, later))
+                issue, _ = week_and_archive(self.store, END.isoformat())
+                self.assertEqual(issue['rows'][0]['quickest']['winner'], 'Tim Jones')
+                self.assertTrue(next(c['retry'] for c in issue['source_checks'] if c['url'] == finish_promoter.INDEX))
+            later += timedelta(hours=1)
 
     def test_distinguishes_retracted_commission_report_from_index_outage(self):
         previous = [dict(date='2026-12-19', url='https://www.tdlr.texas.gov/sports/results/report.pdf')]

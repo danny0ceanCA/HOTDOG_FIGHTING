@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup
 from amateur_events import PACIFIC
 from app import create_app
 from monday_finish import edition, ranking, standings
-from nationwide import NationwideStore, process_one, save_scan
+from nationwide import NationwideStore, process_one, save_scan, scan
 from weekly_publication import completed_week, latest_week, load_sheets, publish_week, week_and_archive
 
 
@@ -54,6 +54,15 @@ class FinishTests(TestCase):
             card['bouts'][0].update(change)
             self.assertIsNone(edition([card], END))
         self.assertIsNone(edition([sheet(bouts=[dict(b, method='Decision') for b in sheet()['bouts']])], END))
+
+    def test_bare_knuckle_aliases_are_excluded_without_blocking_regional_florida_mma(self):
+        mma = sheet('fl', event='Miami MMA', promoter='Local Fighting Championship', sport_label='Pro MMA')
+        self.assertEqual(edition([mma], END)['total'], 3)
+        for key, value in [('event', 'BKFC 97'), ('event', 'Bareknuckle MMA'),
+                           ('event', 'Gamebred FC 13: Miami Mayhem'), ('promoter', 'GAMEBRED FIGHTING CHAMPIONSHIP'),
+                           ('sport_label', 'Pro Bare-Knuckle MMA'), ('sport_label', 'Bare Knuckle Boxing')]:
+            with self.subTest(field=key, value=value):
+                self.assertIsNone(edition([dict(mma, **{key: value})], END))
 
     def test_commission_overrules_longer_registry_copy_and_preserves_card_link(self):
         listing = sheet(source='Combat Registry')
@@ -120,9 +129,9 @@ class WeeklyPublicationTests(TestCase):
         self.enterContext(patch.dict(os.environ, {'NATIONWIDE_AUTO_PUBLISH': '1'}))
         self.enterContext(patch('nationwide.fetch_html', side_effect=AssertionError('Unexpected fetch')))
 
-    def collect(self, result, now):
+    def collect(self, result, now, **metadata):
         card = dict(state=result['state'], category='mma', name=result['event'], date=result['date'],
-                    venue='Arena', url=result['url'], source=result['source'])
+                    venue='Arena', url=result['url'], source=result['source'], **metadata)
         stamp = int(now.timestamp())
         save_scan(self.store, result['state'], {result['slug']: card}, stamp)
         with patch('nationwide.read_results', return_value=result) as reader:
@@ -185,6 +194,51 @@ class WeeklyPublicationTests(TestCase):
             db("UPDATE nationwide_cards SET status='cancelled' WHERE slug='ut'")
         self.assertFalse(publish_week(self.store, MONDAY))
         self.assertIsNone(latest_week(self.store))
+
+    def test_cached_gamebred_registry_sheet_cannot_qualify_as_mma(self):
+        # Older registry reports can omit the sport label from the calendar.
+        self.collect(sheet('fl', event='Gamebred FC Miami Mayhem The Semi-Finals', source='Combat Registry'), MONDAY)
+        self.collect(sheet('ca', event='Local Fights', source='Combat Registry'), MONDAY,
+                     sport_label='Pro Bareknuckle MMA')
+        with self.store.transaction() as db:
+            self.assertEqual(load_sheets(db, END), [])
+        self.assertFalse(publish_week(self.store, MONDAY))
+        self.assertIsNone(latest_week(self.store))
+
+    def test_registry_rescan_keeps_camo_results_when_registry_goes_offline(self):
+        # The same California show comes from CAMO first and the Registry second.
+        slug = 'mma-local-show'
+        camo = 'https://camomma.org/events/local-show'
+        registry = 'https://combatreg.com/events/local-show:570c64b8-7fe2-4407-bda8-ff047747e001'
+        card = dict(name='Local Show', date='2026-12-19', state='ca', category='mma', venue='Arena',
+                    url=camo, source='CAMO bout card')
+        calendar = f'<table><tr><td>12/19/2026</td><td>MMA</td><td><a href="{registry}">Local Show</a></td></tr></table>'
+        detail = '<table><tr><th>Location:</th><td>Arena, California United States</td></tr></table>'
+        before = int((MONDAY - timedelta(days=4)).timestamp())
+        save_scan(self.store, 'camo', {slug: card}, before)
+        for hour in (1, 2):
+            with patch('nationwide.time', return_value=before + 3600 * hour), \
+                    patch('nationwide.fetch_html', side_effect=[calendar, detail]):
+                scan(self.store, today=date(2026, 12, 17), only_source='combat-registry')
+            stored = self.store.card(slug)[1]
+            self.assertEqual(stored['url'], registry)
+            self.assertEqual(stored.get('lineup_sources'), [['CAMO bout card', camo]])
+
+        page = '''<div><span data-slot="badge">completed</span><span data-slot="badge">amateur</span>
+            <h1>Local Show</h1></div><p>When</p><p>Saturday, December 19, 2026</p><h2>Bout Card</h2>'''
+        for n in (1, 2, 3):
+            page += f'''<div data-slot="card">
+                <a href="/fighters/a{n}"><p title="Red Corner">Red Fighter {n}</p></a>
+                <div><p>Bout {n}</p><p>185 lbs · 3 × 2:00</p><p>TKO</p><p>R1 · 1:44</p></div>
+                <a href="/fighters/b{n}"><span>Winner</span><p title="Blue Corner">Blue Fighter {n}</p></a></div>'''
+        with patch('nationwide.fetch_html', side_effect=TimeoutError), \
+                patch('finish_results.fetch_html', return_value=page) as fetch:
+            self.assertTrue(process_one(self.store, now=int(MONDAY.timestamp())))
+            fetch.assert_called_once_with(camo)
+        self.assertTrue(publish_week(self.store, MONDAY))
+        issue, _ = week_and_archive(self.store, END.isoformat())
+        self.assertEqual((issue['total'], issue['finishes'], issue['cards']), (3, 3, 1))
+        self.assertEqual(issue['rows'][0]['cards'][0]['url'], camo)
 
     def test_early_week_card_gets_late_results_until_next_issue(self):
         # A Monday night card may have its results posted on the following Tuesday.

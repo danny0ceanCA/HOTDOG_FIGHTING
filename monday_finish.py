@@ -16,9 +16,16 @@ FINISH = re.compile(r'(?:KO(?:/TKO)?|TKO(?:/RSC)?|(?:technical )?(?:knockout|sub
 DECISION = re.compile(r'(?:(?:unanimous |majority |split |technical )?(?:decision|draw)|disqualification|DQ|no contest|NC)'
                       + DETAIL, re.I)
 EXCLUDED = re.compile(r"\b(?:ufc|pfl|one championship|one fight night|one friday fights|bellator|national championships?"
-                      r"|ultimate fighting championship|professional fighters league|dana white['’]s contender series"
-                      r"|bkfc|bare.knuckle|gamebred bareknuckle)\b", re.I)
+                      r"|ultimate fighting championship|professional fighters league|dana white['’]s contender series)\b", re.I)
+# Combat Registry labels Gamebred FC's bare-knuckle shows as MMA.
+BARE_KNUCKLE = re.compile(r'\b(?:BKFC|bare[\s‐‑–—-]*knuckles?|'
+                          r'gamebred[\s-]+(?:F\.?C|fighting\s+championships?))(?=\b|\d)', re.I)
 PRIORITY = {'commission': 0, 'promoter': 1}
+
+
+def is_bare_knuckle(record):
+    """Calendar cards use name, while result sheets use event."""
+    return any(BARE_KNUCKLE.search(record.get(key) or '') for key in ('name', 'event', 'promoter', 'sport_label'))
 
 
 def seconds(bout):
@@ -33,6 +40,7 @@ def eligible_sheet(sheet, end):
     """Require a full result sheet. A highlight-only list can't establish a finish rate."""
     if (sheet.get('state') not in STATES or not sheet.get('event') or EXCLUDED.search(sheet['event'])
             or EXCLUDED.search(sheet.get('promoter') or '')
+            or is_bare_knuckle(sheet)
             or not sheet.get('source') or not candidate_url(sheet.get('url', ''))[0]
             or sheet.get('complete') is not True or not sheet.get('bouts')
             or not (end - timedelta(days=6)).isoformat() <= sheet.get('date', '') <= end.isoformat()):

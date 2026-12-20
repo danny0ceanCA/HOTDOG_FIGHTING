@@ -6,9 +6,12 @@ from urllib.parse import unquote, urlsplit
 
 from bs4 import BeautifulSoup
 
+from amateur_coverage import COVERAGE
 from amateur_events import _camo_bouts, _camo_start
 from mma_discovery import comparable, local_day
+from monday_finish import BARE_KNUCKLE, is_bare_knuckle
 from nationwide_store import STATES
+from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_polls import matchup_for
 from ufc_events import fetch_html
 
@@ -22,7 +25,8 @@ ROUND = r'([1-9]|1[0-2])'
 OUTCOME = re.compile(rf'(.+?) defeated (.+?) by ({METHOD})(?: at {CLOCK})? of Round {ROUND}', re.I)
 MAJOR = re.compile(r"\b(?:UFC|PFL|Bellator|ONE (?:Fight Night|Championship|Friday Fights)|"
                    r"Ultimate Fighting Championship|Professional Fighters League|Dana White's Contender Series)\b", re.I)
-OTHER_SPORT = re.compile(r'\b(?:grappling|hybrid|BJJ|jiu.jitsu|kickboxing|muay thai|bare.knuckle|karate)\b', re.I)
+OTHER_SPORT = re.compile(r'\b(?:grappling|hybrid|BJJ|jiu.jitsu|kickboxing|muay thai|karate)\b|'
+                         + BARE_KNUCKLE.pattern, re.I)
 
 
 def source_identity(url):
@@ -98,6 +102,8 @@ def registry_results(soup, card):
     if not title or title != name:
         return None
     heading = soup.title.get_text(' ', strip=True) if soup.title else ''
+    if BARE_KNUCKLE.search(heading):
+        return None
     sport = card.get('category', 'mma')
     # Registry calendars file hybrid cards under MMA. Require support from the sheet.
     label = card.get('sport_label', '')
@@ -108,7 +114,7 @@ def registry_results(soup, card):
         heading = re.sub(r'\bBOX(?= Event Results$)', 'Boxing', heading, flags=re.I)
         if comparable(heading) != f'{name} boxing event results':
             return None
-        if re.search(r'\b(?:Thai (?:Championship )?Boxing|BKFC|bare[- ]?knuckle)\b', heading + ' ' + label, re.I):
+        if re.search(r'\bThai (?:Championship )?Boxing\b', heading + ' ' + label, re.I):
             return None
     mixed = bool(OTHER_SPORT.search(heading + ' ' + label) or
                  re.search(r'\b(?:MMA.*boxing|boxing.*MMA)\b', heading + ' ' + label, re.I))
@@ -205,9 +211,20 @@ def read_results(slug, card, *, invalidated=None):
     """
     if (not card.get('calendar_visible', True) or card.get('state') not in STATES or not card.get('name')
             or MAJOR.search(card['name'])
+            or is_bare_knuckle(card)
             or card.get('category', 'mma') not in ('mma', 'boxing') or not card.get('date')):
         return None
     urls = [card.get('url', ''), *(url for _, url in card.get('lineup_sources', ()))]
+    # The same show may have distinct official names, e.g. SSP71 and SSP MMA.
+    # Only the site's verified alias can supply an alternate title and URL.
+    primary = COVERAGE.get(REGIONAL_EVENT_ALIASES.get(slug))
+    camo_url = None
+    if (primary and card['state'] == primary.get('state', 'ca') == 'ca'
+            and card['date'] == str(primary['date']) and card.get('category', 'mma') == 'mma'):
+        alternate = primary.get('official_url')
+        if (identity := source_identity(alternate)) and identity[0] == 'CAMO':
+            camo_url = alternate
+            urls.insert(1, alternate)
     checked = set()
     unavailable = set()
     partial = None
@@ -216,7 +233,10 @@ def read_results(slug, card, *, invalidated=None):
         if not identity or identity in checked or len(checked) >= 2:
             continue
         source, key = identity
-        if slug.startswith('registry-') and slug != 'registry-' + key:
+        # A CAMO alternate has its own event path, independent of the Registry UUID.
+        if source == 'Combat Registry' and slug.startswith('registry-') and slug != 'registry-' + key:
+            continue
+        if source == 'CAMO' and (card['state'] != 'ca' or card.get('category', 'mma') != 'mma'):
             continue
         checked.add(identity)
         try:
@@ -225,8 +245,11 @@ def read_results(slug, card, *, invalidated=None):
             canonical = soup.select_one('link[rel="canonical"][href]')
             if canonical and source_identity(canonical['href']) != identity:
                 continue
-            read = camo_results if source == 'CAMO' else registry_results
-            sheet = read(soup, card)
+            if source == 'CAMO':
+                expected = dict(card, name=primary['title']) if url == camo_url else card
+                sheet = camo_results(soup, expected)
+            else:
+                sheet = registry_results(soup, card)
         except (OSError, HTTPException):
             unavailable.add(identity)
             continue

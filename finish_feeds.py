@@ -32,7 +32,7 @@ SOURCE_NAMES = {
 PREFIX = 'finish-feed:'
 MAX_DOCUMENTS = 20
 # Recheck the open weeks once when a reader changes, even with a warm cache.
-READER_VERSIONS = {'la': 2, 'soca': 2}
+READER_VERSIONS = {'la': 2, 'soca': 2, 'lfa': 2}
 
 
 def cached_feeds(db):
@@ -82,8 +82,13 @@ def read_feed(key, start, end, previous):
                 if not sheet:
                     # Don't keep a disputed winner from an earlier reading.
                     # An outage or an unrelated page cannot revoke a result.
-                    if url in reports and (content.startswith(b'%PDF-') or
-                                           (key == 'soca' and finish_soca.recap(day, url, content))):
+                    if key == 'lfa' and url in reports:
+                        if finish_promoter.same_recap(day, url, content, reports[url]):
+                            reports.pop(url)
+                        else:
+                            failed = True
+                    elif url in reports and (content.startswith(b'%PDF-') or
+                                             (key == 'soca' and finish_soca.recap(day, url, content))):
                         reports.pop(url)
                     continue
                 actual = date.fromisoformat(sheet['date'])
