@@ -140,6 +140,23 @@ class InterviewPrivacyTests(unittest.TestCase):
         # Rows written before publication tracking have no publication field in details.
         self.assertIsNone(Interview(*bout, status='Published').published_on)
 
+    def test_final_interview_roster_uses_the_fighters_who_competed_even_with_a_stale_feed(self):
+        slug = 'battle-at-the-hive-5'
+        self.login_owner(self.owner_key)
+        stale = [dict(number=1, red='Duncan Ness', blue='Preston Scharf', details='155 lb')]
+        self.enterContext(patch.dict(COVERAGE[slug], promoter_bouts=[dict(stale[0], research=True)]))
+        for lineup in (None, stale):
+            with self.subTest(lineup=lineup), patch('interview_preview.cached_amateur_lineup', return_value=lineup):
+                response = self.owner.get(self.desk + '?event=' + slug, base_url=self.base)
+                self.assertEqual(response.status_code, 200)
+                page = BeautifulSoup(response.data, 'html.parser')
+                rows = page.select('[data-fighter-row]')
+                self.assertEqual(len(rows), 20)
+                opponents = {row['data-name']: row['data-opponent'] for row in rows}
+                self.assertEqual(opponents['Preston Scharf'], 'Ciaran Kemptner')
+                self.assertNotIn('Duncan Ness', opponents)
+                self.assertEqual(page.select_one('#fighter-0')['data-name'], 'Jayden Allanach')
+
     def test_boxing_interview_uses_the_same_public_card_as_editorial_coverage(self):
         slug = 'boxing-692278'
         pair = ('Red Corner', 'Blue Corner')
@@ -154,6 +171,7 @@ class InterviewPrivacyTests(unittest.TestCase):
                 page = BeautifulSoup(self.other.get(path, base_url=self.base).data, 'html.parser')
                 self.assertEqual(page.select_one('.story-event-name').get_text(strip=True), 'War in the Bay 2')
                 sport = page.select_one('.regional-breadcrumbs a[href="/regional/states/ca?sport=boxing"]')
+                self.assertIsNotNone(sport)
                 self.assertEqual(sport.get_text(strip=True), 'Boxing')
                 self.assertEqual(page.select_one('.story-prose blockquote').get_text(strip=True), '“A quote.”')
                 self.assertEqual(page.select_one('.story-dateline time')['datetime'], '2026-12-03')

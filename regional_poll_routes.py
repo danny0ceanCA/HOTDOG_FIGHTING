@@ -13,7 +13,7 @@ from flask import (
 from itsdangerous import BadData, URLSafeTimedSerializer
 from psycopg import Error as PostgresError
 
-from amateur_coverage import event_bout_lineup
+from amateur_coverage import event_bout_lineup, has_final_lineup
 from amateur_events import PACIFIC, cached_amateur_lineup, regional_event
 from regional_polls import PollStore, matchup_for
 
@@ -29,7 +29,7 @@ def poll_deadline(event):
 
 
 def voting_is_open(event):
-    return datetime.now(PACIFIC) < poll_deadline(event)
+    return not has_final_lineup(event) and datetime.now(PACIFIC) < poll_deadline(event)
 
 
 def voter_key():

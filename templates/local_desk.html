@@ -134,7 +134,7 @@
             {% if config.REGIONAL_CONTROLS %}
             <nav class="ld-controls" aria-label="Manage this card">
                 <a href="{{ url_for('desk_card_details',slug=slug) }}">Edit event details</a>
-                <a href="{{ url_for('desk_card_lineup',slug=slug) }}">Edit bout lineup</a>
+                <a href="{{ url_for('desk_card_lineup',slug=slug) }}">{{ 'View bout lineup' if event.lineup_final else 'Edit bout lineup' }}</a>
                 <a href="{{ url_for('desk_research',slug=slug) }}">Manage briefs</a>
                 <a href="{{ url_for('desk_article_new',slug=slug) }}">Write an article</a>
                 <a href="{{ url_for('desk_operations',slug=slug) }}">Interview limits &amp; feeds</a>

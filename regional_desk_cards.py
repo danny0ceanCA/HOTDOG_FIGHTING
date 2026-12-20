@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from flask import abort, flash, redirect, render_template, request, url_for
 
-from amateur_coverage import COVERAGE, event_bout_lineup, research_promoter_bouts
+from amateur_coverage import COVERAGE, event_bout_lineup, has_final_lineup, research_promoter_bouts
 from amateur_events import AMATEUR_SPORTS, PACIFIC, STARTER_CARDS, cached_amateur_lineup, regional_event
 
 
@@ -96,7 +96,7 @@ class LocalCards:
         for bout in lineup:
             weight = re.search(r'\b(\d+(?:\.\d+)?)\s*(?:lbs?|pounds?)\b', bout['details'], flags=re.I)
             bouts.append((bout['red'], bout['blue'], weight.group(1) if weight else None, bout.get('story_slug')))
-        return dict(event, bouts=bouts, lineup=lineup)
+        return dict(event, bouts=bouts, lineup=lineup, lineup_final=has_final_lineup(event))
 
     def numbered_roster(self, slug, pairs):
         # A number remains assigned to exactly one matchup even after edits or a source refresh.
@@ -216,7 +216,9 @@ def register_card_controls(app, cards, require_owner):
         raw = lineup_lines(event['lineup'])
         error = ''
         status = 200
-        if request.method == 'POST':
+        if request.method == 'POST' and event['lineup_final']:
+            error, status = 'Official results are already posted. Your lineup changes were not saved.', 409
+        elif request.method == 'POST':
             raw = request.form.get('lineup', '')
             action = request.form.get('action')
             if action not in ('source', 'save'):

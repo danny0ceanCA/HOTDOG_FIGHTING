@@ -28,12 +28,15 @@ class AmateurCoverageTests(unittest.TestCase):
 
     def test_lineup_count_includes_promoter_bouts(self):
         card = dict(COVERAGE['battle-at-the-hive-5'], promoter_bouts=[
-            dict(red='First fighter', blue='Second fighter', details='Lightweight')
+            dict(red='First fighter', blue='Second fighter', details='Lightweight'),
+            dict(red='Adam Post', blue='Colin Phillips', details='Replaced opponent'),
         ])
         with patch.dict(COVERAGE, {'battle-at-the-hive-5': card}):
             page = self.page(EVENT_PATH)
         listed = page.select('.amateur-bout-list > li, .promoter-bout-list > li')
-        self.assertGreater(len(listed), 1)
+        self.assertEqual(len(listed), 11)
+        self.assertIn('First fighter', page.select_one('.promoter-bout-list').text)
+        self.assertNotIn('Adam Post', page.select_one('.promoter-bout-list').text)
         count = page.select_one('.event-section-nav a[href="#bout-card-heading"] span')
         self.assertEqual(count.get_text(strip=True), f'({len(listed)})')
 

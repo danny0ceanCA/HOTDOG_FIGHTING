@@ -76,6 +76,19 @@ class DeskCardControlsTests(TestCase):
         self.assertIn(b'2026-12-11', self.owner.get(path).data)
         self.assertNotIn(b'Corrected event title',self.owner.get(path).data)
 
+    def test_local_edit_cannot_claim_to_replace_final_results(self):
+        slug = 'battle-at-the-hive-5'
+        path = f'/interview-desk/{slug}/lineup'
+        result = self.owner.post(path, data=dict(csrf='form', revision=0, action='save',
+                                                 lineup='Jayden Allanach | Replacement'))
+        self.assertEqual(result.status_code, 409)
+        self.assertIsNone(self.app.extensions['local_regional_cards'].lineup(slug))
+        page = BeautifulSoup(self.owner.get(path).data, 'html.parser')
+        self.assertIn('official results', page.get_text().lower())
+        self.assertTrue(page.textarea.has_attr('readonly'))
+        self.assertIsNone(page.select_one('button[value="save"]'))
+        self.assertIn('Ryan Harwell | Jayden Allanach', page.textarea.text)
+
     def test_lineup_controls_are_private_and_survive_refresh_and_reordering(self):
         path = f'/interview-desk/{self.boxing}/lineup'
         desk = '/interview-desk?event=' + self.boxing

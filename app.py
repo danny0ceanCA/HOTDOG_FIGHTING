@@ -18,7 +18,7 @@ from amateur_events import (
     calendar_bout_counts, calendar_horizon, card_slug, init_amateur_events, refresh_amateur_events,
     refresh_amateur_lineups, refresh_nevada_events, refresh_regional_boxing, regional_event,
 )
-from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
+from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, has_final_lineup, supplemental_bouts
 from regional_map import STATE_SHAPES, state_edition, state_highlights
 from regional_spotlight import Spotlight
 from weekly_pages import register_weekly_pages, weekly_spotlight
@@ -204,11 +204,11 @@ def create_app(db_file=None, discussion_database_url=None):
                 curated = COVERAGE.get(card['slug'], {})
                 if curated:
                     archived_count = len(curated.get('archived_lineup', ()))
-                    if curated.get('lineup_final') and 'archived_lineup' in curated:
+                    if has_final_lineup(curated):
                         card['bout_count'] = archived_count
                     else:
                         card['bout_count'] = card['bout_count'] or archived_count
-                    card['bout_count'] += len(curated.get('promoter_bouts', ()))
+                    card['bout_count'] += len(supplemental_bouts(curated))
                 events[card['slug']] = (name, card['name'], card['venue'])
             cards.sort(key=lambda card: (card['date'], card['name']))
             calendars[name] = {

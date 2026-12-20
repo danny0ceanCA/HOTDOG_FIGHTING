@@ -128,8 +128,8 @@ def register_fight_sheet(app, database_url):
                 if not card['rescheduled']:
                     official = cached_amateur_lineup(db_file, slug)
                     card['lineup'] = event_bout_lineup(event, official)
-                    if filed.get('pairs') and official is not None:
-                        pairs = {frozenset((bout['red'], bout['blue'])) for bout in official}
+                    if filed.get('pairs') and (official is not None or 'archived_lineup' in event):
+                        pairs = {frozenset((bout['red'], bout['blue'])) for bout in card['lineup']}
                         card['lineup_changed'] = any(frozenset(pair) not in pairs for pair in filed['pairs'])
             cards.append(card)
         return render_template('fight_sheet.html', issue=issue, cards=cards, weekend=weekend_label(friday),

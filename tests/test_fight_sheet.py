@@ -44,6 +44,20 @@ class FightSheetRoutes(TestCase):
         self.assertNotIn('Ryan Harwell', hive.text)
         self.assertEqual(weekend_label(date(2027, 12, 31).isoformat()), 'December 31, 2027–January 2, 2028')
 
+    def test_empty_feed_after_results_does_not_invalidate_the_filed_pairings(self):
+        # A stale calendar date cannot reopen picks after a result was published.
+        clock = self.enterContext(patch('regional_poll_routes.datetime', wraps=datetime))
+        clock.now.return_value = datetime(2026, 12, 6, tzinfo=PACIFIC)
+        with patch('fight_sheet.cached_amateur_lineup', return_value=[]):
+            page = BeautifulSoup(self.client.get('/regional/friday/2026-12-11').data, 'html.parser')
+        card = page.select_one('.sheet-stop[data-event-slug="battle-at-the-hive-5"]')
+        self.assertIn('Jayden Allanach and Ryan Harwell', card.text)
+        self.assertNotIn('lineup has changed', card.text)
+        poll = page.select_one('.sheet-poll-link')['href']
+        self.assertEqual(self.client.get(poll).status_code, 200)
+        self.assertIsNone(page.select_one('.sheet-poll form'))
+        self.assertEqual(self.client.post(poll).status_code, 409)
+
     def test_featured_title_bout_accepts_picks_on_the_sheet_and_shares_the_same_ballot(self):
         self.enterContext(hive_before_results())
         clock = self.enterContext(patch('regional_poll_routes.datetime', wraps=datetime))

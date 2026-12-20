@@ -13,7 +13,9 @@ from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 from flask import current_app, g, has_app_context
 
-from amateur_coverage import COVERAGE, COVERAGE_BY_CARD_URL, research_promoter_bouts
+from amateur_coverage import (
+    COVERAGE, COVERAGE_BY_CARD_URL, has_final_lineup, research_promoter_bouts, supplemental_bouts,
+)
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_sources import REGIONAL_SOURCES, REGIONAL_STATES
@@ -326,7 +328,7 @@ def regional_event(db_file, slug):
         venue=card['venue'], official_url=card['url'],
         ticket_url=card.get('ticket_url'),
         source=card['source'], details=card.get('details'), calendar_visible=card.get('calendar_visible', True),
-        articles=public_articles(slug),
+        articles=public_articles(slug), promoter_bouts=supplemental_bouts(curated),
     )
 
 
@@ -368,6 +370,8 @@ def confirmed_bouts(lineup):
 
 
 def research_bouts(event, lineup):
+    if has_final_lineup(event):
+        lineup = event['archived_lineup']
     current = list(event.get('bouts', ())) if lineup is None else confirmed_bouts(lineup)
     return current + confirmed_bouts(research_promoter_bouts(event, (row[:2] for row in current)))
 
@@ -400,11 +404,16 @@ def brief_submission_cards(db_file, *, include_unconfirmed=False):
         lineups = g.nationwide_lineups if 'nationwide_lineups' in g else nationwide.lineups()
         saved_cards = g.nationwide_cards if 'nationwide_cards' in g else nationwide.cards()
         for slug, (sport, card) in saved_cards.items():
+            curated = COVERAGE.get(slug, {})
             lineup = lineups.get(slug)
-            if lineup is not None or include_unconfirmed:
+            if has_final_lineup(curated):
+                bouts = research_bouts(curated, lineup)
+            elif lineup is not None or include_unconfirmed:
                 bouts = confirmed_bouts(lineup or [])
-                cards[slug] = dict(title=card['name'], date=card['date'],
-                                   sport=card.get('sport_label', AMATEUR_SPORTS[sport]), bouts=bouts)
+            else:
+                continue
+            cards[slug] = dict(title=card['name'], date=card['date'],
+                               sport=card.get('sport_label', AMATEUR_SPORTS[sport]), bouts=bouts)
     return dict(sorted(((slug, card) for slug, card in cards.items() if slug not in REGIONAL_EVENT_ALIASES),
                        key=lambda row: (row[1]['date'], row[1]['title']), reverse=True))
 

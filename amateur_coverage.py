@@ -6589,6 +6589,11 @@ ARTICLES_BY_EVENT = {
 }
 
 
+def has_final_lineup(event):
+    """A finalized archive supersedes every earlier version of the lineup."""
+    return bool(event.get('lineup_final')) and 'archived_lineup' in event
+
+
 def event_bout_lineup(event, official):
     curated = []
     for number, (red, blue, weight, story_slug) in enumerate(event.get('bouts', ()), 1):
@@ -6598,7 +6603,7 @@ def event_bout_lineup(event, official):
             details += ' · Club title'
         curated.append(dict(number=number, red=red, blue=blue, details=details,
                             anchor=f'bout-{number}', story_slug=story_slug))
-    if 'archived_lineup' in event and (event.get('lineup_final') or not official):
+    if has_final_lineup(event) or ('archived_lineup' in event and not official):
         official = event['archived_lineup']
     if official is None:
         return curated
@@ -6616,11 +6621,24 @@ def event_bout_lineup(event, official):
     return lineup
 
 
+def supplemental_bouts(event):
+    """Keep separate promoter bouts without restoring a superseded matchup."""
+    bouts = event.get('promoter_bouts', ())
+    if not bouts or not has_final_lineup(event):
+        return bouts
+
+    def name(value):
+        return ' '.join((value or '').casefold().split())
+
+    fought = {name(bout[side]) for bout in event['archived_lineup'] for side in ('red', 'blue')}
+    return [bout for bout in bouts if name(bout['red']) not in fought and name(bout['blue']) not in fought]
+
+
 def research_promoter_bouts(event, pairs):
     """Include explicitly sourced promoter pairings in the research roster once."""
     seen = {frozenset(pair) for pair in pairs}
     bouts = []
-    for bout in event.get('promoter_bouts', ()):
+    for bout in supplemental_bouts(event):
         pair = frozenset((bout['red'], bout['blue']))
         if bout.get('research') and len(pair) == 2 and all(pair) and pair not in seen:
             bouts.append(bout)

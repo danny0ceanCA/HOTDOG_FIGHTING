@@ -8,7 +8,7 @@ from bs4 import BeautifulSoup
 
 from amateur_coverage import ARTICLES_BY_EVENT
 from amateur_events import (
-    AMATEUR_EVENTS, BOXING_URL, CAMO_URL, cached_amateur_events, parse_camo, parse_usa_boxing,
+    AMATEUR_EVENTS, BOXING_URL, CAMO_URL, brief_submission_cards, cached_amateur_events, parse_camo, parse_usa_boxing,
     refresh_amateur_events, refresh_amateur_lineups,
 )
 from app import create_app
@@ -61,6 +61,21 @@ CAMO_LINEUP = '''
 
 
 class AmateurCalendarTests(unittest.TestCase):
+    def test_shared_feed_cannot_restore_a_replaced_opponent_to_final_brief_assignments(self):
+        slug = 'battle-at-the-hive-5'
+        card = dict(name='Battle at the Hive 5', date='2026-12-11')
+        stale = [dict(red='Colin Phillips', blue='Adam Post')]
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / 'news.db'
+            app = create_app(db, discussion_database_url='')
+            app.extensions['nationwide'] = Mock(cards=Mock(return_value={slug: ('mma', card)}),
+                                               lineups=Mock(return_value={slug: stale}))
+            with app.app_context():
+                bouts = brief_submission_cards(db)[slug]['bouts']
+        self.assertEqual(len(bouts), 10)
+        opponents = {red: blue for red, blue, *_ in bouts}
+        self.assertEqual(opponents['Colin Phillips'], 'Adrian Gonzalez Madrigal')
+
     def test_hotdog_friday_marks_only_cards_starting_on_friday_in_both_sports(self):
         dates = [('Thursday tournament', 10, 11), ('Friday card', 11, 11), ('Saturday card', 12, 12)]
         fixtures = {

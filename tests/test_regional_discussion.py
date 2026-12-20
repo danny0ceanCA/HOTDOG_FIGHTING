@@ -295,6 +295,15 @@ class RegionalDiscussionTests(unittest.TestCase):
             self.assertEqual(form.select_one('textarea').text, 'Looking forward to this card.')
             self.assertEqual(form.select_one('[name=csrf]')['value'], token)
 
+    def test_board_outage_keeps_all_official_results_visible(self):
+        with patch.object(self.store, 'approved', side_effect=sqlite3.OperationalError):
+            response = self.client.get(self.card)
+        self.assertEqual(response.status_code, 200)
+        page = BeautifulSoup(response.data, 'html.parser')
+        self.assertEqual(page.select_one('#bout-card-heading').text, 'Official Results')
+        self.assertEqual(len(page.select('.bout-result')), 10)
+        self.assertIn('board is temporarily unavailable', page.get_text())
+
     def test_newest_first_pagination(self):
         with patch('regional_discussion.COMMENTS_PER_PAGE', 2):
             for name in ['One', 'Two', 'Three']:
