@@ -26,7 +26,8 @@
   {% set link = bout.get(side + '_record_url') %}
   {% set observed = bout.get(side + '_tracked') %}
   {% if record and link %}<a href="{{ link }}" rel="noopener">{{ bout[side] }} ({{ record|replace('-', '–') }})</a>
-  {% elif observed %}<a href="{{ url_for('regional_rankings', week=week, q=bout[side]) }}">{{ bout[side] }} ({{ observed }} earlier {{ 'fight' if observed == 1 else 'fights' }})</a>
+  {% elif observed and show_ratings %}<a href="{{ url_for('regional_rankings', week=week, q=bout[side]) }}">{{ bout[side] }} ({{ observed }} earlier {{ 'fight' if observed == 1 else 'fights' }})</a>
+  {% elif observed %}{{ bout[side] }} ({{ observed }} earlier {{ 'fight' if observed == 1 else 'fights' }})
   {% else %}{{ bout[side] }}{% endif %}
 {%- endmacro %}
 
@@ -39,7 +40,7 @@
     </div>
     <header>
       <div class="mf-flag">The Monday <em>Finish</em></div>
-      <div class="mf-issue">Regional MMA &amp; boxing &ensp;/&ensp; Weekly state rankings</div>
+      <div class="mf-issue">Regional MMA &ensp;/&ensp; Weekly state rankings</div>
       <h1>{{ issue.headline }}</h1>
       <div class="mf-credit">
         <span>Hotdog Fighting · <time datetime="{{ issue.published_at }}">{{ published.strftime('%b %-d, %Y') }}</time>
@@ -48,22 +49,13 @@
       </div>
     </header>
     <div class="mf-lead">{% for paragraph in issue.intro %}<p>{{ paragraph }}</p>{% endfor %}</div>
-    {% if issue.has_ratings %}
+    {% if show_ratings %}
     <nav class="mf-ratings" aria-label="Regional rankings">
       <strong>Rankings through {{ issue.end|publication_label }}</strong>
       <a href="{{ url_for('regional_rankings', week=issue.end) }}">Fighters →</a>
       <a href="{{ url_for('regional_rankings', week=issue.end, view='promoters') }}">Promoters →</a>
       <a href="{{ url_for('regional_rankings', week=issue.end, status='new') }}">New this week →</a>
     </nav>
-    {% if issue.coverage %}
-    <div class="mf-context">
-      <p>We’ve tracked {{ '{:,}'.format(issue.coverage.fighters) }} fighters. {{ '{:,}'.format(issue.coverage.ranked) }} qualify for a weight-class ranking.
-        {% if issue.coverage.earlier %}We found {{ '{:,}'.format(issue.coverage.earlier) }} earlier results across {{ '{:,}'.format(issue.coverage.profiles) }} fighters’ records. A bout can appear on both opponents’ records.{% endif %}</p>
-      {% if issue.end == '2026-12-13' %}
-      <a href="{{ url_for('regional_rankings', week=issue.end, sport='mma', level='amateur', division='Welterweight') }}">Compare the amateur welterweights →</a>
-      {% endif %}
-    </div>
-    {% endif %}
     {% endif %}
     <section id="rankings" aria-labelledby="rank-title">
       <div class="mf-title"><h2 id="rank-title">This week’s {% if issue.rows|length == 10 %}top ten{% else %}rankings{% endif %}</h2>
@@ -104,14 +96,9 @@
         {% for row in issue.rows %}
         <section class="mf-report" id="{{ row.code }}" aria-labelledby="title-{{ row.code }}">
           <h2 id="title-{{ row.code }}"><span>{{ '%02d'|format(row.rank) }}</span> {{ row.name }}</h2>
-          {% if issue.formula == 'competition' %}
           <div class="mf-stat">{{ '%.2f'|format(row.score) }} points · {{ row.total }} fights · {{ row.cards|length }} card{{ 's' if row.cards|length != 1 }}</div>
-          {% else %}
-          <div class="mf-stat">{{ row.finishes }} finish{{ 'es' if row.finishes != 1 }} in {{ row.total }} fights &nbsp;·&nbsp; {{ row.rate }}%</div>
-          {% endif %}
           <h3>{{ row.heading }}</h3>
           {% for paragraph in row.body.split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}
-          {% if issue.formula == 'competition' %}
           <details class="mf-points">
             <summary>How {{ row.name }} scored</summary>
             <table aria-label="{{ row.name }} score breakdown">
@@ -128,7 +115,6 @@
               {% endfor %}
             {% endfor %}
           </details>
-          {% endif %}
           <ul class="mf-sources" aria-label="{{ row.name }} events and result sheets">{{ sources(row) }}</ul>
           <a class="mf-return" href="#rankings">Back to rankings ↑</a>
         </section>
@@ -151,14 +137,9 @@
     </div>
     <section class="mf-how" id="scoring">
       <h2>How we score it</h2>
-      {% if issue.formula == 'competition' %}
-      <p>We rank the states that hosted at least three regional MMA or boxing bouts on complete results sheets. A card can go the distance in every fight and still take first. Draws count. No contests, bare-knuckle fights, kickboxing and Muay Thai sit out.</p>
+      <p>A state needs at least three regional MMA bouts with complete results. We count the MMA bouts on mixed cards. Decisions and draws count. No contests and bare-knuckle bouts sit out.</p>
       {% if issue.end == '2026-12-13' %}
-      <p><b>Update to the first edition.</b> We added dated results from Combat Registry, CAMO and Tapology and rescored each matchup using only information from before fight day. The new results moved Florida ahead of Oregon. We also removed the bare-knuckle bout between Noah Cutter and Ratavious Thrasher in Baton Rouge. That brings the count to 201 fights.</p>
-      {% endif %}
-      {% else %}
-      <p>This edition used the original finish-based formula. The separate fighter and promoter rankings track competition from the opening week.</p>
-      <p>We count regional MMA and boxing by the state where the fight took place. We need a full results sheet for the sport, at least three fights in the state and at least one finish. A finish is a knockout, a technical knockout, a referee stoppage, a retirement or a submission. Draws count as fights. No contests, bare-knuckle bouts, kickboxing and Muay Thai sit out.</p>
+      <p><b>Update to the first edition.</b> We’ve rescored this week for MMA alone. The standings, awards and season points cover 148 fights in 12 states.</p>
       {% endif %}
       <p>We count each show once. If reports disagree, we go with the state commission’s ruling. An unlisted state may have hosted a show whose results haven’t come in.</p>
       {% if issue.source_checks %}
@@ -175,19 +156,8 @@
         </ul>
       </details>
       {% endif %}
-      {% if issue.formula == 'competition' %}
       {% include 'competition_method.html' %}
       <p>Ties go to the better matchmaking score, then competitiveness, fight count and alphabetical order. Arrows show movement since last week.</p>
-      {% else %}
-      <ul>
-        <li><b>Finishes · 35</b> &nbsp;Seven points for each of the first three finishes, seven for a finish in the opening minute and seven for a finish after round one.</li>
-        <li><b>Finish rate · 25</b> &nbsp;The share of fights that ended early, multiplied by 25.</li>
-        <li><b>Individual performance · 20</b> &nbsp;The quickest timed first-round finish earns 20 points less one point per nine seconds elapsed, down to zero at three minutes. Missing times earn no speed points.</li>
-        <li><b>Competitive depth · 15</b> &nbsp;Five points each for split or majority decisions and finishes in round three or later, up to 15.</li>
-        <li><b>Activity · 5</b> &nbsp;A quarter point per fight, up to 20 fights.</li>
-      </ul>
-      <p>We break ties by finish rate, then total finishes, then alphabetical order. Arrows show movement since the previous week.</p>
-      {% endif %}
       {% if issue.others %}
       <details><summary>More states in this week’s count</summary>
         {% for row in issue.others %}

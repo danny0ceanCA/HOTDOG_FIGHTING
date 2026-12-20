@@ -89,9 +89,9 @@
         </div>
         <div>
           <h3><a href="{{ url_for('monday_finish', week=weekly.end) }}" data-regional-action="open_article">{{ weekly.headline }}</a></h3>
-          <p>{{ weekly.total }} fights · {{ weekly.finishes }} finish{{ 'es' if weekly.finishes != 1 }} · {{ weekly.states }} state{{ 's' if weekly.states != 1 }}</p>
+          <p>{{ weekly.total }} MMA fights · {{ weekly.finishes }} finish{{ 'es' if weekly.finishes != 1 }} · {{ weekly.states }} state{{ 's' if weekly.states != 1 }}</p>
         </div>
-        <a class="atlas-week-link" href="{{ url_for('monday_finish', week=weekly.end, _anchor='rankings') }}">See the rankings →</a>
+        <a class="atlas-week-link" href="{{ url_for('monday_finish', week=weekly.end, _anchor='rankings') }}">State rankings →</a>
       </article>
       {% endif %}
       {% if featured_stories %}

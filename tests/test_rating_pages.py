@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -24,6 +25,7 @@ def fighter(name, **fields):
 
 class RankingPageTests(TestCase):
     def setUp(self):
+        self.enterContext(patch.dict(os.environ, {'REGIONAL_RANKINGS_PUBLIC': '1'}))
         folder = Path(self.enterContext(TemporaryDirectory()))
         app = create_app(folder/'test.db', discussion_database_url='')
         app.testing = True
@@ -51,6 +53,27 @@ class RankingPageTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         return BeautifulSoup(response.data, 'html.parser').select_one('#ratings')
+
+    def test_hidden_by_default_before_any_lookup_or_redirect(self):
+        os.environ.pop('REGIONAL_RANKINGS_PUBLIC')
+        for path in ('', '?view=promoters', '?week=2026-12-13&view=promoters',
+                     '/2026-12-13', '/2026-12-13?level=pro&q=alex', '/2026-12-13?view=promoters'):
+            with self.subTest(path=path):
+                response = self.client.get(BASE + path)
+                self.assertEqual(response.status_code, 404)
+                self.assertIsNone(response.location)
+        for method in ('HEAD', 'OPTIONS', 'POST'):
+            self.assertEqual(self.client.open(BASE, method=method).status_code, 404)
+        self.backend.assert_not_called()
+
+    def test_only_explicit_opt_in_exposes_the_archive(self):
+        for value in ('0', 'true', '', 'yes'):
+            os.environ['REGIONAL_RANKINGS_PUBLIC'] = value
+            self.assertEqual(self.client.get(BASE + '/2026-12-13?view=promoters').status_code, 404)
+        self.backend.assert_not_called()
+        os.environ['REGIONAL_RANKINGS_PUBLIC'] = '1'
+        self.assertIn('Capitol Fights', self.page(BASE + '/2026-12-13?view=promoters').get_text())
+        self.backend.assert_called_once_with(self.store, '2026-12-13')
 
     def test_filters_do_not_renumber_and_search_handles_accents(self):
         page = self.page(BASE + '?sport=mma&level=pro&q=alex+ramirez')

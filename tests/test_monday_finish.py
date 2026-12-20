@@ -40,7 +40,7 @@ class FinishTests(TestCase):
         self.assertEqual(row['score'], 44.5)
         for i, method in enumerate(('No contest', 'Draw', 'KO')):
             card['bouts'].append(dict(winner=f'Side {i}', loser='Other', method=method,
-                                      sport='kickboxing' if i == 2 else 'boxing'))
+                                      sport=('boxing','mma','kickboxing')[i]))
         card['bouts'][0]['time'] = '0:00'
         row, = ranking([card], END)
         self.assertEqual((row['total'], row['finishes'], row['judged']), (4, 2, 2))
@@ -55,6 +55,20 @@ class FinishTests(TestCase):
             card['bouts'][0].update(change)
             self.assertIsNone(edition([card], END))
         self.assertEqual(edition([sheet(bouts=[dict(b, method='Decision') for b in sheet()['bouts']])], END)['finishes'], 0)
+
+    def test_mixed_card_needs_three_mma_fights_and_cannot_use_boxing_for_awards(self):
+        mixed = sheet(promoter='Mixed Promotions')
+        mixed['bouts'][0].update(sport='boxing', method='KO', winner='Boxing Winner',
+                                 winner_record='1-8-0', loser_record='8-1-0')
+        self.assertIsNone(edition([mixed], END))
+        mixed['bouts'].append(dict(winner='MMA Winner', loser='MMA Opponent', method='Decision'))
+        issue = edition([mixed], END)
+        card = issue['rows'][0]['cards'][0]
+        self.assertEqual((issue['total'], issue['finishes'], card['finishes']), (3, 1, 1))
+        self.assertEqual(card['competition']['score'], issue['rows'][0]['score'])
+        self.assertEqual(card['competition']['marks']['upset'], 0)
+        self.assertNotIn('Boxing Winner', str(issue))
+        self.assertEqual(len(mixed['bouts']), 4)
 
     def test_bare_knuckle_aliases_are_excluded_without_blocking_regional_florida_mma(self):
         mma = sheet('fl', event='Miami MMA', promoter='Local Fighting Championship', sport_label='Pro MMA')
@@ -127,7 +141,7 @@ class WeeklyPublicationTests(TestCase):
         self.app.extensions['nationwide'] = self.store
         self.app.testing = True
         self.client = self.app.test_client()
-        self.enterContext(patch.dict(os.environ, {'NATIONWIDE_AUTO_PUBLISH': '1'}))
+        self.enterContext(patch.dict(os.environ, {'NATIONWIDE_AUTO_PUBLISH': '1', 'REGIONAL_RANKINGS_PUBLIC': '0'}))
         self.enterContext(patch('nationwide.fetch_html', side_effect=AssertionError('Unexpected fetch')))
 
     def collect(self, result, now, **metadata):
@@ -148,9 +162,9 @@ class WeeklyPublicationTests(TestCase):
         self.assertFalse(publish_week(self.store, MONDAY - timedelta(hours=1)))
         issue, archive = week_and_archive(self.store, '2026-12-13')
         self.assertEqual(len(archive), 1)
-        self.assertEqual([r['code'] for r in issue['rows']], 'fl or wi mn ca mo ut nj tx oh'.split())
-        self.assertEqual((issue['states'], issue['cards'], issue['total'], issue['finishes']), (14, 21, 201, 120))
-        self.assertEqual(issue['rows'][0]['score'], 59.76)
+        self.assertEqual([r['code'] for r in issue['rows']], 'or wi mn ca ut mo nj pa tx oh'.split())
+        self.assertEqual((issue['states'], issue['cards'], issue['total'], issue['finishes']), (12, 15, 148, 89))
+        self.assertEqual(issue['rows'][0]['score'], 55.4)
         self.assertEqual(issue['awards'][0][1], 'Kristian Polycarpe vs. Ryan Jaspan')
         spotlight = BeautifulSoup(self.client.get('/regional').data, 'html.parser').select_one('#national-spotlight')
         self.assertTrue(spotlight.select_one(f'a[href="{pick}"]'))
@@ -160,15 +174,29 @@ class WeeklyPublicationTests(TestCase):
         soup = BeautifulSoup(response.data, 'html.parser')
         self.assertEqual(len(soup.select('.mf-board svg a')), 10)
         self.assertEqual(len(soup.select('.mf-nav a')), 10)
-        self.assertEqual(len(soup.select('.mf-sources li')), 21)
-        self.assertIn('Florida', soup.h1.get_text())
+        self.assertEqual(len(soup.select('.mf-sources li')), 15)
+        self.assertIn('Oregon', soup.h1.get_text())
         self.assertEqual(len(soup.select('.mf-points')), 10)
         self.assertTrue(soup.select_one('.mf-points a[href^="https://www.tapology.com/fightcenter/bouts/"]'))
-        for link, expected in zip(soup.select('.mf-ratings a'), ['of 402 fighters', 'of 21 promoters', 'of 402 fighters']):
-            page = BeautifulSoup(self.client.get(link['href']).data, 'html.parser')
-            self.assertIn(expected, page.select_one('.rr-results').get_text())
-            self.assertIn('Provisional' if 'promoters' in expected else 'Fight history', page.select_one('tbody').get_text())
-        self.assertEqual(len(soup.select('.mf-ratings a')), 3)
+        self.assertFalse(soup.select('.mf-ratings, .mf-context, a[href*="/regional/rankings"]'))
+        self.assertEqual(soup.select_one('.mf-season tbody th').text, 'Oregon')
+        self.assertIn('148 MMA fights', spotlight.select_one('.atlas-weekly').get_text())
+        self.assertNotIn('/regional/rankings', str(spotlight))
+        visible = soup.select_one('#finish').get_text(' ', strip=True).lower()
+        for removed in ('florida', 'malik lewis', 'julio solis', 'rebekah robinson', 'welterweight rankings',
+                        'jacob thrall', 'weight-class ranking', 'promoter rankings', 'fighter rankings'):
+            self.assertNotIn(removed, visible)
+        for target in ('', '?view=promoters', '/2026-12-13', '/2026-12-13?status=new'):
+            self.assertEqual(self.client.get('/regional/rankings'+target).status_code, 404)
+        with patch.dict(os.environ, {'REGIONAL_RANKINGS_PUBLIC': '1'}):
+            enabled = BeautifulSoup(self.client.get(response.request.path).data, 'html.parser')
+            self.assertEqual(len(enabled.select('.mf-ratings a')), 3)
+            for link in enabled.select('.mf-ratings a'):
+                self.assertEqual(self.client.get(link['href']).status_code, 200)
+        shows = {c['event']: c for r in issue['rows'] + issue['others'] for c in r['cards']}
+        self.assertEqual((len(shows['Fight Club OC']['bouts']), shows['Fight Club OC']['finishes']), (1, 0))
+        self.assertEqual(len(shows['Fusion Fight League: Season’s Beatings']['bouts']), 5)
+        self.assertTrue(all(b['sport'] == 'mma' for c in shows.values() for b in c['bouts']))
         self.assertEqual(self.client.get(path + '/2026-12-20').status_code, 404)
 
     def test_worker_and_late_results_revise_one_issue_preserving_publication_time(self):
@@ -184,9 +212,9 @@ class WeeklyPublicationTests(TestCase):
         self.assertEqual(issue['published_at'], MONDAY.isoformat())
         self.assertEqual(issue['cards'], 2)
         self.assertEqual(latest_week(self.store)['total'], 6)
-        self.assertEqual(standings(archive)[0], ('California', 16))
+        self.assertEqual(standings(archive)[0], ('California', 17))
         page = BeautifulSoup(self.client.get('/regional/monday-finish', follow_redirects=True).data, 'html.parser')
-        self.assertEqual(page.select_one('.mf-nav a small').get_text(), '↑4')
+        self.assertEqual(page.select_one('.mf-nav a small').get_text(), '↑3')
         self.assertIn('Updated', page.get_text())
         self.assertEqual(len(page.select('.mf-how nav a')), 1)
         self.assertFalse(publish_week(self.store, MONDAY + timedelta(days=7)))

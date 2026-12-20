@@ -7,7 +7,7 @@ from psycopg import Error as PostgresError
 
 from amateur_events import PACIFIC
 from monday_finish import standings
-from rating_pages import register_rating_pages
+from rating_pages import rankings_public, register_rating_pages
 from regional_map import STATE_SHAPES
 from weekly_publication import latest_week, week_and_archive
 
@@ -58,6 +58,7 @@ def register_weekly_pages(app):
         positions = {r['code']: r['rank'] for r in prior['rows']} if prior else {}
         season = [item for item in archive if week[:4] <= item['end'] <= week]
         return render_template('monday_finish.html', issue=issue, shapes=STATE_SHAPES,
+                               show_ratings=rankings_public() and issue['has_ratings'],
                                ranked={row['code']: row for row in issue['rows']}, prior=positions,
                                standings=standings(season), archive=archive, date_range=date_range,
                                published=datetime.fromisoformat(issue['published_at']).astimezone(PACIFIC),

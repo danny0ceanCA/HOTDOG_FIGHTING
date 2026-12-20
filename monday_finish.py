@@ -1,4 +1,4 @@
-"""The Monday Finish. Rank a completed week of regional fight results by host state."""
+"""The Monday Finish. Rank a completed week of regional MMA results by host state."""
 from collections import defaultdict
 from datetime import timedelta
 import re
@@ -11,6 +11,7 @@ from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_polls import matchup_for
 
 
+PUBLIC_SPORT = 'mma'
 DETAIL = r"(?: \([\w.,/'’ -]{1,85}\))?"
 FINISH = re.compile(r'(?:KO(?:/TKO)?|TKO(?:/RSC)?|(?:technical )?(?:knockout|submission)|RSC|retirement|RTD)'
                     + DETAIL, re.I)
@@ -197,9 +198,17 @@ def result_line(bout):
 
 
 def _rank(cards):
+    """Keep both sports in the worker, but score only MMA for the public issue."""
     by_state = defaultdict(list)
     for card in cards:
-        by_state[card['state']].append(card)
+        bouts = [b for b in card['bouts'] if b.get('sport', card.get('sport', 'mma')) == PUBLIC_SPORT]
+        if not bouts:
+            continue
+        # A mixed bill has its own MMA score, including for the weekly awards.
+        # Leave the original card and the private promoter history intact.
+        show = dict(card, sport=PUBLIC_SPORT, bouts=bouts, competition=score(bouts),
+                    finishes=sum(bool(FINISH.fullmatch(b['method'])) for b in bouts))
+        by_state[card['state']].append(show)
     rows = []
     for code, shows in by_state.items():
         bouts = [dict(b, card=i) for i, c in enumerate(shows) for b in c['bouts']]
@@ -283,7 +292,7 @@ def competition_edition(cards, end, copy=None):
     for row in ranked[:10]:
         row['heading'], row['body'] = copy.get('states', {}).get(row['code']) or dispatch(row)
     lead = ranked[0]
-    headline = f"{lead['name']} takes first in the weekly rankings"
+    headline = f"{lead['name']} takes first in the regional MMA rankings"
     intro = f"{lead['name']} put up {lead['score']:.2f} points across {lead['total']} fights."
     if len(ranked) > 1:
         second = ranked[1]
@@ -299,7 +308,7 @@ def competition_edition(cards, end, copy=None):
 
 
 def _issue(ranked, end, headline, intro, awards, formula):
-    return dict(end=end.isoformat(), start=(end - timedelta(days=6)).isoformat(), formula=formula,
+    return dict(end=end.isoformat(), start=(end - timedelta(days=6)).isoformat(), formula=formula, sport=PUBLIC_SPORT,
                 headline=headline, intro=intro, rows=ranked[:10], others=ranked[10:], awards=awards,
                 states=len(ranked), cards=sum(len(r['cards']) for r in ranked),
                 total=sum(r['total'] for r in ranked), finishes=sum(r['finishes'] for r in ranked))

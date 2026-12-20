@@ -1,5 +1,6 @@
 """Browse the weekly public fighter and promoter ratings without recalculating ranks."""
 from datetime import date, timedelta
+import os
 from sqlite3 import Error as SQLiteError
 from unicodedata import normalize
 
@@ -14,10 +15,15 @@ from regional_comparison import comparisons
 
 
 PAGE_SIZE = 25
+RANKINGS_PATH = '/regional/rankings'
 SPORTS = {'mma': 'MMA', 'boxing': 'Boxing'}
 LEVELS = {'pro': 'Pro', 'amateur': 'Amateur', 'unknown': 'Level unknown'}
 STATUSES = {'ranked': 'Ranked', 'provisional': 'Provisional', 'new': 'New this week'}
 CONFIDENCE = {name.lower(): name for name in ('High', 'Medium', 'Low')}
+
+
+def rankings_public():
+    return os.getenv('REGIONAL_RANKINGS_PUBLIC') == '1'
 
 
 def _key(text):
@@ -78,8 +84,15 @@ def _fight_details(row, end):
 
 
 def register_rating_pages(app):
-    @app.get('/regional/rankings')
-    @app.get('/regional/rankings/<week>')
+    @app.before_request
+    def hide_private_rankings():
+        # Also cover automatic OPTIONS responses and the week-picker redirect.
+        if request.path == RANKINGS_PATH or request.path.startswith(RANKINGS_PATH + '/'):
+            if not rankings_public():
+                abort(404)
+
+    @app.get(RANKINGS_PATH)
+    @app.get(RANKINGS_PATH + '/<week>')
     def regional_rankings(week=None):
         store = app.extensions.get('nationwide')
         if store is None:

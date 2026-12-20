@@ -8,9 +8,8 @@ from pathlib import Path
 from amateur_events import PACIFIC
 from finish_feeds import feed_sheets, source_checks
 from competition import rate_week
-from opposition import qualified
 from finish_evidence import enrich_sheets
-from monday_finish import competition_edition, is_bare_knuckle, results_for_week
+from monday_finish import PUBLIC_SPORT, competition_edition, is_bare_knuckle, results_for_week
 from rating_research import apply_records, enroll_profiles, profile_updates, refresh_one, research_one
 from rating_store import prior_history, save_changes
 
@@ -136,7 +135,7 @@ def publish_week(store, instant):
         if not cards and not previous and not revision:
             return False
         updates = profile_updates(db, key) if end > FIRST_WEEK else {}
-        digest = sha256(json.dumps([cards, copy, updates], sort_keys=True).encode()).hexdigest()
+        digest = sha256(json.dumps([PUBLIC_SPORT, cards, copy, updates], sort_keys=True).encode()).hexdigest()
         if revision and revision[1] == digest:
             return False
         history = prior_history(db, key)
@@ -144,20 +143,21 @@ def publish_week(store, instant):
     issue = competition_edition(rated, end, copy)
     last = json.loads(previous[1]) if previous else {}
     if issue:
-        current = history['fighters'] | changes['fighters']
-        issue['coverage'] = dict(fighters=len(current), ranked=sum(map(qualified, current.values())),
-                                 earlier=sum(f.get('history_count', 0) for f in current.values()),
-                                 profiles=sum(bool(f.get('history_count')) for f in current.values()))
+        # Boxing corrections should update private histories without touching
+        # the article timestamp or making the Spotlight look newly published.
+        article_digest = sha256(json.dumps(issue, sort_keys=True).encode()).hexdigest()
         issue['published_at'] = last.get('published_at', instant.isoformat())
         issue['updated_at'] = instant.isoformat()
-        summary = {k: issue[k] for k in ('start', 'end', 'headline', 'total', 'finishes', 'states', 'published_at')}
-        summary.update(digest=digest, rows=[dict(code=r['code'], rank=r['rank']) for r in issue['rows']])
+        summary = {k: issue[k] for k in ('sport', 'start', 'end', 'headline', 'total', 'finishes', 'states', 'published_at')}
+        summary.update(digest=article_digest, rows=[dict(code=r['code'], rank=r['rank']) for r in issue['rows']])
     with store.transaction(write=True) as db:
         # Two worker processes can overlap during a deployment. Do not let
         # the older calculation overwrite a correction or add its fights twice.
         if not save_changes(db, key, now, digest, changes):
             return False
         enroll_profiles(db, changes['fighters'], now)
+        if issue and last.get('digest') == article_digest:
+            return False
         if not issue:
             if not last.get('rows'):
                 # Even a one-bout card is part of the fighter's career.
@@ -176,8 +176,15 @@ def publish_week(store, instant):
 
 def latest_week(store):
     with store.transaction() as db:
-        row = db("SELECT summary FROM nationwide_weekly WHERE edition<>'' ORDER BY week_end DESC LIMIT 1").fetchone()
-    return json.loads(row[0]) if row else None
+        return next(_published(db), None)
+
+
+def _published(db):
+    # Keep earlier mixed-sport results out of MMA season points and movement.
+    for raw, in db("SELECT summary FROM nationwide_weekly WHERE edition<>'' ORDER BY week_end DESC"):
+        summary = json.loads(raw)
+        if summary.get('sport') == PUBLIC_SPORT:
+            yield summary
 
 
 def week_and_archive(store, key):
@@ -185,9 +192,10 @@ def week_and_archive(store, key):
         row = db("SELECT edition FROM nationwide_weekly WHERE week_end=? AND edition<>''", (key,)).fetchone()
         if not row:
             return None, []
-        archive = [json.loads(raw) for raw, in db(
-            "SELECT summary FROM nationwide_weekly WHERE edition<>'' ORDER BY week_end DESC")]
         issue = json.loads(row[0])
+        if issue.get('sport') != PUBLIC_SPORT:
+            return None, []
+        archive = list(_published(db))
         issue['has_ratings'] = bool(db("SELECT 1 FROM nationwide_rating_weeks WHERE week_end=? AND changes<>''",
                                        (key,)).fetchone())
         if archive and archive[0]['end'] == key:
