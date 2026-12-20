@@ -4,6 +4,7 @@ from datetime import timedelta
 import re
 from unicodedata import normalize
 
+from competition import key, rate_week, score
 from mma_discovery import candidate_url, comparable
 from nationwide_store import STATES
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
@@ -37,7 +38,7 @@ def seconds(bout):
 
 
 def eligible_sheet(sheet, end):
-    """Require a full result sheet. A highlight-only list can't establish a finish rate."""
+    """Require a full result sheet to assess matchmaking across the entire card."""
     if (sheet.get('state') not in STATES or not sheet.get('event') or EXCLUDED.search(sheet['event'])
             or EXCLUDED.search(sheet.get('promoter') or '')
             or is_bare_knuckle(sheet)
@@ -50,6 +51,8 @@ def eligible_sheet(sheet, end):
         method = bout.get('method', '')
         pair = tuple(sorted(comparable(bout.get(k, '')) for k in ('winner', 'loser')))
         if (not matchup_for(bout.get('winner'), bout.get('loser')) or pair[0] == pair[1] or pair in pairs
+                or key(bout['winner']) == key(bout['loser'])
+                or (bout.get('winner_id') and bout['winner_id'] == bout.get('loser_id'))
                 or (bout.get('round') is not None and (type(bout['round']) is not int or not 1 <= bout['round'] <= 12))
                 or (bout.get('time') and seconds(bout) is None)
                 or not (FINISH.fullmatch(method) or DECISION.fullmatch(method))):
@@ -63,10 +66,50 @@ def fighter_key(name):
     return ''.join(ch for ch in normalize('NFKD', name.casefold()) if ch.isalnum())
 
 
+def _with_evidence(bout, sheet, others):
+    """Keep the ruling. Borrow only corroborated details of the exact pairing."""
+    sides = ('winner', 'loser')
+    pair = [fighter_key(bout[side]) for side in sides]
+    sport = bout.get('sport', sheet.get('sport', 'mma'))
+    level = bout.get('level') or sheet.get('level')
+    matches = []
+    for other in others:
+        for b in other['bouts']:
+            names = [fighter_key(b[side]) for side in sides]
+            if (sorted(names) != sorted(pair) or sport != b.get('sport', other.get('sport', 'mma'))
+                    or (level and (b.get('level') or other.get('level') or level) != level)):
+                continue
+            info = dict(level=b.get('level') or other.get('level'), weight_class=b.get('weight_class'))
+            for side, name in zip(sides, pair):
+                source = sides[names.index(name)]
+                for suffix in ('_id', '_path', '_record', '_record_url'):
+                    info[side + suffix] = b.get(source + suffix)
+            matches.append(info)
+    # A conflicting profile or classification makes the join ambiguous.
+    extra = {}
+    for info in matches:
+        for field, value in info.items():
+            if not value:
+                continue
+            if (bout.get(field) or extra.get(field) or value) != value:
+                return bout
+            extra[field] = value
+    merged = {**extra, **bout}
+    if merged.get('winner_id') and merged['winner_id'] == merged.get('loser_id'):
+        return bout
+    return merged
+
+
 def preferred_sheet(copies):
     # A commission ruling supersedes a conflicting listing even when that listing
     # has more bouts. Keep the event page link when a PDF provides the results.
     best = min(copies, key=lambda c: (PRIORITY.get(c.get('authority'), 2), -len(c['bouts']), c['url']))
+    others = [c for c in copies if c is not best and c['state'] == best['state'] and c['date'] == best['date']]
+    if others:
+        best = dict(best, bouts=[_with_evidence(b, best, others) for b in best['bouts']])
+        promoters = {c['promoter'] for c in others if c.get('promoter')}
+        if len(promoters) == 1 and not best.get('promoter'):
+            best['promoter'] = promoters.pop()
     if not best.get('slug'):
         slugs = {REGIONAL_EVENT_ALIASES.get(c['slug'], c['slug']) for c in copies if c.get('slug')}
         if len(slugs) == 1:
@@ -85,7 +128,7 @@ def results_for_week(sheets, end):
         title = comparable(sheet['event'])
         if slug:
             identities.add(('slug', REGIONAL_EVENT_ALIASES.get(slug, slug)))
-        eligible = [b for b in sheet['bouts'] if b.get('sport', 'mma') in ('mma', 'boxing')]
+        eligible = [b for b in sheet['bouts'] if b.get('sport', sheet.get('sport', 'mma')) in ('mma', 'boxing')]
         if not eligible:
             continue
         # A ruling of no contest must still identify the earlier reported win.
@@ -116,45 +159,8 @@ def opening_time(b):
     return (seconds(b) or 999) if b.get('round') == 1 else 999
 
 
-def score_state(code, cards):
-    bouts = [dict(b, card=i) for i, card in enumerate(cards) for b in card['bouts']]
-    stops = [b for b in bouts if FINISH.fullmatch(b['method'])]
-    if not stops or len(bouts) < 3:
-        return None
-    quickest = min(stops, key=opening_time)
-    quick = opening_time(quickest)
-    close = sum(bool(re.search(r'\b(split|majority) decision\b', b['method'], re.I)) for b in bouts)
-    late = sum((b.get('round') or 0) >= 3 for b in stops)
-    # The same public formula applies to every state. Unknown times earn no speed credit.
-    marks = {
-        'finishes': 7 * (min(3, len(stops)) + int(quick <= 60) + int(any((b.get('round') or 0) > 1 for b in stops))),
-        'rate': 25 * len(stops) / len(bouts),
-        'standout': 20 * max(0, 180 - quick) / 180,
-        'depth': 5 * min(3, close + late),
-        'volume': min(20, len(bouts)) / 4,
-    }
-    return dict(code=code, name=STATES[code], score=round(sum(marks.values()), 2),
-                marks={k: round(v, 2) for k, v in marks.items()}, total=len(bouts), finishes=len(stops),
-                rate=round(100 * len(stops) / len(bouts), 1), quickest=quickest, cards=cards)
-
-
-def ranking(sheets, end):
-    by_state = defaultdict(list)
-    for card in results_for_week(sheets, end):
-        by_state[card['state']].append(card)
-    ranked = [row for code, cards in by_state.items() if (row := score_state(code, cards))]
-    ranked.sort(key=lambda r: (-r['score'], -r['rate'], -r['finishes'], r['name']))
-    for i, row in enumerate(ranked, 1):
-        row['rank'] = i
-    return ranked
-
-
 def duration(n):
     return f"{n} second" if n == 1 else f"{n} seconds"
-
-
-def finish_count(n):
-    return 'one finish' if n == 1 else f'{n} finishes'
 
 
 def clock_copy(bout):
@@ -170,6 +176,10 @@ def clock_copy(bout):
 
 def result_line(bout):
     method = bout['method']
+    if 'draw' in method.lower():
+        return f"{bout['winner']} and {bout['loser']} fought to a {method.lower()}."
+    if 'decision' in method.lower():
+        return f"{bout['winner']} beat {bout['loser']} by {method.lower()}."
     action = 'beat'
     detail = ' by ' + method
     if method.lower().startswith('submission'):
@@ -186,60 +196,117 @@ def result_line(bout):
     return f"{bout['winner']} {action} {bout['loser']}{detail}{clock_copy(bout)}."
 
 
+def _rank(cards):
+    by_state = defaultdict(list)
+    for card in cards:
+        by_state[card['state']].append(card)
+    rows = []
+    for code, shows in by_state.items():
+        bouts = [dict(b, card=i) for i, c in enumerate(shows) for b in c['bouts']]
+        if len(bouts) < 3:
+            continue
+        stops = [b for b in bouts if FINISH.fullmatch(b['method'])]
+        rows.append(dict(code=code, name=STATES[code], cards=shows, total=len(bouts), finishes=len(stops),
+                         quickest=min(stops, key=opening_time, default=None), **score(bouts)))
+    rows.sort(key=lambda r: (-r['score'], -r['marks']['matchmaking'], -r['marks']['competition'],
+                             -r['total'], r['name']))
+    for i, row in enumerate(rows, 1):
+        row['rank'] = i
+    return rows
+
+
+def ranking(sheets, end, history=None):
+    cards, _ = rate_week(results_for_week(sheets, end), history)
+    return _rank(cards)
+
+
+def _highlight(bout):
+    a = bout['assessment']
+    return (a['upset'], a['contest'] if a['contest'] is not None else .5,
+            a['match'], a['strength'])
+
+
 def dispatch(row):
-    """Use the official result verbatim when the reporting doesn't support a longer anecdote."""
-    first = row['quickest']
-    show = row['cards'][first['card']]
-    others = [b for b in show['bouts'] if b['winner'] != first['winner'] and FINISH.fullmatch(b['method'])]
-    lines = [result_line(first)]
-    if others:
-        second = min(others, key=opening_time)
-        if max(opening_time(first), opening_time(second)) <= 60:
-            lines.append(f"{second['winner']} needed {duration(opening_time(second))} on the same card against {second['loser']}.")
-        else:
-            lines.append(result_line(second))
-    return show['event'], ' '.join(lines)
+    card, bout = max(((c, b) for c in row['cards'] for b in c['bouts']), key=lambda pair: _highlight(pair[1]))
+    a = bout['assessment']
+    lines = [result_line(bout)]
+    if a['upset']:
+        lines.append(f"Our pre-fight ratings gave {bout['winner']} a {a['probability']:.0%} chance.")
+    elif a['contest'] is not None and bout.get('scores'):
+        totals = ', '.join(f'{a}–{b}' for a, b in bout['scores'])
+        lines.append(f"The judges turned in {totals}.")
+    elif a['probability'] is not None and a['match'] >= .95:
+        lines.append("Our ratings had the two within five percentage points of even.")
+    else:
+        other = [b for b in card['bouts'] if b is not bout]
+        if other:
+            lines.append(result_line(max(other, key=_highlight)))
+    return card['event'], ' '.join(lines)
 
 
-def edition(sheets, end, copy=None):
-    ranked = ranking(sheets, end)
+def _awards(cards):
+    awards = []
+    pairs = [(card, b) for card in cards for b in card['bouts']]
+
+    def pick(label, eligible, metric):
+        selected = max(((c, b) for c, b in pairs if eligible(b)), key=lambda item: metric(item[1]), default=None)
+        if selected:
+            card, bout = selected
+            name = bout['winner']
+            if label == 'Fight of the week':
+                name += ' vs. ' + bout['loser']
+            why = f"At {card['event']}, {result_line(bout)}"
+            if label == 'Upset of the week':
+                why += f" Our pre-fight estimate was {bout['assessment']['probability']:.0%}."
+            awards.append([label, name, why])
+
+    pick('Fight of the week', lambda b: (b['assessment']['contest'] or 0) >= .8, _highlight)
+    pick('Fighter of the week', lambda b: not b['assessment']['draw'] and b['assessment']['probability'] is not None,
+         lambda b: b['assessment']['strength'] - b['assessment']['probability'])
+    pick('Upset of the week', lambda b: b['assessment']['upset'] > 0, lambda b: b['assessment']['upset'])
+    for label, pattern in [('Knockout', r'(?:KO|knockout)\b'), ('Submission', r'(?:technical )?submission\b')]:
+        pick(label + ' of the week', lambda b: re.match(pattern, b['method'], re.I), _highlight)
+    show = max((c for c in cards if c.get('promoter') and c['competition']['compared'] >= 3),
+               key=lambda c: c['competition']['marks']['matchmaking'], default=None)
+    if show:
+        awards.append(['Matchmaker of the week', show['promoter'],
+                       f"{show['event']} earned {show['competition']['marks']['matchmaking']:.2f} of 35 "
+                       f"matchmaking points. We could compare both sides in {show['competition']['compared']} bouts."])
+    return awards
+
+
+def competition_edition(cards, end, copy=None):
+    ranked = _rank(cards)
     if not ranked:
         return None
     copy = copy or {}
-    top = ranked[:10]
-    for row in top:
+    for row in ranked[:10]:
         row['heading'], row['body'] = copy.get('states', {}).get(row['code']) or dispatch(row)
-    lead = top[0]
-    first = min(ranked, key=lambda r: opening_time(r['quickest']))
-    show = max((c for r in ranked for c in r['cards']), key=lambda c: (c['finishes'], c['event']))
-    fighter = first['quickest']
-    awards = list(copy.get('awards', []))
-    if not awards:
-        if opening_time(fighter) < 999:
-            event = first['cards'][fighter['card']]['event']
-            awards.append(['Fighter of the week', fighter['winner'],
-                           f"The quickest timed first-round finish came at {event}. {result_line(fighter)}"])
-        awards.append(['Promotion of the week', show.get('promoter') or show['event'],
-                       f"{show['finishes']} of {len(show['bouts'])} fights ended inside the distance at {show['event']}."])
-    headline = f"{lead['name']} takes first with {finish_count(lead['finishes'])} in {lead['total']} fights"
-    if opening_time(fighter) <= 60:
-        headline = f"{duration(opening_time(fighter))} for {fighter['winner']}, first place for {lead['name']}"
-    if lead['total'] == lead['finishes']:
-        intro = f"All {lead['total']} fights we counted in {lead['name']} ended early."
-    else:
-        intro = (f"{lead['name']} had {finish_count(lead['finishes'])} in {lead['total']} fights, "
-                 f"good for {lead['score']:.2f} points.")
+    lead = ranked[0]
+    headline = f"{lead['name']} takes first in the weekly rankings"
+    intro = f"{lead['name']} put up {lead['score']:.2f} points across {lead['total']} fights."
     if len(ranked) > 1:
         second = ranked[1]
         margin = lead['score'] - second['score']
-        if 0 < margin <= 2:
-            intro += f" That put {lead['name']} just {margin:.2f} points ahead of {second['name']}."
+        if not margin:
+            intro += f" {second['name']} finished on the same score and lost the tiebreak."
         else:
-            intro += f" {second['name']} took second with {finish_count(second['finishes'])}."
-    return dict(end=end.isoformat(), start=(end - timedelta(days=6)).isoformat(),
-                headline=copy.get('headline') or headline, intro=copy.get('intro') or [intro],
-                rows=top, others=ranked[10:], awards=awards, states=len(ranked), cards=sum(len(r['cards']) for r in ranked),
+            intro += f" {second['name']} was {margin:.2f} points back."
+        if margin and margin <= 2:
+            headline = f"{lead['name']} edges {second['name']} by {margin:.2f} points"
+    awards = copy.get('awards') or _awards([c for r in ranked for c in r['cards']])
+    return _issue(ranked, end, copy.get('headline', headline), copy.get('intro', [intro]), awards, 'competition')
+
+
+def _issue(ranked, end, headline, intro, awards, formula):
+    return dict(end=end.isoformat(), start=(end - timedelta(days=6)).isoformat(), formula=formula,
+                headline=headline, intro=intro, rows=ranked[:10], others=ranked[10:], awards=awards,
+                states=len(ranked), cards=sum(len(r['cards']) for r in ranked),
                 total=sum(r['total'] for r in ranked), finishes=sum(r['finishes'] for r in ranked))
+
+
+def edition(sheets, end, copy=None):
+    return competition_edition(rate_week(results_for_week(sheets, end))[0], end, copy)
 
 
 def standings(issues):

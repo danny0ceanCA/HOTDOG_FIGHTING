@@ -21,6 +21,12 @@
   {% endfor %}
 {% endmacro %}
 
+{% macro prior_record(bout, side) -%}
+  {% set record = bout.get(side + '_record') %}
+  {% set link = bout.get(side + '_record_url') %}
+  {% if record and link %}<a href="{{ link }}" rel="noopener">{{ bout[side] }} ({{ record|replace('-', '–') }})</a>{% else %}{{ bout[side] }}{% endif %}
+{%- endmacro %}
+
 {% block content %}
 <main id="finish" data-regional-page="article" data-sport="regional">
   <article>
@@ -39,6 +45,14 @@
       </div>
     </header>
     <div class="mf-lead">{% for paragraph in issue.intro %}<p>{{ paragraph }}</p>{% endfor %}</div>
+    {% if issue.has_ratings %}
+    <nav class="mf-ratings" aria-label="Regional rankings">
+      <strong>Rankings through {{ issue.end|publication_label }}</strong>
+      <a href="{{ url_for('regional_rankings', week=issue.end) }}">Fighters →</a>
+      <a href="{{ url_for('regional_rankings', week=issue.end, view='promoters') }}">Promoters →</a>
+      <a href="{{ url_for('regional_rankings', week=issue.end, status='new') }}">New this week →</a>
+    </nav>
+    {% endif %}
     <section id="rankings" aria-labelledby="rank-title">
       <div class="mf-title"><h2 id="rank-title">This week’s {% if issue.rows|length == 10 %}top ten{% else %}rankings{% endif %}</h2>
         <a href="#scoring">How we score ↓</a></div>
@@ -78,9 +92,31 @@
         {% for row in issue.rows %}
         <section class="mf-report" id="{{ row.code }}" aria-labelledby="title-{{ row.code }}">
           <h2 id="title-{{ row.code }}"><span>{{ '%02d'|format(row.rank) }}</span> {{ row.name }}</h2>
+          {% if issue.formula == 'competition' %}
+          <div class="mf-stat">{{ '%.2f'|format(row.score) }} points · {{ row.total }} fights · {{ row.cards|length }} card{{ 's' if row.cards|length != 1 }}</div>
+          {% else %}
           <div class="mf-stat">{{ row.finishes }} finish{{ 'es' if row.finishes != 1 }} in {{ row.total }} fights &nbsp;·&nbsp; {{ row.rate }}%</div>
+          {% endif %}
           <h3>{{ row.heading }}</h3>
           {% for paragraph in row.body.split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}
+          {% if issue.formula == 'competition' %}
+          <details class="mf-points">
+            <summary>How {{ row.name }} scored</summary>
+            <table aria-label="{{ row.name }} score breakdown">
+              {% for key, label, maximum in [('matchmaking','Matchmaking',35), ('strength','Strength of field',25), ('competition','Competitiveness',25), ('upset','Upsets',10), ('activity','Activity',5)] %}
+              <tr><th scope="row">{{ label }}</th><td>{{ '%.2f'|format(row.marks[key]) }} / {{ maximum }}</td></tr>
+              {% endfor %}
+            </table>
+            <p>Both fighters had at least one known prior fight in {{ row.compared }} of {{ row.total }} bouts. We had judging margins, a split or majority decision, or a draw in {{ row.judged }}.</p>
+            {% for card in row.cards %}
+              {% for bout in card.bouts if bout.winner_record_url or bout.loser_record_url %}
+                {% if loop.first %}<h4>Records going into {{ card.event }}</h4><ul>{% endif %}
+                <li>{{ prior_record(bout, 'winner') }} vs. {{ prior_record(bout, 'loser') }}</li>
+                {% if loop.last %}</ul>{% endif %}
+              {% endfor %}
+            {% endfor %}
+          </details>
+          {% endif %}
           <ul class="mf-sources" aria-label="{{ row.name }} events and result sheets">{{ sources(row) }}</ul>
           <a class="mf-return" href="#rankings">Back to rankings ↑</a>
         </section>
@@ -103,7 +139,15 @@
     </div>
     <section class="mf-how" id="scoring">
       <h2>How we score it</h2>
+      {% if issue.formula == 'competition' %}
+      <p>We rank the states that hosted at least three regional MMA or boxing bouts on complete results sheets. A card can go the distance in every fight and still take first. Draws count. No contests, bare-knuckle fights, kickboxing and Muay Thai sit out.</p>
+      {% if issue.end == '2026-12-13' %}
+      <p><b>Update to the first edition.</b> We rescored this week for quality of competition. We found pre-fight records for 252 fighters, including both sides of 115 matchups. We also removed the bare-knuckle bout between Noah Cutter and Ratavious Thrasher in Baton Rouge. That brings the count to 201 fights.</p>
+      {% endif %}
+      {% else %}
+      <p>This edition used the original finish-based formula. The separate fighter and promoter rankings track competition from the opening week.</p>
       <p>We count regional MMA and boxing by the state where the fight took place. We need a full results sheet for the sport, at least three fights in the state and at least one finish. A finish is a knockout, a technical knockout, a referee stoppage, a retirement or a submission. Draws count as fights. No contests, bare-knuckle bouts, kickboxing and Muay Thai sit out.</p>
+      {% endif %}
       <p>We count each show once. If reports disagree, we go with the state commission’s ruling. An unlisted state may have hosted a show whose results haven’t come in.</p>
       {% if issue.source_checks %}
       <details class="mf-checks">
@@ -119,6 +163,10 @@
         </ul>
       </details>
       {% endif %}
+      {% if issue.formula == 'competition' %}
+      {% include 'competition_method.html' %}
+      <p>Ties go to the better matchmaking score, then competitiveness, fight count and alphabetical order. Arrows show movement since last week.</p>
+      {% else %}
       <ul>
         <li><b>Finishes · 35</b> &nbsp;Seven points for each of the first three finishes, seven for a finish in the opening minute and seven for a finish after round one.</li>
         <li><b>Finish rate · 25</b> &nbsp;The share of fights that ended early, multiplied by 25.</li>
@@ -127,6 +175,7 @@
         <li><b>Activity · 5</b> &nbsp;A quarter point per fight, up to 20 fights.</li>
       </ul>
       <p>We break ties by finish rate, then total finishes, then alphabetical order. Arrows show movement since the previous week.</p>
+      {% endif %}
       {% if issue.others %}
       <details><summary>More states in this week’s count</summary>
         {% for row in issue.others %}

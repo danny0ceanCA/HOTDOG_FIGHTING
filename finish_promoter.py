@@ -20,6 +20,8 @@ RESULT = re.compile(r"([\w .’'()-]+): ([\w .’'-]+?) (?:defeats|def\.) ([\w .
 NO_CONTEST = re.compile(r"([\w .’'()-]+): ([\w .’'-]+?) vs\.? ([\w .’'-]+?) "
                         r"(?:declared|ruled) (?:a )?no contest\.?", re.I)
 DECISION = re.compile(r'((?:split|unanimous|majority) decision)(?: \(\d+-\d+(?:, \d+-\d+){2}\))?', re.I)
+DIVISION = re.compile(r'\b(?:(?:light|super|junior) )?(?:atom|straw|fly|bantam|feather|light|welter|'
+                      r'middle|heavy|catch)weight\b', re.I)
 STOP = re.compile(r"(KO/TKO|KO|TKO|(?:technical )?submission)( \([\w .’'/-]{1,70}\))?(.+)", re.I)
 CLOCK = r'((?!0:00)[0-4]:[0-5]\d|5:00)'
 ROUND_FIRST = re.compile(r'(?:, R| [—–-] Round )([1-5]),? ' + CLOCK, re.I)
@@ -78,14 +80,28 @@ def _bout(line):
             re.search(r'boxing|grappling|jiu.jitsu|BJJ|muay thai|karate', division, re.I) or
             min(len(n.split()) for n in (winner, loser)) < 2 or not matchup_for(winner, loser)):
         return None
+    details = {}
+    classes = {name.title() for name in DIVISION.findall(division)}
+    if len(classes) == 1:
+        details['weight_class'] = classes.pop()
+    levels = {'amateur' if tag in ('amateur', 'am') else 'pro'
+              for tag in re.findall(r'\b(?:amateur|am|pro|professional)\b', division.lower())}
+    if len(levels) == 1:
+        details['level'] = levels.pop()
     if match.re is NO_CONTEST:
         # Retain both names so the ruling can displace an earlier reported win.
         # The weekly scorer excludes these pairs before scoring or writing copy.
-        return dict(winner=winner, loser=loser, method='No contest', round=None, time='', sport='mma')
+        return dict(winner=winner, loser=loser, method='No contest', round=None, time='', sport='mma', **details)
     outcome = match[4]
     number, clock = None, ''
     if decision := DECISION.fullmatch(outcome):
         method = decision[1].lower()
+        # The release lists the winner first. Retain the dissenting judge's order.
+        scores = [[int(a), int(b)] for a, b in re.findall(r'\b(\d{1,2})-(\d{1,2})\b', outcome)]
+        if len(scores) == 3 and all(0 < score <= 50 for card in scores for score in card):
+            votes = (sum(a > b for a, b in scores), sum(a == b for a, b in scores))
+            if votes == {'split': (2, 0), 'majority': (2, 1), 'unanimous': (3, 0)}[method.split()[0]]:
+                details['scores'] = scores
     elif stop := STOP.fullmatch(outcome):
         kind, detail, stamp = stop.groups()
         method = (kind.capitalize() if 'submission' in kind.lower() else kind.upper()) + (detail or '')
@@ -98,7 +114,7 @@ def _bout(line):
         number = int(number)
     else:
         return None
-    return dict(winner=winner, loser=loser, method=method, round=number, time=clock, sport='mma')
+    return dict(winner=winner, loser=loser, method=method, round=number, time=clock, sport='mma', **details)
 
 
 def _recap(day, url, content):
@@ -168,4 +184,5 @@ def read_sheet(day, url, content):
     if not set(counts) <= expected:
         return None
     return dict(slug='', state=info[2], date=day, city=info[1], event=f'LFA {number}',
-                source='Legacy Fighting Alliance', url=url, extra=[], complete=True, bouts=bouts)
+                source='Legacy Fighting Alliance', promoter='Legacy Fighting Alliance', url=url,
+                extra=[], complete=True, bouts=bouts)

@@ -36,24 +36,25 @@ class FinishTests(TestCase):
     def test_score_mixed_results_no_contests_and_draws(self):
         card = sheet()
         row, = ranking([card], END)
-        self.assertEqual(row['marks'], dict(finishes=28, rate=16.67, standout=18, depth=10, volume=.75))
-        self.assertEqual(row['score'], 73.42)
+        self.assertEqual(row['marks'], dict(matchmaking=17.5, strength=12.5, competition=13.75, upset=0, activity=.75))
+        self.assertEqual(row['score'], 44.5)
         for i, method in enumerate(('No contest', 'Draw', 'KO')):
             card['bouts'].append(dict(winner=f'Side {i}', loser='Other', method=method,
                                       sport='kickboxing' if i == 2 else 'boxing'))
         card['bouts'][0]['time'] = '0:00'
         row, = ranking([card], END)
-        self.assertEqual((row['total'], row['finishes'], row['marks']['standout']), (4, 2, 0))
+        self.assertEqual((row['total'], row['finishes'], row['judged']), (4, 2, 2))
 
     def test_rejects_partial_unconfirmed_ineligible_and_wrong_week(self):
         for change in (dict(complete=False), dict(event='UFC 400'), dict(url=''), dict(date='2026-12-13'),
                        dict(date='2026-12-21'), dict(state='xx'), dict(bouts=sheet()['bouts'][:2])):
             self.assertIsNone(edition([sheet(**change)], END))
-        for change in (dict(winner='TBA'), dict(method='KO pending'), dict(time='0:99')):
+        for change in (dict(winner='TBA'), dict(method='KO pending'), dict(time='0:99'),
+                       dict(winner_id='registry:1234', loser_id='registry:1234')):
             card = sheet()
             card['bouts'][0].update(change)
             self.assertIsNone(edition([card], END))
-        self.assertIsNone(edition([sheet(bouts=[dict(b, method='Decision') for b in sheet()['bouts']])], END))
+        self.assertEqual(edition([sheet(bouts=[dict(b, method='Decision') for b in sheet()['bouts']])], END)['finishes'], 0)
 
     def test_bare_knuckle_aliases_are_excluded_without_blocking_regional_florida_mma(self):
         mma = sheet('fl', event='Miami MMA', promoter='Local Fighting Championship', sport_label='Pro MMA')
@@ -84,7 +85,7 @@ class FinishTests(TestCase):
                         event='Another listing', bouts=sheet('zz')['bouts'])
         issue = edition([alias, related, primary, primary], END)
         self.assertEqual((issue['cards'], issue['total']), (1, 3))
-        self.assertIn('with an armbar', issue['rows'][0]['body'])
+        self.assertIn('by split decision', issue['rows'][0]['body'])
 
     def test_irving_doubleheader_keeps_both_texas_permits(self):
         # Texas used the same promoter, city and date on these two result sheets.
@@ -106,7 +107,7 @@ class FinishTests(TestCase):
         for copies in ([first, second], [second, first, second]):
             issue = edition(copies, date(2026, 3, 22))
             self.assertEqual((issue['cards'], issue['total'], issue['finishes']), (2, 6, 5))
-            self.assertEqual(issue['rows'][0]['score'], 55.67)
+            self.assertEqual(issue['rows'][0]['score'], 44.0)
 
     def test_shared_title_and_fighter_still_identify_copy_with_variant_spellings(self):
         primary = sheet()
@@ -147,10 +148,10 @@ class WeeklyPublicationTests(TestCase):
         self.assertFalse(publish_week(self.store, MONDAY - timedelta(hours=1)))
         issue, archive = week_and_archive(self.store, '2026-12-13')
         self.assertEqual(len(archive), 1)
-        self.assertEqual([r['code'] for r in issue['rows']], 'wi ut ca pa mo mt nj tx or oh'.split())
-        self.assertEqual((issue['states'], issue['cards'], issue['total'], issue['finishes']), (14, 21, 202, 121))
-        self.assertEqual(issue['rows'][0]['score'], 90.19)
-        self.assertEqual(issue['awards'][0][1], 'Jordan Jetty')
+        self.assertEqual([r['code'] for r in issue['rows']], 'or mo mn wi ca nj pa oh tx ut'.split())
+        self.assertEqual((issue['states'], issue['cards'], issue['total'], issue['finishes']), (14, 21, 201, 120))
+        self.assertEqual(issue['rows'][0]['score'], 54.76)
+        self.assertEqual(issue['awards'][0][1], 'Kristian Polycarpe vs. Ryan Jaspan')
         spotlight = BeautifulSoup(self.client.get('/regional').data, 'html.parser').select_one('#national-spotlight')
         self.assertTrue(spotlight.select_one(f'a[href="{pick}"]'))
         response = self.client.get(path, follow_redirects=True)
@@ -160,7 +161,14 @@ class WeeklyPublicationTests(TestCase):
         self.assertEqual(len(soup.select('.mf-board svg a')), 10)
         self.assertEqual(len(soup.select('.mf-nav a')), 10)
         self.assertEqual(len(soup.select('.mf-sources li')), 21)
-        self.assertIn('Milwaukee', soup.h1.get_text())
+        self.assertIn('Oregon', soup.h1.get_text())
+        self.assertEqual(len(soup.select('.mf-points')), 10)
+        self.assertTrue(soup.select_one('.mf-points a[href^="https://www.tapology.com/fightcenter/bouts/"]'))
+        for link, expected in zip(soup.select('.mf-ratings a'), ['of 402 fighters', 'of 21 promoters', 'of 402 fighters']):
+            page = BeautifulSoup(self.client.get(link['href']).data, 'html.parser')
+            self.assertIn(expected, page.select_one('.rr-results').get_text())
+            self.assertIn('Provisional', page.select_one('tbody').get_text())
+        self.assertEqual(len(soup.select('.mf-ratings a')), 3)
         self.assertEqual(self.client.get(path + '/2026-12-20').status_code, 404)
 
     def test_worker_and_late_results_revise_one_issue_preserving_publication_time(self):
@@ -176,9 +184,9 @@ class WeeklyPublicationTests(TestCase):
         self.assertEqual(issue['published_at'], MONDAY.isoformat())
         self.assertEqual(issue['cards'], 2)
         self.assertEqual(latest_week(self.store)['total'], 6)
-        self.assertEqual(standings(archive)[0], ('California', 18))
+        self.assertEqual(standings(archive)[0], ('California', 16))
         page = BeautifulSoup(self.client.get('/regional/monday-finish', follow_redirects=True).data, 'html.parser')
-        self.assertEqual(page.select_one('.mf-nav a small').get_text(), '↑2')
+        self.assertEqual(page.select_one('.mf-nav a small').get_text(), '↑4')
         self.assertIn('Updated', page.get_text())
         self.assertEqual(len(page.select('.mf-how nav a')), 1)
         self.assertFalse(publish_week(self.store, MONDAY + timedelta(days=7)))

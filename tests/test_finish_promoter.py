@@ -37,18 +37,28 @@ class PromoterResultsTests(TestCase):
     def test_complete_sheet_includes_prelims_and_handles_three_clock_formats(self):
         sheet = read_sheet(DAY, URL, SHEET.encode())
         self.assertTrue(eligible_sheet(sheet, date(2026, 11, 22)))
+        self.assertEqual(sheet['promoter'], 'Legacy Fighting Alliance')
         self.assertEqual((sheet['city'], sheet['state'], sheet['event']), ('Phoenix', 'az', 'LFA 247'))
         self.assertEqual(sheet['bouts'], [
             dict(winner='Marcos Breno', loser='Eduardo Torres', method='Submission (Rear-Naked Choke)',
-                 round=3, time='0:22', sport='mma'),
+                 round=3, time='0:22', sport='mma', weight_class='Bantamweight'),
             dict(winner='Chance Ikei', loser='Agapito Orozco', method='split decision',
-                 round=None, time='', sport='mma'),
+                 round=None, time='', sport='mma', weight_class='Flyweight', scores=[[30, 27], [28, 29], [29, 28]]),
             dict(winner='Isaiah Parks', loser='Delsin Gray', method='TKO (ground and pound)',
-                 round=1, time='2:13', sport='mma')])
+                 round=1, time='2:13', sport='mma', weight_class='Light Heavyweight')])
         earlier = SHEET.replace('LFA 247: BRENO vs. TORRES – OFFICIAL RESULTS', 'Official LFA 247 Results')
         earlier = earlier.replace('defeats Delsin Gray by TKO (ground and pound) at 2:13 of Round 1',
                                   'def. Delsin Gray via TKO – Round 1, 2:13')
         self.assertEqual(read_sheet(DAY, URL, earlier.encode())['bouts'][-1]['time'], '2:13')
+
+    def test_scores_must_match_the_verdict_and_level_must_be_explicit(self):
+        amended = SHEET.replace('Flyweight Bout', 'Amateur Flyweight Bout').replace('28-29', '29-28')
+        bouts = read_sheet(DAY, URL, amended.encode())['bouts']
+        self.assertEqual(bouts[1]['level'], 'amateur')
+        self.assertNotIn('scores', bouts[1])
+        self.assertNotIn('level', bouts[0])
+        mixed = amended.replace('Amateur Flyweight', 'Pro-Am Flyweight')
+        self.assertNotIn('level', read_sheet(DAY, URL, mixed.encode())['bouts'][1])
 
     def test_wrong_source_event_and_incomplete_sheets_are_rejected(self):
         self.assertIsNone(read_sheet('2026-11-21', URL, SHEET.encode()))

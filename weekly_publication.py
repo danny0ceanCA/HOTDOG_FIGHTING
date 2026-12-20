@@ -7,7 +7,11 @@ from pathlib import Path
 
 from amateur_events import PACIFIC
 from finish_feeds import feed_sheets, source_checks
-from monday_finish import edition, is_bare_knuckle
+from competition import rate_week
+from finish_evidence import enrich_sheets
+from monday_finish import competition_edition, is_bare_knuckle, results_for_week
+from rating_research import apply_records, research_one
+from rating_store import prior_history, save_changes
 
 
 log = logging.getLogger(__name__)
@@ -62,8 +66,40 @@ def results_start(instant):
     return completed_week(instant) - timedelta(days=6)
 
 
+def _launch():
+    return json.loads(Path(__file__).with_name('monday_2026_12_13.json').read_text(encoding='utf-8'))
+
+
+def launch_cards(launch):
+    """Run the reviewed opening week through the same rules as subsequent weeks."""
+    return list(results_for_week(launch['cards'], FIRST_WEEK))
+
+
+def _matched_cards(db, end):
+    sheets = enrich_sheets(db, load_sheets(db, end))
+    return list(results_for_week(sheets, end))
+
+
+def _competition_cards(db, end):
+    return apply_records(db, _matched_cards(db, end))
+
+
+def check_fighter_history(store, instant):
+    """Check one public profile for an open week, outside all DB transactions."""
+    end = completed_week(instant)
+    yesterday = instant.astimezone(PACIFIC).date() - timedelta(days=1)
+    cards = []
+    with store.transaction() as db:
+        for sunday in (end, end + timedelta(days=7), end + timedelta(days=14)):
+            if sunday > FIRST_WEEK and sunday - timedelta(days=6) <= yesterday:
+                # Keep the original classification as the cache key even when
+                # a previous attempt found a level but no usable record.
+                cards.extend(c for c in _matched_cards(db, sunday) if c['date'] <= yesterday.isoformat())
+    return research_one(store, cards, int(instant.timestamp())) if cards else False
+
+
 def publish_week(store, instant):
-    """Run on the first poll after Monday at nine Pacific. Reconcile late results in place."""
+    """Replace a week's article and rating changes together, always from the prior Sunday."""
     end = completed_week(instant)
     if end < FIRST_WEEK:
         return False
@@ -71,49 +107,51 @@ def publish_week(store, instant):
     now = int(instant.timestamp())
     with store.transaction() as db:
         previous = db('SELECT checked,summary FROM nationwide_weekly WHERE week_end=?', (key,)).fetchone()
-        if previous and (end == FIRST_WEEK or previous[0] >= now):
+        if previous and previous[0] >= now:
             return False
-        sheets = load_sheets(db, end) if end != FIRST_WEEK else None
-    copy = None
-    if end == FIRST_WEEK:
-        # Commission sheets and promoter reports verified for the inaugural issue.
-        launch = json.loads(Path(__file__).with_name('monday_2026_12_13.json').read_text(encoding='utf-8'))
-        sheets, copy = launch['cards'], launch['copy']
-    if not sheets and not previous:
-        return False
-    digest = sha256(json.dumps(sheets, sort_keys=True).encode()).hexdigest()
-    last = json.loads(previous[1]) if previous else {}
-    if last.get('digest') == digest:
-        return False
-    issue = edition(sheets, end, copy)
-    if not issue:
-        if not previous or not last.get('rows'):
+        revision = db('SELECT checked,digest FROM nationwide_rating_weeks WHERE week_end=?', (key,)).fetchone()
+        if revision and revision[0] >= now:
             return False
-        # A retraction can remove the final qualifying state. Keep the original
-        # publication time and version guard in case a corrected sheet follows.
-        hidden = dict(published_at=last['published_at'], rows=[], digest=digest)
-        with store.transaction(write=True) as db:
-            result = db("""UPDATE nationwide_weekly SET checked=?,summary=?,edition=''
-                           WHERE week_end=? AND checked=?""", (now, json.dumps(hidden), key, previous[0]))
-        if result.rowcount:
-            log.info('Withdrew The Monday Finish for %s after results changed', key)
-        return bool(result.rowcount)
-    issue['published_at'] = last.get('published_at', instant.isoformat())
-    issue['updated_at'] = instant.isoformat()
-    summary = {k: issue[k] for k in ('start', 'end', 'headline', 'total', 'finishes', 'states', 'published_at')}
-    summary.update(digest=digest, rows=[dict(code=r['code'], rank=r['rank']) for r in issue['rows']])
-    with store.transaction(write=True) as db:
-        # A concurrent publisher may already have installed a newer copy of this issue.
-        if previous:
-            result = db('''UPDATE nationwide_weekly SET checked=?,summary=?,edition=?
-                           WHERE week_end=? AND checked=?''',
-                        (now, json.dumps(summary), json.dumps(issue), key, previous[0]))
+        copy = None
+        if end == FIRST_WEEK:
+            launch = _launch()
+            cards = launch_cards(launch)
+            copy = launch.get("copy")
         else:
-            result = db('''INSERT INTO nationwide_weekly(week_end,checked,summary,edition) VALUES (?,?,?,?)
-                           ON CONFLICT(week_end) DO NOTHING''', (key, now, json.dumps(summary), json.dumps(issue)))
-    if result.rowcount:
-        log.info('Published The Monday Finish for %s, %d states ranked', key, len(issue['rows']))
-    return bool(result.rowcount)
+            cards = _competition_cards(db, end)
+        if not cards and not previous and not revision:
+            return False
+        digest = sha256(json.dumps([cards, copy], sort_keys=True).encode()).hexdigest()
+        if revision and revision[1] == digest:
+            return False
+        history = prior_history(db, key)
+    rated, changes = rate_week(cards, history)
+    issue = competition_edition(rated, end, copy)
+    last = json.loads(previous[1]) if previous else {}
+    if issue:
+        issue['published_at'] = last.get('published_at', instant.isoformat())
+        issue['updated_at'] = instant.isoformat()
+        summary = {k: issue[k] for k in ('start', 'end', 'headline', 'total', 'finishes', 'states', 'published_at')}
+        summary.update(digest=digest, rows=[dict(code=r['code'], rank=r['rank']) for r in issue['rows']])
+    with store.transaction(write=True) as db:
+        # Two worker processes can overlap during a deployment. Do not let
+        # the older calculation overwrite a correction or add its fights twice.
+        if not save_changes(db, key, now, digest, changes):
+            return False
+        if not issue:
+            if not last.get('rows'):
+                # Even a one-bout card is part of the fighter's career.
+                return False
+            hidden = dict(published_at=last['published_at'], rows=[], digest=digest)
+            db("""UPDATE nationwide_weekly SET checked=?,summary=?,edition=''
+                  WHERE week_end=?""", (now, json.dumps(hidden), key))
+            log.info('Withdrew The Monday Finish for %s after results changed', key)
+            return True
+        db("""INSERT INTO nationwide_weekly(week_end,checked,summary,edition) VALUES (?,?,?,?)
+              ON CONFLICT(week_end) DO UPDATE SET checked=excluded.checked,summary=excluded.summary,
+              edition=excluded.edition""", (key, now, json.dumps(summary), json.dumps(issue)))
+    log.info('Published The Monday Finish for %s, %d states ranked', key, len(issue['rows']))
+    return True
 
 
 def latest_week(store):
@@ -130,6 +168,8 @@ def week_and_archive(store, key):
         archive = [json.loads(raw) for raw, in db(
             "SELECT summary FROM nationwide_weekly WHERE edition<>'' ORDER BY week_end DESC")]
         issue = json.loads(row[0])
+        issue['has_ratings'] = bool(db("SELECT 1 FROM nationwide_rating_weeks WHERE week_end=? AND changes<>''",
+                                       (key,)).fetchone())
         if archive and archive[0]['end'] == key:
             issue['source_checks'] = source_checks(db)
     return issue, archive

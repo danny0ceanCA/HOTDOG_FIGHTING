@@ -105,19 +105,21 @@ def _name(cells, plain):
 
 def _decision(block, side):
     # Only describe the split when three legible score pairs agree with the verdict.
-    votes = []
+    scores = []
     for _, cells, _ in block[1:]:
         text = ' '.join(c for c in cells if '/' not in c)
         score = re.search(r'(\d{2,3})(?:\s*-\s*|\s+)(\d{2,3})$', text)
         if not score:
-            return 'Decision'
+            return 'Decision', []
         a, b = map(int, score.groups())
-        votes.append(None if a == b else int(b > a))
-    if votes.count(side) < 2:
+        # TDLR columns follow contestant order. Publish the winner's column first.
+        scores.append([b, a] if side else [a, b])
+    votes = sum(a > b for a, b in scores)
+    if votes < 2:
         raise ValueError('Contradictory scores')
-    if votes.count(side) == 3:
-        return 'Unanimous decision'
-    return 'Majority decision' if None in votes else 'Split decision'
+    if votes == 3:
+        return 'Unanimous decision', scores
+    return ('Majority decision' if any(a == b for a, b in scores) else 'Split decision'), scores
 
 
 def _bout(block, sport, event, plain):
@@ -155,14 +157,14 @@ def _bout(block, sport, event, plain):
         if how == 'REAR' and body.startswith('NAKED CHOKE'):
             how = 'REAR NAKED CHOKE'
         method = METHODS[how]
-    rnd, clock = None, ''
+    rnd, clock, scores = None, '', []
     if method == 'No contest' and not CLOCK.search(body):
         return dict(winner=names[0], loser=names[1], method=method, round=None, time='', sport=sport)
     if method == 'Decision' or method.lower().endswith('draw'):
         if CLOCK.search(body):
             raise ValueError('Clock contradicts decision')
         if method == 'Decision':
-            method = _decision(block, side)
+            method, scores = _decision(block, side)
         if scheduled:
             rnd = int(scheduled[1])
     else:
@@ -176,7 +178,11 @@ def _bout(block, sport, event, plain):
             raise ValueError('Invalid stoppage time')
         if scheduled and rnd > int(scheduled[1]):
             raise ValueError('Invalid round')
-    return dict(winner=names[side], loser=names[1-side], method=method, round=rnd, time=clock, sport=sport)
+    bout = dict(winner=names[side], loser=names[1-side], method=method, round=rnd, time=clock, sport=sport)
+    max_score = 10 * (rnd or (5 if sport == 'mma' else 12))
+    if scores and all(0 < score <= max_score for card in scores for score in card):
+        bout['scores'] = scores
+    return bout
 
 
 def _parse(day, url, pages, metadata):
@@ -192,8 +198,10 @@ def _parse(day, url, pages, metadata):
     (city, promoter), = headers
     text = ' '.join(' '.join(texts).upper().split())
     title = promoter.title()
+    category = ''
     if metadata is not None:
         title = metadata['PROMOTER']
+        category = metadata['CATEGORY'].lower().replace('mixed martial arts', 'mma')
         if (city.casefold() != metadata['LOCATION'].casefold()
                 or not re.fullmatch(r"[\w &'.,/-]{2,75}", title)
                 or title.split()[0].casefold() != promoter.split()[0].casefold()):
@@ -207,10 +215,8 @@ def _parse(day, url, pages, metadata):
         # as the sole evidence of the discipline on an unlabeled sheet.
         if default == 'mma' and not metadata:
             return None
-        if metadata:
-            category = metadata['CATEGORY'].lower().removeprefix('amateur ')
-            if category.replace('mixed martial arts', 'mma') != default:
-                return None
+        if metadata and re.sub(r'^(?:amateur|pro|professional) ', '', category) != default:
+            return None
     bouts, seen = [], set()
     for i in range(0, len(rows), 4):
         block = rows[i:i+4]
@@ -223,13 +229,18 @@ def _parse(day, url, pages, metadata):
         else:
             sport = default
         bout = _bout(block, sport, number, text)
+        # A mixed show's index label can refer to a different discipline.
+        if category == 'amateur ' + sport:
+            bout['level'] = 'amateur'
+        elif category in ('pro ' + sport, 'professional ' + sport):
+            bout['level'] = 'pro'
         pair = frozenset((bout['winner'], bout['loser']))
         if len(pair) != 2 or pair in seen:
             return None
         seen.add(pair)
         bouts.append(bout)
     if bouts:
-        return dict(slug='', state='tx', date=day, event=title, city=city, complete=True,
+        return dict(slug='', state='tx', date=day, event=title, promoter=title, city=city, complete=True,
                     source=f'Texas Department of Licensing and Regulation, event {number}',
                     url=url, extra=[], bouts=bouts)
 

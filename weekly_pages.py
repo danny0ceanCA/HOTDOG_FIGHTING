@@ -7,6 +7,7 @@ from psycopg import Error as PostgresError
 
 from amateur_events import PACIFIC
 from monday_finish import standings
+from rating_pages import register_rating_pages
 from regional_map import STATE_SHAPES
 from weekly_publication import latest_week, week_and_archive
 
@@ -34,6 +35,8 @@ def weekly_spotlight(app):
 
 
 def register_weekly_pages(app):
+    register_rating_pages(app)
+
     @app.get('/regional/monday-finish')
     def current_finish():
         latest = weekly_spotlight(app)

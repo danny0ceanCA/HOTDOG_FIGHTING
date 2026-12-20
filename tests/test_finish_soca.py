@@ -43,9 +43,19 @@ class SocaResultsTests(TestCase):
         show = date(2026, 12, 10)
         self.assertEqual(list(discover(show, show, pages.__getitem__)), [(DAY, URL)])
 
+    def test_only_explicit_classes_and_levels(self):
+        text = POST.replace('4 round contest', '4 round, super welterweight contest')
+        text = text.replace('Katulusi 1-0.', 'Katulusi 1-0 who was making his pro debut.')
+        bouts = read_sheet(DAY, URL, text.encode())['bouts']
+        self.assertEqual(bouts[0]['weight_class'], 'Super Welterweight')
+        self.assertNotIn('level', bouts[0])
+        self.assertEqual(bouts[1]['level'], 'pro')
+        self.assertNotIn('weight_class', bouts[1])
+
     def test_report_uses_fight_date_and_names_and_never_guesses_clocks(self):
         sheet = read_sheet(DAY, URL, POST.encode())
         self.assertTrue(sheet['complete'])
+        self.assertEqual(sheet['promoter'], 'SOCA Fights')
         self.assertEqual((sheet['date'], sheet['city'], sheet['event']),
                          ('2026-12-10', 'Costa Mesa', 'Fight Club OC'))
         self.assertEqual([(b['winner'], b['sport'], b['method'], b['round']) for b in sheet['bouts']], [

@@ -61,6 +61,11 @@ class LouisianaResultsTests(TestCase):
         self.assertEqual(first, dict(winner='Noah Cutter', loser='Ratavious Thrasher', method='KO',
                                      round=1, time='1:20', sport='boxing'))
         self.assertEqual((second['method'], second['round'], second['time']), ('Unanimous decision', 8, ''))
+        self.assertNotIn('scores', second)
+        complete = PAGE.replace('Unanimous Decision  Tracy Deruise', 'Unanimous Decision  Tracy Deruise  80  72')
+        self.assertEqual(self.sheet(complete)['bouts'][1]['scores'], [[80, 72], [80, 72], [80, 72]])
+        reversed_card = complete.replace('VS  Eric Walker', 'VS  Rance Ward').replace('80  72', '72  80')
+        self.assertEqual(self.sheet(reversed_card)['bouts'][1]['scores'], [[80, 72], [80, 72], [80, 72]])
         draw = PAGE.replace('VS  Eric Walker', 'VS  SPLIT DECISION').replace('Unanimous Decision', 'DRAW')
         self.assertEqual(self.sheet(draw)['bouts'][1]['method'], 'Split draw')
 
@@ -76,12 +81,25 @@ class LouisianaResultsTests(TestCase):
     def test_form_uses_checked_corner_and_individual_discipline(self):
         result = 'MIXED MARTIAL ARTS BOUT RESULTS'
         self.assertEqual(self.sheet(result, fields=FORM)['bouts'][0]['winner'], 'Orlando Davila')
-        second = {'boutRow2-bout': '2', 'boutRow2-fighter1Name': 'First Fighter',
+        scored = FORM | {'EventPromoter': 'Eric Garcia', 'boutRow1-status': '/2'}
+        for i in (1, 2, 3):
+            scored[f'boutRow1-judge{i}winnersScore'] = '30'
+            scored[f'boutRow1-judge{i}losersScore'] = '27'
+        sheet = self.sheet(result, fields=scored)
+        self.assertEqual(sheet['promoter'], 'Eric Garcia')
+        self.assertEqual(sheet['bouts'][0]['level'], 'amateur')
+        self.assertEqual(sheet['bouts'][0]['scores'], [[30, 27], [30, 27], [30, 27]])
+        changed = scored | {'boutRow1-judge1winnersScore': '26', 'boutRow1-status': '/Off'}
+        bout = self.sheet(result, fields=changed)['bouts'][0]
+        self.assertNotIn('scores', bout)
+        self.assertNotIn('level', bout)
+        second = {'boutRow2-bout': '2', 'boutRow2-status': '/1', 'boutRow2-fighter1Name': 'First Fighter',
                   'boutRow2-fighter2Name': 'Second Fighter', 'boutRow2-winningRound': '1',
                   'boutRow2-rounds': '4', 'boutRow2-winningTime': '1:00', 'boutRow2-winningMethod': 'TKO',
                   'boutRow2-winner_fighter': '/1', 'boutRow2-discipline(JL)': 'Boxing'}
         bouts = self.sheet(result, fields=FORM | second)['bouts']
         self.assertEqual([b['sport'] for b in bouts], ['mma', 'boxing'])
+        self.assertEqual(bouts[1]['level'], 'pro')
         for key, value in [('boutRow1-winner_fighter', '/Off'), ('boutRow1-discipline(JL)', 'Kickboxing'),
                            ('EventName', 'Fury FC 123'), ('DateDay', '23'), ('EventCity', 'Gretna')]:
             self.assertIsNone(self.sheet(result, fields=FORM | {key: value}))

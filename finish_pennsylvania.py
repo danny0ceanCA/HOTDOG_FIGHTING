@@ -180,15 +180,26 @@ def read_sheet(day, url, content, metadata=None):
         doc = PdfReader(BytesIO(content))
         if doc.is_encrypted or not 1 <= len(doc.pages) <= 16:
             return None
-        bouts = []
+        bouts, promoters = [], set()
         for page in doc.pages:
             text = page.extract_text(extraction_mode='layout', layout_mode_space_vertically=False)
             bouts.extend(_page(text, day, metadata))
+            # The public Promoter field uses LAST, FIRST and sits next to the
+            # commission staff column. Don't take a name from an adjacent cell.
+            header = text.partition('Rounds')[0]
+            for name in re.findall(r'(?m)^ *Promoter: +(.+?)(?: {2,}|$)', header):
+                try:
+                    promoters.add(_name(name))
+                except ValueError:
+                    continue
         names = [_key(b[k]) for b in bouts for k in ('winner', 'loser')]
         if not bouts or len(set(names)) != len(names):
             return None
     except (ValueError, TypeError, IndexError, KeyError, AttributeError, OverflowError, RuntimeError, PyPdfError):
         return None
     title = 'MMA' if metadata['sport'] == 'mma' else 'Boxing'
-    return dict(slug='', state='pa', date=day, event=f"{title} at {metadata['venue']}", city=metadata['city'],
-                source='Pennsylvania State Athletic Commission', url=url, extra=[], complete=True, bouts=bouts)
+    sheet = dict(slug='', state='pa', date=day, event=f"{title} at {metadata['venue']}", city=metadata['city'],
+                 source='Pennsylvania State Athletic Commission', url=url, extra=[], complete=True, bouts=bouts)
+    if len(promoters) == 1:
+        sheet['promoter'] = promoters.pop()
+    return sheet

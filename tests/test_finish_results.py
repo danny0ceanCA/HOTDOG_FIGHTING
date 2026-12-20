@@ -47,6 +47,11 @@ class FinishResultsTests(TestCase):
         self.assertEqual(report['url'], REGISTRY)
         self.assertIsNone(self.sheet(html, category='boxing'))
 
+    def test_registry_mma_split_decision_counts_for_competitiveness(self):
+        report = self.sheet(HEADER + registry_row(
+            'Second Fighter defeated First Fighter by Decision (Split) at 05:00 of Round 3'))
+        self.assertEqual(report['bouts'][0]['method'], 'Split Decision')
+
     def test_registry_boxing_sheet_with_round_only_decisions_and_stoppages(self):
         # Combat Registry uses these forms on DSP II and Monte Cristo Team, Dec 5.
         lines = [
@@ -86,6 +91,37 @@ class FinishResultsTests(TestCase):
             self.assertEqual(report['bouts'][0]['loser'], 'Chevvy Bridges')
         for name in ('Chevvy The Wildman Bridges', 'Chevvy "The Wildman" Smith', 'Chevvy "Bridges"'):
             self.assertIsNone(self.sheet(html.replace('First Fighter', name)))
+
+    def test_registry_metadata_follows_named_results_not_fighter_order(self):
+        first = '/fighters/First-Fighter:B88FE9A38A72228F'
+        second = '/fighters/Second-Fighter:B7FF949597FEC0AD'
+        sidebar = f'''<aside class="event--sidebar">
+            <a href="/events/results/promotion/local:{IDENTITY}">Local Promotions</a></aside>'''
+        fields = '''<div class="row"><div class="event--title-column">Record:</div>
+            <div class="col-sm-5">8-2-0</div><div class="col-sm-5">3-2-0</div></div>
+            <div class="row"><div class="event--title-column">Weight:</div>
+            <div class="col-sm-5">Lightweight</div><div class="col-sm-5">Lightweight</div></div>'''
+        row = registry_row(WIN).replace('/fighters/a', first).replace('/fighters/b', second)
+        row = row.replace('>Second Fighter</a>', '>Second "Fast" Fighter</a>')
+        html = HEADER + row.replace('<div class="col-sm-10">', fields + '<div class="col-sm-10">') + sidebar
+        report = self.sheet(html)
+        self.assertEqual(report['promoter'], 'Local Promotions')
+        bout, = report['bouts']
+        self.assertEqual((bout['winner_path'], bout['loser_path']), (second, first))
+        self.assertEqual((bout['winner_id'], bout['loser_id']),
+                         ('registry:b7ff949597fec0ad', 'registry:b88fe9a38a72228f'))
+        self.assertEqual(bout['weight_class'], 'Lightweight')
+        self.assertFalse({'level', 'winner_record', 'loser_record', 'scores'} & bout.keys())
+        logo = html.replace('Local Promotions</a>', '<img title="Local Promotions"/></a>')
+        self.assertEqual(self.sheet(logo)['promoter'], 'Local Promotions')
+        self.assertEqual(self.sheet(html, sport_label='Professional MMA')['bouts'][0]['level'], 'pro')
+        self.assertEqual(self.sheet(html, sport_label='Amateur MMA')['bouts'][0]['level'], 'amateur')
+        self.assertNotIn('level', self.sheet(html, sport_label='Pro-am MMA')['bouts'][0])
+        self.assertNotIn('weight_class', self.sheet(html.replace('Lightweight', 'Featherweight', 1))['bouts'][0])
+        for wrong in (first, second + '?ref=other', '/fighters/Second:deadbeef', '/fighters/../' + second):
+            changed = self.sheet(html.replace(second, wrong))['bouts'][0]
+            self.assertNotIn('winner_id', changed)
+            self.assertNotIn('winner_path', changed)
 
     def test_explicit_bare_knuckle_evidence_overrides_registry_mma_label(self):
         title = 'Gamebred FC Miami Mayhem The Semi-Finals'
@@ -150,11 +186,28 @@ class FinishResultsTests(TestCase):
         report = self.sheet(html, CAMO)
         self.assertTrue(report['complete'])
         self.assertEqual(report['bouts'], [
-            dict(winner='Second Fighter', loser='First Fighter', method='TKO', round=2, time='1:44')])
+            dict(winner='Second Fighter', loser='First Fighter', method='TKO', round=2, time='1:44',
+                 level='amateur', weight_class='185 lbs')])
         for wrong in (html.replace('Winner', 'Draw'), html.replace('TKO', 'VS'), html.replace('completed', 'pending'),
                       html.replace('First Fighter', 'TBD'), html.replace('12, 2026', '13, 2026')):
             self.assertIsNone(self.sheet(wrong, CAMO))
         self.assertFalse(self.sheet(html.replace('amateur', 'pro_am'), CAMO)['complete'])
+
+    def test_camo_verified_profiles_promoter_and_no_post_fight_records(self):
+        red = 'da1bdaee-a5ff-4b59-93d0-4d804f1d95c3'
+        blue = '3a186e45-9378-4081-ac5e-5fe3bb34eadb'
+        promoter = f'<span>Promoted by<!-- --> <a href="/promoters/{IDENTITY}">Local Promoter</a></span>'
+        html = CAMO_HEADER.replace('</h1>', '</h1>' + promoter) + CAMO_BOUT
+        html = html.replace('/fighters/aa', '/fighters/' + red).replace('/fighters/bb', '/fighters/' + blue)
+        html = html.replace('Second Fighter</p>', 'Second Fighter</p><p>Oakland · 3–1–0</p>')
+        report = self.sheet(html, CAMO)
+        self.assertEqual(report['promoter'], 'Local Promoter')
+        bout, = report['bouts']
+        self.assertEqual((bout['winner_id'], bout['loser_id']), ('camo:' + blue, 'camo:' + red))
+        self.assertFalse({'winner_record', 'loser_record', 'scores'} & bout.keys())
+        self.assertNotIn('level', self.sheet(html.replace('amateur', 'pro_am'), CAMO)['bouts'][0])
+        self.assertNotIn('winner_id', self.sheet(html.replace(blue, 'invalid'), CAMO)['bouts'][0])
+        self.assertNotIn('promoter', self.sheet(html.replace('Promoted by', 'Presented by'), CAMO))
 
     def test_registry_id_check_does_not_block_a_verified_camo_alternate(self):
         other = REGISTRY.replace(IDENTITY, IDENTITY[:-1] + '2')

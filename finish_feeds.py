@@ -32,7 +32,7 @@ SOURCE_NAMES = {
 PREFIX = 'finish-feed:'
 MAX_DOCUMENTS = 20
 # Recheck the open weeks once when a reader changes, even with a warm cache.
-READER_VERSIONS = {'la': 2, 'soca': 2, 'lfa': 2}
+READER_VERSIONS = {'la': 3, 'soca': 3, 'lfa': 3, 'tx': 2, 'pa': 2}
 
 
 def cached_feeds(db):

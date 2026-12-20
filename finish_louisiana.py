@@ -65,6 +65,19 @@ def _bout(first, second, winner, method, number, clock, sport):
                 method=method, round=number, time=clock)
 
 
+def _scores(bout, pairs):
+    """Keep only three complete winner-first cards that support the stated result."""
+    if not DECISION.fullmatch(bout['method']) or not all(
+            re.fullmatch(r'\d{1,3}', value) for pair in pairs for value in pair):
+        return
+    scores = [[int(a), int(b)] for a, b in pairs]
+    if len(scores) != 3 or any(not 0 < s <= 10 * bout['round'] for card in scores for s in card):
+        return
+    votes = (sum(a > b for a, b in scores), sum(a == b for a, b in scores))
+    if votes == {'Split': (2, 0), 'Majority': (2, 1), 'Unanimous': (3, 0)}[bout['method'].split()[0]]:
+        bout['scores'] = scores
+
+
 def _boxing_page(page, day, city):
     # Some LSAC workbooks export sideways. Rotate the original stream without
     # re-encoding embedded fonts, so the layout reader retains cell boundaries.
@@ -111,7 +124,13 @@ def _boxing_page(page, day, city):
             if not match or int(match[2]) > number:
                 raise ValueError
             clock, number = match[1], int(match[2])
-        yield _bout(top[0], bottom[0], winner, method, number, clock, 'boxing')
+        bout = _bout(top[0], bottom[0], winner, method, number, clock, 'boxing')
+        if DECISION.fullmatch(method):
+            # The boxing form scores top and bottom contestants in that order.
+            pairs = [result[3:5], bottom[3:5], timing[2:4]]
+            if all(len(pair) == 2 for pair in pairs):
+                _scores(bout, pairs if winner == top[0] else [pair[::-1] for pair in pairs])
+        yield bout
 
 
 def _mma_form(fields, day, event, city):
@@ -148,7 +167,16 @@ def _mma_form(fields, day, event, city):
                 method = f'{kind} ({detail.lower()})'
             else:
                 method = kind
-        yield _bout(first, second, winner, method, number, clock, sport)
+        bout = _bout(first, second, winner, method, number, clock, sport)
+        # The status control is Pro above Am. Judge fields are already
+        # winner/loser columns, regardless of which corner was checked.
+        level = {'/1': 'pro', '/2': 'amateur'}.get(data.get(prefix + 'status'))
+        if level:
+            bout['level'] = level
+        if DECISION.fullmatch(method):
+            _scores(bout, [[data.get(f'{prefix}judge{i}{side}Score', '') for side in ('winners', 'losers')]
+                           for i in (1, 2, 3)])
+        yield bout
 
 
 def _event_name(value):
@@ -199,12 +227,20 @@ def read_sheet(day, url, content, metadata=None):
         reader = PdfReader(BytesIO(content))
         if not event or not city or reader.is_encrypted or not 1 <= len(reader.pages) <= 10:
             return None
+        promoter = ''
         if metadata['sport'] == 'boxing':
             bouts = [bout for page in reader.pages for bout in _boxing_page(page, day, city)]
+            # In the flat text layer the public promoter appears on its own
+            # line immediately before the matchmaker label.
+            names = re.findall(r'(?m)^Promoter: *\n([^\n]+)\nMatchmaker:', reader.pages[0].extract_text())
+            if len(names) == 1:
+                promoter = names[0].strip()
         elif metadata['sport'] == 'mma':
             header = reader.pages[0].extract_text().strip()
             if 'MIXED MARTIAL ARTS BOUT RESULTS' in header:
-                bouts = list(_mma_form(reader.get_fields() or {}, day, event, city))
+                fields = reader.get_fields() or {}
+                bouts = list(_mma_form(fields, day, event, city))
+                promoter = str(fields.get('EventPromoter', {}).get('/V') or '').strip()
             elif not header and not reader.get_fields() and len(reader.pages) <= 5:
                 bouts = list(_scanned_bouts(content, day, event, city))
             else:
@@ -214,7 +250,11 @@ def read_sheet(day, url, content, metadata=None):
         names = [b[key].casefold() for b in bouts for key in ('winner', 'loser')]
         if not bouts or len(set(names)) != len(names):
             return None
-        return dict(slug='', state='la', date=day, event=event, city=city, source=SOURCE,
-                    url=url, extra=[], complete=True, bouts=bouts)
+        sheet = dict(slug='', state='la', date=day, event=event, city=city, source=SOURCE,
+                     url=url, extra=[], complete=True, bouts=bouts)
+        if (re.fullmatch(r"[A-Za-z][A-Za-z &'.,’-]{1,70}", promoter) and len(promoter.split()) > 1
+                and promoter.lower() not in ('not listed', 'not available', 'to be announced', 'to be determined')):
+            sheet['promoter'] = promoter
+        return sheet
     except (PyPdfError, ValueError, KeyError, TypeError, IndexError, AttributeError, RuntimeError):
         return None

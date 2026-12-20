@@ -50,6 +50,7 @@ class TexasResultsTests(TestCase):
         sheet = read(first, rest, metadata=metadata)
         self.assertTrue(sheet['complete'])
         self.assertEqual(sheet['city'], 'Houston')
+        self.assertEqual(sheet['promoter'], 'Lopez Sports & Entertainment')
         self.assertEqual(sheet['bouts'], [dict(winner='Johny Ceja', loser='Saul Olivares', method='KO',
                                                time='0:16', round=1, sport='mma')])
 
@@ -71,8 +72,11 @@ class TexasResultsTests(TestCase):
   1             AMARILLO, TX    3X3   JUDGE  27 - 30
                 LOGAN CHURCH    5/23/2031  12/1/2027  JUDGE  28 - 29
 MENARD          TUCSON, AZ   JUDGE  29 - 28'''
-        self.assertEqual(read(layout)['bouts'], [
-            dict(winner='Logan Church', loser='Brian Jackson', method='Split decision', time='', round=3, sport='mma')])
+        meta = dict(LOCATION='Houston', PROMOTER='Lopez Sports', CATEGORY='Amateur MMA')
+        self.assertEqual(read(layout, metadata=meta)['bouts'], [
+            dict(winner='Logan Church', loser='Brian Jackson', method='Split decision', time='', round=3,
+                 sport='mma', level='amateur', scores=[[30, 27], [29, 28], [28, 29]])])
+        self.assertNotIn('scores', read(layout.replace('29 - 28', ''))['bouts'][0])
         self.assertIsNone(read(layout.replace('CHURCH BY', 'JACKSON BY')))
         self.assertIsNone(read(layout.replace('CHURCH BY', 'JONES BY')))
 

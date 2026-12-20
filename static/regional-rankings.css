@@ -1,0 +1,92 @@
+#ratings {
+  --mono: "Courier New", monospace;
+  box-sizing: border-box; margin: auto; max-width: 1160px;
+  padding: clamp(12px, 4vw, 50px);
+  background: var(--hf-paper); color: var(--hf-ink);
+  font: 1rem/1.42 Arial, sans-serif; overflow-wrap: anywhere;
+}
+#ratings * { box-sizing: border-box }
+#ratings a { color: inherit; text-underline-offset: 3px }
+#ratings a:hover { color: var(--hf-red) }
+#ratings :is(.rr-top,.rr-results,.rr-pager,.rr-date form) {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+#ratings :is(.rr-top,.rr-date,thead,.rr-results) {
+  font: 700 .82rem/1.35 var(--mono); letter-spacing: .04em; text-transform: uppercase;
+}
+#ratings .rr-top { padding: 10px 0; border-block: 2px solid }
+#ratings .rr-top a { text-decoration: none }
+#ratings h1 {
+  font: italic 1000 clamp(1.55rem, 6.8vw, 5rem)/1 var(--hf-wordmark-font);
+  letter-spacing: -.055em; text-align: center; text-transform: uppercase; margin: 20px 0 14px;
+}
+#ratings h1 em { color: var(--hf-red) }
+#ratings .rr-date { background: var(--hf-mustard); padding: 8px; text-align: center }
+#ratings .rr-date form { justify-content: center }
+#ratings .rr-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 20px; border: 2px solid }
+#ratings .rr-tabs a {
+  display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
+  padding: 12px 5px; gap: 4px 12px; font: bold italic clamp(1.16rem, 3vw, 1.8rem)/1 Georgia, serif;
+  text-decoration: none;
+}
+#ratings .rr-tabs a:hover { text-decoration: underline }
+#ratings .rr-tabs a[aria-current] { background: var(--hf-ink); color: var(--hf-paper) }
+#ratings .rr-tabs span { font: 700 .9rem var(--mono) }
+#ratings .rr-tabs a[aria-current] span { color: var(--hf-mustard) }
+#ratings .rr-intro { margin: 15px 0; font: 1.05rem/1.45 Georgia, serif }
+#ratings .rr-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px }
+#ratings .rr-filters label { flex: 1 1 130px; min-width: 0; font-size: .83rem; font-weight: bold }
+#ratings .rr-filters label:first-of-type { flex: 2 1 212px }
+#ratings :is(button,input,select) {
+  min-height: 42px; padding: 6px 9px; background: #fff; color: var(--hf-ink);
+  border: 1px solid var(--hf-ink); border-radius: 0; font: 1rem Arial, sans-serif;
+}
+#ratings .rr-filters :is(select,input) { display: block; width: 100%; margin-top: 4px }
+#ratings button { background: var(--hf-ink); color: white; padding-inline: 19px; cursor: pointer; font-weight: bold }
+#ratings button:hover { background: var(--hf-red) }
+#ratings .rr-date :is(select,button) { min-height: 36px }
+#ratings .rr-results { margin: 20px 0 10px }
+#ratings .rr-results a { color: var(--hf-red); text-transform: none; font-family: Arial,sans-serif }
+#ratings table { table-layout: fixed; border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
+#ratings :is(td,th) { padding: 12px; text-align: left; border-bottom: 1px solid var(--hf-line) }
+#ratings thead { background: var(--hf-ink); color: var(--hf-paper) }
+#ratings tr:nth-child(even) { background: #f7f3e7 }
+#ratings tbody tr:hover { background: var(--hf-ticket) }
+#ratings .rr-rank { width: 8%; text-align: center }
+#ratings tbody .rr-rank { font: bold italic 1.55rem Georgia,serif; color: var(--hf-red) }
+#ratings th[scope=row] { font-size: .9rem; font-weight: normal }
+#ratings th strong { display: block; font: bold 1.18rem/1.25 Georgia,serif }
+#ratings th span { display: block; color: var(--hf-muted); margin: 3px 0 }
+#ratings .rr-record { width: 19%; text-align: center }
+#ratings tbody .rr-record { font-weight: bold }
+#ratings .rr-last { width: 23%; font-size: .9rem }
+#ratings .rr-value { width: 13%; text-align: right }
+#ratings tbody .rr-value { font: bold 1.12rem var(--mono) }
+#ratings .rr-value small { display: block; margin-top: 3px; font-size: .82rem }
+#ratings .rr-down { color: var(--hf-red) }
+#ratings .rr-up { color: #166347 }
+#ratings th[scope=row] small {
+  display: inline-block; color: var(--hf-muted); margin: 3px 5px 2px 0;
+  font: bold .76rem/1.5 var(--mono); text-transform: uppercase;
+}
+#ratings th[scope=row] .rr-new { background: var(--hf-mustard); color: var(--hf-ink); padding: 0 5px }
+#ratings .rr-small { display: none }
+#ratings .rr-pager { padding: 15px 0; font-size: .95rem; font-weight: bold }
+#ratings .rr-pager span { margin-inline: auto }
+#ratings .rr-empty { border: 1px dashed; padding: 22px; text-align: center }
+#ratings #method { margin-top: 24px; border-top: 3px solid; padding: 18px 0 0 }
+#ratings h2 { margin: 0; font: italic 900 1.5rem var(--hf-wordmark-font); text-transform: uppercase }
+#ratings #method p { max-width: 760px; margin: 10px 0; font-size: .96rem }
+@media (max-width: 740px) {
+  #ratings .rr-wide { display: none }
+  #ratings .rr-small { display: block; margin-top: 6px; font-size: .85rem }
+  #ratings .rr-rank { width: 3rem }
+  #ratings .rr-value { width: 5.15rem }
+  #ratings :is(th,td) { padding: 10px 4px }
+  #ratings tbody :is(td,th) { vertical-align: top }
+  #ratings .rr-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #ratings .rr-filters label:first-of-type, #ratings .rr-date label { grid-column: 1/-1; width: 100% }
+  #ratings .rr-top { font-size: .73rem }
+  #ratings .rr-tabs span { font-size: .79rem }
+  #ratings .rr-pager { font-size: .85rem }
+}

@@ -72,6 +72,8 @@ def _fight_day(lead, published):
 NAME = r"[A-ZÀ-Þ][a-zA-ZÀ-ÿ'’-]{1,36}"
 FIGHTER = re.compile(rf"\b({NAME}(?: {NAME}){{1,3}}) \(?\d{{1,3}}-\d{{1,3}}(?:-\d+)?\b")
 ROUND = re.compile(r'\b(?:at (\d:\d\d) )?(?:in|of) (?:the )?(' + '|'.join(ORDINALS[1:]) + r') round\b', re.I)
+DIVISION = re.compile(r'\b((?:(?:light|super|junior) )?(?:atom|straw|fly|bantam|feather|light|welter|'
+                      r'middle|cruiser|heavy|catch)weight) (?:division|contest|bout|fight|match)\b', re.I)
 
 
 def _sport(text):
@@ -166,8 +168,18 @@ def _bout(text):
         limit = '5:00' if sport == 'mma' else '3:00'
         if (sport == 'mma' and number > 5) or (clock and (clock > limit or int(clock[-2:]) > 59)):
             return None
-    return dict(winner=fighters[winner], loser=fighters[1 - winner], sport=sport,
+    bout = dict(winner=fighters[winner], loser=fighters[1 - winner], sport=sport,
                 method=method, round=number, time=clock)
+    classes = {name.title() for name in DIVISION.findall(text)}
+    if len(classes) == 1:
+        bout['weight_class'] = classes.pop()
+    levels = set(re.findall(r'\b(amateur|pro)(?:fessional)? (?:mma |boxing )?(?:contest|bout|fight|match)\b',
+                            text.lower()))
+    if re.search(r'\bmaking (?:his|her) pro(?:fessional)? debut\b', text, re.I):
+        levels.add('pro')
+    if len(levels) == 1:
+        bout['level'] = levels.pop()
+    return bout
 
 
 def recap(day, url, content):
@@ -215,4 +227,4 @@ def read_sheet(day, url, content):
     if not all(bouts) or len({b[key].casefold() for b in bouts for key in ('winner', 'loser')}) != 2 * len(rows):
         return None
     return dict(slug='', state='ca', date=actual, event='Fight Club OC', city='Costa Mesa',
-                source='SOCA Fights', url=url, complete=True, bouts=bouts, extra=[])
+                source='SOCA Fights', promoter='SOCA Fights', url=url, complete=True, bouts=bouts, extra=[])

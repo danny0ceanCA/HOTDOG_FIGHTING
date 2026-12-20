@@ -53,8 +53,9 @@ class PennsylvaniaResultsTests(TestCase):
             return read_sheet(DAY, URL, b'%PDF-test', meta)
 
     def test_wrapped_names_time_and_hold(self):
-        sheet = self.sheet(HEADER + MMA)
+        sheet = self.sheet('Promoter:   BICKINGS, MIKE       Commission staff\n' + HEADER + MMA)
         self.assertTrue(sheet['complete'])
+        self.assertEqual(sheet['promoter'], 'Mike Bickings')
         self.assertEqual(sheet['city'], 'King of Prussia')
         first, second = sheet['bouts']
         self.assertEqual(first['winner'], 'Christian Caldwell-Sykes')
@@ -66,6 +67,7 @@ class PennsylvaniaResultsTests(TestCase):
     def test_boxing_draw_and_stoppage(self):
         page = HEADER.replace('MIXED MARTIAL\n            ARTS', 'BOXING') + BOX
         sheet = self.sheet(page, meta=dict(META, sport='boxing'))
+        self.assertNotIn('promoter', sheet)
         first, second = sheet['bouts']
         self.assertEqual((first['method'], first['round']), ('Draw', 4))
         self.assertEqual((second['winner'], second['time'], second['sport']), ('Dennis Thompson', '0:54', 'boxing'))

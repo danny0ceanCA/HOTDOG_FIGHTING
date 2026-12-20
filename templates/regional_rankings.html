@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Regional {{ 'fighter' if fighters else 'promoter' }} rankings through {{ end|publication_label }} | Hotdog Fighting{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-rankings.css') }}">
+{% if filters.q or page > 1 %}<meta name="robots" content="noindex,follow">{% endif %}
+{% endblock %}
+
+{% macro select_filter(key, label, options, default) %}
+<label>{{ label }}
+  <select name="{{ key }}">
+    <option value="">{{ default }}</option>
+    {% for value, text in options.items() %}
+    <option value="{{ value }}"{% if filters.get(key) == value %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+</label>
+{% endmacro %}
+
+{% macro record(r) -%}
+  {% if fighters %}{{ r.wins }}–{{ r.losses }}–{{ r.draws }}{% else %}{{ r.cards }} card{{ 's' if r.cards != 1 }} · {{ r.total }} fight{{ 's' if r.total != 1 }}{% endif %}
+{%- endmacro %}
+{% macro source(r) -%}
+  {% if r.source_url %}<a href="{{ r.source_url }}" rel="noopener" aria-label="Results for {{ r.name }} on {{ r.last_seen|publication_label }}">{% endif %}
+  <time datetime="{{ r.last_seen }}">{{ r.last_seen|publication_label }}</time>{% if r.source_url %} ↗</a>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<main id="ratings" data-regional-page="rankings" data-sport="regional">
+  <div class="rr-top">
+    <a href="{{ url_for('monday_finish', week=end) if has_issue else url_for('current_finish') }}">← The Monday Finish</a>
+    <a href="#method">How rankings work ↓</a>
+  </div>
+  <h1>Regional <em>Rankings</em></h1>
+  <div class="rr-date">
+    {% if weeks|length > 1 %}
+    <form action="{{ url_for('regional_rankings') }}" method="get">
+      {% for k, v in filters.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <label for="rr-week">Results through</label>
+      <select id="rr-week" name="week">
+        {% for day in weeks %}<option value="{{ day }}"{% if day == end %} selected{% endif %}>{{ day|publication_label }}</option>{% endfor %}
+      </select>
+      <button type="submit">Go</button>
+    </form>
+    {% else %}Results through <time datetime="{{ end }}">{{ end|publication_label }}</time>{% endif %}
+  </div>
+  <nav class="rr-tabs" aria-label="Ranking lists">
+    {% for key, number in counts.items() %}
+      <a href="{{ url_for('regional_rankings', week=end, view=key) }}"{% if group == key %} aria-current="page"{% endif %}>{{ key|capitalize }} <span>{{ number }}</span></a>
+    {% endfor %}
+  </nav>
+  <p class="rr-intro">{% if fighters %}Each sport has separate pro and amateur ranks. Fighters appear after one result and qualify for a rank after three tracked fights at that level.{% else %}Each promoter’s score averages all their tracked cards. Three cards earn a place in the rankings.{% endif %} Results carry over from year to year, even after a long layoff.</p>
+
+  <form class="rr-filters" role="search" method="get" action="{{ url_for('regional_rankings', week=end) }}">
+    {% if not fighters %}<input type="hidden" name="view" value="promoters">{% endif %}
+    <label>Search {{ group }}
+      <input type="search" name="q" maxlength="100" value="{{ filters.get('q','') }}" placeholder="{{ 'Fighter' if fighters else 'Promoter' }} name">
+    </label>
+    {% if fighters %}
+      {{ select_filter('sport', 'Sport', sports, 'All sports') }}
+      {{ select_filter('level', 'Level', levels, 'All levels') }}
+    {% endif %}
+    {{ select_filter('status', 'Status', statuses, 'All statuses') }}
+    <button type="submit">Apply</button>
+  </form>
+  <div class="rr-results">
+    <span>{% if count %}{{ offset + 1 }}–{{ offset + rows|length }} of {{ count }} {{ group }}{% else %}No matches{% endif %}</span>
+    <a href="{{ clear_url }}">Clear filters</a>
+  </div>
+  {% if rows %}
+  <table aria-label="{{ group|capitalize }} through {{ end|publication_label }}">
+    <thead><tr>
+      <th scope="col" class="rr-rank">Rank</th>
+      <th scope="col">{{ 'Fighter' if fighters else 'Promoter' }}</th>
+      <th scope="col" class="rr-wide rr-record">{{ 'Tracked W–L–D' if fighters else 'Activity' }}</th>
+      <th scope="col" class="rr-wide rr-last">Last result</th>
+      <th scope="col" class="rr-value">{{ 'Elo' if fighters else 'Score' }}<small>Change</small></th>
+    </tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="rr-rank">{% if r.rank %}{{ r.rank }}{% else %}—{% endif %}</td>
+        <th scope="row">
+          <strong>{{ r.name }}</strong>
+          {% if fighters %}<span>{{ sports[r.sport] }} · {{ levels[r.level] }}{% if r.weight_class %} · {{ r.weight_class }}{% endif %}</span>{% endif %}
+          {% if not r.rank %}<small>Provisional</small>{% endif %}
+          {% if r.new %}<small class="rr-new">New this week</small>{% endif %}
+          <div class="rr-small">{{ record(r) }}{% if fighters %} W–L–D{% endif %}<br>{{ source(r) }}</div>
+        </th>
+        <td class="rr-wide rr-record">{{ record(r) }}</td>
+        <td class="rr-wide rr-last">{{ source(r) }}</td>
+        <td class="rr-value">{{ '%.2f'|format(r.value) }}
+          <small{% if r.change > 0 %} class="rr-up"{% elif r.change < 0 %} class="rr-down"{% endif %}>{{ '%+.2f'|format(r.change) if r.change else '—' }}</small>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if pages > 1 %}
+  <nav class="rr-pager" aria-label="Results pages">
+    {% if page > 1 %}<a rel="prev" href="{{ url_for('regional_rankings', week=end, page=page-1, **filters) }}">← Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a rel="next" href="{{ url_for('regional_rankings', week=end, page=page+1, **filters) }}">Next →</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+    <p class="rr-empty">No {{ group }} match this search. <a href="{{ clear_url }}">Show all {{ group }}</a></p>
+  {% endif %}
+  <section id="method">
+    <h2>How rankings work</h2>
+    {% if fighters %}
+    <p>We start fighters at 1,500 Elo points when their prior record is unknown. Verified wins, losses and draws before their first tracked fight can adjust that starting rating. Beating a higher-rated opponent earns more points.</p>
+    <p>A fighter needs three tracked bouts and a confirmed pro or amateur level to receive a rank.</p>
+    <p>Each record shows wins, losses and draws in our coverage. We list the latest known weight class. Ranks are by sport and level, so several fighters can share a rank across lists.</p>
+    {% else %}
+    <p>A promoter’s score is the average of all the cards we’ve tracked through the selected date. Scores stay provisional until we have results for three cards.</p>
+    <p>Each card can earn 100 points. Balanced matchmaking is worth up to 35, strength of the field 25, competitiveness in the ring or cage 25, upsets 10 and activity 5. Finishes earn no extra points.</p>
+    {% endif %}
+    <p>Change shows points gained or lost that week. A dash means no change. “New this week” means this was our first week covering {{ 'the fighter' if fighters else 'the promoter' }}. They may have {{ 'fought' if fighters else 'run shows' }} before.</p>
+  </section>
+</main>
+{% endblock %}

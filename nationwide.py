@@ -36,9 +36,11 @@ from nationwide_store import (DISCOVERY_DAYS, EDITORIAL_DAYS, MMA_LINEUP_EVIDENC
 from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_sources import REGIONAL_SOURCES
+from finish_evidence import camo_snapshot
 from finish_feeds import refresh_feeds
 from finish_results import read_results, source_identity
-from weekly_publication import FIRST_WEEK, invalidate_result_sheet, publish_week, results_start, save_result_sheet
+from weekly_publication import (FIRST_WEEK, check_fighter_history, invalidate_result_sheet, publish_week,
+                                results_start, save_result_sheet)
 from regional_calendar_readers import (DYNASTY_SCHEDULE, FURY_SCHEDULE, NE_SCHEDULE, NJ_SCHEDULE,
                                        REFERENCE_PAGES, already_listed, asap_cards, dynasty_lineup,
                                        fury_cards, nebraska_cards, new_jersey_cards, soca_cards)
@@ -970,7 +972,7 @@ def card_urls(card):
     return list(dict.fromkeys([card['url'], *(url for _, url in card.get('lineup_sources', ()))]))
 
 
-def public_lineup(slug, card, *, store=None, documents=None):
+def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None):
     if card.get('listing_only') and card.get('category') != 'boxing':
         return None
     if card.get('lineup_adapter') == 'fightertix':
@@ -984,7 +986,13 @@ def public_lineup(slug, card, *, store=None, documents=None):
         return fightertix_lineup(html)
     host = urlsplit(card['url']).hostname
     if host in ('camomma.org', 'www.camomma.org'):
-        _, rows, _ = fetch_camo_lineup(card)
+        if pre_fight is None:
+            _, rows, _ = fetch_camo_lineup(card)
+        else:
+            metadata = {}
+            _, rows, schedule = fetch_camo_lineup(card, metadata=metadata)
+            if rows is not None:
+                pre_fight.update(camo_snapshot(card, rows, schedule, metadata))
         return None if rows is None else [(row['red'], row['blue'], row.get('details', '')) for row in rows]
     curated = COVERAGE.get(slug, {})
     expected_registry = urlsplit(card['url']).hostname in REGISTRY_HOSTS
@@ -1419,6 +1427,7 @@ def next_card_check(card, now):
 
 
 def process_one(store, *, now=None, briefs=None):
+    use_wall_clock = now is None
     now = int(time()) if now is None else now
     instant = datetime.fromtimestamp(now, timezone.utc)
     today = instant.astimezone(PACIFIC).date()
@@ -1437,6 +1446,7 @@ def process_one(store, *, now=None, briefs=None):
     sheet = None
     invalidated = set()
     documents = {}
+    pre_fight, observed = {}, None
     try:
         past = date.fromisoformat(card.get('end_date') or card['date']) < today
         days_left = (date.fromisoformat(card['date']) - today).days
@@ -1448,7 +1458,11 @@ def process_one(store, *, now=None, briefs=None):
                     card['lineup_sources'] = [('Match My Boxer confirmed bout sheet', sheets[0]),
                                               *card.get('lineup_sources', ())]
             try:
-                bouts = public_lineup(slug, card, store=store, documents=documents)
+                bouts = public_lineup(slug, card, store=store, documents=documents,
+                                      pre_fight=pre_fight if days_left > 0 else None)
+                if pre_fight:
+                    # Use the observation time, including when a request crosses midnight.
+                    observed = int(time()) if use_wall_clock else now
             except (OSError, ValueError):
                 if card.get('state') not in GAP_STATES or card.get('category') != 'mma':
                     raise
@@ -1621,6 +1635,9 @@ def process_one(store, *, now=None, briefs=None):
                 WHERE nationwide_features.visible=0 OR nationwide_features.pairing='' ''',
                 (slug, key, json.dumps(article), pairing))
         db('UPDATE nationwide_cards SET lease=NULL,lease_until=NULL WHERE slug=? AND lease=?', (slug, token))
+    if (written.rowcount and observed and serialized_lineup is not None
+            and datetime.fromtimestamp(observed, PACIFIC).date().isoformat() < card['date']):
+        store.save_research('finish-pre:' + slug, observed, dict(pre_fight, fingerprint=fingerprint))
     if written.rowcount and status == 'published' and result and not old_story:
         log.info('Published regional card preview: %s', slug)
     if written.rowcount and feature and feature[0] == GUIDE_KEY:
@@ -1647,6 +1664,7 @@ def run_worker(store, briefs, stop):
     retry_guides_at = 0
     check_week_at = 0
     check_feeds_at = 0
+    check_profiles_at = 0
     while not stop.is_set():
         try:
             if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1' and time() >= check_week_at:
@@ -1674,6 +1692,17 @@ def run_worker(store, briefs, stop):
                 worked = process_discovery(store) or worked
             if not stop.is_set():
                 worked = retry_source(store) or worked
+            if (not stop.is_set() and os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1'
+                    and time() >= check_profiles_at):
+                # Finish the regular queues first. Keep the profile check bounded
+                # even during a burst of result or lineup jobs.
+                check_profiles_at = time() + 5 * 60
+                try:
+                    if check_fighter_history(store, datetime.now(timezone.utc)):
+                        check_profiles_at = time() + 15
+                        delay = 15
+                except (ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
+                    log.warning('Fighter history deferred (%s)', type(exc).__name__)
         except PostgresError as exc:
             log.warning('Regional queue unavailable (%s)', type(exc).__name__)
             worked = False

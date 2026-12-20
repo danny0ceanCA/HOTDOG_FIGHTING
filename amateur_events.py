@@ -409,14 +409,25 @@ def brief_submission_cards(db_file, *, include_unconfirmed=False):
                        key=lambda row: (row[1]['date'], row[1]['title']), reverse=True))
 
 
-def fetch_camo_lineup(event):
+def fetch_camo_lineup(event, *, metadata=None):
     url = event['url']
     slug = card_slug('mma', url)
     schedule = None
     try:
         soup = BeautifulSoup(fetch_html(url), 'html.parser')
         schedule = _camo_start(soup)
-        return slug, _camo_bouts(soup), schedule
+        rows = _camo_bouts(soup)
+        if metadata is not None and (title := soup.select_one('h1')):
+            links = soup.select('link[rel="canonical"][href]')
+            metadata.update(
+                title=title.get_text(' ', strip=True),
+                canonical=links[0]['href'] if len(links) == 1 else None,
+                badges={badge.get_text(strip=True).casefold()
+                        for badge in title.parent.select('[data-slot="badge"]')},
+                has_results=any(re.fullmatch(r'Winner|Draw|No Contest|R\d+ · \d+:\d\d',
+                                             node.get_text(' ', strip=True), re.I)
+                                for node in soup.select('[data-slot="card"] p, [data-slot="card"] span')))
+        return slug, rows, schedule
     except (OSError, ValueError) as exc:
         log.warning('CAMO lineup refresh failed for %s (%s). Kept previous lineup.', slug, type(exc).__name__)
         return slug, None, schedule

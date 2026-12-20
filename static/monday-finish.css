@@ -87,3 +87,15 @@
   #finish .mf-line, #finish .mf-issue {font-size:.69rem}
   #finish .mf-title h2 {font-size:1.4rem}
 }
+#finish .mf-ratings {display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin-block:18px;padding:12px 0;border-block:1px solid var(--ink);font-size:.93rem}
+#finish .mf-ratings strong {margin-right:auto}
+#finish .mf-ratings a {font-weight:bold}
+#finish .mf-points {margin-block:1em;font-size:.93rem}
+#finish .mf-points p {font:inherit}
+#finish .mf-points ul {padding-inline-start:1.1em}
+#finish .mf-points li {margin-block:.6em}
+#finish .mf-points h4 {margin-block:1em .5em}
+@media(max-width: 620px) {
+  #finish .mf-ratings strong {width:100%}
+  #finish .mf-ratings {gap:8px 14px}
+}

@@ -16,7 +16,12 @@ from regional_polls import matchup_for
 from ufc_events import fetch_html
 
 
-REGISTRY_PATH = re.compile(r'/events/[^/?#]+:([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})/?', re.I)
+UUID = r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}'
+REGISTRY_PATH = re.compile(rf'/events/[^/?#]+:({UUID})/?', re.I)
+PROFILE_PATHS = {
+    'registry': re.compile(r'/fighters/[a-z0-9_-]+:([a-f0-9]{16})/?', re.I | re.ASCII),
+    'camo': re.compile(rf'/fighters/({UUID})/?', re.I),
+}
 METHOD = (r'(?:(?:unanimous |split |majority |technical )?decision|KO|TKO(?:/RSC)?|RSC|'
           r'(?:technical )?(?:knockout|submission)|disqualification|DQ|retirement)'
           r"(?: \([\w.,/'’ -]{1,85}\))?")
@@ -52,6 +57,36 @@ def registry_name(name):
     return ' '.join(name.split())
 
 
+def add_profile_ids(bout, source, names_and_links):
+    """Attach stable IDs by fighter name, independent of corner order."""
+    normalize = registry_name if source == 'registry' else str.strip
+    profiles = {}
+    for name, href in names_and_links:
+        match = PROFILE_PATHS[source].fullmatch(href)
+        if match and name.strip():
+            entry = source + ':' + match[1].lower(), href
+            if profiles.setdefault(normalize(name), entry) != entry:
+                return
+    if len({profile for profile, _ in profiles.values()}) != len(profiles):
+        return
+    for side in ('winner', 'loser'):
+        if entry := profiles.get(normalize(bout[side])):
+            bout[side + '_id'] = entry[0]
+            if source == 'registry':
+                bout[side + '_path'] = entry[1]
+
+
+def promoter_name(links):
+    names = set()
+    for link in links:
+        name = link.get_text(' ', strip=True)
+        if not name and (logo := link.select_one('img[title]')):
+            name = logo['title'].strip()
+        if name:
+            names.add(name)
+    return next(iter(names)) if len(names) == 1 else None
+
+
 def outcome(text, fighters=None, *, sport='mma'):
     match = OUTCOME.fullmatch(text)
     if not match:
@@ -61,10 +96,10 @@ def outcome(text, fighters=None, *, sport='mma'):
         # BOX sheets often give the round alone, even for a stoppage.
         if re.search(r'\bsubmission\b', method, re.I) or (clock and clock_seconds(clock) > 180):
             return None
-        if decision := re.fullmatch(r'Decision \((Unanimous|Split|Majority)\)', method, re.I):
-            method = decision[1].title() + ' Decision'
     elif not clock:
         return None
+    if decision := re.fullmatch(r'Decision \((Unanimous|Split|Majority)\)', method, re.I):
+        method = decision[1].title() + ' Decision'
     if fighters is not None:
         names = {registry_name(name) for name in fighters}
         if len(fighters) != 2 or len(names) != 2 or names != {registry_name(winner), registry_name(loser)}:
@@ -81,6 +116,8 @@ def outcome(text, fighters=None, *, sport='mma'):
 
 def registry_results(soup, card):
     root = soup.select_one('main.event--show') or soup
+    promoter = promoter_name(a for a in root.select('aside.event--sidebar a[href]')
+                             if re.fullmatch(rf'/events/results/promotion/[^/?#:]*:{UUID}/?', a['href'], re.I))
     for node in root.select('aside, footer, nav'):
         node.decompose()
     fields = {}
@@ -123,6 +160,8 @@ def registry_results(soup, card):
     if not mixed and comparable(heading) != f'{name} {sport} event results':
         return None
     other = 'boxing' if sport == 'mma' else 'mma'
+    # A Pro-Am card or a Main Card heading does not establish bout level.
+    level = re.fullmatch(rf'(amateur|pro|professional) {sport}', label, re.I)
     results = []
     for row in root.select('.event--main-fight, .event--basic-fight'):
         row_text = row.get_text(' ', strip=True)
@@ -130,10 +169,26 @@ def registry_results(soup, card):
                 or (mixed and not re.search(rf'\b{sport}\b', row_text, re.I))):
             results.append(None)
             continue
-        fighters = {a.get_text(' ', strip=True) for a in row.select('a[href^="/fighters/"]') if a.get_text(strip=True)}
+        links = [(a.get_text(' ', strip=True), a['href']) for a in row.select('a[href^="/fighters/"]')
+                 if a.get_text(strip=True)]
+        fighters = {name for name, _ in links}
         lines = [node.get_text(' ', strip=True) for node in row.select('.col-sm-10')]
-        results.append(outcome(lines[0], fighters, sport=sport) if len(lines) == 1 else None)
-    return results, True
+        bout = outcome(lines[0], fighters, sport=sport) if len(lines) == 1 else None
+        if bout:
+            add_profile_ids(bout, 'registry', links)
+            if level and not mixed:
+                bout['level'] = 'amateur' if level[1].casefold() == 'amateur' else 'pro'
+            # The two fighter columns must agree. A generic Record field on
+            # results pages does not establish either fighter's pre-bout record.
+            for title in row.select('.event--title-column'):
+                if title.get_text(strip=True) != 'Weight:':
+                    continue
+                weights = [n.get_text(' ', strip=True) for n in title.find_next_siblings(class_='col-sm-5')]
+                if (len(weights) == 2 and weights[0] == weights[1]
+                        and re.fullmatch(r"[a-zA-Z' -]+weight|\d{2,3}(?:\.\d+)? lbs?", weights[0], re.I)):
+                    bout['weight_class'] = weights[0]
+        results.append(bout)
+    return results, True, promoter
 
 
 def clock_seconds(clock):
@@ -153,6 +208,8 @@ def camo_results(soup, card):
     badges = {n.get_text(strip=True).casefold() for n in event.parent.select('[data-slot="badge"]')}
     if 'completed' not in badges:
         return None
+    promoter = promoter_name(a for a in event.parent.select('a[href^="/promoters/"]')
+                             if a.parent.get_text(' ', strip=True).startswith('Promoted by '))
     # The lineup reader restores CAMO's streamed React segments before we inspect winner badges.
     bouts = _camo_bouts(soup)
     if not bouts:
@@ -184,12 +241,19 @@ def camo_results(soup, card):
         if not limits or int(stamp[1]) > int(limits[1]) or clock_seconds(stamp[2]) > clock_seconds(limits[2]):
             continue
         result = f'{names[wins.index(True)]} defeated {names[wins.index(False)]} by {lines[-2]}'
-        results[-1] = outcome(f'{result} at {stamp[2]} of Round {stamp[1]}')
+        bout = outcome(f'{result} at {stamp[2]} of Round {stamp[1]}')
+        if bout:
+            add_profile_ids(bout, 'camo', [(name, link['href']) for name, link in zip(names, links)])
+            if 'amateur' in badges:
+                bout['level'] = 'amateur'
+            if weight := re.match(r'(\d{2,3}(?:\.\d+)? lbs?)\b', lines[0], re.I):
+                bout['weight_class'] = weight[1]
+        results[-1] = bout
     # Pro-am shows can have professional bouts on a separate sheet.
-    return results, 'amateur' in badges and consecutive and len(bouts) == len(results)
+    return results, 'amateur' in badges and consecutive and len(bouts) == len(results), promoter
 
 
-def report(slug, card, source, url, results, full_sheet):
+def report(slug, card, source, url, results, full_sheet, promoter=None):
     bouts = {}
     for bout in results:
         if bout:
@@ -199,9 +263,12 @@ def report(slug, card, source, url, results, full_sheet):
             bouts[key] = bout
     if not bouts:
         return None
-    return dict(slug=slug, state=card['state'], date=card['date'], event=card['name'],
-                city=card.get('city') or card.get('venue', ''), source=source, url=url,
-                complete=full_sheet and len(results) == len(bouts), bouts=list(bouts.values()), notes='')
+    sheet = dict(slug=slug, state=card['state'], date=card['date'], event=card['name'],
+                 city=card.get('city') or card.get('venue', ''), source=source, url=url,
+                 complete=full_sheet and len(results) == len(bouts), bouts=list(bouts.values()), notes='')
+    if promoter:
+        sheet['promoter'] = promoter
+    return sheet
 
 
 def read_results(slug, card, *, invalidated=None):
