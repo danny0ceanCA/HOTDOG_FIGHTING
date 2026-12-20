@@ -16,7 +16,7 @@ from news import aggregate_news, init_db
 from amateur_events import (
     AMATEUR_EVENTS, NEVADA_CALENDAR_KEYS, PACIFIC, REGIONAL_STATES, cached_amateur_events,
     calendar_bout_counts, calendar_horizon, card_slug, init_amateur_events, refresh_amateur_events,
-    refresh_amateur_lineups, refresh_nevada_events, refresh_regional_boxing, regional_event,
+    refresh_amateur_lineups, refresh_nevada_events, refresh_regional_boxing, regional_event, saved_past_events,
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, has_final_lineup, supplemental_bouts
 from regional_map import STATE_SHAPES, state_edition, state_highlights
@@ -128,7 +128,7 @@ def create_app(db_file=None, discussion_database_url=None):
                 mma_articles=article_feed(app.config['DB_FILE'], conn, 'MMA'),
                 boxing_articles=article_feed(app.config['DB_FILE'], conn, 'Boxing'))
 
-    def regional_calendar_cards(db_file, imported, state):
+    def regional_calendar_cards(db_file, imported, state, archive_before=None):
         state_cards = {name: [] for name in AMATEUR_EVENTS}
         slugs = {slug for slug, seed in COVERAGE.items() if seed.get('state') == state
                  and (state != 'ca' or seed.get('calendar_pilot'))}
@@ -146,6 +146,7 @@ def create_app(db_file=None, discussion_database_url=None):
                     details=event['details'], url=event['official_url'], source=event['source'],
                     verification=event.get('verification'),
                 ))
+        past_listings = []
         for name, starter in AMATEUR_EVENTS.items():
             if state == 'ca':
                 cards = starter
@@ -156,12 +157,25 @@ def create_app(db_file=None, discussion_database_url=None):
                 cards = [dict(card, slug=card_slug(name, card['url'])) for card in cards]
                 if 'nationwide_cards' in g:
                     cards = [card for card in cards if card['slug'] not in g.nationwide_cards]
+                if archive_before is not None:
+                    # Check past California listings against their saved pages before displaying them.
+                    past_listings.extend((name, card) for card in cards
+                                         if card.get('end_date', card['date']) < archive_before)
+                    cards = [card for card in cards if card.get('end_date', card['date']) >= archive_before]
                 imported_slugs = {card['slug'] for card in cards}
                 cards.extend(card for card in state_cards[name] if card['slug'] not in imported_slugs)
-                if 'local_regional_cards' in app.extensions:
-                    cards = app.extensions['local_regional_cards'].calendar(name, cards)
                 state_cards[name] = cards
-        return {name: [card for card in cards if card['slug'] not in REGIONAL_EVENT_ALIASES]
+        if archive_before is not None:
+            seen = slugs | {card['slug'] for cards in state_cards.values() for card in cards}
+            seen.update(g.get('nationwide_cards', {}))
+            for sport, card in saved_past_events(db_file, state, archive_before, past_listings):
+                if card['slug'] not in seen:
+                    state_cards[sport].append(card)
+        if state == 'ca' and 'local_regional_cards' in app.extensions:
+            for sport, cards in state_cards.items():
+                state_cards[sport] = app.extensions['local_regional_cards'].calendar(sport, cards)
+        return {name: [card for card in cards if card['slug'] not in REGIONAL_EVENT_ALIASES
+                       and card.get('calendar_visible', True) and not card.get('duplicate_of')]
                 for name, cards in state_cards.items()}
 
     @app.get('/amateur')
@@ -197,7 +211,8 @@ def create_app(db_file=None, discussion_database_url=None):
                                    weekly=weekly_spotlight(app))
         calendars = {}
         events = {}
-        for name, cards in regional_calendar_cards(db_file, imported, state).items():
+        cards_by_sport = regional_calendar_cards(db_file, imported, state, archive_before=today if state_page else None)
+        for name, cards in cards_by_sport.items():
             counts = calendar_bout_counts(db_file, [card['slug'] for card in cards])
             for card in cards:
                 card['bout_count'] = counts[card['slug']]

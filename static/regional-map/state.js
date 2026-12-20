@@ -153,6 +153,9 @@
     }
   }
   const blocks = ['stories','events'];
+  const eventBlock = get('events');
+  const periods = eventBlock.querySelectorAll('[data-period]');
+  let period = eventBlock.dataset.regionalSection;
   const pageSize = 4;
   const dateLabel = new Intl.DateTimeFormat('en-US', {month:'short',day:'numeric',year:'numeric'});
   const sportName = sport => sport === 'mma' ? 'MMA' : 'Boxing';
@@ -214,10 +217,26 @@
   function searchText(value) {
     return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   }
+  function eventRows(){
+    const cutoff = mapDay > edition.mapFrom ? mapDay : edition.mapFrom;
+    const events = edition.events.filter(entry=>entry.sport===filter);
+    const ended = events.filter(entry=>entry.end<cutoff).sort((a,b)=>b.end.localeCompare(a.end));
+    const lists = {
+      upcoming: events.filter(entry=>entry.end>=cutoff),
+      past: ended.concat(edition.pastEvents.filter(entry=>entry.sport===filter))
+    };
+    for(const button of periods){
+      button.setAttribute('aria-pressed',String(period===button.dataset.period));
+      button.querySelector('span').textContent=lists[button.dataset.period].length;
+    }
+    eventBlock.dataset.regionalSection=period;
+    get('eventsTitle').textContent=period==='past' ? 'Past events' : 'Upcoming events';
+    return lists[period];
+  }
   function renderBlock(type, page=0){
     const block=get(type);
     const query=searchText(block.querySelector('input').value);
-    const items=type==='stories' ? edition.stories : edition.events;
+    const items=type==='stories' ? edition.stories : eventRows();
     const rows=items.filter(entry=>{
       if(entry.sport!==filter) return false;
       if(!query) return true;
@@ -236,7 +255,7 @@
       const sport = sportName(filter)+' ';
       empty.textContent=query ? 'No matches. Try another name or clear the search.' :
         type==='stories' ? 'You’re caught up on '+sport+'stories in '+edition.name+'.' :
-        'No upcoming '+sport+'events listed in '+edition.name+'.';
+        'No '+period+' '+sport+'events listed in '+edition.name+'.';
     }
     const pager=block.querySelector('.pager');
     pager.hidden=rows.length<=pageSize;
@@ -293,8 +312,23 @@
         }
       });
     }
-    get(type+'Jump').addEventListener('click',()=>jumpTo(type));
+    get(type+'Jump').addEventListener('click',()=>{
+      if(type==='events') selectPeriod('upcoming');
+      jumpTo(type);
+    });
   }
+  function selectPeriod(next){
+    if(next===period)return;
+    period=next;
+    renderBlock('events');
+  }
+  for(const button of periods){
+    button.addEventListener('click',()=>selectPeriod(button.dataset.period));
+  }
+  get('pastJump').addEventListener('click',()=>{
+    selectPeriod('past');
+    jumpTo('events');
+  });
   function setSport(kind) {
     if(kind===filter)return;
     const top = get('toolbar').getBoundingClientRect().bottom;
@@ -495,6 +529,13 @@
     }
     const url=new URL(location.href);
     url.searchParams.set('sport',filter);
+    if(period==='past'){
+      url.searchParams.set('events','past');
+      url.hash='events';
+    }else{
+      url.searchParams.delete('events');
+      if(url.hash==='#events')url.hash='';
+    }
     const mapView={mode:'events',filter,spreadIndex,selected,lists,top:scrollY};
     try{history.replaceState({...history.state,mapView},'',url)}catch{}
   }

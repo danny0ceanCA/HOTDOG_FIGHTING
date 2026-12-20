@@ -1,8 +1,8 @@
 {% extends 'base.html' %}
 {% block title %}{{ state_name }} Regional Fights | HOTDOG FIGHTING{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/state.css') }}">
-<script defer src="{{ url_for('static', filename='regional-map/state.js') }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/state.css', v=2) }}">
+<script defer src="{{ url_for('static', filename='regional-map/state.js', v=2) }}"></script>
 {% endblock %}
 {% block content %}
 <main id="regional-state" data-regional-page="state" data-sport="{{ sport }}" data-regional-state="{{ regional_state }}">
@@ -13,8 +13,9 @@
 <button class="paper" data-filter="boxing" aria-pressed="{{ 'true' if sport == 'boxing' else 'false' }}">Boxing</button>
 </div>
 <div class="jump-links">
-  <button class="paper" id="storiesJump"><span style="color:inherit;font:inherit">Stories<b> &amp; events</b></span> <span aria-hidden="true">↓</span></button>
+  <button class="paper" id="storiesJump"><span>Stories<b> &amp; events</b></span> <span aria-hidden="true">↓</span></button>
   <button class="paper" id="eventsJump">Events <span aria-hidden="true">↓</span></button>
+  <button class="paper" id="pastJump" aria-label="Past events" aria-controls="events"><span>Past<b> events</b></span> <span aria-hidden="true">↓</span></button>
 </div>
 </nav>
 {% if regional_state == 'ca' %}
@@ -73,19 +74,24 @@
       <button class="paper" type="button" data-step="1" aria-label="Next stories">Next →</button>
     </nav>
   </section>
-  <section class="digest" id="events" data-regional-section="upcoming" aria-labelledby="eventsTitle">
+  {% set past = request.args.get('events') == 'past' %}
+  <section class="digest" id="events" data-regional-section="{{ 'past' if past else 'upcoming' }}" aria-labelledby="eventsTitle">
     <div class="block-heading">
-      <h2 id="eventsTitle" tabindex="-1">Upcoming events</h2>
+      <h2 id="eventsTitle" tabindex="-1">{{ 'Past' if past else 'Upcoming' }} events</h2>
       <button type="button" aria-label="Search events" aria-controls="eventsSearch" aria-expanded="false" title="Search events">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
           <circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/>
         </svg>
       </button>
     </div>
+    <div class="event-period" role="group" aria-label="Event dates">
+      <button type="button" data-period="upcoming" aria-controls="eventList" aria-pressed="{{ 'false' if past else 'true' }}">Upcoming <span></span></button>
+      <button type="button" data-period="past" aria-controls="eventList" aria-pressed="{{ 'true' if past else 'false' }}">Past events <span></span></button>
+    </div>
     <div class="search-row" id="eventsSearch" hidden>
       <input type="search" aria-label="Search by city, venue or event" placeholder="Search by city, venue or event" autocomplete="off">
     </div>
-    <ul class="digest-list"></ul>
+    <ul id="eventList" class="digest-list"></ul>
     <p class="digest-empty" role="status" hidden></p>
     <nav class="pager" aria-label="Browse events" hidden>
       <button class="paper" type="button" data-step="-1" aria-label="Previous events">← Previous</button>

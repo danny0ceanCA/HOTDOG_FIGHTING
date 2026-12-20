@@ -1,9 +1,11 @@
 import json
+import sqlite3
+from contextlib import closing
 from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from bs4 import BeautifulSoup
 
@@ -128,8 +130,63 @@ class RegionalStateTests(TestCase):
         self.assertEqual(events['Carson card']['city'], 'Carson')
         self.assertNotIn('Past card', events)
         self.assertNotIn('x', events['Ongoing card'])
+        past = {event['title']: event for event in edition['pastEvents']}
+        self.assertIn('Past card', past)
+        self.assertNotIn('Ongoing card', past)
+        self.assertFalse(any('x' in event or 'y' in event for event in past.values()))
+        self.assertEqual(page.select_one('[data-period][aria-pressed="true"]')['data-period'], 'upcoming')
         self.assertTrue(any(story['eventPath'] == '/regional/events/battle-at-the-hive-5'
                             for story in edition['stories']))
+
+    def test_past_events_include_saved_pages_after_calendar_expiry_and_sort_by_end(self):
+        card = dict(state='or', date='2026-05-12', venue='Portland, OR',
+                    url='https://example.org/meet', source='Test')
+        rows = [
+            ('old-mma', 'mma', card),
+            ('old-boxing', 'boxing', dict(card, date='2026-05-10', end_date='2026-05-13')),
+            ('old-withdrawn', 'mma', dict(card, calendar_visible=False)),
+            ('old-duplicate', 'mma', dict(card, duplicate_of='old-mma')),
+            ('old-elsewhere', 'mma', dict(card, state='wa')),
+            ('old-undated', 'mma', dict(card, date='')),
+            ('old-future', 'mma', dict(card, date='2027-01-15')),
+        ]
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.executemany('INSERT INTO amateur_event_pages VALUES (?,?,?)',
+                             [(slug, sport, json.dumps(dict(row, name=slug))) for slug, sport, row in rows])
+        with patch('app.datetime') as clock:
+            clock.now.return_value = datetime(2026, 12, 16)
+            page = BeautifulSoup(self.client.get('/regional/states/or?sport=boxing&events=past').data, 'html.parser')
+        self.assertIsNotNone(page.select_one('#pastJump[aria-controls="events"]'))
+        self.assertEqual(page.select_one('#eventsTitle').get_text(strip=True), 'Past events')
+        self.assertEqual(page.select_one('[data-period][aria-pressed="true"]')['data-period'], 'past')
+        edition = json.loads(page.select_one('#regional-state-data').string)
+        past = [event for event in edition['pastEvents'] if event['title'].startswith('old-')]
+        self.assertEqual([(e['title'], e['sport']) for e in past], [('old-boxing', 'boxing'), ('old-mma', 'mma')])
+        for event in past:
+            self.assertEqual(self.client.get(event['link']).status_code, 200)
+
+    def test_archive_honors_withdrawals_and_reschedules_over_older_california_listings(self):
+        card = dict(name='Old card', date='2026-04-15', venue='Sacramento, CA',
+                    url='https://example.org/event', source='Test')
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.executemany('INSERT INTO amateur_event_pages VALUES (?, "mma", ?)', [
+                ('battle-at-the-hive-5', json.dumps(dict(card, calendar_visible=False))),
+                ('rescheduled', json.dumps(card)), ('withdrawn', json.dumps(card)), ('moved', json.dumps(card)),
+            ])
+        store = Mock()
+        store.cards.return_value = {
+            'rescheduled': ('mma', dict(card, state='ca', date='2027-01-02')),
+            'withdrawn': ('mma', dict(card, state='ca', calendar_visible=False)),
+            'moved': ('mma', dict(card, state='or')),
+        }
+        store.lineups.return_value = store.articles.return_value = {}
+        with patch.dict(self.client.application.extensions, nationwide=store), patch('app.datetime') as clock:
+            clock.now.return_value = datetime(2026, 12, 16)
+            page = BeautifulSoup(self.client.get('/regional/states/ca?events=past').data, 'html.parser')
+        edition = json.loads(page.select_one('#regional-state-data').string)
+        self.assertFalse(any(event['link'].endswith(('/battle-at-the-hive-5', '/rescheduled', '/withdrawn', '/moved'))
+                             for event in edition['pastEvents']))
+        self.assertEqual(sum(event['link'].endswith('/rescheduled') for event in edition['events']), 1)
 
     def test_map_city_matching_uses_the_event_state(self):
         self.assertEqual(event_location('id', 'Idaho', 'Idaho Central Arena, Boise, ID')[0], 'Boise')

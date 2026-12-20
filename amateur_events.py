@@ -264,6 +264,45 @@ def cached_amateur_events(db_file):
             'SELECT sport, events_json FROM amateur_event_cache')}
 
 
+def saved_past_events(db_file, state, today, listings):
+    """Recover public event pages that have aged out of the rolling calendar."""
+    cards = {card['slug']: (sport, card) for sport, card in listings}
+    # California's starter and editorial cards can predate the first calendar import.
+    if state == 'ca':
+        for slug, saved in STARTER_CARDS.items():
+            cards.setdefault(slug, saved)
+        for slug, event in COVERAGE.items():
+            if event.get('state', 'ca') == state and not event.get('calendar_pilot'):
+                sport = event.get('category') or event['sport'].casefold().removeprefix('amateur ')
+                cards.setdefault(slug, (sport, dict(event, name=event['title'])))
+    # Load the saved rows together. A reschedule or withdrawal must also override
+    # the original listing, even when the new date or state falls outside this view.
+    with closing(sqlite3.connect(db_file, timeout=30)) as conn:
+        for slug, sport, raw in conn.execute('''SELECT slug, sport, event_json FROM amateur_event_pages
+                WHERE json_valid(event_json) AND (
+                    (coalesce(json_extract(event_json,'$.state'),'ca') = ? AND json_extract(event_json,'$.date') < ?)
+                    OR slug IN (SELECT value FROM json_each(?)))''', (state, today.isoformat(), json.dumps(list(cards)))):
+            if not COVERAGE.get(slug, {}).get('replace_imported_card'):
+                card = json.loads(raw)
+                if isinstance(card, dict) and 'url' in card and 'source' in card:
+                    cards[slug] = sport, card
+                else:
+                    cards.pop(slug, None)  # A partial record cannot render an event page.
+    for slug, (sport, card) in cards.items():
+        if (sport not in AMATEUR_SPORTS or slug in REGIONAL_EVENT_ALIASES or card.get('state', 'ca') != state
+                or not card.get('calendar_visible', True) or card.get('duplicate_of')):
+            continue
+        try:
+            day = date.fromisoformat(str(card['date']))
+            end = max(day, date.fromisoformat(str(card.get('end_date') or day)))
+        except (KeyError, ValueError):
+            continue
+        if not card.get('name') or 'venue' not in card:
+            continue
+        if end < today:
+            yield sport, dict(slug=slug, name=card['name'], date=day, end_date=end, venue=card['venue'])
+
+
 def cached_amateur_event(db_file, slug):
     with closing(sqlite3.connect(db_file, timeout=30)) as conn:
         row = conn.execute('''SELECT sport, event_json, event_date, starts_at FROM amateur_event_pages
@@ -327,7 +366,8 @@ def regional_event(db_file, slug):
         end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
         venue=card['venue'], official_url=card['url'],
         ticket_url=card.get('ticket_url'),
-        source=card['source'], details=card.get('details'), calendar_visible=card.get('calendar_visible', True),
+        source=card['source'], details=card.get('details'),
+        calendar_visible=card.get('calendar_visible', True) and not card.get('duplicate_of'),
         articles=public_articles(slug), promoter_bouts=supplemental_bouts(curated),
     )
 

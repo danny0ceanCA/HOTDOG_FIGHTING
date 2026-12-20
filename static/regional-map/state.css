@@ -198,12 +198,12 @@
 }
 .jump-links { gap: 9px; }
 #toolbar .jump-links button { padding-inline: 13px; }
-.jump-links span { font-size: 16px; line-height: 1; color: #a63128; }
+.jump-links span[aria-hidden] { font-size: 16px; line-height: 1; color: #a63128; }
 @media(min-width:711px){
-  #eventsJump{display:none}
+  #toolbar #eventsJump{display:none}
 }
 @media(max-width:710px){
-  #storiesJump b{display:none}
+  #storiesJump b, #pastJump b{display:none}
 }
 #toolbar .filters { margin-inline: auto; }
 #toolbar, .jump-links { flex-wrap: nowrap; }
@@ -265,6 +265,16 @@
   outline-offset:-2px;
 }
 .block-heading svg {width:20px;height:20px}
+.event-period {display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--hf-ink)}
+.event-period button {
+  color:var(--hf-ink);background:var(--hf-paper);border:0;padding:9px 3px;min-height:44px;
+  font:700 14px/1.2 Arial,sans-serif;cursor:pointer;
+}
+.event-period button+button {border-left:1px solid var(--hf-ink)}
+.event-period button[aria-pressed=true] {background:var(--hf-mustard)}
+.event-period button:hover {box-shadow:inset 0 -3px var(--hf-ink)}
+.event-period button:focus-visible {outline:3px solid var(--hf-ink);outline-offset:-4px}
+.event-period span {font:700 12px/1.2 Arial,sans-serif;margin-left:3px;border-radius:3px;background:#142e4b14;padding:2px 5px}
 .search-row {background:#f3ecda; border-bottom:1px solid #d3c9b1; padding:12px var(--pad)}
 .search-row input {
   display:block;
@@ -352,7 +362,7 @@
   .event-item h3 {font-size:17px}
   #toolbar .paper{font-size:12px;min-height:35px}
   .jump-links{gap:6px}
-  .jump-links span {font-size:13px}
+  .jump-links span[aria-hidden] {font-size:13px}
   #toolbar .filters button {min-width:54px}
   #toolbar{margin-bottom:1px}
 }
@@ -363,8 +373,11 @@
   #toolbar .jump-links button{padding-inline:11px}
   #below,.digest {scroll-margin-top:110px}
 }
-@media(max-width:355px){
+@media(max-width:374px){
+  #toolbar .jump-links span[aria-hidden]{display:none}
   #toolbar .jump-links button, #toolbar .paper{padding-inline:6px;gap:4px}
+}
+@media(max-width:355px){
   .story-meta time{margin-left:0}
   .story-item{grid-template-columns:minmax(0,1fr)}
   .story-item svg{display:none}

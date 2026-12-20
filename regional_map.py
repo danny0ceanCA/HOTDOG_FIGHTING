@@ -9,7 +9,7 @@ from pathlib import Path
 
 from flask import url_for
 
-from amateur_coverage import COVERAGE, event_bout_lineup
+from amateur_coverage import COVERAGE, event_bout_lineup, supplemental_bouts
 from amateur_events import cached_amateur_lineup
 from regional_editorial import publication_time
 
@@ -71,6 +71,7 @@ def state_edition(state, name, calendars, today):
     locations = STORY_LOCATIONS.get(state, {}).get('locations', {})
     stories = []
     events = []
+    past = []
     for sport, calendar in calendars.items():
         for story in calendar['coverage']:
             path = story['path']
@@ -87,7 +88,7 @@ def state_edition(state, name, calendars, today):
                 item['city'] = location[0]
             # Sort using the same timezone-aware timestamps as the regional feed.
             stories.append((publication_time(story), path, item))
-        for card in calendar['upcoming']:
+        for card in (*calendar['upcoming'], *calendar['past']):
             day = card['date']
             end = max(day, card.get('end_date') or day)
             bouts = card['bout_count']
@@ -95,14 +96,18 @@ def state_edition(state, name, calendars, today):
                         day=day.isoformat(), end=end.isoformat(),
                         link=url_for('amateur_event_page', slug=card['slug']),
                         bouts=f"{bouts} {'bout' if bouts == 1 else 'bouts'}" if bouts else '')
+            if end < today:
+                past.append(item)
+                continue
             # A multi-day event that already started may still be in the calendar.
             if day >= today and (location := event_location(state, name, card['venue'])):
                 item.update(zip(('city', 'x', 'y'), location))
             events.append(item)
     stories.sort(key=lambda entry: entry[:2], reverse=True)
     events.sort(key=lambda event: (event['day'], event['title'], event['link']))
+    past.sort(key=lambda event: (event['end'], event['day'], event['title'], event['link']), reverse=True)
     return dict(name=name, mapFrom=today.isoformat(),
-                stories=[item for _, _, item in stories], events=events)
+                stories=[item for _, _, item in stories], events=events, pastEvents=past)
 
 
 def state_highlights(db_file, calendars, today, through):
@@ -118,7 +123,7 @@ def state_highlights(db_file, calendars, today, through):
         slug = card['slug']
         event = COVERAGE.get(slug, {})
         bouts = event_bout_lineup(event, cached_amateur_lineup(db_file, slug))
-        bouts.extend(event.get('promoter_bouts', ()))
+        bouts.extend(supplemental_bouts(event))
         if bouts:
             bout = next((row for row in bouts if 'title' in (row.get('details') or '').lower()), bouts[0])
             feature = dict(bout, event=card['name'], slug=slug)
