@@ -1,0 +1,146 @@
+from datetime import datetime, timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import Mock, patch
+
+from amateur_events import PACIFIC
+from event_guides import (GUIDE_KEY, eligible_event, event_evidence, guide_copy, reporting,
+                          reviewed_copy, wake_guides, write_guide)
+from mma_discovery import candidate_url
+from nationwide import DAY, process_one, save_scan
+from nationwide_store import NationwideStore
+from regional_event_aliases import REGIONAL_EVENT_ALIASES
+
+
+class GuideTests(TestCase):
+    def setUp(self):
+        root = self.enterContext(TemporaryDirectory())
+        self.store = NationwideStore(Path(root) / 'worker.db', sqlite=True)
+        self.store.initialize()
+        self.today = datetime(2026, 12, 1, 12, tzinfo=PACIFIC)
+        self.now = int(self.today.timestamp())
+        self.slug = 'harbor-night'
+        self.card = dict(slug=self.slug, state='ca', category='mma', name='Harbor Fight Night',
+                         date='2027-01-30', venue='Harbor Athletic Club, Oakland, CA',
+                         source='Harbor schedule', url='https://example.org/night')
+        self.day = 'Harbor Fight Night at Harbor Athletic Club on January 30, 2027.'
+        self.fact = 'The old gym across the street will be open for parking.'
+        self.html = f'<main><h1>{self.day}</h1><p>{self.fact}</p></main>'
+        self.response = dict(title='The Old Gym Gets Parking Duty for Harbor Fight Night',
+                             summary='The club has opened its old lot across the street.',
+                             paragraphs=[self.day + ' ' + self.fact,
+                                'The club moved the boxing ring and the bags to the new building last spring. '
+                                'On Saturday the old building will still have a job to do. Drivers headed to the '
+                                'new club can leave the car at the old one and cross the street to the front door.'],
+                             evidence=[dict(source=0, text=self.day), dict(source=0, text=self.fact)])
+        self.html = self.html.replace('</main>', f"<p>{self.response['paragraphs'][1]}</p></main>")
+        self.enterContext(patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': '1', 'OPENAI_API_KEY': ''}))
+        self.fetch = self.enterContext(patch('nationwide.fetch_html', return_value=self.html))
+        self.search = self.enterContext(patch('nationwide.search_lineup', side_effect=lambda s, k, c, b, t: b))
+        self.writer = self.enterContext(patch('nationwide.editorial_request',
+                                              side_effect=[self.response, {'approved': True}]))
+
+    def save(self, **kwargs):
+        save_scan(self.store, 'test', {self.slug: dict(self.card, **kwargs)}, self.now)
+
+    def test_backfill_once_and_keep_preview_slot_open(self):
+        self.save()
+        with self.store.transaction(write=True) as db:
+            db("UPDATE nationwide_cards SET next_check=?,status='waiting-lineup'", (self.now + DAY,))
+        self.assertEqual(wake_guides(self.store, self.now, self.today.date()), 1)
+        self.assertTrue(process_one(self.store, now=self.now))
+        article = self.store.articles()[self.slug][GUIDE_KEY]
+        self.assertEqual(article['type'], 'Event guide')
+        self.assertEqual(article['published_on'], '2026-12-01')
+        self.assertEqual(article['sources'], [[self.card['source'], self.card['url']]])
+        self.assertEqual(self.fetch.call_count, 1)
+        self.assertEqual(wake_guides(self.store, self.now, self.today.date()), 0)
+        process_one(self.store, now=self.now + DAY)
+        self.assertEqual(self.writer.call_count, 2)
+        self.assertEqual(self.store.articles()[self.slug][GUIDE_KEY], article)
+        self.writer.side_effect = None
+        self.writer.return_value = None
+        with patch('nationwide.public_lineup', return_value=[('Alex Red', 'Ryan Blue', 'MMA')]):
+            process_one(self.store, now=self.now + 58 * DAY)
+        self.assertEqual(set(self.store.articles()[self.slug]), {GUIDE_KEY, 'regional-card-preview'})
+        self.save(calendar_visible=False)
+        self.assertNotIn(GUIDE_KEY, self.store.articles()[self.slug])
+
+    def test_missing_or_different_details_do_not_qualify(self):
+        for bad in ('', 'TBA', 'Venue pending'):
+            self.assertFalse(eligible_event(self.slug, dict(self.card, venue=bad)))
+        for bad in ('', self.html.replace('30,', '31,'), self.html.replace('Harbor Athletic', 'Union Athletic'),
+                    self.html.replace('</main>', 'Alex Red vs. Ryan Blue</main>'),
+                    self.html.replace('</main>', 'Event cancelled</main>')):
+            self.assertFalse(event_evidence(self.slug, self.card, bad))
+        self.assertFalse(eligible_event(next(iter(REGIONAL_EVENT_ALIASES)), self.card))
+
+    def test_window_and_switch(self):
+        for days, enabled in ((61, '1'), (0, '1'), (60, '0')):
+            day = (self.today + timedelta(days=days)).date().isoformat()
+            self.save(date=day)
+            with patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': enabled}):
+                self.assertTrue(process_one(self.store, now=self.now))
+        self.writer.assert_not_called()
+        self.assertFalse(self.store.articles())
+
+    def test_new_pairing_wins_before_writing(self):
+        self.save()
+        self.search.side_effect = None
+        self.search.return_value = [('Alex Red', 'Ryan Blue', '')]
+        process_one(self.store, now=self.now)
+        self.assertTrue(self.store.lineups()[self.slug])
+        self.search.return_value = None
+        process_one(self.store, now=self.now + DAY)
+        self.writer.assert_not_called()
+        self.assertFalse(self.store.articles())
+
+    def test_lineup_submitted_during_research_prevents_publication(self):
+        self.save()
+        def during_research(*args, **kwargs):
+            self.store.save_outreach_submission(self.slug, 'lineup', 'v1', self.card['date'], {'bouts': ['pair']})
+            return dict(title='Article', body='Body', summary='Deck', sources=[])
+        with patch('nationwide.guide_copy', side_effect=during_research) as copy:
+            process_one(self.store, now=self.now)
+            process_one(self.store, now=self.now + DAY)
+            copy.assert_called_once()
+        self.assertFalse(self.store.articles())
+
+    def test_changed_dates_hide_obsolete_copy(self):
+        self.save()
+        process_one(self.store, now=self.now)
+        self.assertTrue(self.store.articles())
+        self.save(date='2027-01-31')
+        self.assertFalse(self.store.articles())
+
+    def test_no_spend_on_unchanged_rejected_material_and_retry_after_outage(self):
+        request = Mock(side_effect=[None, dict(title=''), dict(title='')])
+        def run(offset, html=self.html):
+            return guide_copy(self.store, self.slug, self.card, html, self.now + offset, request)
+        with self.assertRaises(OSError):
+            run(0)
+        for offset in (3600, DAY, 2 * DAY):
+            self.assertIsNone(run(offset))
+        self.assertEqual(request.call_count, 2)
+        run(3 * DAY, self.html.replace('parking', 'paid parking'))
+        self.assertEqual(request.call_count, 3)
+
+    def test_reject_fabricated_facts_unverified_quotes_and_failed_copy_check(self):
+        source = dict(text=self.day + ' ' + self.fact, label='Schedule', url=self.card['url'])
+        for changes in (dict(summary='Tickets cost $83.'), dict(summary='Alex Red vs. Ryan Blue'),
+                        dict(evidence=[dict(source=0, text=self.fact), dict(source=0, text='Incorrect excerpt.')]),
+                        dict(summary='Email hello@example.org'), {}):
+            request = Mock(side_effect=[dict(self.response, **changes), {'approved': False}])
+            self.assertIsNone(write_guide(request, self.card, [source]))
+
+    def test_prepared_reporting_is_dated_and_has_sources(self):
+        for slug, item in reporting().items():
+            if 'hold' in item:
+                self.assertFalse(eligible_event(slug, dict(self.card, date=item['date'])))
+                continue
+            self.assertTrue(item['sources'])
+            self.assertTrue(all(label and candidate_url(url)[0] for label, url in item['sources']), slug)
+            self.assertGreaterEqual(len(item['body'].split()), 65, slug)
+            self.assertIsNone(reviewed_copy(item, slug, item, None, False))
+            self.assertIsNone(reviewed_copy(item, slug, dict(item, venue='Other'), self.html, True))

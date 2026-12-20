@@ -374,7 +374,8 @@ class NationwideStore:
         with self.transaction() as db:
             rows = db(f'''SELECT c.slug, c.state, c.sport, c.payload, l.lineup,
                     c.story IS NOT NULL OR c.status='covered' OR EXISTS(
-                        SELECT 1 FROM nationwide_features f WHERE f.event_slug=c.slug AND f.visible=1)
+                        SELECT 1 FROM nationwide_features f WHERE f.event_slug=c.slug AND f.visible=1
+                            AND f.story_slug!='event-guide')
                 FROM nationwide_cards c LEFT JOIN nationwide_lineups l
                 ON c.slug=l.slug AND c.fingerprint=l.fingerprint WHERE {condition}''', params).fetchall()
         cards = {slug: (category, json.loads(payload)) for slug, _, category, payload, _, _ in rows}

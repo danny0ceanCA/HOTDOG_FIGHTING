@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from hashlib import sha256
 from html import unescape
 from http.client import HTTPException
@@ -27,6 +28,7 @@ from amateur_events import (
     fetch_state_boxing, research_bouts,
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
+from event_guides import GUIDE_DAYS, GUIDE_KEY, eligible_event, guide_copy, has_coverage, wake_guides
 from boxing_lineups import SHEET_CACHE, published_sheets, read_sheet, sheet_matches, sheet_url
 from nationwide_store import (DISCOVERY_DAYS, EDITORIAL_DAYS, MMA_LINEUP_EVIDENCE_VERSION,
                               OUTREACH_LEAD_DAYS, NationwideStore, STATES)
@@ -422,6 +424,10 @@ def save_scan(store, key, cards, started, *, status=None, retryable=False):
             if not prior and not cancelled:
                 db('''INSERT INTO nationwide_discovered(slug,first_seen) VALUES (?,?)
                       ON CONFLICT(slug) DO NOTHING''', (slug, started))
+            if prior and (any(previous.get(field) != card.get(field) for field in ('name', 'date', 'venue'))
+                          or (previous.get('end_date') or previous['date']) != (card.get('end_date') or card['date'])):
+                db('UPDATE nationwide_features SET visible=0 WHERE event_slug=? AND story_slug=?',
+                   (slug, GUIDE_KEY))
             if cancelled:
                 correction = cancelled_preview(prior[1], card) if prior and prior[1] else None
                 db("UPDATE nationwide_cards SET status='cancelled',story=? WHERE slug=?", (correction, slug))
@@ -946,7 +952,7 @@ def card_urls(card):
     return list(dict.fromkeys([card['url'], *(url for _, url in card.get('lineup_sources', ()))]))
 
 
-def public_lineup(slug, card, *, store=None):
+def public_lineup(slug, card, *, store=None, documents=None):
     if card.get('listing_only') and card.get('category') != 'boxing':
         return None
     if card.get('lineup_adapter') == 'fightertix':
@@ -977,6 +983,8 @@ def public_lineup(slug, card, *, store=None):
                     return bouts
                 continue
             html = fetch_source(url, discovery_domains)[1] if discovery_domains else fetch_html(url)
+            if documents is not None and url == card['url']:
+                documents[url] = html
             if urlsplit(url).hostname in REGISTRY_HOSTS:
                 soup = BeautifulSoup(html, 'html.parser')
                 rows = list(registry_bouts(soup, mma_only=scoped))
@@ -1380,7 +1388,7 @@ def next_card_check(card, now):
     else:
         hours = 24
     due = now + hours * HOUR
-    if (start - today).days in (31, 8, 1):
+    if (start - today).days in (GUIDE_DAYS + 1, 31, 8, 1):
         midnight = datetime.combine(today + timedelta(days=1), datetime.min.time(), PACIFIC)
         return min(due, int(midnight.timestamp()))
     return due
@@ -1400,6 +1408,9 @@ def process_one(store, *, now=None, briefs=None):
     bouts = None
     serialized_lineup = None
     first_seen = now
+    publishing = os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1'
+    consider_guide = False
+    documents = {}
     try:
         past = date.fromisoformat(card.get('end_date') or card['date']) < today
         days_left = (date.fromisoformat(card['date']) - today).days
@@ -1411,15 +1422,19 @@ def process_one(store, *, now=None, briefs=None):
                     card['lineup_sources'] = [('Match My Boxer confirmed bout sheet', sheets[0]),
                                               *card.get('lineup_sources', ())]
             try:
-                bouts = public_lineup(slug, card, store=store)
+                bouts = public_lineup(slug, card, store=store, documents=documents)
             except (OSError, ValueError):
                 if card.get('state') not in GAP_STATES or card.get('category') != 'mma':
                     raise
+            if (publishing and not bouts and not old_story and 0 < days_left <= GUIDE_DAYS
+                    and eligible_event(slug, card)):
+                with store.transaction() as db:
+                    consider_guide = not has_coverage(db, slug, card['date'])
             early_search = OUTREACH_LEAD_DAYS <= days_left <= EDITORIAL_DAYS and bouts is None
             if (card.get('category') == 'mma' and days_left > 0 and
-                    (early_search or card.get('state') in GAP_STATES or card.get('discovery_domains'))):
+                    (early_search or consider_guide or card.get('state') in GAP_STATES or card.get('discovery_domains'))):
                 bouts = search_lineup(store, slug, card, bouts, now)
-            if card.get('category') == 'boxing' and 0 < days_left <= EDITORIAL_DAYS and not bouts:
+            if card.get('category') == 'boxing' and (0 < days_left <= EDITORIAL_DAYS or consider_guide) and not bouts:
                 bouts = search_lineup(store, slug, card, bouts, now)
         already_covered = any(article.get('type') == 'Card preview'
                               for article in ARTICLES_BY_EVENT.get(slug, {}).values())
@@ -1445,7 +1460,6 @@ def process_one(store, *, now=None, briefs=None):
                     first_seen = row[0]
         spacing = 6 * HOUR + int(evidence_key({'slug': slug})[:8], 16) % DAY
         due = first_seen + (spacing if days_left >= 3 else 0)
-        publishing = os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1'
         submitted = {}
         if bouts and not already_covered and days_left <= EDITORIAL_DAYS and briefs and publishing:
             opponents = {fighter: opponent for red, blue, _ in bouts
@@ -1521,7 +1535,16 @@ def process_one(store, *, now=None, briefs=None):
                                       saved_briefs, researched)
         elif bouts and not already_covered:
             status = 'ready'
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+        if consider_guide and not bouts:
+            try:
+                copy = guide_copy(store, slug, card, documents.get(card['url']), now,
+                                  partial(editorial_request, store, SOL), confirmed_empty=bouts == [])
+                if copy:
+                    feature = (GUIDE_KEY, '', dict(copy, type='Event guide', published_at=instant.isoformat(),
+                                                  published_on=today.isoformat()))
+            except (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError) as exc:
+                log.warning('Regional guide deferred for %s (%s)', slug, type(exc).__name__)
+    except (OSError, HTTPException, ValueError, KeyError, TypeError) as exc:
         log.warning('Regional card %s needs retry (%s)', slug, type(exc).__name__)
         status = 'retry'
         next_check = now + HOUR
@@ -1532,6 +1555,10 @@ def process_one(store, *, now=None, briefs=None):
             story=COALESCE(?,story), published_at=COALESCE(published_at,?)
             WHERE slug=? AND lease=? AND fingerprint=?''',
             (next_check, status, result, instant.isoformat() if result else None, slug, token, fingerprint))
+        # A lineup or story may have arrived while the card was being researched.
+        if written.rowcount and feature and feature[0] == GUIDE_KEY and has_coverage(db, slug, card['date']):
+            feature = None
+            serialized_lineup = None
         if written.rowcount and serialized_lineup is not None:
             db('''INSERT INTO nationwide_lineups VALUES (?,?,?,?) ON CONFLICT(slug) DO UPDATE SET
                 fingerprint=excluded.fingerprint,lineup=excluded.lineup,first_seen=excluded.first_seen''',
@@ -1556,6 +1583,8 @@ def process_one(store, *, now=None, briefs=None):
         db('UPDATE nationwide_cards SET lease=NULL,lease_until=NULL WHERE slug=? AND lease=?', (slug, token))
     if written.rowcount and status == 'published' and result and not old_story:
         log.info('Published regional card preview: %s', slug)
+    if written.rowcount and feature and feature[0] == GUIDE_KEY:
+        log.info('Published regional event guide: %s', slug)
     return True
 
 
@@ -1608,6 +1637,7 @@ def main():
             today = datetime.fromtimestamp(now, PACIFIC).date()
             log.info('Automatic regional publishing enabled; %d ready cards moved forward',
                      wake_ready_articles(store, now, today))
+            log.info('Checking %d upcoming cards for pre-lineup guides', wake_guides(store, now, today))
         try:
             run_worker(store, briefs, stop)
         finally:
