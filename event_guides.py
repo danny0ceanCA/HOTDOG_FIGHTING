@@ -224,6 +224,13 @@ def reported_fields(prepared):
     return {key: prepared[key] for key in ('title', 'summary', 'body', 'sources')}
 
 
+def recent_check(item, instant, today):
+    checked = item.get('lineup_checked_at')
+    if not checked or not today.isoformat() < item['date'] <= (today + timedelta(days=GUIDE_DAYS)).isoformat():
+        return False
+    return 0 <= (instant - datetime.fromisoformat(checked)).total_seconds() < 3600
+
+
 def publish_recent_checks(store, instant, today, *, pending=None):
     """Apply fresh, individually checked reports before starting the slower web-search queue.
 
@@ -235,13 +242,7 @@ def publish_recent_checks(store, instant, today, *, pending=None):
     for slug, item in reporting().items():
         if pending is not None and slug not in pending:
             continue
-        if not item.get('lineup_checked_at') or not today.isoformat() < item['date'] <= (
-                today + timedelta(days=GUIDE_DAYS)).isoformat():
-            if pending is not None:
-                pending.discard(slug)
-            continue
-        age = (instant - datetime.fromisoformat(item['lineup_checked_at'])).total_seconds()
-        if not 0 <= age < 3600:
+        if not recent_check(item, instant, today):
             if pending is not None:
                 pending.discard(slug)
             continue

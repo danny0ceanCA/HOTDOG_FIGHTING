@@ -29,7 +29,7 @@ from amateur_events import (
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from event_guides import (GUIDE_DAYS, GUIDE_KEY, eligible_event, guide_copy, has_coverage,
-                          publish_recent_checks, reporting, wake_guides)
+                          publish_recent_checks, recent_check, reporting, wake_guides)
 from boxing_lineups import SHEET_CACHE, published_sheets, read_sheet, sheet_matches, sheet_url
 from nationwide_store import (DISCOVERY_DAYS, EDITORIAL_DAYS, MMA_LINEUP_EVIDENCE_VERSION,
                               OUTREACH_LEAD_DAYS, NationwideStore, STATES)
@@ -1589,15 +1589,27 @@ def process_one(store, *, now=None, briefs=None):
     return True
 
 
+def prepare_guide_backfill(store, instant):
+    """The web calendar can import a new sanction before the next nationwide scan."""
+    today = instant.astimezone(PACIFIC).date()
+    reports = reporting()
+    pending = {slug for slug, item in reports.items() if recent_check(item, instant, today)}
+    missing_states = {reports[slug]['state'] for slug in pending
+                      if slug.startswith('boxing-') and not store.card(slug)}
+    for state in sorted(missing_states):
+        scan(store, today=today, only_source=state + '-usab')
+    return pending
+
+
 def run_worker(store, briefs, stop):
     delay = 15
     # During rolling deploys the outgoing worker can still hold a card lease.
-    pending = set()
-    if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1':
-        pending = {slug for slug, item in reporting().items() if item.get('lineup_checked_at')}
+    pending = None if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1' else set()
     retry_guides_at = 0
     while not stop.is_set():
         try:
+            if pending is None:
+                pending = prepare_guide_backfill(store, datetime.now(timezone.utc))
             if pending and time() >= retry_guides_at:
                 instant = datetime.now(timezone.utc)
                 count = publish_recent_checks(store, instant, instant.astimezone(PACIFIC).date(), pending=pending)

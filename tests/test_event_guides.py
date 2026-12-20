@@ -8,7 +8,7 @@ from amateur_events import PACIFIC
 from event_guides import (GUIDE_KEY, eligible_event, event_evidence, guide_copy, reporting,
                           publish_recent_checks, reviewed_copy, wake_guides, write_guide)
 from mma_discovery import candidate_url
-from nationwide import DAY, process_one, save_scan
+from nationwide import DAY, prepare_guide_backfill, process_one, save_scan
 from nationwide_store import NationwideStore
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
 
@@ -159,6 +159,22 @@ class GuideTests(TestCase):
         with self.store.transaction() as db:
             self.assertEqual(db('SELECT status,next_check FROM nationwide_cards').fetchone(), ('queued', self.now))
         self.assertEqual(self.store.articles()[self.slug][GUIDE_KEY]['body'], 'Report')
+
+    def test_web_calendar_ahead_of_worker_requires_sanction_import(self):
+        slug = 'boxing-932465'
+        item = dict(reporting()[slug], lineup_checked_at=self.today.isoformat())
+        card = {key: item[key] for key in ('state', 'category', 'url', 'name', 'venue', 'date', 'end_date')}
+        card.update(slug=slug, source='USA Boxing event listing')
+        with patch('nationwide.reporting', return_value={slug: item}), \
+                patch('nationwide.fetch_state_boxing', return_value=[card]) as read:
+            self.assertEqual(prepare_guide_backfill(self.store, self.today), {slug})
+            self.assertEqual(prepare_guide_backfill(self.store, self.today), {slug})
+            read.assert_called_once_with('az')
+            self.assertEqual(self.store.card(slug)[1], card)
+            self.assertEqual(prepare_guide_backfill(self.store, self.today + timedelta(hours=2)), set())
+        with patch('event_guides.reporting', return_value={slug: item}):
+            self.assertEqual(publish_recent_checks(self.store, self.today, self.today.date()), 1)
+            self.assertEqual(self.store.articles()[slug][GUIDE_KEY]['title'], item['title'])
 
     def test_recent_checks_respect_current_lineups_leases_and_listing_changes(self):
         keys = ['cancelled', 'moved', 'leased', 'known', 'submitted']
