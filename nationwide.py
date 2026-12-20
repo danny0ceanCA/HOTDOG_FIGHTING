@@ -29,7 +29,7 @@ from amateur_events import (
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from event_guides import (GUIDE_DAYS, GUIDE_KEY, eligible_event, guide_copy, has_coverage,
-                          publish_recent_checks, wake_guides)
+                          publish_recent_checks, reporting, wake_guides)
 from boxing_lineups import SHEET_CACHE, published_sheets, read_sheet, sheet_matches, sheet_url
 from nationwide_store import (DISCOVERY_DAYS, EDITORIAL_DAYS, MMA_LINEUP_EVIDENCE_VERSION,
                               OUTREACH_LEAD_DAYS, NationwideStore, STATES)
@@ -1591,8 +1591,19 @@ def process_one(store, *, now=None, briefs=None):
 
 def run_worker(store, briefs, stop):
     delay = 15
+    # During rolling deploys the outgoing worker can still hold a card lease.
+    pending = set()
+    if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1':
+        pending = {slug for slug, item in reporting().items() if item.get('lineup_checked_at')}
+    retry_guides_at = 0
     while not stop.is_set():
         try:
+            if pending and time() >= retry_guides_at:
+                instant = datetime.now(timezone.utc)
+                count = publish_recent_checks(store, instant, instant.astimezone(PACIFIC).date(), pending=pending)
+                if count:
+                    log.info('Published %d recently verified regional guides', count)
+                retry_guides_at = instant.timestamp() + 60
             # A backlog of cards must not starve discovery or calendar repairs.
             worked = process_one(store, briefs=briefs)
             if not stop.is_set():
@@ -1638,8 +1649,6 @@ def main():
             today = datetime.fromtimestamp(now, PACIFIC).date()
             log.info('Automatic regional publishing enabled; %d ready cards moved forward',
                      wake_ready_articles(store, now, today))
-            log.info('Published %d recently verified regional guides',
-                     publish_recent_checks(store, datetime.fromtimestamp(now, timezone.utc), today))
             log.info('Checking %d upcoming cards for pre-lineup guides', wake_guides(store, now, today))
         try:
             run_worker(store, briefs, stop)

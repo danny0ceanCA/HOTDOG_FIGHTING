@@ -224,7 +224,7 @@ def reported_fields(prepared):
     return {key: prepared[key] for key in ('title', 'summary', 'body', 'sources')}
 
 
-def publish_recent_checks(store, instant, today):
+def publish_recent_checks(store, instant, today, *, pending=None):
     """Apply fresh, individually checked reports before starting the slower web-search queue.
 
     The timestamp records an external check of both the public card and the official source.
@@ -233,19 +233,27 @@ def publish_recent_checks(store, instant, today):
     published = 0
     lock = '' if store.sqlite else ' FOR UPDATE SKIP LOCKED'
     for slug, item in reporting().items():
+        if pending is not None and slug not in pending:
+            continue
         if not item.get('lineup_checked_at') or not today.isoformat() < item['date'] <= (
                 today + timedelta(days=GUIDE_DAYS)).isoformat():
+            if pending is not None:
+                pending.discard(slug)
             continue
         age = (instant - datetime.fromisoformat(item['lineup_checked_at'])).total_seconds()
         if not 0 <= age < 3600:
+            if pending is not None:
+                pending.discard(slug)
             continue
         with store.transaction(write=True) as db:
-            row = db("""SELECT payload FROM nationwide_cards WHERE slug=? AND day=?
-                        AND story IS NULL AND (lease_until IS NULL OR lease_until<=?)
+            row = db("""SELECT payload,lease_until FROM nationwide_cards WHERE slug=? AND day=?
+                        AND story IS NULL
                         AND status NOT IN ('cancelled','covered','ready','waiting-briefs','lineup-verified')""" + lock,
-                     (slug, item['date'], int(instant.timestamp()))).fetchone()
-            if not row:
+                     (slug, item['date'])).fetchone()
+            if not row or (row[1] and row[1] > instant.timestamp()):
                 continue
+            if pending is not None:
+                pending.discard(slug)
             card = json.loads(row[0])
             if not (matches_listing(item, card) and eligible_event(slug, card)) or has_coverage(db, slug, item['date']):
                 continue

@@ -174,5 +174,14 @@ class GuideTests(TestCase):
             db("INSERT INTO nationwide_lineups VALUES ('known','original',?,?)", ('[{"red":"Red","blue":"Blue"}]', self.now))
         self.store.save_outreach_submission('submitted', 'lineup', 'v1', self.card['date'], {'bouts': ['pair']})
         with patch('event_guides.reporting', return_value=checked):
-            self.assertEqual(publish_recent_checks(self.store, self.today, self.today.date()), 0)
-        self.assertFalse(self.store.articles())
+            pending = set(checked)
+            self.assertEqual(publish_recent_checks(self.store, self.today, self.today.date(), pending=pending), 0)
+            self.assertFalse(self.store.articles())
+            self.assertIn('leased', pending)
+            later = self.today + timedelta(minutes=2)
+            self.assertEqual(publish_recent_checks(self.store, later, later.date(), pending=pending), 1)
+            self.assertEqual(set(self.store.articles()), {'leased'})
+            self.assertNotIn('leased', pending)
+            self.assertEqual(publish_recent_checks(self.store, later + timedelta(hours=1), later.date(),
+                                                   pending=pending), 0)
+            self.assertFalse(pending)
