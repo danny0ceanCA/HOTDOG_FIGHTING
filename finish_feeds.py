@@ -1,6 +1,6 @@
 """Commission and promoter reports that can arrive independently of our calendar."""
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 import json
 import logging
 from time import monotonic
@@ -22,13 +22,6 @@ FEEDS = {
     'soca': (finish_soca, 'promoter'),
     'lfa': (finish_promoter, 'promoter'),
 }
-SOURCE_NAMES = {
-    'tx': 'Texas Department of Licensing and Regulation',
-    'pa': 'Pennsylvania State Athletic Commission',
-    'la': 'Louisiana State Athletic Commission',
-    'soca': 'SOCA Fights · Fight Club OC',
-    'lfa': 'Legacy Fighting Alliance',
-}
 PREFIX = 'finish-feed:'
 MAX_DOCUMENTS = 20
 # Recheck the open weeks once when a reader changes, even with a warm cache.
@@ -49,13 +42,6 @@ def feed_sheets(db, start, end):
         for sheet in saved['sheets']:
             if start <= sheet['date'] <= end:
                 yield sheet
-
-
-def source_checks(db):
-    """Show only public index links and check times, never unpublished results."""
-    return [dict(name=SOURCE_NAMES[key], url=FEEDS[key][0].INDEX,
-                 checked=datetime.fromtimestamp(checked, PACIFIC), retry=saved['failed'])
-            for key, (checked, saved) in cached_feeds(db)]
 
 
 def read_feed(key, start, end, previous):

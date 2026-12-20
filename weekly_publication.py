@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 
 from amateur_events import PACIFIC
-from finish_feeds import feed_sheets, source_checks
+from finish_feeds import feed_sheets
 from competition import rate_week
 from finish_evidence import enrich_sheets
 from monday_finish import PUBLIC_SPORT, competition_edition, is_bare_knuckle, results_for_week
@@ -198,6 +198,4 @@ def week_and_archive(store, key):
         archive = list(_published(db))
         issue['has_ratings'] = bool(db("SELECT 1 FROM nationwide_rating_weeks WHERE week_end=? AND changes<>''",
                                        (key,)).fetchone())
-        if archive and archive[0]['end'] == key:
-            issue['source_checks'] = source_checks(db)
     return issue, archive

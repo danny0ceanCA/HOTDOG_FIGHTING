@@ -278,9 +278,10 @@ def _awards(cards):
     show = max((c for c in cards if c.get('promoter') and c['competition']['compared'] >= 3),
                key=lambda c: c['competition']['marks']['matchmaking'], default=None)
     if show:
+        pair = max((b for b in show['bouts'] if b['assessment']['compared']),
+                   key=lambda b: b['assessment']['match'])
         awards.append(['Matchmaker of the week', show['promoter'],
-                       f"{show['event']} earned {show['competition']['marks']['matchmaking']:.2f} of 35 "
-                       f"matchmaking points. We could compare both sides in {show['competition']['compared']} bouts."])
+                       f"At {show['event']}, {result_line(pair)}"])
     return awards
 
 

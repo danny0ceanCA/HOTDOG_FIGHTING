@@ -11,25 +11,28 @@
 <meta property="article:published_time" content="{{ issue.published_at }}">
 {% endblock %}
 
-{% macro sources(row) %}
-  {% for card in row.cards %}
-  <li>
-    {% if card.slug %}<a href="{{ url_for('amateur_event_page', slug=card.slug) }}">{{ card.event }}</a>{% else %}{{ card.event }}{% endif %}
-    · <a href="{{ card.url }}" rel="noopener">{{ card.source }}</a>
-    {% for url in card.extra %} · <a href="{{ url }}" rel="noopener">{{ url.split('/')[2].removeprefix('www.') }}</a>{% endfor %}
-  </li>
-  {% endfor %}
-{% endmacro %}
-
 {% macro prior_record(bout, side, week) -%}
-  {% set record = bout.get(side + '_record') %}
-  {% set link = bout.get(side + '_record_url') %}
-  {% set observed = bout.get(side + '_tracked') %}
-  {% if record and link %}<a href="{{ link }}" rel="noopener">{{ bout[side] }} ({{ record|replace('-', '–') }})</a>
-  {% elif observed and show_ratings %}<a href="{{ url_for('regional_rankings', week=week, q=bout[side]) }}">{{ bout[side] }} ({{ observed }} earlier {{ 'fight' if observed == 1 else 'fights' }})</a>
-  {% elif observed %}{{ bout[side] }} ({{ observed }} earlier {{ 'fight' if observed == 1 else 'fights' }})
-  {% else %}{{ bout[side] }}{% endif %}
+  {% set record = bout.get(side + '_record') -%}
+  {% set observed = bout.get(side + '_tracked') -%}
+  {% if record %}{{ bout[side] }} ({{ record|replace('-', '–') }})
+  {%- elif observed and show_ratings %}<a href="{{ url_for('regional_rankings', week=week, q=bout[side]) }}">{{ bout[side] }} ({{ observed }} earlier {{ 'fight' if observed == 1 else 'fights' }})</a>
+  {%- elif observed %}{{ bout[side] }} ({{ observed }} earlier {{ 'fight' if observed == 1 else 'fights' }})
+  {%- else %}{{ bout[side] }}{% endif %}
 {%- endmacro %}
+
+{% macro lineups(row, week) %}
+  <details class="mf-lineups">
+    <summary aria-label="Bout lineups and pre-fight records for {{ row.name }}">Bout lineups and pre-fight records</summary>
+    {% for card in row.cards %}
+    <h4>{% if card.slug %}<a href="{{ url_for('amateur_event_page', slug=card.slug) }}">{{ card.event }}</a>{% else %}{{ card.event }}{% endif %}</h4>
+    <ul>
+      {% for bout in card.bouts %}
+      <li>{{ prior_record(bout, 'winner', week) }} vs. {{ prior_record(bout, 'loser', week) }}</li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  </details>
+{% endmacro %}
 
 {% block content %}
 <main id="finish" data-regional-page="article" data-sport="regional">
@@ -58,8 +61,7 @@
     </nav>
     {% endif %}
     <section id="rankings" aria-labelledby="rank-title">
-      <div class="mf-title"><h2 id="rank-title">This week’s {% if issue.rows|length == 10 %}top ten{% else %}rankings{% endif %}</h2>
-        <a href="#scoring">How we score ↓</a></div>
+      <h2 id="rank-title" class="mf-title">This week’s {% if issue.rows|length == 10 %}top ten{% else %}rankings{% endif %}</h2>
       <div class="mf-spread">
         <div class="mf-board">
           <div class="mf-numbers">
@@ -99,23 +101,7 @@
           <div class="mf-stat">{{ '%.2f'|format(row.score) }} points · {{ row.total }} fights · {{ row.cards|length }} card{{ 's' if row.cards|length != 1 }}</div>
           <h3>{{ row.heading }}</h3>
           {% for paragraph in row.body.split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}
-          <details class="mf-points">
-            <summary>How {{ row.name }} scored</summary>
-            <table aria-label="{{ row.name }} score breakdown">
-              {% for key, label, maximum in [('matchmaking','Matchmaking',35), ('strength','Strength of field',25), ('competition','Competitiveness',25), ('upset','Upsets',10), ('activity','Activity',5)] %}
-              <tr><th scope="row">{{ label }}</th><td>{{ '%.2f'|format(row.marks[key]) }} / {{ maximum }}</td></tr>
-              {% endfor %}
-            </table>
-            <p>Both fighters had at least one known prior fight in {{ row.compared }} of {{ row.total }} bouts. We had judging margins, a split or majority decision, or a draw in {{ row.judged }}.</p>
-            {% for card in row.cards %}
-              {% for bout in card.bouts if bout.winner_record_url or bout.loser_record_url or bout.winner_tracked or bout.loser_tracked %}
-                {% if loop.first %}<h4>Records going into {{ card.event }}</h4><ul>{% endif %}
-                <li>{{ prior_record(bout, 'winner', issue.end) }} vs. {{ prior_record(bout, 'loser', issue.end) }}</li>
-                {% if loop.last %}</ul>{% endif %}
-              {% endfor %}
-            {% endfor %}
-          </details>
-          <ul class="mf-sources" aria-label="{{ row.name }} events and result sheets">{{ sources(row) }}</ul>
+          {{ lineups(row, issue.end) }}
           <a class="mf-return" href="#rankings">Back to rankings ↑</a>
         </section>
         {% endfor %}
@@ -128,53 +114,31 @@
         {% endfor %}
         <section class="mf-season">
           <h2>{{ issue.end[:4] }} standings</h2>
-          <p>Through {{ date_range(issue.end) }}. First gets 10 points, second gets 9, down to 1 for tenth.</p>
+          <p>Through {{ date_range(issue.end) }}</p>
           <table><thead><tr><th scope="col">State</th><th scope="col">Pts</th></tr></thead>
             <tbody>{% for name, points in standings %}<tr><th scope="row">{{ name }}</th><td>{{ points }}</td></tr>{% endfor %}</tbody>
           </table>
         </section>
       </aside>
     </div>
-    <section class="mf-how" id="scoring">
-      <h2>How we score it</h2>
-      <p>A state needs at least three regional MMA bouts with complete results. We count the MMA bouts on mixed cards. Decisions and draws count. No contests and bare-knuckle bouts sit out.</p>
-      {% if issue.end == '2026-12-13' %}
-      <p><b>Update to the first edition.</b> We’ve rescored this week for MMA alone. The standings, awards and season points cover 148 fights in 12 states.</p>
-      {% endif %}
-      <p>We count each show once. If reports disagree, we go with the state commission’s ruling. An unlisted state may have hosted a show whose results haven’t come in.</p>
-      {% if issue.source_checks %}
-      <details class="mf-checks">
-        <summary>Where we check for late results</summary>
-        <p>On Louisiana’s scanned MMA sheets, we check the circle beside the winner’s name and read the results twice. If the two readings disagree, we leave that sheet out.</p>
-        <p>Along with Combat Registry and CAMO, we follow these commissions and promoters. All times are Pacific.</p>
-        <ul>
-          {% for source in issue.source_checks %}
-          <li><a href="{{ source.url }}" rel="noopener">{{ source.name }}</a>
-            · {% if source.retry %}Retry pending after{% else %}Checked{% endif %}
-            <time datetime="{{ source.checked.isoformat() }}">{{ source.checked.strftime('%b %-d, %-I:%M %p') }}</time></li>
-          {% endfor %}
-        </ul>
-      </details>
-      {% endif %}
-      {% include 'competition_method.html' %}
-      <p>Ties go to the better matchmaking score, then competitiveness, fight count and alphabetical order. Arrows show movement since last week.</p>
-      {% if issue.others %}
-      <details><summary>More states in this week’s count</summary>
-        {% for row in issue.others %}
-        <h3>{{ row.name }} · {{ '%.2f'|format(row.score) }} points</h3>
-        <ul class="mf-sources">{{ sources(row) }}</ul>
-        {% endfor %}
-      </details>
-      {% endif %}
-      {% if archive|length > 1 %}
-      <nav aria-label="Other editions"><h3>More from The Monday Finish</h3>
-        {% for item in archive if item.end != issue.end %}
-        <p><a href="{{ url_for('monday_finish', week=item.end) }}">{{ date_range(item.end) }} · {{ item.headline }}</a></p>
-        {% endfor %}
-      </nav>
-      {% endif %}
-      <a class="mf-return" href="#finish">Back to the top ↑</a>
+    {% if issue.others %}
+    <section class="mf-more">
+      <h2>More states this week</h2>
+      {% for row in issue.others %}
+      <h3>{{ row.name }} · {{ '%.2f'|format(row.score) }} points</h3>
+      {{ lineups(row, issue.end) }}
+      {% endfor %}
     </section>
+    {% endif %}
+    {% if archive|length > 1 %}
+    <nav class="mf-more" aria-label="Other editions">
+      <h2>More from The Monday Finish</h2>
+      {% for item in archive if item.end != issue.end %}
+      <p><a href="{{ url_for('monday_finish', week=item.end) }}">{{ date_range(item.end) }} · {{ item.headline }}</a></p>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    <a class="mf-return" href="#finish">Back to the top ↑</a>
   </article>
 </main>
 {% endblock %}

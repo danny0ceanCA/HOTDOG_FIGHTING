@@ -10,7 +10,7 @@
 #finish :is(h1,h2,h3) {text-align:left; letter-spacing:-.025em; text-wrap:balance}
 #finish a {color:inherit; text-underline-offset:3px}
 #finish a:hover {color:var(--hot)}
-#finish .mf-line, #finish .mf-title, #finish .mf-credit {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+#finish .mf-line, #finish .mf-credit {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 #finish .mf-line, #finish .mf-issue, #finish .mf-stat, #finish .mf-index, #finish .mf-award h2 {
   font:700 .8rem/1.4 var(--type);letter-spacing:.06em;text-transform:uppercase
 }
@@ -28,7 +28,7 @@
 #finish .mf-lead p:first-child:first-letter {float:left;font:900 3.6em/.8 Georgia,serif;padding:.08em .11em 0 0;color:var(--hot)}
 #finish h2 {font:italic 900 clamp(1.6rem,3.5vw,2.6rem)/1.12 var(--title);text-transform:uppercase}
 #finish .mf-title {padding:15px 0 12px;border-top:4px solid var(--ink)}
-#finish .mf-title a, #finish .mf-return {font:700 .82rem/1.5 Arial,sans-serif;color:var(--hot)}
+#finish .mf-return {font:700 .82rem/1.5 Arial,sans-serif;color:var(--hot)}
 #finish .mf-spread {display:grid;grid-template-columns:minmax(0,1.95fr) minmax(298px,1fr);border:2px solid var(--ink);box-shadow:4px 4px var(--ink)}
 #finish .mf-board {
   display:flex;flex-direction:column;justify-content:center;gap:12px; padding:clamp(12px,2vw,25px);
@@ -57,14 +57,11 @@
 #finish .mf-nav small {color:var(--hot);font:700 .8rem var(--type)}
 #finish :is(section,header) {scroll-margin-top:14px}
 #finish .mf-stories {display:grid;grid-template-columns:minmax(0,2.5fr) minmax(220px,1fr);gap:clamp(18px,4.8vw,60px);margin:48px 0 10px}
-#finish .mf-report, #finish .mf-how {border-top:3px solid var(--ink);padding:22px 0 32px}
+#finish .mf-report, #finish .mf-more {border-top:3px solid var(--ink);padding:22px 0 32px}
 #finish .mf-report:target {border-color:var(--hot)}
 #finish .mf-report h2 span {font:italic 900 1.05em Georgia,serif;padding-right:8px;color:var(--hot)}
 #finish .mf-stat {font-size:.78rem;margin:6px 0 15px;color:var(--hot)}
 #finish h3 {font:700 clamp(1.32rem,2.7vw,1.75rem)/1.15 Georgia,serif}
-#finish ul.mf-sources {padding:12px 0;margin:8px 0;list-style:none;font: .9rem/1.6 Arial,sans-serif;border-top:1px dotted #767873}
-#finish .mf-sources li+li {margin-top:8px}
-#finish .mf-sources a:first-child {font-weight:bold}
 #finish aside section {padding:20px;border:1px solid var(--ink);margin-bottom:24px}
 #finish .mf-award {background:#fff2ce;border-top-width:6px}
 #finish .mf-award h2 {color:var(--hot);margin-bottom:14px}
@@ -74,27 +71,25 @@
 #finish table {width:100%;font-size:.92rem;border-collapse:collapse}
 #finish :is(td,th) {text-align:left;padding:7px 3px;border-bottom:1px solid #cfcdbe}
 #finish tr :last-child {text-align:right;font:700 1rem var(--type)}
-#finish .mf-how {font-size:.95rem;max-width:780px}
-#finish .mf-how :is(p,h3,details,li) {margin-block:10px}
-#finish .mf-how ul:not(.mf-sources) {padding-left:22px}
-#finish .mf-how h3 {font-size:1.2rem}
-#finish summary {cursor:pointer;font-weight:bold;padding:10px 0}
+#finish .mf-more {font-size:.95rem;max-width:780px}
+#finish .mf-more :is(p,h3) {margin-block:1em}
+#finish .mf-more h3 {font-size:1.2rem}
+#finish .mf-lineups {margin-block:1em;font-size:.95rem;border-block:1px dotted #767873}
+#finish .mf-lineups summary {cursor:pointer;font-weight:bold;padding:12px 0}
+#finish .mf-lineups h4 {margin-block:.5em}
+#finish .mf-lineups ul {padding-inline-start:1.1em;margin-bottom:1.2em}
+#finish .mf-lineups li {margin-block:.6em}
 @media(max-width: 800px) {
   #finish .mf-spread, #finish .mf-stories {grid-template-columns:1fr}
   #finish .mf-stories {gap:0;margin-top:32px}
   #finish .mf-board {gap:8px}
   #finish .mf-key {font-size:.68rem}
   #finish .mf-line, #finish .mf-issue {font-size:.69rem}
-  #finish .mf-title h2 {font-size:1.4rem}
+  #finish .mf-title {font-size:1.4rem}
 }
 #finish .mf-ratings {display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin-block:18px;padding:12px 0;border-block:1px solid var(--ink);font-size:.93rem}
 #finish .mf-ratings strong {margin-right:auto}
 #finish .mf-ratings a {font-weight:bold}
-#finish .mf-points {margin-block:1em;font-size:.93rem}
-#finish .mf-points p {font:inherit}
-#finish .mf-points ul {padding-inline-start:1.1em}
-#finish .mf-points li {margin-block:.6em}
-#finish .mf-points h4 {margin-block:1em .5em}
 @media(max-width: 620px) {
   #finish .mf-ratings strong {width:100%}
   #finish .mf-ratings {gap:8px 14px}

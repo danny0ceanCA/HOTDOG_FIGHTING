@@ -6,7 +6,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from amateur_events import PACIFIC
-from finish_feeds import FEEDS, READER_VERSIONS, read_feed, refresh_feeds
+from finish_feeds import FEEDS, READER_VERSIONS, cached_feeds, read_feed, refresh_feeds
 from monday_finish import edition
 import finish_promoter
 import finish_texas
@@ -144,7 +144,11 @@ class WeeklyFeedTests(TestCase):
                 self.assertFalse(publish_week(self.store, later))
                 issue, _ = week_and_archive(self.store, END.isoformat())
                 self.assertEqual(issue['rows'][0]['quickest']['winner'], 'Tim Jones')
-                self.assertTrue(next(c['retry'] for c in issue['source_checks'] if c['url'] == finish_promoter.INDEX))
+                self.assertNotIn('source_checks', issue)
+                with self.store.transaction() as db:
+                    checked, feed = dict(cached_feeds(db))['lfa']
+                self.assertEqual(checked, int(later.timestamp()))
+                self.assertTrue(feed['failed'])
             later += timedelta(hours=1)
 
     def test_distinguishes_retracted_commission_report_from_index_outage(self):

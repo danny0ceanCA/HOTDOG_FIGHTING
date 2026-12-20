@@ -70,6 +70,17 @@ class FinishTests(TestCase):
         self.assertNotIn('Boxing Winner', str(issue))
         self.assertEqual(len(mixed['bouts']), 4)
 
+    def test_matchmaker_award_highlights_a_bout_without_disclosing_score_weights(self):
+        show = sheet(promoter='Local Fights')
+        for bout in show['bouts']:
+            bout.update(winner_record='6-0-0', loser_record='0-6-0')
+        show['bouts'][-1]['loser_record'] = '6-0-0'
+        awards = edition([show], END)['awards']
+        award, = [a for a in awards if a[0] == 'Matchmaker of the week']
+        self.assertEqual(award[1], 'Local Fights')
+        self.assertIn('tx Pope beat tx Dia', award[2])
+        self.assertNotIn('points', award[2])
+
     def test_bare_knuckle_aliases_are_excluded_without_blocking_regional_florida_mma(self):
         mma = sheet('fl', event='Miami MMA', promoter='Local Fighting Championship', sport_label='Pro MMA')
         self.assertEqual(edition([mma], END)['total'], 3)
@@ -174,16 +185,28 @@ class WeeklyPublicationTests(TestCase):
         soup = BeautifulSoup(response.data, 'html.parser')
         self.assertEqual(len(soup.select('.mf-board svg a')), 10)
         self.assertEqual(len(soup.select('.mf-nav a')), 10)
-        self.assertEqual(len(soup.select('.mf-sources li')), 15)
+        self.assertEqual(len(soup.select('.mf-lineups')), issue['states'])
+        self.assertEqual(len(soup.select('.mf-lineups h4')), issue['cards'])
+        self.assertEqual(len(soup.select('.mf-lineups li')), issue['total'])
+        self.assertTrue(soup.select_one('.mf-lineups h4 a[href="/regional/events/or-rumble-at-the-roseland-136"]'))
+        self.assertIn('Conflict MMA 74', soup.select_one('.mf-more').get_text())
+        self.assertEqual(len(soup.select('.mf-more .mf-lineups li')), 10)
         self.assertIn('Oregon', soup.h1.get_text())
-        self.assertEqual(len(soup.select('.mf-points')), 10)
-        self.assertTrue(soup.select_one('.mf-points a[href^="https://www.tapology.com/fightcenter/bouts/"]'))
+        self.assertIn('55.40 points', soup.select_one('#or .mf-stat').get_text())
+        self.assertIn('Michael Davtyan (4–1–0)', soup.select_one('#or .mf-lineups').get_text())
+        self.assertIn('Aiden Ellis (0–0–0)', soup.select_one('#tx .mf-lineups').get_text())
+        self.assertFalse(soup.select('#scoring, a[href="#scoring"], .mf-points, .mf-checks, .mf-sources'))
+        for link in soup.select('#finish a[href]'):
+            if not link.find_parent(class_='share-link'):
+                self.assertRegex(link['href'], r'^(?:#|/regional(?:/|#))')
         self.assertFalse(soup.select('.mf-ratings, .mf-context, a[href*="/regional/rankings"]'))
         self.assertEqual(soup.select_one('.mf-season tbody th').text, 'Oregon')
         self.assertIn('148 MMA fights', spotlight.select_one('.atlas-weekly').get_text())
         self.assertNotIn('/regional/rankings', str(spotlight))
         visible = soup.select_one('#finish').get_text(' ', strip=True).lower()
-        for removed in ('florida', 'malik lewis', 'julio solis', 'rebekah robinson', 'welterweight rankings',
+        for removed in ('how we score', 'how oregon scored', 'matchmaking', 'strength of field', 'score breakdown',
+                        'commission', 'combat registry', 'tapology', 'camo', 'where we check', 'result sheets',
+                        'florida', 'malik lewis', 'julio solis', 'rebekah robinson', 'welterweight rankings',
                         'jacob thrall', 'weight-class ranking', 'promoter rankings', 'fighter rankings'):
             self.assertNotIn(removed, visible)
         for target in ('', '?view=promoters', '/2026-12-13', '/2026-12-13?status=new'):
@@ -216,7 +239,15 @@ class WeeklyPublicationTests(TestCase):
         page = BeautifulSoup(self.client.get('/regional/monday-finish', follow_redirects=True).data, 'html.parser')
         self.assertEqual(page.select_one('.mf-nav a small').get_text(), '↑3')
         self.assertIn('Updated', page.get_text())
-        self.assertEqual(len(page.select('.mf-how nav a')), 1)
+        self.assertEqual(len(page.select('nav[aria-label="Other editions"] a')), 1)
+        self.assertIn('tx FC 12', page.select_one('#tx .mf-lineups').get_text())
+        self.assertEqual(len(page.select('.mf-lineups li')), 6)
+        self.assertEqual(page.select_one('#tx .mf-lineups li').get_text(' ', strip=True), 'tx Lee vs. tx Price')
+        self.assertNotIn('How we score', page.select_one('#finish').get_text())
+        self.assertNotIn('example.org', str(page.select_one('#finish')))
+        self.assertNotIn('Commission', page.select_one('#finish').get_text())
+        self.assertEqual({card['url'] for row in issue['rows'] for card in row['cards']},
+                         {'https://example.org/ca', 'https://example.org/tx'})
         self.assertFalse(publish_week(self.store, MONDAY + timedelta(days=7)))
 
     def test_incomplete_stale_and_cancelled_cards_never_count(self):
