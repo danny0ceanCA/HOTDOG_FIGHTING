@@ -6,7 +6,7 @@
 {% endblock %}
 
 {% macro select_filter(key, label, options, default) %}
-<label>{{ label }}
+<label class="rr-filter-{{ key }}">{{ label }}
   <select name="{{ key }}">
     <option value="">{{ default }}</option>
     {% for value, text in options.items() %}
@@ -23,6 +23,86 @@
   {% if r.source_url %}<a href="{{ r.source_url }}" rel="noopener" aria-label="Results for {{ r.name }} on {{ r.last_seen|publication_label }}">{% endif %}
   <time datetime="{{ r.last_seen }}">{{ r.last_seen|publication_label }}</time>{% if r.source_url %} ↗</a>{% endif %}
 {%- endmacro %}
+
+{% macro opposition(r) -%}
+  {{ '%.2f'|format(r.schedule) if r.schedule is number else '—' }}
+{%- endmacro %}
+
+{% macro results(r) %}
+<details>
+  <summary>Fight history
+    {% if r.history_count %}<span>Includes {{ r.history_count }} earlier {{ 'result' if r.history_count == 1 else 'results' }}</span>{% endif %}
+  </summary>
+  <div class="rr-evidence">
+    <div>
+      <h3>Tracked fights</h3>
+      {% if r.history %}
+      <ul>
+        {% for fight in r.history %}
+        <li>
+          <b class="rr-{{ fight.result }}" aria-label="{{ {'W':'Win','L':'Loss','D':'Draw'}[fight.result] }}">{{ fight.result }}</b>
+          <span>{{ fight.opponent }}{% if fight.state in states %} · {{ fight.state|upper }}{% endif %}</span>
+          {% if fight.url %}<a href="{{ fight.url }}" rel="noopener" aria-label="Result against {{ fight.opponent }} on {{ fight.date|publication_label }}">{% endif %}
+            <time datetime="{{ fight.date }}">{{ fight.date|publication_label }}</time>{% if fight.url %} ↗</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p>{{ source(r) }}</p>{% endif %}
+      {% if r.history_url %}<a href="{{ r.history_url }}" rel="noopener">Fighter record ↗</a>{% endif %}
+    </div>
+    <div class="rr-context">
+      <h3>Strength of schedule</h3>
+      {% if r.schedule is number %}<p>Opponents averaged <b>{{ opposition(r) }}</b> points.</p>{% endif %}
+      {% if r.linked_states %}
+        <p>Fights linked through opponents span {{ r.linked_states|length }} {{ 'state' if r.linked_states|length == 1 else 'states' }}.</p>
+        <p class="rr-links">{{ r.linked_states|map('upper')|join(' · ') }}</p>
+      {% endif %}
+      <a href="#method">How we rate fighters ↓</a>
+    </div>
+  </div>
+</details>
+{% endmacro %}
+
+{% macro comparison() %}
+<section class="rr-comparison" aria-label="Division comparison">
+  <h2>{{ sports[filters.sport] }} · {{ levels[filters.level] }} · {{ filters.division }}</h2>
+  <div class="rr-groups">
+    {% if compare.states %}
+    <section>
+      <h3>Across the states</h3>
+      <p>Average rating by last fight location</p>
+      <ul>
+        {% for state in compare.states[:5] %}
+        <li><div><a href="{{ url_for('regional_rankings', week=end, sport=filters.sport, level=filters.level, division=filters.division, state=state.code) }}">{{ states[state.code] }}</a>
+          <span>{{ state.count }} fighters · {{ state.ranked }} ranked · {{ state.confidence }} confidence</span></div>
+          <b>{{ '%.1f'|format(state.rating) }}</b></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% for names, heading, sub, metric in [(compare.unbeaten, 'Unbeaten in coverage', 'By average opponent rating', 'schedule'), (compare.watch, 'On the watch list', 'National rating after a win over a winning opponent', 'rating')] %}
+    {% if names %}
+    <section>
+      <h3>{{ heading }}</h3><p>{{ sub }}</p>
+      <ul>
+        {% for person in names[:5] %}
+        <li><div><a href="{{ url_for('regional_rankings', week=end, sport=filters.sport, level=filters.level, division=filters.division, q=person.name, _anchor='rr-list') }}">{{ person.name }}</a>
+          <span>{{ record(person) }}{% if person.last_state in states %} · {{ person.last_state|upper }}{% endif %}</span></div>
+          <b>{{ '%.2f'|format(person[metric]) }}</b></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% endfor %}
+  </div>
+  <details>
+    <summary>About this comparison</summary>
+    <p>These lists cover the full division, even when you search for a name or filter the results below. Each list shows up to five entries.</p>
+    <p>States group fighters by their last verified fight location. We show the average for states with at least three fighters. To order the list, we add three fighters at the division average to each state, tempering small samples. Medium confidence requires six fighters with three ranked. High requires twelve with six ranked.</p>
+    <p>Unbeaten fighters have a tracked win, no tracked losses and a known average opponent rating. The watch list highlights provisional fighters and those outside the top ten who beat an opponent with a winning record and at least three fights. More of those wins puts a fighter higher on the list.</p>
+  </details>
+</section>
+{% endmacro %}
 
 {% block content %}
 <main id="ratings" data-regional-page="rankings" data-sport="regional">
@@ -48,9 +128,9 @@
       <a href="{{ url_for('regional_rankings', week=end, view=key) }}"{% if group == key %} aria-current="page"{% endif %}>{{ key|capitalize }} <span>{{ number }}</span></a>
     {% endfor %}
   </nav>
-  <p class="rr-intro">{% if fighters %}Each sport has separate pro and amateur ranks. Fighters appear after one result and qualify for a rank after three tracked fights at that level.{% else %}Each promoter’s score averages all their tracked cards. Three cards earn a place in the rankings.{% endif %} Results carry over from year to year, even after a long layoff.</p>
+  <p class="rr-intro">{% if fighters %}Pick a sport, level and weight class to compare fighters across states. A location filter shows where they last fought and keeps their national ranks.{% else %}Each promoter’s score averages all their tracked cards. Three cards earn a place in the rankings.{% endif %} Results carry over from year to year.</p>
 
-  <form class="rr-filters" role="search" method="get" action="{{ url_for('regional_rankings', week=end) }}">
+  <form class="rr-filters rr-{{ group }}" role="search" method="get" action="{{ url_for('regional_rankings', week=end) }}">
     {% if not fighters %}<input type="hidden" name="view" value="promoters">{% endif %}
     <label>Search {{ group }}
       <input type="search" name="q" maxlength="100" value="{{ filters.get('q','') }}" placeholder="{{ 'Fighter' if fighters else 'Promoter' }} name">
@@ -58,11 +138,15 @@
     {% if fighters %}
       {{ select_filter('sport', 'Sport', sports, 'All sports') }}
       {{ select_filter('level', 'Level', levels, 'All levels') }}
+      {{ select_filter('division', 'Weight class', divisions, 'All classes') }}
+      {{ select_filter('state', 'Last fight location', states, 'All states') }}
     {% endif %}
     {{ select_filter('status', 'Status', statuses, 'All statuses') }}
+    {{ select_filter('confidence', 'Confidence', confidence, 'All') }}
     <button type="submit">Apply</button>
   </form>
-  <div class="rr-results">
+  {% if compare and (compare.states or compare.unbeaten or compare.watch) %}{{ comparison() }}{% endif %}
+  <div class="rr-results" id="rr-list">
     <span>{% if count %}{{ offset + 1 }}–{{ offset + rows|length }} of {{ count }} {{ group }}{% else %}No matches{% endif %}</span>
     <a href="{{ clear_url }}">Clear filters</a>
   </div>
@@ -72,28 +156,42 @@
       <th scope="col" class="rr-rank">Rank</th>
       <th scope="col">{{ 'Fighter' if fighters else 'Promoter' }}</th>
       <th scope="col" class="rr-wide rr-record">{{ 'Tracked W–L–D' if fighters else 'Activity' }}</th>
-      <th scope="col" class="rr-wide rr-last">Last result</th>
-      <th scope="col" class="rr-value">{{ 'Elo' if fighters else 'Score' }}<small>Change</small></th>
+      <th scope="col" class="rr-wide rr-last">{{ 'Avg. opponent rating' if fighters else 'Last result' }}</th>
+      <th scope="col" class="rr-value">{{ 'Rating' if fighters else 'Avg. score' }}<small>Change</small></th>
     </tr></thead>
+    {% for r in rows %}
     <tbody>
-      {% for r in rows %}
-      <tr>
-        <td class="rr-rank">{% if r.rank %}{{ r.rank }}{% else %}—{% endif %}</td>
+      <tr class="rr-data">
+        <td class="rr-rank">{{ r.rank or '—' }}</td>
         <th scope="row">
           <strong>{{ r.name }}</strong>
-          {% if fighters %}<span>{{ sports[r.sport] }} · {{ levels[r.level] }}{% if r.weight_class %} · {{ r.weight_class }}{% endif %}</span>{% endif %}
+          {% if fighters %}
+            <span>{{ sports[r.sport] }} · {{ levels[r.level] }} · {{ r.division or 'Class unknown' }}</span>
+            {% if r.last_state in states %}<span>Last fight in {{ states[r.last_state] }}</span>{% endif %}
+          {% elif r.alumni %}
+            <span>{{ r.ranked_alumni }} of {{ r.alumni }} alumni later earned a rank</span>
+          {% endif %}
           {% if not r.rank %}<small>Provisional</small>{% endif %}
           {% if r.new %}<small class="rr-new">New this week</small>{% endif %}
-          <div class="rr-small">{{ record(r) }}{% if fighters %} W–L–D{% endif %}<br>{{ source(r) }}</div>
+          <div class="rr-small">{{ record(r) }}{% if fighters %} tracked W–L–D<br>Opp. avg. {{ opposition(r) }}{% endif %}<br>{{ source(r) }}</div>
         </th>
-        <td class="rr-wide rr-record">{{ record(r) }}</td>
-        <td class="rr-wide rr-last">{{ source(r) }}</td>
+        <td class="rr-wide rr-record">{{ record(r) }}{% if fighters %}<span>{{ source(r) }}</span>{% endif %}</td>
+        <td class="rr-wide rr-last">
+          {% if fighters %}
+            {{ opposition(r) }}
+            {% if r.linked_states %}<span>{{ r.linked_states|length }} linked {{ 'state' if r.linked_states|length == 1 else 'states' }}</span>{% endif %}
+          {% else %}{{ source(r) }}{% endif %}
+        </td>
         <td class="rr-value">{{ '%.2f'|format(r.value) }}
           <small{% if r.change > 0 %} class="rr-up"{% elif r.change < 0 %} class="rr-down"{% endif %}>{{ '%+.2f'|format(r.change) if r.change else '—' }}</small>
+          {% if r.confidence %}<span class="rr-trust">{{ r.confidence }} confidence</span>{% endif %}
         </td>
       </tr>
-      {% endfor %}
+      {% if fighters and (r.history or r.history_url or r.linked_states) %}
+        <tr class="rr-extra"><td colspan="5">{{ results(r) }}</td></tr>
+      {% endif %}
     </tbody>
+    {% endfor %}
   </table>
   {% if pages > 1 %}
   <nav class="rr-pager" aria-label="Results pages">
@@ -108,14 +206,19 @@
   <section id="method">
     <h2>How rankings work</h2>
     {% if fighters %}
-    <p>We start fighters at 1,500 Elo points when their prior record is unknown. Verified wins, losses and draws before their first tracked fight can adjust that starting rating. Beating a higher-rated opponent earns more points.</p>
-    <p>A fighter needs three tracked bouts and a confirmed pro or amateur level to receive a rank.</p>
-    <p>Each record shows wins, losses and draws in our coverage. We list the latest known weight class. Ranks are by sport and level, so several fighters can share a rank across lists.</p>
+    <p>National ranks are separate for each sport, level and weight class. A fighter needs a known weight class and three verified results in the same sport at the same pro or amateur level. Earlier fights we can verify count toward those three.</p>
+    <p>Tracked W–L–D shows the wins, losses and draws we could verify. A fighter’s full career record may include more fights.</p>
+    <p>A win can gain value if that opponent wins again by the Sunday you select. We look at opponents, their opponents and one step beyond. When we rate an opponent’s other work, we leave out every meeting with the fighter in question.</p>
+    <p>We add 40% of the difference between the average opponent rating and 1,500 to the fighter’s base rating. An opponent average of 1,600 adds 40 points. A dash under the opponent average means we need more results.</p>
+    <p>Linked states show how far comparisons reach through opponents. Last fight location is the state that hosted the fighter’s latest verified bout.</p>
+    <p>Medium confidence requires three results against at least two opponents, with a record outside the matchup for at least one. High confidence requires six results, four opponents, prior records for at least three opponents and two independent connections across state lines. Otherwise confidence is low.</p>
     {% else %}
     <p>A promoter’s score is the average of all the cards we’ve tracked through the selected date. Scores stay provisional until we have results for three cards.</p>
     <p>Each card can earn 100 points. Balanced matchmaking is worth up to 35, strength of the field 25, competitiveness in the ring or cage 25, upsets 10 and activity 5. Finishes earn no extra points.</p>
+    <p>Alumni count distinct fighters on that promoter’s cards with a known pro or amateur level. We also show how many fought there before their third tracked bout and earned a rank later.</p>
+    <p>Confidence is low for one or two cards, medium for three to five and high for six or more.</p>
     {% endif %}
-    <p>Change shows points gained or lost that week. A dash means no change. “New this week” means this was our first week covering {{ 'the fighter' if fighters else 'the promoter' }}. They may have {{ 'fought' if fighters else 'run shows' }} before.</p>
+    <p>Change shows points gained or lost that week. A dash in that column means no change. “New this week” means this was our first week covering {{ 'the fighter' if fighters else 'the promoter' }}. They may have {{ 'fought' if fighters else 'run shows' }} before.</p>
   </section>
 </main>
 {% endblock %}

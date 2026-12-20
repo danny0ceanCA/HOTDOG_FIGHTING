@@ -8,9 +8,10 @@ from pathlib import Path
 from amateur_events import PACIFIC
 from finish_feeds import feed_sheets, source_checks
 from competition import rate_week
+from opposition import qualified
 from finish_evidence import enrich_sheets
 from monday_finish import competition_edition, is_bare_knuckle, results_for_week
-from rating_research import apply_records, research_one
+from rating_research import apply_records, enroll_profiles, profile_updates, refresh_one, research_one
 from rating_store import prior_history, save_changes
 
 
@@ -72,7 +73,17 @@ def _launch():
 
 def launch_cards(launch):
     """Run the reviewed opening week through the same rules as subsequent weeks."""
-    return list(results_for_week(launch['cards'], FIRST_WEEK))
+    histories = json.loads(Path(__file__).with_name('history_2026_12_13.json').read_text(encoding='utf-8'))
+    cards = list(results_for_week(launch['cards'], FIRST_WEEK))
+    for card in cards:
+        for bout in card['bouts']:
+            for side in ('winner', 'loser'):
+                data = histories.get(bout.get(side + '_id'))
+                if data and data['name'] == bout[side]:
+                    bout[side + '_evidence'] = data
+                    if data.get('path'):
+                        bout[side + '_path'] = data['path']
+    return cards
 
 
 def _matched_cards(db, end):
@@ -95,7 +106,10 @@ def check_fighter_history(store, instant):
                 # Keep the original classification as the cache key even when
                 # a previous attempt found a level but no usable record.
                 cards.extend(c for c in _matched_cards(db, sunday) if c['date'] <= yesterday.isoformat())
-    return research_one(store, cards, int(instant.timestamp())) if cards else False
+    now = int(instant.timestamp())
+    if cards and research_one(store, cards, now):
+        return True
+    return refresh_one(store, now, (end + timedelta(days=1)).isoformat())
 
 
 def publish_week(store, instant):
@@ -121,14 +135,19 @@ def publish_week(store, instant):
             cards = _competition_cards(db, end)
         if not cards and not previous and not revision:
             return False
-        digest = sha256(json.dumps([cards, copy], sort_keys=True).encode()).hexdigest()
+        updates = profile_updates(db, key) if end > FIRST_WEEK else {}
+        digest = sha256(json.dumps([cards, copy, updates], sort_keys=True).encode()).hexdigest()
         if revision and revision[1] == digest:
             return False
         history = prior_history(db, key)
-    rated, changes = rate_week(cards, history)
+    rated, changes = rate_week(cards, history, updates)
     issue = competition_edition(rated, end, copy)
     last = json.loads(previous[1]) if previous else {}
     if issue:
+        current = history['fighters'] | changes['fighters']
+        issue['coverage'] = dict(fighters=len(current), ranked=sum(map(qualified, current.values())),
+                                 earlier=sum(f.get('history_count', 0) for f in current.values()),
+                                 profiles=sum(bool(f.get('history_count')) for f in current.values()))
         issue['published_at'] = last.get('published_at', instant.isoformat())
         issue['updated_at'] = instant.isoformat()
         summary = {k: issue[k] for k in ('start', 'end', 'headline', 'total', 'finishes', 'states', 'published_at')}
@@ -138,6 +157,7 @@ def publish_week(store, instant):
         # the older calculation overwrite a correction or add its fights twice.
         if not save_changes(db, key, now, digest, changes):
             return False
+        enroll_profiles(db, changes['fighters'], now)
         if not issue:
             if not last.get('rows'):
                 # Even a one-bout card is part of the fighter's career.

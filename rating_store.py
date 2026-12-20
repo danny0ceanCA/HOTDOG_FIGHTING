@@ -2,6 +2,8 @@
 from collections import defaultdict
 import json
 
+from opposition import qualified
+
 
 def prior_history(db, week):
     history = dict(fighters={}, promoters={})
@@ -27,8 +29,8 @@ def _board(previous, updates, kind):
     groups = defaultdict(list)
     for ident, item in (previous | updates).items():
         old = previous.get(ident)
-        group = (item['sport'], item['level']) if fighters else ('promoters',)
-        provisional = (item['total'] < 3 or item['level'] == 'unknown') if fighters else item['cards'] < 3
+        group = (item['sport'], item['level'], item.get('division')) if fighters else ('promoters',)
+        provisional = not qualified(item) if fighters else item['cards'] < 3
         value = round(item[metric], 2)
         row = dict(item, rank=None, provisional=provisional,
                    change=round(value - round(old[metric], 2), 2) if old else 0.)
@@ -45,6 +47,27 @@ def _board(previous, updates, kind):
             yield row
 
 
+def _alumni(fighters, promoters):
+    """Count distinct participants per promotion, as of the selected Sunday."""
+    by_promotion = {key: (set(), set()) for key in promoters}
+    for ident, person in fighters.items():
+        if person['level'] == 'unknown':
+            continue
+        for fight in person.get('history', []):
+            tag = fight.get('promoter')
+            if tag not in by_promotion:
+                continue
+            all_fighters, later_ranked = by_promotion[tag]
+            all_fighters.add(ident)
+            if (qualified(person) and fight['date'] < person['last_seen']
+                    and sum(b['date'] <= fight['date'] for b in person['history']) < 3):
+                later_ranked.add(ident)
+    for tag, item in promoters.items():
+        people, ranked = by_promotion[tag]
+        item.update(alumni=len(people), ranked_alumni=len(ranked),
+                    confidence='High' if item['cards'] >= 6 else 'Medium' if item['cards'] >= 3 else 'Low')
+
+
 def public_snapshot(store, week=None):
     with store.transaction() as db:
         weeks = [day for day, in db(
@@ -59,6 +82,7 @@ def public_snapshot(store, week=None):
         history = prior_history(db, end)
         issue = db("SELECT 1 FROM nationwide_weekly WHERE week_end=? AND edition<>''", (end,)).fetchone()
     snapshot = dict(end=end, has_issue=bool(issue))
+    _alumni(history['fighters'] | changes['fighters'], history['promoters'] | changes['promoters'])
     for kind in history:
         snapshot[kind] = list(_board(history[kind], changes[kind], kind))
     return snapshot, weeks

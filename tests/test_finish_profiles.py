@@ -1,7 +1,7 @@
 from unittest import TestCase
 from unittest.mock import Mock
 
-from finish_profiles import lookup_classified, lookup_record, profile_url
+from finish_profiles import lookup_classified, lookup_history, lookup_record, profile_url
 
 
 DAY = '2026-12-12'
@@ -118,3 +118,73 @@ class FinishProfileTests(TestCase):
         get = Mock()
         self.assertIsNone(lookup_classified(CAMO, NAME, 'mma', DAY, get))
         get.assert_not_called()
+
+    def test_individual_registry_bouts_survive_record_gaps_and_keep_opponent_record(self):
+        history = (PRIOR.replace('0-0-0', '4-1-0').replace('</a></td><td></td>', '</a><br>(3-0-2)</td><td>LW</td>')
+                   + TODAY + row('02/20/2027', 'Loss', '5-2-1'))
+        html = (REG + table('Professional MMA', history) + table('Amateur MMA', TODAY)
+                + table('Professional Boxing', row('01/01/2025', 'Win', '0-0-0')))
+        self.assertIsNone(self.registry(html))
+        get = Mock(return_value=html.encode())
+        fights = lookup_history(REGISTRY, NAME, 'mma', 'pro', DAY, get, PATH)
+        get.assert_called_once_with(profile_url(REGISTRY, PATH))
+        self.assertEqual([(f['date'], f['result']) for f in fights], [('2026-01-10', 'W'), ('2026-03-12', 'D')])
+        self.assertEqual(fights[0], dict(date='2026-01-10', result='W', level='pro', sport='mma',
+                                        opponent='Second Fighter', opponent_id='registry:1234567890aaaaaa',
+                                        opponent_path='/fighters/Second-Fighter:1234567890AAAAAA',
+                                        opponent_record='3-0-2', weight_class='Lightweight',
+                                        url='https://combatreg.com/events/Show:00000000-1111-2222-3333-444444444444'))
+        boxing, = lookup_history(REGISTRY, NAME, 'boxing', 'pro', DAY, get, PATH)
+        self.assertEqual((boxing['sport'], boxing['date']), ('boxing', '2025-01-01'))
+        self.assertNotIn('opponent_record', boxing)
+        self.assertEqual(lookup_history(REGISTRY, NAME, 'mma', 'amateur', DAY, get, PATH), [])
+
+    def test_duplicate_disputed_and_unverified_registry_bouts(self):
+        win = row('01/10/2026', 'Win', '0-0-0')
+        disputed = row('03/12/2026', 'Loss', '1-0-0')
+        bad = row('05/15/2026', 'Win', '1-1-0')
+        for before, after in [('OFF', 'NRB'), ('05/15/2026', '02/30/2026'), ('>Show<', '>BKFC 2<'),
+                              ('/events/', '//invalid.example/events/'), ('/fighters/', '/profile/'),
+                              ('Decision', 'No Contest'), ('class="Win"', 'class="Loss"'),
+                              ('1234567890AAAAAA', '1234567890ABCDEF'), ('Second Fighter', 'TBD')]:
+            with self.subTest(before=before):
+                html = REG + table('Professional MMA', PRIOR + win + disputed + bad.replace(before, after))
+                fight, = lookup_history(REGISTRY, NAME, 'mma', 'pro', DAY, lambda _: html.encode(), PATH)
+                self.assertEqual(fight['date'], '2026-01-10')
+
+    def test_camo_streamed_individual_bout_with_incomplete_history(self):
+        html = CAM.replace('1 Wins', '2 Wins').replace('3:00', '3:00 · 155 lbs')
+        self.assertIsNone(self.camo(html))
+        get = Mock(return_value=html.encode())
+        fight, = lookup_history(CAMO, NAME, 'mma', 'amateur', DAY, get)
+        get.assert_called_once_with(profile_url(CAMO))
+        self.assertEqual(fight, dict(date='2026-08-07', opponent='Other Fighter', result='W', weight_class='155 lbs',
+                                     level='amateur', sport='mma', url=profile_url(CAMO),
+                                     opponent_id='camo:11111111-2222-3333-4444-555555555555',
+                                     opponent_path='/fighters/11111111-2222-3333-4444-555555555555'))
+        for old, new in [('8/7/26', '12/12/26'), ('Other Fighter', 'First Fighter'),
+                         ('title="Win"', 'title="Loss"'), ('Decision', 'Exhibition'),
+                         ('Other Fighter</a>', 'Other Fighter</a><a href="/fighters/different">Nobody Else</a>')]:
+            get.return_value = html.replace(old, new).encode()
+            self.assertEqual(lookup_history(CAMO, NAME, 'mma', 'amateur', DAY, get), [])
+
+    def test_history_rejects_wrong_identity_source_level_and_fetch_error(self):
+        get = Mock()
+        self.assertIsNone(lookup_history(CAMO, NAME, 'mma', 'pro', DAY, get))
+        self.assertIsNone(lookup_history(REGISTRY, NAME, 'mma', 'unknown', DAY, get, PATH))
+        self.assertIsNone(lookup_history(REGISTRY, NAME, 'mma', 'pro', DAY, get, PATH + '?x'))
+        get.assert_not_called()
+        get.return_value = CAM.encode()
+        self.assertIsNone(lookup_history(CAMO, 'Someone Else', 'mma', 'amateur', DAY, get))
+        get.return_value = CAM.replace('CAMO amateur MMA', 'CAMO boxing').encode()
+        self.assertIsNone(lookup_history(CAMO, NAME, 'mma', 'amateur', DAY, get))
+        get.return_value = (REG + 2 * table('Professional MMA', PRIOR)).encode()
+        self.assertIsNone(lookup_history(REGISTRY, NAME, 'mma', 'pro', DAY, get, PATH))
+        get.side_effect = TimeoutError
+        self.assertIsNone(lookup_history(CAMO, NAME, 'mma', 'amateur', DAY, get))
+
+    def test_terminal_nickname_requires_matching_full_name_and_quotes(self):
+        for nickname in ('“The Wildman”', '"The Wildman"'):
+            self.assertEqual(self.camo(CAM.replace('</h1>', f' {nickname}</h1>')), '1-0-0')
+        self.assertIsNone(self.camo(CAM.replace('</h1>', ' The Wildman</h1>')))
+        self.assertIsNone(self.camo(CAM.replace('</h1>', ' Junior “The Wildman”</h1>')))

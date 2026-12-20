@@ -34,9 +34,8 @@
 #ratings .rr-tabs span { font: 700 .9rem var(--mono) }
 #ratings .rr-tabs a[aria-current] span { color: var(--hf-mustard) }
 #ratings .rr-intro { margin: 15px 0; font: 1.05rem/1.45 Georgia, serif }
-#ratings .rr-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px }
-#ratings .rr-filters label { flex: 1 1 130px; min-width: 0; font-size: .83rem; font-weight: bold }
-#ratings .rr-filters label:first-of-type { flex: 2 1 212px }
+#ratings .rr-filters { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.15fr; align-items: end; gap: 10px 14px }
+#ratings .rr-filters label { min-width: 0; font-size: .83rem; font-weight: bold }
 #ratings :is(button,input,select) {
   min-height: 42px; padding: 6px 9px; background: #fff; color: var(--hf-ink);
   border: 1px solid var(--hf-ink); border-radius: 0; font: 1rem Arial, sans-serif;
@@ -50,19 +49,21 @@
 #ratings table { table-layout: fixed; border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
 #ratings :is(td,th) { padding: 12px; text-align: left; border-bottom: 1px solid var(--hf-line) }
 #ratings thead { background: var(--hf-ink); color: var(--hf-paper) }
-#ratings tr:nth-child(even) { background: #f7f3e7 }
-#ratings tbody tr:hover { background: var(--hf-ticket) }
+#ratings tbody:nth-of-type(even) { background: #f7f3e7 }
+#ratings tbody:hover { background: var(--hf-ticket) }
 #ratings .rr-rank { width: 8%; text-align: center }
 #ratings tbody .rr-rank { font: bold italic 1.55rem Georgia,serif; color: var(--hf-red) }
 #ratings th[scope=row] { font-size: .9rem; font-weight: normal }
 #ratings th strong { display: block; font: bold 1.18rem/1.25 Georgia,serif }
 #ratings th span { display: block; color: var(--hf-muted); margin: 3px 0 }
-#ratings .rr-record { width: 19%; text-align: center }
+#ratings .rr-record { width: 20%; text-align: center }
 #ratings tbody .rr-record { font-weight: bold }
-#ratings .rr-last { width: 23%; font-size: .9rem }
-#ratings .rr-value { width: 13%; text-align: right }
-#ratings tbody .rr-value { font: bold 1.12rem var(--mono) }
+#ratings .rr-last { width: 18%; text-align: center }
+#ratings tbody :is(.rr-record,.rr-last) span { display: block; margin-top: 6px; font: .82rem Arial,sans-serif }
+#ratings .rr-value { width: 16%; text-align: right }
+#ratings tbody .rr-value { font: bold 1.07rem var(--mono) }
 #ratings .rr-value small { display: block; margin-top: 3px; font-size: .82rem }
+#ratings .rr-trust { display: block; font: .8rem/1.25 Arial,sans-serif; margin-top: 7px; color: var(--hf-muted) }
 #ratings .rr-down { color: var(--hf-red) }
 #ratings .rr-up { color: #166347 }
 #ratings th[scope=row] small {
@@ -71,22 +72,57 @@
 }
 #ratings th[scope=row] .rr-new { background: var(--hf-mustard); color: var(--hf-ink); padding: 0 5px }
 #ratings .rr-small { display: none }
+#ratings .rr-extra td { padding: 0 }
+#ratings summary { cursor: pointer; font-size: .88rem; font-weight: bold; padding: 10px 12px }
+#ratings summary span { margin-left: 8px; font-weight: normal }
+#ratings summary:hover { text-decoration: underline }
+#ratings details[open] summary { background: var(--hf-mustard) }
+#ratings .rr-evidence { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; padding: 18px; background: var(--hf-paper) }
+#ratings .rr-evidence ul, #ratings .rr-groups ul { list-style: none; padding: 0; margin: 8px 0 }
+#ratings .rr-evidence li { display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px dotted var(--hf-line) }
+#ratings .rr-evidence li b { background: var(--hf-muted); color: white; font: bold 1rem/1.6 var(--mono); text-align: center }
+#ratings .rr-evidence li .rr-W { background: #166347 }
+#ratings .rr-evidence li .rr-L { background: var(--hf-red) }
+#ratings .rr-evidence, #ratings .rr-comparison { font-size: .9rem }
+#ratings h3 { margin: 0; font: bold 1.18rem Georgia,serif }
+#ratings .rr-links { font: bold .9rem var(--mono) }
+#ratings .rr-comparison { border: 2px solid var(--hf-ink); margin: 22px 0; box-shadow: 3px 3px var(--hf-ink) }
+#ratings .rr-comparison h2 { padding: 10px 14px; background: var(--hf-ink); color: var(--hf-mustard); font-size: 1.22rem }
+#ratings .rr-comparison details { border-top: 1px solid var(--hf-line) }
+#ratings .rr-comparison details p { margin: 10px 15px }
+#ratings .rr-groups { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(275px,100%),1fr)); gap: 1px; background: var(--hf-line) }
+#ratings .rr-groups section { background: var(--hf-paper); padding: 16px }
+#ratings .rr-groups p, #ratings .rr-groups span { display: block; font-size: .79rem; color: var(--hf-muted); margin: 4px 0 }
+#ratings .rr-groups li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px dotted var(--hf-line) }
+#ratings .rr-groups b { font-family: var(--mono) }
+#ratings .rr-groups a { font-weight: bold }
 #ratings .rr-pager { padding: 15px 0; font-size: .95rem; font-weight: bold }
 #ratings .rr-pager span { margin-inline: auto }
 #ratings .rr-empty { border: 1px dashed; padding: 22px; text-align: center }
 #ratings #method { margin-top: 24px; border-top: 3px solid; padding: 18px 0 0 }
 #ratings h2 { margin: 0; font: italic 900 1.5rem var(--hf-wordmark-font); text-transform: uppercase }
 #ratings #method p { max-width: 760px; margin: 10px 0; font-size: .96rem }
-@media (max-width: 740px) {
+@media (max-width: 820px) {
   #ratings .rr-wide { display: none }
   #ratings .rr-small { display: block; margin-top: 6px; font-size: .85rem }
   #ratings .rr-rank { width: 3rem }
   #ratings .rr-value { width: 5.15rem }
   #ratings :is(th,td) { padding: 10px 4px }
   #ratings tbody :is(td,th) { vertical-align: top }
-  #ratings .rr-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
-  #ratings .rr-filters label:first-of-type, #ratings .rr-date label { grid-column: 1/-1; width: 100% }
+  #ratings .rr-filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+  #ratings .rr-filters.rr-fighters label:first-of-type, #ratings .rr-filters .rr-filter-division, #ratings .rr-date label { grid-column: 1/-1; width: 100% }
+  #ratings .rr-evidence { grid-template-columns: 1fr; gap: 14px; padding: 12px }
+  #ratings .rr-extra td { padding: 0 }
+  #ratings .rr-trust { font-size: .76rem }
+  #ratings .rr-groups section { padding: 12px }
   #ratings .rr-top { font-size: .73rem }
   #ratings .rr-tabs span { font-size: .79rem }
   #ratings .rr-pager { font-size: .85rem }
+}
+@media (max-width: 470px) {
+  #ratings .rr-evidence li { grid-template-columns: 1.6rem 1fr; gap: 2px 9px }
+  #ratings .rr-evidence li b { grid-row: span 2 }
+  #ratings .rr-evidence li > :last-child { font-size: .82rem }
+  #ratings summary span { display: block; margin: 3px 0 0 1rem; font-size: .8rem }
+  #ratings .rr-promoters label:first-of-type, #ratings .rr-promoters button { grid-column: 1 / -1 }
 }

@@ -92,13 +92,26 @@ class EvidenceTests(TestCase):
         issue, archive = week_and_archive(self.store, first)
         self.assertEqual(len(archive), 1)
         self.assertEqual(issue['published_at'], published)
-        self.assertEqual(issue['rows'][0]['code'], 'or')
-        self.assertEqual(archive[0]['rows'][0]['code'], 'or')
+        self.assertEqual(issue['rows'][0]['code'], 'fl')
+        self.assertEqual(archive[0]['rows'][0]['code'], 'fl')
         snapshot, weeks = public_snapshot(self.store)
         self.assertEqual(weeks, [first])
         self.assertEqual((len(snapshot['fighters']), len(snapshot['promoters'])), (402, 21))
-        self.assertEqual(sum(f['prior'] is not None for f in snapshot['fighters']), 252)
-        self.assertTrue(all(f['total'] == 1 and f['provisional'] for f in snapshot['fighters']))
+        self.assertGreaterEqual(sum(f['prior'] is not None for f in snapshot['fighters']), 260)
+        self.assertTrue(all(f['total'] == f['history_count'] + 1 for f in snapshot['fighters']))
+        self.assertEqual(issue['coverage']['ranked'], sum(bool(f['rank']) for f in snapshot['fighters']))
+        self.assertEqual(issue['coverage'], dict(fighters=402, ranked=219, earlier=1649, profiles=302))
+        self.assertEqual(sum(f['prior'] == 0 and not f['history_count'] for f in snapshot['fighters']), 96)
+        self.assertEqual({f['name'] for f in snapshot['fighters'] if f['prior'] is None and not f['history_count']},
+                         {'Aiden McDaniel', 'Alex Mundell', 'Harvey Mardis', 'Cade Herod'})
+        for fighter in snapshot['fighters']:
+            self.assertEqual(len(fighter['history']), fighter['total'])
+            self.assertEqual(fighter['wins'] + fighter['losses'] + fighter['draws'], fighter['total'])
+            for bout in fighter['history'][:-1]:
+                self.assertLess(bout['date'], fighter['first_seen'])
+                self.assertTrue(bout['url'].startswith('https://'))
+        with self.store.transaction() as db:
+            self.assertGreater(db('SELECT COUNT(*) FROM nationwide_rating_profiles').fetchone()[0], 400)
 
     def test_small_show_counts_and_withdrawal_removes_only_current_data(self):
         self.assertTrue(publish_week(self.store, MONDAY - timedelta(days=1)))
@@ -114,3 +127,78 @@ class EvidenceTests(TestCase):
         snapshot, weeks = public_snapshot(self.store)
         self.assertEqual(len(snapshot['fighters']), 402)
         self.assertEqual(weeks, [FIRST_WEEK.isoformat()])
+
+    def test_one_download_supplies_individual_results_and_the_record(self):
+        card = linked_card()
+        card['level'] = 'pro'
+        bout = card['bouts'][0]
+        past = dict(date='2026-12-05', result='W', opponent_id='registry:abc', opponent='New Opponent',
+                    sport='mma', level='pro', url='https://example.org/show')
+        def lookup(*, get, **kwargs):
+            get('https://combatreg.com' + bout['winner_path'])
+            return '1-0-0'
+
+        def dated(*, get, **kwargs):
+            get('https://combatreg.com' + bout['winner_path'])
+            return [past]
+
+        with patch('rating_research._fetch', return_value=b'snapshot') as fetch, \
+                patch('rating_research.lookup_record', side_effect=lookup), \
+                patch('rating_research.lookup_history', side_effect=dated):
+            self.assertTrue(research_one(self.store, [card], self.stamp))
+            fetch.assert_called_once()
+        row = self.apply(card)
+        self.assertEqual(row['winner_record'], '1-0-0')
+        self.assertEqual(row['winner_evidence']['bouts'], [past])
+
+    def test_secondary_opponents_do_not_get_public_rows_or_create_further_jobs(self):
+        from competition import rate_week
+        from rating_research import enroll_profiles, refresh_one, profile_updates
+        card = linked_card()
+        card['level'] = 'pro'
+        card['bouts'] = card['bouts'][:1]
+        bout = card['bouts'][0]
+        prior = dict(date='2026-10-05', result='W', opponent_id='registry:1111111111111111',
+                     opponent='Another Fighter', opponent_path='/fighters/Another-Fighter:1111111111111111',
+                     sport='mma', level='pro', url='https://example.org/early')
+        bout['winner_evidence'] = dict(url='https://example.org/tx', bouts=[prior])
+        bout['loser_record'] = '0-0-0'
+        _, first = rate_week([card])
+        with self.store.transaction(write=True) as db:
+            enroll_profiles(db, first['fighters'], self.stamp)
+            self.assertEqual(db('SELECT count(*) FROM nationwide_rating_profiles').fetchone()[0], 3)
+        later = dict(prior, date='2026-12-22', opponent='Next Opponent', opponent_id='registry:2222222222222222',
+                     opponent_path='/fighters/Next-Opponent:2222222222222222')
+        now = self.stamp + 3600
+        with patch('rating_research.lookup_history', return_value=[later]) as parser:
+            self.assertTrue(refresh_one(self.store, now, '2026-12-28'))
+            self.assertFalse(refresh_one(self.store, now + 30, '2026-12-28'))
+            parser.assert_called_once()
+        with self.store.transaction() as db:
+            self.assertEqual(profile_updates(db, '2026-12-20'), {})
+            updates = profile_updates(db, '2026-12-27')
+        _, changed = rate_week([sheet('ca', date='2026-12-24')], first, updates)
+        ident = 'mma/pro/' + bout['winner_id']
+        self.assertGreater(changed['fighters'][ident]['rating'], first['fighters'][ident]['rating'])
+        self.assertNotIn('mma/pro/' + prior['opponent_id'], changed['fighters'])
+        with self.store.transaction(write=True) as db:
+            enroll_profiles(db, changed['fighters'], now+60)
+            self.assertEqual(db('SELECT count(*) FROM nationwide_rating_profiles').fetchone()[0], 3)
+
+    def test_monthly_tapology_refresh_is_idempotent_and_excludes_known_fights(self):
+        from rating_research import enroll_profiles, refresh_one, profile_updates, MONTH
+        item = dict(name='New Opponent', profile='tapology:123', sport='boxing', level='pro',
+                    tap_url='https://www.tapology.com/fightcenter/fighters/123-new-opponent',
+                    history=[dict(date='2026-12-15')], history_count=0, prior=0)
+        with self.store.transaction(write=True) as db:
+            enroll_profiles(db, {'boxing/pro/tapology:123': item}, self.stamp)
+        now = self.stamp + MONTH
+        with patch('finish_tapology.lookup_tapology', return_value=[dict(date='2026-12-15'),
+                   dict(date='2027-01-02'), dict(date='2027-01-18')]) as reader:
+            self.assertFalse(refresh_one(self.store, now - 1, '2027-01-18'))
+            self.assertTrue(refresh_one(self.store, now, '2027-01-18'))
+            self.assertFalse(refresh_one(self.store, now + 1, '2027-01-18'))
+            reader.assert_called_once()
+        with self.store.transaction() as db:
+            evidence, = profile_updates(db, '2027-01-17').values()
+            self.assertEqual(evidence['bouts'], [dict(date='2027-01-02')])

@@ -130,6 +130,10 @@ class NationwideStore:
             db('''CREATE TABLE IF NOT EXISTS nationwide_rating_weeks (
                 week_end TEXT PRIMARY KEY, checked BIGINT NOT NULL,
                 digest TEXT NOT NULL, changes TEXT NOT NULL)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_rating_profiles (
+                ident TEXT PRIMARY KEY, next_check BIGINT NOT NULL, request TEXT NOT NULL,
+                additions TEXT NOT NULL DEFAULT '')''')
+            db('''CREATE INDEX IF NOT EXISTS rating_profile_due ON nationwide_rating_profiles(next_check)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_research (
                 job TEXT PRIMARY KEY, checked BIGINT NOT NULL, payload TEXT NOT NULL)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_discovery_queue (

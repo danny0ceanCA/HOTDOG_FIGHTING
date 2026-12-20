@@ -7,13 +7,17 @@ from flask import abort, redirect, render_template, request, url_for
 from psycopg import Error as PostgresError
 
 from mma_discovery import candidate_url
+from nationwide_store import STATES
+from opposition import qualified
 from rating_store import public_snapshot
+from regional_comparison import comparisons
 
 
 PAGE_SIZE = 25
 SPORTS = {'mma': 'MMA', 'boxing': 'Boxing'}
 LEVELS = {'pro': 'Pro', 'amateur': 'Amateur', 'unknown': 'Level unknown'}
 STATUSES = {'ranked': 'Ranked', 'provisional': 'Provisional', 'new': 'New this week'}
+CONFIDENCE = {name.lower(): name for name in ('High', 'Medium', 'Low')}
 
 
 def _key(text):
@@ -25,12 +29,14 @@ def _filters(fighters):
     opts = {'q': args.get('q', '').strip()[:100]}
     if not fighters:
         opts['view'] = 'promoters'
-    choices = {'status': STATUSES}
+    choices = {'status': STATUSES, 'confidence': CONFIDENCE}
     if fighters:
-        choices.update(sport=SPORTS, level=LEVELS)
+        opts['division'] = args.get('division', '').strip()[:80]
+        choices.update(sport=SPORTS, level=LEVELS, state=STATES)
     for key, values in choices.items():
-        if args.get(key) in values:
-            opts[key] = args[key]
+        value = args.get(key, '').lower()
+        if value in values:
+            opts[key] = value
     return {k: v for k, v in opts.items() if v}
 
 
@@ -43,13 +49,32 @@ def _matches(rows, fighters, end, filters):
             continue
         if query and query not in _key(row['name']):
             continue
+        confidence = (row.get('confidence') or '').lower()
+        if 'confidence' in filters and confidence != filters['confidence']:
+            continue
+        division = (row.get('division') or '').strip()
+        if 'division' in filters and (division or 'unknown').casefold() != filters['division'].casefold():
+            continue
+        if 'state' in filters and filters['state'] != row.get('last_state'):
+            continue
         new = start <= row['first_seen'] <= end
-        qualified = (row['total'] >= 3 and row['level'] in ('pro', 'amateur')) if fighters else row['cards'] >= 3
-        rank = row['rank'] if qualified and not row['provisional'] else None
+        can_rank = qualified(row) if fighters else row['cards'] >= 3
+        rank = row['rank'] if can_rank and not row['provisional'] else None
         if ((status == 'new' and not new) or (status == 'ranked' and not rank)
                 or (status == 'provisional' and rank)):
             continue
-        yield dict(row, rank=rank, new=new, value=row['rating' if fighters else 'score'])
+        yield dict(row, rank=rank, new=new, division=division, confidence=CONFIDENCE.get(confidence),
+                   value=row['rating' if fighters else 'score'])
+
+
+def _fight_details(row, end):
+    # An opponent's network can span states where this fighter has never competed.
+    row['linked_states'] = sorted(set(row.get('linked_states') or ()).intersection(STATES))
+    row['history_url'] = candidate_url(row.get('history_url') or '')[0]
+    row['history'] = sorted(
+        (dict(b, url=candidate_url(b.get('url') or '')[0]) for b in row.get('history', ())
+         if b['date'] <= end and b['result'] in ('W', 'L', 'D')),
+        key=lambda b: b['date'], reverse=True)
 
 
 def register_rating_pages(app):
@@ -80,7 +105,26 @@ def register_rating_pages(app):
             abort(404)
         end = snapshot['end']
         group = 'fighters' if fighters else 'promoters'
-        rows = sorted(_matches(snapshot[group], fighters, end, filters),
+        divisions = {}
+        pool = snapshot[group]
+        compare = None
+        if fighters:
+            available = sorted({r['division'] for r in pool if r.get('division')})
+            divisions = {label: label for label in available}
+            divisions['unknown'] = 'Class unknown'
+            # Keep a selected class visible when going back to an earlier week.
+            if 'division' in filters:
+                label = filters['division']
+                filters['division'] = next((d for d in divisions if d.casefold() == label.casefold()), label)
+                divisions.setdefault(filters['division'], label)
+            if (filters.get('sport') and filters.get('level') in ('pro', 'amateur')
+                    and filters.get('division') in available):
+                # A search or page change must not alter the comparison group.
+                pool = [row for row in pool if all(row.get(k) == filters[k]
+                        for k in ('sport', 'level', 'division'))]
+                if pool:
+                    compare = comparisons(pool)
+        rows = sorted(_matches(pool, fighters, end, filters),
                       key=lambda r: (not r['rank'], r['rank'] or 0, -r['value'], r['name'].casefold()))
         count = len(rows)
         pages = max(1, (count + PAGE_SIZE - 1) // PAGE_SIZE)
@@ -89,9 +133,12 @@ def register_rating_pages(app):
         visible = rows[offset:offset + PAGE_SIZE]
         for row in visible:
             row['source_url'] = candidate_url(row.get('source_url') or '')[0]
+            if fighters:
+                _fight_details(row, end)
         return render_template(
             'regional_rankings.html', end=end, weeks=weeks, fighters=fighters, group=group,
             has_issue=snapshot.get('has_issue', True), rows=visible, page=page, pages=pages,
             count=count, offset=offset, filters=filters, sports=SPORTS, levels=LEVELS, statuses=STATUSES,
+            divisions=divisions, confidence=CONFIDENCE, states=STATES, compare=compare,
             counts={key: len(snapshot[key]) for key in ('fighters', 'promoters')},
             clear_url=url_for('regional_rankings', week=end, view=None if fighters else 'promoters'))

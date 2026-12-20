@@ -195,7 +195,8 @@ class RatingStoreTests(TestCase):
         pools = [('mma', 'pro'), ('mma', 'amateur'), ('boxing', 'pro'), ('mma', 'unknown')]
         cards = []
         for day in ('2026-12-17', '2026-12-18', '2026-12-19'):
-            bouts = [fight(sport=sport, level=level, winner_id='reg:1') for sport, level in pools]
+            bouts = [fight(sport=sport, level=level, winner_id='reg:1', weight_class='Lightweight')
+                     for sport, level in pools]
             cards.append(card(*bouts, day=day, promoter='TBD'))
         self.save('2026-12-20', *cards)
         snapshot, _ = public_snapshot(self.store)
@@ -208,9 +209,10 @@ class RatingStoreTests(TestCase):
             self.assertEqual(person['provisional'], level == 'unknown')
 
     def test_official_ties_share_rank_and_provisional_leaders_cannot_displace_them(self):
-        cards = [card(fight(), fight('Cy Bell', 'Di Jay'), day=day)
+        cards = [card(fight(weight_class='Lightweight'), fight('Cy Bell', 'Di Jay', weight_class='Lightweight'), day=day)
                  for day in ('2026-12-17', '2026-12-18', '2026-12-19')]
-        cards.append(card(fight('Eve Kay', 'Fran Ray', winner_record='40-0-0'), day='2026-12-20'))
+        cards.append(card(fight('Eve Kay', 'Fran Ray', winner_record='40-0-0', weight_class='Lightweight'),
+                          day='2026-12-20'))
         self.save('2026-12-20', *cards)
         snapshot, _ = public_snapshot(self.store)
         rows = snapshot['fighters']

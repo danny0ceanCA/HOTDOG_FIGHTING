@@ -21,10 +21,13 @@
   {% endfor %}
 {% endmacro %}
 
-{% macro prior_record(bout, side) -%}
+{% macro prior_record(bout, side, week) -%}
   {% set record = bout.get(side + '_record') %}
   {% set link = bout.get(side + '_record_url') %}
-  {% if record and link %}<a href="{{ link }}" rel="noopener">{{ bout[side] }} ({{ record|replace('-', '–') }})</a>{% else %}{{ bout[side] }}{% endif %}
+  {% set observed = bout.get(side + '_tracked') %}
+  {% if record and link %}<a href="{{ link }}" rel="noopener">{{ bout[side] }} ({{ record|replace('-', '–') }})</a>
+  {% elif observed %}<a href="{{ url_for('regional_rankings', week=week, q=bout[side]) }}">{{ bout[side] }} ({{ observed }} earlier {{ 'fight' if observed == 1 else 'fights' }})</a>
+  {% else %}{{ bout[side] }}{% endif %}
 {%- endmacro %}
 
 {% block content %}
@@ -52,6 +55,15 @@
       <a href="{{ url_for('regional_rankings', week=issue.end, view='promoters') }}">Promoters →</a>
       <a href="{{ url_for('regional_rankings', week=issue.end, status='new') }}">New this week →</a>
     </nav>
+    {% if issue.coverage %}
+    <div class="mf-context">
+      <p>We’ve tracked {{ '{:,}'.format(issue.coverage.fighters) }} fighters. {{ '{:,}'.format(issue.coverage.ranked) }} qualify for a weight-class ranking.
+        {% if issue.coverage.earlier %}We found {{ '{:,}'.format(issue.coverage.earlier) }} earlier results across {{ '{:,}'.format(issue.coverage.profiles) }} fighters’ records. A bout can appear on both opponents’ records.{% endif %}</p>
+      {% if issue.end == '2026-12-13' %}
+      <a href="{{ url_for('regional_rankings', week=issue.end, sport='mma', level='amateur', division='Welterweight') }}">Compare the amateur welterweights →</a>
+      {% endif %}
+    </div>
+    {% endif %}
     {% endif %}
     <section id="rankings" aria-labelledby="rank-title">
       <div class="mf-title"><h2 id="rank-title">This week’s {% if issue.rows|length == 10 %}top ten{% else %}rankings{% endif %}</h2>
@@ -109,9 +121,9 @@
             </table>
             <p>Both fighters had at least one known prior fight in {{ row.compared }} of {{ row.total }} bouts. We had judging margins, a split or majority decision, or a draw in {{ row.judged }}.</p>
             {% for card in row.cards %}
-              {% for bout in card.bouts if bout.winner_record_url or bout.loser_record_url %}
+              {% for bout in card.bouts if bout.winner_record_url or bout.loser_record_url or bout.winner_tracked or bout.loser_tracked %}
                 {% if loop.first %}<h4>Records going into {{ card.event }}</h4><ul>{% endif %}
-                <li>{{ prior_record(bout, 'winner') }} vs. {{ prior_record(bout, 'loser') }}</li>
+                <li>{{ prior_record(bout, 'winner', issue.end) }} vs. {{ prior_record(bout, 'loser', issue.end) }}</li>
                 {% if loop.last %}</ul>{% endif %}
               {% endfor %}
             {% endfor %}
@@ -142,7 +154,7 @@
       {% if issue.formula == 'competition' %}
       <p>We rank the states that hosted at least three regional MMA or boxing bouts on complete results sheets. A card can go the distance in every fight and still take first. Draws count. No contests, bare-knuckle fights, kickboxing and Muay Thai sit out.</p>
       {% if issue.end == '2026-12-13' %}
-      <p><b>Update to the first edition.</b> We rescored this week for quality of competition. We found pre-fight records for 252 fighters, including both sides of 115 matchups. We also removed the bare-knuckle bout between Noah Cutter and Ratavious Thrasher in Baton Rouge. That brings the count to 201 fights.</p>
+      <p><b>Update to the first edition.</b> We added dated results from Combat Registry, CAMO and Tapology and rescored each matchup using only information from before fight day. The new results moved Florida ahead of Oregon. We also removed the bare-knuckle bout between Noah Cutter and Ratavious Thrasher in Baton Rouge. That brings the count to 201 fights.</p>
       {% endif %}
       {% else %}
       <p>This edition used the original finish-based formula. The separate fighter and promoter rankings track competition from the opening week.</p>

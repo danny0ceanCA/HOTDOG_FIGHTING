@@ -90,6 +90,8 @@
 #finish .mf-ratings {display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin-block:18px;padding:12px 0;border-block:1px solid var(--ink);font-size:.93rem}
 #finish .mf-ratings strong {margin-right:auto}
 #finish .mf-ratings a {font-weight:bold}
+#finish .mf-context {margin:0 0 24px;max-width:760px;font-size:.96rem}
+#finish .mf-context a {display:inline-block;margin-top:8px;font-weight:700;color:var(--hot)}
 #finish .mf-points {margin-block:1em;font-size:.93rem}
 #finish .mf-points p {font:inherit}
 #finish .mf-points ul {padding-inline-start:1.1em}
