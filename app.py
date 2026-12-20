@@ -21,6 +21,7 @@ from amateur_events import (
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from regional_map import STATE_SHAPES, state_edition, state_highlights
 from regional_spotlight import Spotlight
+from weekly_pages import register_weekly_pages, weekly_spotlight
 from regional_editorial import public_articles, publication_time, published_catalog
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from nationwide_store import NationwideStore, STATES
@@ -111,6 +112,7 @@ def create_app(db_file=None, discussion_database_url=None):
         app.jinja_env.globals['regional_state_names'] = state_names
     spotlight = Spotlight(app, regional_database)
     app.extensions['regional_spotlight'] = spotlight
+    register_weekly_pages(app)
     register_event_discussions(app, regional_database)
     register_regional_polls(app, regional_database)
     register_fight_sheet(app, regional_database)
@@ -191,7 +193,8 @@ def create_app(db_file=None, discussion_database_url=None):
                 cards = regional_calendar_cards(db_file, imported, code)
                 highlights[code] = state_highlights(db_file, cards, today, horizon)
             return render_template('regional_map.html', highlights=highlights, shapes=STATE_SHAPES,
-                                   today=today, through=horizon, featured_stories=spotlight.featured())
+                                   today=today, through=horizon, featured_stories=spotlight.featured(),
+                                   weekly=weekly_spotlight(app))
         calendars = {}
         events = {}
         for name, cards in regional_calendar_cards(db_file, imported, state).items():

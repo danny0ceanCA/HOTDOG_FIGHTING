@@ -36,6 +36,8 @@ from nationwide_store import (DISCOVERY_DAYS, EDITORIAL_DAYS, MMA_LINEUP_EVIDENC
 from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from regional_sources import REGIONAL_SOURCES
+from finish_results import read_results
+from weekly_publication import publish_week, save_result_sheet
 from regional_calendar_readers import (DYNASTY_SCHEDULE, FURY_SCHEDULE, NE_SCHEDULE, NJ_SCHEDULE,
                                        REFERENCE_PAGES, already_listed, asap_cards, dynasty_lineup,
                                        fury_cards, nebraska_cards, new_jersey_cards, soca_cards)
@@ -1107,11 +1109,17 @@ def sourced_article(title, kind, paragraphs, published_at, sources):
                 published_on=datetime.fromisoformat(published_at).astimezone(PACIFIC).date().isoformat())
 
 
-def recap_for(card, published_at):
+def recap_for(card, published_at, *, documents=None):
     for url in card_urls(card):
         if urlsplit(url).hostname not in REGISTRY_HOSTS:
             continue
-        soup = BeautifulSoup(fetch_html(url), 'html.parser')
+        if documents is not None:
+            # Mark attempted URLs even on failure so alternate sources can still be used.
+            documents[url] = ''
+        html = fetch_html(url)
+        if documents is not None:
+            documents[url] = html
+        soup = BeautifulSoup(html, 'html.parser')
         outcomes = list(dict.fromkeys(outcome for _, _, _, outcome in registry_bouts(soup) if outcome))
         if outcomes:
             return sourced_article(f"{card['name']} results", 'Recap',
@@ -1411,6 +1419,7 @@ def process_one(store, *, now=None, briefs=None):
     first_seen = now
     publishing = os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1'
     consider_guide = False
+    sheet = None
     documents = {}
     try:
         past = date.fromisoformat(card.get('end_date') or card['date']) < today
@@ -1477,7 +1486,16 @@ def process_one(store, *, now=None, briefs=None):
             status = 'waiting-results'
             if publishing:
                 current = store.articles(slug).get(slug, {}).get('fight-results', {})
-                recap = recap_for(card, current.get('published_at', instant.isoformat()))
+                try:
+                    recap = recap_for(card, current.get('published_at', instant.isoformat()), documents=documents)
+                except (OSError, HTTPException, ValueError) as exc:
+                    log.warning('Recap unavailable for %s (%s)', slug, type(exc).__name__)
+                    recap = None
+                    status, next_check = 'retry', now + HOUR
+                try:
+                    sheet = read_results(slug, dict(card, results_html=documents, recap=recap or current))
+                except (OSError, HTTPException, ValueError, KeyError, TypeError) as exc:
+                    log.warning('Weekly results unavailable for %s (%s)', slug, type(exc).__name__)
                 if recap:
                     feature = ('fight-results', '', recap)
                     status = 'results-published'
@@ -1556,6 +1574,8 @@ def process_one(store, *, now=None, briefs=None):
             story=COALESCE(?,story), published_at=COALESCE(published_at,?)
             WHERE slug=? AND lease=? AND fingerprint=?''',
             (next_check, status, result, instant.isoformat() if result else None, slug, token, fingerprint))
+        if written.rowcount and sheet and sheet.get('complete'):
+            save_result_sheet(db, slug, fingerprint, now, sheet)
         # A lineup or story may have arrived while the card was being researched.
         if written.rowcount and feature and feature[0] == GUIDE_KEY and has_coverage(db, slug, card['date']):
             feature = None
@@ -1606,8 +1626,15 @@ def run_worker(store, briefs, stop):
     # During rolling deploys the outgoing worker can still hold a card lease.
     pending = None if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1' else set()
     retry_guides_at = 0
+    check_week_at = 0
     while not stop.is_set():
         try:
+            if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1' and time() >= check_week_at:
+                check_week_at = time() + 60
+                try:
+                    publish_week(store, datetime.now(timezone.utc))
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    log.warning('Weekly publication deferred (%s)', type(exc).__name__)
             if pending is None:
                 pending = prepare_guide_backfill(store, datetime.now(timezone.utc))
             if pending and time() >= retry_guides_at:

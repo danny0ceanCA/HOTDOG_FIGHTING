@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% block title %}{{ issue.headline }} | The Monday Finish · Hotdog Fighting{% endblock %}
+{% block head %}
+<script defer src="{{ url_for('static', filename='share_link.js') }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='monday-finish.css') }}">
+{% set canonical = public_share_url(share_path) %}
+{% if canonical %}<link rel="canonical" href="{{ canonical }}"><meta property="og:url" content="{{ canonical }}">{% endif %}
+<meta property="og:type" content="article">
+<meta property="og:title" content="The Monday Finish | {{ issue.headline }}">
+<meta property="og:description" content="{{ issue.intro[0] }}">
+<meta property="article:published_time" content="{{ issue.published_at }}">
+{% endblock %}
+
+{% macro sources(row) %}
+  {% for card in row.cards %}
+  <li>
+    {% if card.slug %}<a href="{{ url_for('amateur_event_page', slug=card.slug) }}">{{ card.event }}</a>{% else %}{{ card.event }}{% endif %}
+    · <a href="{{ card.url }}" rel="noopener">{{ card.source }}</a>
+    {% for url in card.extra %} · <a href="{{ url }}" rel="noopener">{{ url.split('/')[2].removeprefix('www.') }}</a>{% endfor %}
+  </li>
+  {% endfor %}
+{% endmacro %}
+
+{% block content %}
+<main id="finish" data-regional-page="article" data-sport="regional">
+  <article>
+    <div class="mf-line">
+      <a href="{{ url_for('amateur', _anchor='national-spotlight') }}">← National Spotlight</a>
+      <time datetime="{{ issue.end }}">{{ date_range(issue.end) }}</time>
+    </div>
+    <header>
+      <div class="mf-flag">The Monday <em>Finish</em></div>
+      <div class="mf-issue">Regional MMA &amp; boxing &ensp;/&ensp; Weekly state rankings</div>
+      <h1>{{ issue.headline }}</h1>
+      <div class="mf-credit">
+        <span>Hotdog Fighting · <time datetime="{{ issue.published_at }}">{{ published.strftime('%b %-d, %Y') }}</time>
+          {% if issue.updated_at != issue.published_at %} · Updated {{ updated.strftime('%b %-d, %-I:%M %p PT') }}{% endif %}</span>
+        {% with share_label='Copy article link' %}{% include 'share_link.html' %}{% endwith %}
+      </div>
+    </header>
+    <div class="mf-lead">{% for paragraph in issue.intro %}<p>{{ paragraph }}</p>{% endfor %}</div>
+    <section id="rankings" aria-labelledby="rank-title">
+      <div class="mf-title"><h2 id="rank-title">This week’s {% if issue.rows|length == 10 %}top ten{% else %}rankings{% endif %}</h2>
+        <a href="#scoring">How we score ↓</a></div>
+      <div class="mf-spread">
+        <div class="mf-board">
+          <div class="mf-numbers">
+            <span><b>{{ issue.total }}</b> fights</span><span><b>{{ issue.cards }}</b> card{{ 's' if issue.cards != 1 }}</span>
+            <span><b>{{ issue.states }}</b> state{{ 's' if issue.states != 1 }}</span><span><b>{{ issue.finishes }}</b> finish{{ 'es' if issue.finishes != 1 }}</span>
+          </div>
+          <svg viewBox="0 0 975 610" aria-label="Ranked states. Select a highlighted state to read its story." role="group">
+            {% for s in shapes %}
+            {% if s.code in ranked %}
+            {% set r = ranked[s.code] %}
+            <a href="#{{ s.code }}" aria-label="{{ r.rank }}. {{ r.name }}"><title>{{ r.name }} · No. {{ r.rank }}</title>
+              <path d="{{ s.d }}" class="{{ 'mf-first' if r.rank == 1 else 'mf-placed' }}"/></a>
+            {% else %}<path d="{{ s.d }}" aria-hidden="true"/>{% endif %}
+            {% endfor %}
+            {% for s in shapes if s.code in ranked %}
+            <text x="{{ s.x }}" y="{{ s.y }}" aria-hidden="true">{{ ranked[s.code].rank }}</text>
+            {% endfor %}
+          </svg>
+          <div class="mf-key"><span>No. 1</span><span>Ranked</span><span>Unranked or no results</span></div>
+        </div>
+        <nav aria-label="Read a state’s weekly report" class="mf-nav">
+          <div class="mf-index"><span>Rank</span><span>State</span><span>Points</span></div>
+          {% for row in issue.rows %}
+          <a href="#{{ row.code }}"><b>{{ row.rank }}</b><strong>{{ row.name }}
+            {% if prior %}{% set change = prior.get(row.code, 0) - row.rank %}
+            <small>{% if row.code not in prior %}New{% elif change > 0 %}↑{{ change }}{% elif change < 0 %}↓{{ -change }}{% else %}—{% endif %}</small>{% endif %}</strong>
+            <span>{{ '%.2f'|format(row.score) }}</span></a>
+          {% endfor %}
+        </nav>
+      </div>
+    </section>
+    <div class="mf-stories">
+      <div>
+        {% for row in issue.rows %}
+        <section class="mf-report" id="{{ row.code }}" aria-labelledby="title-{{ row.code }}">
+          <h2 id="title-{{ row.code }}"><span>{{ '%02d'|format(row.rank) }}</span> {{ row.name }}</h2>
+          <div class="mf-stat">{{ row.finishes }} finish{{ 'es' if row.finishes != 1 }} in {{ row.total }} fights &nbsp;·&nbsp; {{ row.rate }}%</div>
+          <h3>{{ row.heading }}</h3>
+          {% for paragraph in row.body.split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}
+          <ul class="mf-sources" aria-label="{{ row.name }} events and result sheets">{{ sources(row) }}</ul>
+          <a class="mf-return" href="#rankings">Back to rankings ↑</a>
+        </section>
+        {% endfor %}
+      </div>
+      <aside>
+        {% for label, title, copy in issue.awards %}
+        <section class="mf-award">
+          <h2>{{ label }}</h2><h3>{{ title }}</h3><p>{{ copy }}</p>
+        </section>
+        {% endfor %}
+        <section class="mf-season">
+          <h2>{{ issue.end[:4] }} standings</h2>
+          <p>Through {{ date_range(issue.end) }}. First gets 10 points, second gets 9, down to 1 for tenth.</p>
+          <table><thead><tr><th scope="col">State</th><th scope="col">Pts</th></tr></thead>
+            <tbody>{% for name, points in standings %}<tr><th scope="row">{{ name }}</th><td>{{ points }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </section>
+      </aside>
+    </div>
+    <section class="mf-how" id="scoring">
+      <h2>How we score it</h2>
+      <p>We count regional MMA and boxing by the state where the fight took place. We need a full results sheet for the sport, at least three fights in the state and at least one finish. A finish is a knockout, a technical knockout, a referee stoppage, a retirement or a submission. Draws count as fights. No contests, bare-knuckle bouts, kickboxing and Muay Thai sit out.</p>
+      <p>These rankings cover the results we could verify. An unlisted state may have hosted a show whose results haven’t come in.</p>
+      <ul>
+        <li><b>Finishes · 35</b> &nbsp;Seven points for each of the first three finishes, seven for a finish in the opening minute and seven for a finish after round one.</li>
+        <li><b>Finish rate · 25</b> &nbsp;The share of fights that ended early, multiplied by 25.</li>
+        <li><b>Individual performance · 20</b> &nbsp;The quickest timed first-round finish earns 20 points less one point per nine seconds elapsed, down to zero at three minutes. Missing times earn no speed points.</li>
+        <li><b>Competitive depth · 15</b> &nbsp;Five points each for split or majority decisions and finishes in round three or later, up to 15.</li>
+        <li><b>Activity · 5</b> &nbsp;A quarter point per fight, up to 20 fights.</li>
+      </ul>
+      <p>We break ties by finish rate, then total finishes, then alphabetical order. Arrows show movement since the previous week.</p>
+      {% if issue.others %}
+      <details><summary>More states in this week’s count</summary>
+        {% for row in issue.others %}
+        <h3>{{ row.name }} · {{ '%.2f'|format(row.score) }} points</h3>
+        <ul class="mf-sources">{{ sources(row) }}</ul>
+        {% endfor %}
+      </details>
+      {% endif %}
+      {% if archive|length > 1 %}
+      <nav aria-label="Other editions"><h3>More from The Monday Finish</h3>
+        {% for item in archive if item.end != issue.end %}
+        <p><a href="{{ url_for('monday_finish', week=item.end) }}">{{ date_range(item.end) }} · {{ item.headline }}</a></p>
+        {% endfor %}
+      </nav>
+      {% endif %}
+      <a class="mf-return" href="#finish">Back to the top ↑</a>
+    </section>
+  </article>
+</main>
+{% endblock %}

@@ -49,6 +49,9 @@
             <span class="atlas-banner-title">{{ regional_state_names[code] }}</span>
             {% else %}{{ regional_state_names[code] }}{% endif %}
           </h2>
+          {% if weekly and code in weekly.ranks %}
+          <a class="atlas-state-rank" href="{{ url_for('monday_finish', week=weekly.end, _anchor=code) }}">No. {{ weekly.ranks[code] }} in The Monday Finish →</a>
+          {% endif %}
           <div class="atlas-calendar-stats">
             <dl>{% for key, label in [('mma','MMA'),('boxing','Boxing')] %}<div><dt>{{ label }} event{{ '' if info.counts[key] == 1 else 's' }}</dt><dd>{{ info.counts[key] }}</dd></div>{% endfor %}</dl>
             <p>On our calendar · {{ today.strftime('%b') }} {{ today.day }} – {{ through.strftime('%b') }} {{ through.day }}, {{ through.year }}</p>
@@ -75,9 +78,23 @@
         {% endfor %}
       </div>
     </div>
-    {% if featured_stories %}
+    {% if featured_stories or weekly %}
     <section id="national-spotlight" class="atlas-spotlight" aria-labelledby="national-spotlight-title" data-regional-section="coverage">
       <h2 id="national-spotlight-title">The National Spotlight</h2>
+      {% if weekly %}
+      <article class="atlas-weekly">
+        <div>
+          <strong>The Monday Finish</strong>
+          <time datetime="{{ weekly.end }}">{{ weekly.dates }}</time>
+        </div>
+        <div>
+          <h3><a href="{{ url_for('monday_finish', week=weekly.end) }}" data-regional-action="open_article">{{ weekly.headline }}</a></h3>
+          <p>{{ weekly.total }} fights · {{ weekly.finishes }} finish{{ 'es' if weekly.finishes != 1 }} · {{ weekly.states }} state{{ 's' if weekly.states != 1 }}</p>
+        </div>
+        <a class="atlas-week-link" href="{{ url_for('monday_finish', week=weekly.end, _anchor='rankings') }}">See the rankings →</a>
+      </article>
+      {% endif %}
+      {% if featured_stories %}
       <div class="atlas-spotlight-grid" data-count="{{ featured_stories|length }}">
         {% for story in featured_stories %}
         <article class="atlas-spotlight-story" data-event-slug="{{ story.event_slug }}" data-story-slug="{{ story.story_slug }}">
@@ -89,6 +106,7 @@
         </article>
         {% endfor %}
       </div>
+      {% endif %}
     </section>
     {% endif %}
   </main>

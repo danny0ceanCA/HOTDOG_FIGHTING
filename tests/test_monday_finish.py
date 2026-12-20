@@ -1,0 +1,144 @@
+from datetime import date, datetime, timedelta
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from bs4 import BeautifulSoup
+
+from amateur_events import PACIFIC
+from app import create_app
+from monday_finish import edition, ranking, standings
+from nationwide import NationwideStore, process_one, save_scan
+from weekly_publication import completed_week, latest_week, load_sheets, publish_week, week_and_archive
+
+
+MONDAY = datetime(2026, 12, 21, 9, tzinfo=PACIFIC)
+END = date(2026, 12, 20)
+
+
+def sheet(code='tx', **changes):
+    bouts = [dict(winner=code+' Lee', loser=code+' Price', method='Submission (armbar)', round=1, time='0:18'),
+             dict(winner=code+' Smith', loser=code+' De Long', method='TKO', round=3, time='1:19'),
+             dict(winner=code+' Pope', loser=code+' Dia', method='Split decision', round=3, time='3:00')]
+    result = dict(slug=code, state=code, date='2026-12-19', event=code+' FC 12', complete=True,
+                  url='https://example.org/'+code, source='Commission', bouts=bouts)
+    return dict(result, **changes)
+
+
+class FinishTests(TestCase):
+    def test_monday_cutover_uses_pacific_in_winter_and_summer(self):
+        for when in (MONDAY, datetime(2027, 7, 5, 9, tzinfo=PACIFIC)):
+            self.assertEqual(completed_week(when.astimezone()), when.date() - timedelta(days=1))
+            self.assertEqual(completed_week(when.astimezone() - timedelta(seconds=1)), when.date() - timedelta(days=8))
+
+    def test_score_mixed_results_no_contests_and_draws(self):
+        card = sheet()
+        row, = ranking([card], END)
+        self.assertEqual(row['marks'], dict(finishes=28, rate=16.67, standout=18, depth=10, volume=.75))
+        self.assertEqual(row['score'], 73.42)
+        for i, method in enumerate(('No contest', 'Draw', 'KO')):
+            card['bouts'].append(dict(winner=f'Side {i}', loser='Other', method=method,
+                                      sport='kickboxing' if i == 2 else 'boxing'))
+        card['bouts'][0]['time'] = '0:00'
+        row, = ranking([card], END)
+        self.assertEqual((row['total'], row['finishes'], row['marks']['standout']), (4, 2, 0))
+
+    def test_rejects_partial_unconfirmed_ineligible_and_wrong_week(self):
+        for change in (dict(complete=False), dict(event='UFC 400'), dict(url=''), dict(date='2026-12-13'),
+                       dict(date='2026-12-21'), dict(state='xx'), dict(bouts=sheet()['bouts'][:2])):
+            self.assertIsNone(edition([sheet(**change)], END))
+        for change in (dict(winner='TBA'), dict(method='KO pending'), dict(time='0:99')):
+            card = sheet()
+            card['bouts'][0].update(change)
+            self.assertIsNone(edition([card], END))
+        self.assertIsNone(edition([sheet(bouts=[dict(b, method='Decision') for b in sheet()['bouts']])], END))
+
+    def test_only_one_copy_per_card_across_sources_aliases_and_names(self):
+        primary = sheet('ut', slug='ut-fierce-fc-55')
+        alias = sheet('ut', slug='ut-event-c5910a', url='https://example.org/duplicate', event='Alternate')
+        related = sheet('ut', slug='ut-event-cfc017029da4a6b675', url='https://example.org/other',
+                        event='Another listing', bouts=sheet('zz')['bouts'])
+        issue = edition([alias, related, primary, primary], END)
+        self.assertEqual((issue['cards'], issue['total']), (1, 3))
+        self.assertIn('with an armbar', issue['rows'][0]['body'])
+
+
+class WeeklyPublicationTests(TestCase):
+    def setUp(self):
+        path = Path(self.enterContext(TemporaryDirectory()))
+        self.store = NationwideStore(path/'regional.db', sqlite=True)
+        self.store.initialize()
+        self.app = create_app(path/'news.db', discussion_database_url='')
+        self.app.extensions['nationwide'] = self.store
+        self.app.testing = True
+        self.client = self.app.test_client()
+        self.enterContext(patch.dict(os.environ, {'NATIONWIDE_AUTO_PUBLISH': '1'}))
+        self.enterContext(patch('nationwide.fetch_html', side_effect=AssertionError('Unexpected fetch')))
+
+    def collect(self, result, now):
+        card = dict(state=result['state'], category='mma', name=result['event'], date=result['date'],
+                    venue='Arena', url=result['url'], source=result['source'])
+        stamp = int(now.timestamp())
+        save_scan(self.store, result['state'], {result['slug']: card}, stamp)
+        with patch('nationwide.read_results', return_value=result) as reader:
+            self.assertTrue(process_one(self.store, now=stamp))
+            reader.assert_called_once()
+
+    def test_inaugural_copy_ranking_and_spotlight(self):
+        path = '/regional/monday-finish'
+        self.assertEqual(self.client.get(path).status_code, 404)
+        pick = '/regional/events/ut-fierce-fc-55/stories/talon-carvalho-three-opponents-fierce-55'
+        self.app.extensions['regional_spotlight'].save([pick], expected=None)
+        self.assertTrue(publish_week(self.store, MONDAY - timedelta(days=2)))
+        self.assertFalse(publish_week(self.store, MONDAY - timedelta(hours=1)))
+        issue, archive = week_and_archive(self.store, '2026-12-13')
+        self.assertEqual(len(archive), 1)
+        self.assertEqual([r['code'] for r in issue['rows']], 'wi ut ca pa mo mt nj tx or oh'.split())
+        self.assertEqual((issue['states'], issue['cards'], issue['total'], issue['finishes']), (14, 21, 202, 121))
+        self.assertEqual(issue['rows'][0]['score'], 90.19)
+        self.assertEqual(issue['awards'][0][1], 'Jordan Jetty')
+        spotlight = BeautifulSoup(self.client.get('/regional').data, 'html.parser').select_one('#national-spotlight')
+        self.assertTrue(spotlight.select_one(f'a[href="{pick}"]'))
+        response = self.client.get(path, follow_redirects=True)
+        self.assertEqual(response.request.path, path + '/2026-12-13')
+        self.assertEqual(spotlight.select_one('.atlas-weekly a')['href'], response.request.path)
+        soup = BeautifulSoup(response.data, 'html.parser')
+        self.assertEqual(len(soup.select('.mf-board svg a')), 10)
+        self.assertEqual(len(soup.select('.mf-nav a')), 10)
+        self.assertEqual(len(soup.select('.mf-sources li')), 21)
+        self.assertIn('Milwaukee', soup.h1.get_text())
+        self.assertEqual(self.client.get(path + '/2026-12-20').status_code, 404)
+
+    def test_worker_and_late_results_revise_one_issue_preserving_publication_time(self):
+        self.assertTrue(publish_week(self.store, MONDAY - timedelta(days=1)))
+        self.assertFalse(publish_week(self.store, MONDAY))
+        self.collect(sheet(), MONDAY)
+        self.assertTrue(publish_week(self.store, MONDAY))
+        self.assertFalse(publish_week(self.store, MONDAY + timedelta(minutes=1)))
+        self.collect(sheet('ca'), MONDAY + timedelta(minutes=2))
+        self.assertTrue(publish_week(self.store, MONDAY + timedelta(minutes=3)))
+        issue, archive = week_and_archive(self.store, END.isoformat())
+        self.assertEqual(len(archive), 2)
+        self.assertEqual(issue['published_at'], MONDAY.isoformat())
+        self.assertEqual(issue['cards'], 2)
+        self.assertEqual(latest_week(self.store)['total'], 6)
+        self.assertEqual(standings(archive)[0], ('California', 18))
+        page = BeautifulSoup(self.client.get('/regional/monday-finish', follow_redirects=True).data, 'html.parser')
+        self.assertEqual(page.select_one('.mf-nav a small').get_text(), '↑2')
+        self.assertIn('Updated', page.get_text())
+        self.assertEqual(len(page.select('.mf-how nav a')), 1)
+        self.assertFalse(publish_week(self.store, MONDAY + timedelta(days=7)))
+
+    def test_incomplete_stale_and_cancelled_cards_never_count(self):
+        self.collect(sheet(complete=False), MONDAY)
+        self.assertFalse(publish_week(self.store, MONDAY))
+        self.collect(sheet('ca'), MONDAY)
+        self.collect(sheet('ut'), MONDAY)
+        with self.store.transaction(write=True) as db:
+            self.assertEqual(len(load_sheets(db, END)), 2)
+            db("UPDATE nationwide_cards SET fingerprint='different' WHERE slug='ca'")
+            db("UPDATE nationwide_cards SET status='cancelled' WHERE slug='ut'")
+        self.assertFalse(publish_week(self.store, MONDAY))
+        self.assertIsNone(latest_week(self.store))

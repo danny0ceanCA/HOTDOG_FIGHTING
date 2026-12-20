@@ -11,7 +11,7 @@
     {% set back = url_for('amateur_event_page', slug=event_slug) %}
 {% elif event_slug and event.category %}
     {% set back = url_for('regional_state', state=nav_state, sport=event.category) if nav_state in regional_state_names else regional %}
-{% elif request.endpoint == 'friday_fight_sheet' %}
+{% elif request.endpoint in ('friday_fight_sheet', 'monday_finish') %}
     {% set back = regional %}
 {% elif request.endpoint == 'amateur' and calendars %}
     {% set back = regional %}

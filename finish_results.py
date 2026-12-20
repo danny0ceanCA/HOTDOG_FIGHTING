@@ -1,0 +1,211 @@
+"""Read explicit bout outcomes from public, event-specific result sheets."""
+from datetime import date
+from http.client import HTTPException
+import re
+from urllib.parse import unquote, urlsplit
+
+from bs4 import BeautifulSoup
+
+from amateur_events import _camo_bouts, _camo_start
+from mma_discovery import comparable, local_day
+from nationwide_store import STATES
+from regional_polls import matchup_for
+from ufc_events import fetch_html
+
+
+REGISTRY_PATH = re.compile(r'/events/[^/?#]+:([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})/?', re.I)
+METHOD = (r'(?:(?:unanimous |split |majority |technical )?decision|KO|TKO(?:/RSC)?|RSC|'
+          r'(?:technical )?(?:knockout|submission)|disqualification|DQ|retirement)'
+          r"(?: \([\w.,/'’ -]{1,85}\))?")
+CLOCK = r'(0?[0-9]:[0-5][0-9]|10:00)'
+ROUND = r'([1-9]|1[0-2])'
+OUTCOME = re.compile(rf'(.+?) defeated (.+?) by ({METHOD}) at {CLOCK} of Round {ROUND}', re.I)
+MAJOR = re.compile(r"\b(?:UFC|PFL|Bellator|ONE (?:Fight Night|Championship|Friday Fights)|"
+                   r"Ultimate Fighting Championship|Professional Fighters League|Dana White's Contender Series)\b", re.I)
+OTHER_SPORT = re.compile(r'\b(?:grappling|hybrid|BJJ|jiu.jitsu|kickboxing|muay thai|bare.knuckle|karate)\b', re.I)
+
+
+def source_identity(url):
+    if not isinstance(url, str) or len(url) > 1024 or any(ord(ch) < 33 for ch in url):
+        return None
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return None
+    if parsed.scheme != 'https' or parsed.query or parsed.fragment:
+        return None
+    if parsed.netloc in ('combatreg.com', 'www.combatreg.com'):
+        matched = REGISTRY_PATH.fullmatch(unquote(parsed.path))
+        if matched:
+            return 'Combat Registry', matched[1].lower()
+    if parsed.netloc in ('camomma.org', 'www.camomma.org') and re.fullmatch(r'/events/[a-z0-9-]+/?', parsed.path):
+        return 'CAMO', parsed.path.rstrip('/')
+
+
+def outcome(text, fighters=None):
+    match = OUTCOME.fullmatch(text)
+    if not match:
+        return None
+    winner, loser, method, clock, number = match.groups()
+    if fighters is not None and (len(fighters) != 2 or set(fighters) != {winner, loser}):
+        return None
+    if not matchup_for(winner, loser) or min(len(name.split()) for name in (winner, loser)) < 2:
+        return None
+    return dict(winner=winner, loser=loser, method=method, round=int(number), time=clock)
+
+
+def registry_results(soup, card):
+    root = soup.select_one('main.event--show') or soup
+    for node in root.select('aside, footer, nav'):
+        node.decompose()
+    fields = {}
+    for heading in root.select('th'):
+        key = heading.get_text(strip=True)
+        if key in ('Name:', 'Date/Time:', 'Location:'):
+            cell = heading.find_next_sibling('td')
+            if cell is None or key in fields:
+                return None
+            fields[key] = cell.get_text(' ', strip=True)
+    # Prefer the longest suffix so West Virginia can't count for Virginia.
+    location = fields.get('Location:', '')
+    state = next((code for code, name in sorted(STATES.items(), key=lambda pair: -len(pair[1]))
+                  if re.search(rf'\b{re.escape(name)}\s*,?\s+United States\b', location, re.I)), None)
+    if local_day(fields.get('Date/Time:', '')) != card['date'] or state != card['state']:
+        return None
+    title = comparable(fields.get('Name:', ''))
+    name = comparable(card['name'])
+    if not title or title != name:
+        return None
+    heading = soup.title.get_text(' ', strip=True) if soup.title else ''
+    sport = card.get('category', 'mma')
+    # Registry calendars file hybrid cards under MMA. Require support from the sheet.
+    label = card.get('sport_label', '')
+    if label == 'MMA & other combat sports':
+        label = ''
+    mixed = bool(OTHER_SPORT.search(heading + ' ' + label) or
+                 re.search(r'\b(?:MMA.*boxing|boxing.*MMA)\b', heading + ' ' + label, re.I))
+    if not comparable(heading).startswith(name + ' ') or not heading.lower().endswith(' event results'):
+        return None
+    if not mixed and comparable(heading) != f'{name} {sport} event results':
+        return None
+    other = 'boxing' if sport == 'mma' else 'mma'
+    results = []
+    for row in root.select('.event--main-fight, .event--basic-fight'):
+        row_text = row.get_text(' ', strip=True)
+        if (OTHER_SPORT.search(row_text) or re.search(rf'\b{other}\b', row_text, re.I)
+                or (mixed and not re.search(rf'\b{sport}\b', row_text, re.I))):
+            results.append(None)
+            continue
+        fighters = {a.get_text(' ', strip=True) for a in row.select('a[href^="/fighters/"]') if a.get_text(strip=True)}
+        lines = [node.get_text(' ', strip=True) for node in row.select('.col-sm-10')]
+        results.append(outcome(lines[0], fighters) if len(lines) == 1 else None)
+    return results, True
+
+
+def camo_results(soup, card):
+    event = soup.select_one('h1')
+    schedule = _camo_start(soup)
+    if (card['state'] != 'ca' or card.get('category', 'mma') != 'mma'
+            or not event or not schedule or schedule[0] != card['date']):
+        return None
+    name = comparable(event.get_text(' ', strip=True))
+    if name.removeprefix('fxc ') != comparable(card['name']).removeprefix('fxc '):
+        return None
+    badges = {n.get_text(strip=True).casefold() for n in event.parent.select('[data-slot="badge"]')}
+    if 'completed' not in badges:
+        return None
+    # The lineup reader restores CAMO's streamed React segments before we inspect winner badges.
+    if not _camo_bouts(soup):
+        return None
+    results = []
+    for row in soup.select('[data-slot="card"]'):
+        label = next((p for p in row.select('p') if re.fullmatch(r'Bout \d+', p.get_text(' ', strip=True))), None)
+        if not label:
+            continue
+        results.append(None)
+        row_text = row.get_text(' ', strip=True)
+        if OTHER_SPORT.search(row_text) or re.search(r'\bboxing\b', row_text, re.I):
+            continue
+        corners = row.select('[title="Red Corner"], [title="Blue Corner"]')
+        if len(corners) != 2:
+            continue
+        links = [c.find_parent('a', href=re.compile(r'^/fighters/')) for c in corners]
+        if not all(links):
+            continue
+        wins = [bool(a.find(string=re.compile(r'^\s*Winner\s*$'))) for a in links]
+        if sum(wins) != 1:
+            continue
+        names = [corner.get_text(' ', strip=True) for corner in corners]
+        lines = [p.get_text(' ', strip=True) for p in label.find_next_siblings('p')]
+        if len(lines) < 2 or not (stamp := re.fullmatch(rf'R{ROUND}\s*·\s*{CLOCK}', lines[-1])):
+            continue
+        result = f'{names[wins.index(True)]} defeated {names[wins.index(False)]} by {lines[-2]}'
+        results[-1] = outcome(f'{result} at {stamp[2]} of Round {stamp[1]}')
+    # Pro-am shows can have professional bouts on a separate sheet.
+    return results, 'amateur' in badges
+
+
+def report(slug, card, source, url, results, full_sheet):
+    bouts = {}
+    for bout in results:
+        if bout:
+            key = matchup_for(bout['winner'], bout['loser']).key
+            if key in bouts and bouts[key] != bout:
+                return None
+            bouts[key] = bout
+    if not bouts:
+        return None
+    return dict(slug=slug, state=card['state'], date=card['date'], event=card['name'],
+                city=card.get('city') or card.get('venue', ''), source=source, url=url,
+                complete=full_sheet and len(results) == len(bouts), bouts=list(bouts.values()), notes='')
+
+
+def read_results(slug, card):
+    """Read one verified sheet. A cached worker recap can only establish partial results."""
+    if (not card.get('calendar_visible', True) or card.get('state') not in STATES or not card.get('name')
+            or MAJOR.search(card['name'])
+            or card.get('category', 'mma') not in ('mma', 'boxing') or not card.get('date')):
+        return None
+    urls = [card.get('url', ''), *(url for _, url in card.get('lineup_sources', ()))]
+    checked = set()
+    unavailable = set()
+    partial = None
+    for url in urls:
+        identity = source_identity(url)
+        if not identity or identity in checked or len(checked) >= 2:
+            continue
+        source, key = identity
+        if slug.startswith('registry-') and slug != 'registry-' + key:
+            continue
+        checked.add(identity)
+        try:
+            html = card.get('results_html', {}).get(url)
+            soup = BeautifulSoup(fetch_html(url) if html is None else html, 'html.parser')
+            canonical = soup.select_one('link[rel="canonical"][href]')
+            if canonical and source_identity(canonical['href']) != identity:
+                continue
+            read = camo_results if source == 'CAMO' else registry_results
+            sheet = read(soup, card)
+        except (OSError, HTTPException):
+            unavailable.add(identity)
+            continue
+        except ValueError:
+            continue
+        if not sheet:
+            continue
+        result = report(slug, card, source, url, *sheet)
+        if result and result['complete']:
+            return result
+        if result and (not partial or len(result['bouts']) > len(partial['bouts'])):
+            partial = result
+    if partial:
+        return partial
+    recap = card.get('recap') or {}
+    if (recap.get('type') == 'Recap' and recap.get('title') == card['name'] + ' results'
+            and recap.get('published_on') and not OTHER_SPORT.search(card.get('sport_label', ''))
+            and 0 <= (date.fromisoformat(recap['published_on']) - date.fromisoformat(card['date'])).days <= 7):
+        for _, url in recap.get('sources', []):
+            identity = source_identity(url)
+            if identity in unavailable and identity[0] == 'Combat Registry':
+                rows = [outcome(line) for line in recap.get('body', '').splitlines()]
+                return report(slug, card, identity[0], url, rows, False)

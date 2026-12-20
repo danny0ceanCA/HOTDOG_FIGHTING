@@ -170,3 +170,13 @@ Regional interaction events use public content identifiers and predefined action
 The first initialization of a legacy database writes a timestamped `news.db.pre-migration-*.bak`, then deduplicates in one transaction, keeping the most recently scraped row per trimmed link (highest ID breaks ties) and enforcing unique links. Empty links are omitted. Naive legacy dates are interpreted as UTC; invalid publication dates fall back to scraped time. Invalid legacy scraped dates use the Unix epoch. The unused legacy headline column remains in the backup.
 
 Stop old application processes before migration/restoration. To restore, copy a backup over the database; the next launch migrates again. Keep regular off-disk backups. Databases, migration backups, API keys, logs, virtual environments and IDE files are ignored by Git. Historical grouping tables are preserved to avoid deleting stored data.
+
+## The Monday Finish
+
+The nationwide editorial worker publishes one regional MMA and boxing article on its first poll after 9 a.m. Pacific on Monday when it has qualifying results. The issue covers the preceding Monday through Sunday. The weekly feature uses the existing `NATIONWIDE_AUTO_PUBLISH=1` switch and shared database. There is no additional service, API key or model call.
+
+The worker reuses Combat Registry result pages fetched for recaps and reads completed CAMO amateur cards. A state needs complete results for at least three fights and one finish. The worker excludes incomplete sheets, major promotions, no contests and unsupported sports. It groups duplicate listings by source, event alias, title, date and fighter pairs. Late results can update the current issue until the next Monday cutoff. An empty week does not replace the last published issue.
+
+The article explains the 100-point formula. The weekly top ten earns 10 to 1 season points in order of finish. The season follows the calendar year of the Sunday that ends the week. The inaugural Dec 7–13, 2026 edition uses the same scorer with manually verified commission, registry and promoter results and reporting in `monday_2026_12_13.json`.
+
+The latest edition is linked above the owner's selections in [National Spotlight](/regional#national-spotlight). The stable route `/regional/monday-finish` redirects to the current article. Permalinks end in the Sunday date, for example `/regional/monday-finish/2026-12-13`. Published editions are stored in `nationwide_weekly`. The web app reads them without fetching outside results.

@@ -1,7 +1,7 @@
 <section class="desk-ed" aria-labelledby="spotlight-title">
     <header class="desk-ed-header">
         <h1 id="spotlight-title">National Spotlight</h1>
-        <p class="desk-ed-subtitle">Choose up to three published event stories from any state. The first selection leads.</p>
+        <p class="desk-ed-subtitle">Choose up to three published event stories from any state. The Monday Finish appears above these picks when a weekly edition is available.</p>
     </header>
     {% for notice in get_flashed_messages() %}<p class="desk-ed-notice" role="status">{{ notice }}</p>{% endfor %}
     {% if error %}<p class="desk-ed-alert" role="alert">{{ error }}</p>{% endif %}
@@ -32,7 +32,7 @@
                 </select>
             </p>
             {% endfor %}
-            <p>Save all three as “None” to hide the Spotlight.</p>
+            <p>Save all three as “None” to hide the event picks.</p>
             <button class="desk-ed-button desk-ed-primary" type="submit"{% if blocked %} disabled{% endif %}>Save Spotlight</button>
         </form>
     </section>

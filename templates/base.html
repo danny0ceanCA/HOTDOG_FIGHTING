@@ -95,7 +95,7 @@
 </head>
 <body{% if public_theme %} class="public-site"{% endif %}>
     <p id="analytics-status" role="status" hidden></p>
-    {% set on_regional = request.endpoint in ('amateur', 'regional_state', 'friday_fight_sheet') or event_slug %}
+    {% set on_regional = request.endpoint in ('amateur', 'regional_state', 'friday_fight_sheet', 'monday_finish') or event_slug %}
     {% set regional_nav = on_regional and not navigation_error and not g.private_interview_page and not config.INTERVIEW_PREVIEW %}
     {% include 'site_banner.html' %}
     {% include 'site_navigation.html' %}

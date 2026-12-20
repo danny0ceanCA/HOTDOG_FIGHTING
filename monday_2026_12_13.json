@@ -1,0 +1,329 @@
+{"copy": {
+  "headline": "Milwaukee opened and closed with the same choke",
+  "intro": [
+    "Antonia McGowan had Hannah Jaeger out of there in 17 seconds on Sunday in Milwaukee. Fourteen fights later, Gabriel Wanderley finished Álvaro Quiroga the same way McGowan started the show. Rear-naked choke.",
+    "In between, three more fighters won inside a minute. That’s a pretty good Sunday for anybody who got to APFC 27 on time.",
+    "Wisconsin gets the first No. 1 spot in The Monday Finish. Utah had just as many finishes, California had four more, and the quickest one we found all week came out of Great Falls, Montana."
+  ],
+  "states": {
+    "wi": [
+      "Four winners, less than three minutes",
+      "Add up McGowan’s 17 seconds, Ethan Abram’s 41, Andrew DeVito’s 52 and John Medina’s 56. All four fights fit inside a single three-minute round, with 14 seconds left over.\n\nAbram got Rico Perez with a guillotine. DeVito and Medina won by TKO. Wanderley took a little longer in the bantamweight main event. The finish came at 3:07 of the second."
+    ],
+    "ut": [
+      "Two stops at 34 seconds",
+      "Same Saturday, same time on the clock. In Salt Lake City, Pouya Bahamin stopped Benjamin Evans 34 seconds into their fight at Fierce FC 55. Up the road in Ogden, Eduardo Samarripa Godinez needed exactly that long to put away William Dana on the Rival Series boxing card.\n\nOne other name worth keeping from Ogden is Samuel Flores. Three pro fights, three knockouts. David de Leon made it 42 seconds into the second round."
+    ],
+    "ca": [
+      "Check the clock in Commerce",
+      "Daniel Labastida submitted Niko Mills at 2:03 of the first round at SparStar MMA. The very next fight ended by submission at 2:03 of the first round. That one put the 125-pound club belt around Joseph Munoz’s waist.\n\nThe night before in Sacramento, bouts five, six and seven at Battle at the Hive lasted a combined 2:35. Preston Scharf, Michael Peretti and Colin Phillips all won by TKO. And on Thursday in Costa Mesa, Sebastian Terteryan needed half a minute to knock out Cristian Perez Hernandez at Fight Club OC."
+    ],
+    "pa": [
+      "Forty-eight, 51 and 54",
+      "Steven Doldy caught Colin Hartey in a guillotine in 48 seconds at Art of War 50. Jakob Moleski stopped Charles Kennedy in 51 on the same card at Valley Forge Casino.\n\nA night earlier, Dennis Thompson took 54 seconds to stop Alberto Guevara at the 2300 Arena in South Philly. Seven of the ten boxing matches there ended early. The main event went all eight, with Shinard Bunch taking a majority decision over Gabriel Maestre."
+    ],
+    "mo": [
+      "Six submissions in Independence",
+      "The three fights on the FAC 37 main card took a combined six minutes and 18 seconds. Davi Young stopped Ralph Hernandez III, Jonah Andrews submitted Ira Lukowsky with a rear-naked choke and Muhammad Zwolak finished Chevvy Bridges with an arm triangle.\n\nThe judges got a little more work on Wednesday at the Carriage Club in Kansas City. They split on Jacob Thrall and Andre Moore after four rounds. Thrall got the nod."
+    ],
+    "mt": [
+      "Eleven seconds for a belt",
+      "Jordan Jetty knocked out Michael Rieken in 11 seconds to win Fusion Fight League’s amateur light heavyweight title in Great Falls. Christopher Smith stopped JD Houston in 19 seconds on the pro side.\n\nBoth fights together took half a minute. That leaves out the bare-knuckle bouts on the same bill, which we’ve kept out of the weekly count."
+    ],
+    "nj": [
+      "A familiar finish at the Showboat",
+      "Three men won by submission at Dead Serious MMA 73 in Atlantic City. Jacob Ramos, Ibrahim Simreen and Ben Bagbek all got the rear-naked choke. Only Bagbek needed a third round. He finished Julian Rodriguez at 2:57.\n\nRhys Santarsiero had the shortest night at the Showboat. He knocked out Andre Broomes in 38 seconds."
+    ],
+    "tx": [
+      "Houston gets a pair of first-round knockouts",
+      "Johny Ceja knocked out Saul Olivares in 16 seconds at Elevate Fight Night 23. James Ibanez stopped Jace Chambers at 1:22. Those were the only two finishes on Friday’s mixed bill at the ULH Center.\n\nSaturday in Grand Prairie was a different story. Seven of the MMA fights at Lone Star Fight League 7 ended early, including Lexi Hills’ rear-naked choke of Maci Jae Adkins in 66 seconds."
+    ],
+    "or": [
+      "From the co-main to the last fight of the night",
+      "Mardin Velasquez and Jason Shaner got bumped up a spot at the Roseland Theater in Portland. Velasquez made good on the main event assignment, submitting Shaner with a rear-naked choke at 3:49 of round two.\n\nOf the four amateur title fights at Rumble at the Roseland 136, Aiden Favorite had the quickest win. He beat Jeremy Pereira by technical submission in 76 seconds for the flyweight belt."
+    ],
+    "oh": [
+      "Two very different second rounds in Youngstown",
+      "Cam’ren Natali needed nearly all of round two to get Doug McArthur with a rear-naked choke at Penguin City Brewery. The official time was 2:58.\n\nZavier Banks needed 13 seconds of his second round to stop Marlon Ridley for the amateur light heavyweight title. Half the 12 fights at Penguin City went the distance."
+    ]
+  },
+  "awards": [
+    [
+      "Fighter of the week",
+      "Jordan Jetty",
+      "An amateur light heavyweight title in 11 seconds. The Great Falls knockout was the quickest timed finish on the 21 cards we scored."
+    ],
+    [
+      "Promotion of the week",
+      "Anthony Pettis FC",
+      "Eleven finishes in Milwaukee, the most on any single card in this week’s count. McGowan was the first of four winners inside a minute."
+    ]
+  ]
+},
+"cards": [
+{"slug": "mo-carriage-club-2026-12-09", "state": "mo", "date": "2026-12-09", "event": "Carriage Club Boxing", "city": "Kansas City", "source": "Combat Registry", "url": "https://combatreg.com/events/Dangerfire-Promotions-12-09-2026:e1c31400-5089-48ac-b4f4-7d592c358466", "extra": ["https://www.tapology.com/fightcenter/events/151711-gentlemen-s-fight-night"], "complete": true,
+ "bouts": [
+  {"winner": "Brian Perales Porras", "loser": "Nicholas Longstaff", "method": "TKO", "round": 1, "time": "2:13"},
+  {"winner": "Jonathan Munoz", "loser": "Ernesto Ivan Rios", "method": "TKO", "round": 3, "time": "0:29"},
+  {"winner": "Hayden Ferry", "loser": "Joshua Martin", "method": "TKO", "round": 2, "time": "1:30"},
+  {"winner": "Roger Carranco", "loser": "Benito Mayorga", "method": "Unanimous decision", "round": 4, "time": ""},
+  {"winner": "Jacob Thrall", "loser": "Andre Moore", "method": "Split decision", "round": 4, "time": ""}
+ ]},
+{"slug": "mo-fac-37", "state": "mo", "date": "2026-12-12", "event": "Fighting Alliance Championship 37", "city": "Independence", "source": "Combat Registry", "url": "https://combatreg.com/events/FAC-37:82cc7962-0d24-4f92-a658-505e82f7ff30", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Muhammad Zwolak", "loser": "Chevvy Bridges", "method": "Submission (arm-triangle choke)", "round": 1, "time": "1:59"},
+  {"winner": "Jonah Andrews", "loser": "Ira Lukowsky", "method": "Submission (rear-naked choke)", "round": 1, "time": "2:59"},
+  {"winner": "Davi Young", "loser": "Ralph Hernandez III", "method": "TKO (strikes)", "round": 1, "time": "1:20"},
+  {"winner": "Ethan Huffman", "loser": "Isaiah Belcher-Steen", "method": "Submission (rear-naked choke)", "round": 2, "time": "2:36"},
+  {"winner": "Brody Atchison", "loser": "Trenton Barr", "method": "Submission (rear-naked choke)", "round": 1, "time": "1:35"},
+  {"winner": "Rich Hart", "loser": "John Moseley", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Dain Salsbury", "loser": "Garrett Stonum", "method": "TKO (strikes)", "round": 1, "time": "2:17"},
+  {"winner": "Micaiah Noel", "loser": "Joshua Davis", "method": "TKO (strikes)", "round": 1, "time": "0:49"},
+  {"winner": "Jeremy Hoyt", "loser": "Adrian Garcia", "method": "Submission (rear-naked choke)", "round": 2, "time": "0:41"},
+  {"winner": "Malachie Zopoula", "loser": "Andersen Adkins", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Jesse Totten", "loser": "Adam Ammerman", "method": "Submission (guillotine choke)", "round": 2, "time": "2:20"}
+ ]},
+{"slug": "oh-penguin-city-13", "state": "oh", "date": "2026-12-12", "event": "Live MMA at Penguin City 13", "city": "Youngstown", "source": "Combat Registry", "url": "https://combatreg.com/events/Live-MMA-at-Penguin-City-13:19df1c54-8d54-46de-a393-ac3a54ac33ec", "extra": ["https://www.tapology.com/fightcenter/events/148282-live-mma-at-penguin-city-13"], "complete": true,
+ "bouts": [
+  {"winner": "Dylan Ross", "loser": "Ashton Vargo", "method": "Submission (triangle choke)", "round": 2, "time": "1:19"},
+  {"winner": "Malk Musleh", "loser": "George Pena", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Crespo Reyes", "loser": "Jaidon Hendrix", "method": "Submission (arm-triangle choke)", "round": 1, "time": "2:46"},
+  {"winner": "Cam'ren Natali", "loser": "Doug McArthur", "method": "Submission (rear-naked choke)", "round": 2, "time": "2:58"},
+  {"winner": "Seth Bloor", "loser": "Kaiden Musick", "method": "TKO (strikes)", "round": 1, "time": "1:40"},
+  {"winner": "Eric Matzenbach", "loser": "Kody Mckinniss", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Connor Cutrer", "loser": "Raven King", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Jerry Batianis", "loser": "Elijah Beneda", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Joey Janis", "loser": "Chad Grabill", "method": "Split decision", "round": 3, "time": "3:00"},
+  {"winner": "James Zellmer", "loser": "Quinton Wright", "method": "Submission (rear-naked choke)", "round": 1, "time": "0:42"},
+  {"winner": "Zavier Banks", "loser": "Marlon Ridley", "method": "TKO (strikes)", "round": 2, "time": "0:13"},
+  {"winner": "Wesley Armstrong", "loser": "Noah Miller", "method": "Unanimous decision", "round": 3, "time": "3:00"}
+ ]},
+{"slug": "mn-ignite-fights-115", "state": "mn", "date": "2026-12-12", "event": "Ignite Fights 115", "city": "Shakopee", "source": "Combat Registry", "url": "https://combatreg.com/events/IGNITE-FIGHTS-115:6f12a152-24d1-4851-a9f6-0d5002ec8465", "extra": ["https://www.tapology.com/fightcenter/events/145454-ignite-fights-115"], "complete": true,
+ "bouts": [
+  {"winner": "Joshua Fleck", "loser": "Jeremiah Huff", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Derek Benoit", "loser": "Danyelle Williams", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Cadin Vowels", "loser": "Manny Hernandez", "method": "KO", "round": 1, "time": "1:56"},
+  {"winner": "Thomas Chapek", "loser": "Richard Rodriguez", "method": "TKO (referee stoppage)", "round": 1, "time": "1:41"},
+  {"winner": "Lucy Berman", "loser": "Nicolasa Félix", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Kyle Hedemark", "loser": "Tony Garcia", "method": "TKO (referee stoppage)", "round": 2, "time": "2:39"},
+  {"winner": "Gift Harding", "loser": "Tyler Halleland", "method": "TKO (referee stoppage)", "round": 3, "time": "0:32"},
+  {"winner": "Gunner Charbonneau", "loser": "Cole Lafreniere", "method": "Submission (triangle choke)", "round": 1, "time": "1:26"},
+  {"winner": "Dayveon Hill", "loser": "Alex Gorder", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Keiton Walerius", "loser": "Trenton Weston", "method": "KO", "round": 1, "time": "1:01"},
+  {"winner": "AJ Luke", "loser": "Kaden Moon", "method": "Submission (rear-naked choke)", "round": 3, "time": "1:36"},
+  {"winner": "Michael Woestehoff", "loser": "Kaelen Ward", "method": "Submission (rear-naked choke)", "round": 1, "time": "2:48"},
+  {"winner": "Duke Heberle", "loser": "Khalid Diriye", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Michael Lambert", "loser": "Reed Parrish", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Genava Taitano", "loser": "Divya Gupta", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Yahye Farah", "loser": "Brandon Butler", "method": "Submission (buggy choke)", "round": 2, "time": "0:31"},
+  {"winner": "Michael Huarte", "loser": "Chance Farrell", "method": "Unanimous decision", "round": 3, "time": "3:00"}
+ ]},
+{"slug": "registry-d084ae5c-7616-4610-b881-ef31183e5408", "state": "wi", "date": "2026-12-13", "event": "APFC 27: Milwaukee Fight Night", "city": "Milwaukee", "source": "Combat Registry", "url": "https://combatreg.com/events/APFC-27-Milwaukee-Fight-Night:d084ae5c-7616-4610-b881-ef31183e5408", "extra": ["https://combatreg.com/fighters/Koby-Krueger:3741B6355E81A834", "https://www.tapology.com/fightcenter/events/147364-apfc-27-milwaukee"], "complete": true,
+ "bouts": [
+  {"winner": "Gabriel Wanderley", "loser": "Alvaro Quiroga", "method": "Submission (rear-naked choke)", "round": 2, "time": "3:07"},
+  {"winner": "Linzy Hudson", "loser": "Jose Vasquez-Lopez", "method": "Unanimous decision", "round": 3, "time": "5:00"},
+  {"winner": "Yasir Ramos", "loser": "Gego Kelly", "method": "TKO (doctor stoppage, cut)", "round": 2, "time": "3:52"},
+  {"winner": "Kurvon Battle", "loser": "Isaiah Watkins", "method": "Unanimous decision", "round": 3, "time": "5:00"},
+  {"winner": "John Medina", "loser": "Anteze Howard", "method": "TKO (strikes)", "round": 1, "time": "0:56"},
+  {"winner": "Sergio Tromp", "loser": "Dakota Frazier", "method": "TKO (strikes)", "round": 1, "time": "1:14"},
+  {"winner": "Deonte Moses", "loser": "Deontre Butts", "method": "TKO (strikes)", "round": 1, "time": "2:21"},
+  {"winner": "Ethan Abram", "loser": "Rico Perez", "method": "Submission (guillotine choke)", "round": 1, "time": "0:41"},
+  {"winner": "Stephon Davis", "loser": "Casey Boykin", "method": "TKO (strikes)", "round": 1, "time": "2:07"},
+  {"winner": "Koby Krueger", "loser": "Michael Barbosa-Gomez", "method": "Unanimous draw", "round": 3, "time": "3:00"},
+  {"winner": "Andrew DeVito", "loser": "Dallas Smith", "method": "TKO (strikes)", "round": 1, "time": "0:52"},
+  {"winner": "Maxxwell Gartzke", "loser": "James Cusick", "method": "Submission (rear-naked choke)", "round": 3, "time": "1:26"},
+  {"winner": "Dominic Gallo", "loser": "Dillon Williams", "method": "TKO (strikes)", "round": 3, "time": "0:47"},
+  {"winner": "Darwin Tovar Sandoval", "loser": "Adam Khouildi", "method": "Split decision", "round": 3, "time": "3:00"},
+  {"winner": "Antonia McGowan", "loser": "Hannah Jaeger", "method": "Submission (rear-naked choke)", "round": 1, "time": "0:17"}
+ ]},
+{"slug": "pa-south-philly-showdown-3", "state": "pa", "date": "2026-12-11", "event": "South Philly Showdown Round 3", "city": "Philadelphia", "source": "Pennsylvania State Athletic Commission", "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dos/programs/state-athletics/results/2026/2026-12-11%20box%20-%202300%20arena%20-%20phila%20pa%20%20-%20%20results.pdf", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Shinard Bunch", "loser": "Gabriel Maestre", "method": "Majority decision", "round": 8, "time": ""},
+  {"winner": "Dennis Thompson", "loser": "Alberto Guevara", "method": "TKO", "round": 1, "time": "0:54"},
+  {"winner": "Erron Peterson", "loser": "George Sosa", "method": "KO", "round": 2, "time": "1:20"},
+  {"winner": "Kahshad Elliott", "loser": "DeMarcus Layton", "method": "TKO", "round": 2, "time": "2:46"},
+  {"winner": "Yair Gonzalez", "loser": "Keegan Young", "method": "KO (body shot)", "round": 2, "time": "2:46"},
+  {"winner": "Naseem Fuller", "loser": "Julian Sisco", "method": "TKO", "round": 1, "time": "1:30"},
+  {"winner": "Yasin Subhanallah", "loser": "Shaquille Rushing", "method": "Unanimous decision", "round": 4, "time": ""},
+  {"winner": "Thomas Blumenfeld", "loser": "Oscar Barajas", "method": "TKO", "round": 3, "time": "2:24"},
+  {"winner": "Michael Ruiz", "loser": "Darryl Craig", "method": "Draw", "round": 4, "time": ""},
+  {"winner": "Justus Velez", "loser": "Darrion Hearod", "method": "TKO", "round": 2, "time": "1:58"}
+ ]},
+{"slug": "pa-art-of-war-50", "state": "pa", "date": "2026-12-12", "event": "Art of War Cage Fighting 50", "city": "King of Prussia", "source": "Pennsylvania State Athletic Commission", "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dos/programs/state-athletics/results/2026/2026-12-12%20mma%20vf%20casino%20-%20kop%20pa%20%20-%20%20results.pdf", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Matthew Turnbull", "loser": "Peter Caballero", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Mikeal Kennedy", "loser": "Travis Foster", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Ethen Mercado", "loser": "Shawn Freeman", "method": "TKO", "round": 1, "time": "1:17"},
+  {"winner": "Bryan Torres-Rivera", "loser": "Gabriel Blackwell", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Steven Doldy", "loser": "Colin Hartey", "method": "Submission (guillotine choke)", "round": 1, "time": "0:48"},
+  {"winner": "Chauncey Simmons", "loser": "Gregory Bonavito", "method": "Split decision", "round": 3, "time": ""},
+  {"winner": "Leonardo Torres-Fajardo", "loser": "Daniel Ingel", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Jakob Moleski", "loser": "Charles Kennedy", "method": "TKO", "round": 1, "time": "0:51"},
+  {"winner": "Carter Euker", "loser": "Anthony Pace", "method": "Submission (arm triangle)", "round": 2, "time": "1:10"},
+  {"winner": "Isaias Ramos-Castillo", "loser": "Jindrah Kemper", "method": "TKO", "round": 2, "time": "0:49"},
+  {"winner": "Christian Caldwell-Sykes", "loser": "Josiah Miller", "method": "Split decision", "round": 3, "time": ""}
+ ]},
+{"slug": "registry-8d78e936-ef17-4dcf-bc6d-0793f51f1e5b", "state": "nj", "date": "2026-12-12", "event": "Dead Serious MMA 73", "city": "Atlantic City", "source": "Combat Registry", "url": "https://combatreg.com/events/DSMMA-73:8d78e936-ef17-4dcf-bc6d-0793f51f1e5b", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Jared Rivera", "loser": "Nart Gokeh", "method": "Majority decision", "round": 3, "time": "5:00"},
+  {"winner": "Justin Rosario", "loser": "Mark Thacina", "method": "Unanimous decision", "round": 3, "time": "5:00"},
+  {"winner": "Ashley Ikner", "loser": "Mary Kupp", "method": "TKO (did not answer the bell)", "round": 1, "time": "5:00"},
+  {"winner": "Razohnn Gross Jr.", "loser": "Ralph McLean", "method": "Unanimous decision", "round": 3, "time": "5:00"},
+  {"winner": "Ibrahim Simreen", "loser": "Logan Noel", "method": "Submission (rear-naked choke)", "round": 1, "time": "3:41"},
+  {"winner": "Ben Bagbek", "loser": "Julian Rodriguez", "method": "Submission (rear-naked choke)", "round": 3, "time": "2:57"},
+  {"winner": "George Lopez", "loser": "Gursimar Sidhu", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Jacob Ramos", "loser": "Clayton Cusson", "method": "Submission (rear-naked choke)", "round": 1, "time": "1:14"},
+  {"winner": "Rhys Santarsiero", "loser": "Andre Broomes", "method": "KO (punch)", "round": 1, "time": "0:38"},
+  {"winner": "Kristian Polycarpe", "loser": "Ryan Jaspan", "method": "Split decision", "round": 3, "time": "3:00"}
+ ]},
+{"slug": "or-rumble-at-the-roseland-136", "state": "or", "date": "2026-12-12", "event": "Rumble at the Roseland 136", "city": "Portland", "source": "Tapology, linked by the Oregon State Athletic Commission", "url": "https://www.tapology.com/fightcenter/events/149168-rumble-at-the-roseland-136", "extra": ["https://onthebuttonsports.com/events/fcff-rumble-136/"], "complete": true,
+ "bouts": [
+  {"winner": "Mardin Velasquez", "loser": "Jason Shaner", "method": "Submission (rear-naked choke)", "round": 2, "time": "3:49"},
+  {"winner": "Michael Davtyan", "loser": "Bilal Alshujery", "method": "Unanimous decision", "round": 5, "time": "3:00"},
+  {"winner": "Zach Curry", "loser": "Jesse Gore", "method": "TKO", "round": 3, "time": "1:54"},
+  {"winner": "Cameron Joss", "loser": "Moheb Mohammadi", "method": "Unanimous decision", "round": 5, "time": "3:00"},
+  {"winner": "Aiden Favorite", "loser": "Jeremy Pereira", "method": "Technical submission", "round": 1, "time": "1:16"},
+  {"winner": "Johnathan Santore-Tovar", "loser": "Franklin Sullivan", "method": "Submission (face crank)", "round": 2, "time": "1:48"},
+  {"winner": "Tanner Tibbett", "loser": "Eric Elizarraga-Oregel", "method": "Submission (armbar)", "round": 2, "time": "2:10"},
+  {"winner": "Eric Duong", "loser": "Keith Birchland", "method": "Submission (rear-naked choke)", "round": 1, "time": "1:53"},
+  {"winner": "Nathaniel Abarca-Lopez", "loser": "Maddux Springer", "method": "Majority decision", "round": 3, "time": "3:00"},
+  {"winner": "Richy Rueda Romero", "loser": "Johnny Luong", "method": "TKO", "round": 1, "time": "1:20"},
+  {"winner": "Raykelis Llanes", "loser": "Declan Abers", "method": "Unanimous decision", "round": 3, "time": "3:00"},
+  {"winner": "Terrence Tudela", "loser": "Keegan Konn", "method": "Split draw", "round": 3, "time": "3:00"},
+  {"winner": "Rohan Hilgendorft", "loser": "Edgar Garcia", "method": "Split decision", "round": 3, "time": "3:00"}
+ ]},
+{"slug": "registry-64742bb4-809c-4bca-a316-7ff96cfb12f0", "state": "mt", "date": "2026-12-12", "event": "Fusion Fight League: Season’s Beatings", "city": "Great Falls", "source": "Combat Registry, Fusion Fight League results", "url": "https://combatreg.com/events/Fusion-Fight-League-Great-falls-Seasons-Beatings:64742bb4-809c-4bca-a316-7ff96cfb12f0", "extra": ["https://www.tapology.com/fightcenter/events/150440-fusion-fight-league-season-s-beatings"], "complete": true,
+ "bouts": [
+  {"winner": "Kelly Merrick", "loser": "Owen Robinett", "method": "Submission (triangle choke)", "round": 1, "time": "2:37"},
+  {"winner": "Christopher Smith", "loser": "JD Houston", "method": "TKO (strikes)", "round": 1, "time": "0:19"},
+  {"winner": "Sean Polk", "loser": "Michael King", "method": "TKO (strikes)", "round": 1, "time": "2:05"},
+  {"winner": "Jordan Jetty", "loser": "Michael Rieken", "method": "KO", "round": 1, "time": "0:11"},
+  {"winner": "Evan Monson", "loser": "Phoenix Polk", "method": "Split decision", "round": 3, "time": "3:00"},
+  {"winner": "Anna Konen", "loser": "Jayden Taylor Richeson Meister", "method": "TKO (strikes)", "round": 2, "time": "1:11"}
+ ]},
+{"slug": "fl-boxlab-project-series-2026-12-10", "state": "fl", "date": "2026-12-10", "event": "Project Series: Diaz vs. Chaves", "city": "Orlando", "source": "Tapology, Project Series results", "url": "https://www.tapology.com/fightcenter/events/150225-barrientes-vs-vallecillo", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Alan Chaves", "loser": "Christopher Díaz", "method": "Unanimous decision", "round": 10, "time": ""},
+  {"winner": "Angel Barrientes", "loser": "Alex Vallecillo", "method": "KO/TKO", "round": 5, "time": "1:36"},
+  {"winner": "Robeisy Ramírez", "loser": "Emmanuel Domínguez", "method": "KO/TKO (straight left)", "round": 2, "time": ""},
+  {"winner": "Brandon Ortiz", "loser": "Martel Washpun", "method": "Unanimous decision", "round": 4, "time": ""},
+  {"winner": "Jeremy Adorno", "loser": "Roberto Gomez", "method": "KO/TKO", "round": 5, "time": "1:42"},
+  {"winner": "Kelvin Davis", "loser": "Arnold Gonzalez", "method": "Unanimous decision", "round": 10, "time": ""},
+  {"winner": "Quincey Williams", "loser": "Eric Sanchez-Medina", "method": "Unanimous decision", "round": 8, "time": ""},
+  {"winner": "Pedro Veitia", "loser": "Willie Jones", "method": "Unanimous decision", "round": 6, "time": ""},
+  {"winner": "Malik Lewis", "loser": "Julio Solis", "method": "Unanimous decision", "round": 6, "time": ""},
+  {"winner": "Keon Davis", "loser": "Jorge Ibarra Rodriguez", "method": "KO/TKO", "round": 2, "time": "3:00"}
+ ]},
+{"slug": "tx-elevate-fight-night-23", "state": "tx", "date": "2026-12-11", "event": "Elevate Fight Night 23", "city": "Houston", "source": "Texas Department of Licensing and Regulation, event 20270068", "url": "https://www.tdlr.texas.gov/sports/results/2026-12-11-20270068-lopez-houston.pdf", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Johny Ceja", "loser": "Saul Olivares", "method": "KO", "round": 1, "time": "0:16"},
+  {"winner": "James Ibanez", "loser": "Jace Chambers", "method": "KO", "round": 1, "time": "1:22"},
+  {"winner": "Amadu Jalloh", "loser": "Darwin Palacios", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Alex Savva", "loser": "Ezequiel Lara", "method": "Unanimous decision", "round": 3, "time": ""}
+ ]},
+{"slug": "", "state": "la", "date": "2026-12-12", "event": "Boxing on the Bluffs", "city": "Baton Rouge", "source": "Louisiana State Athletic Commission, Southern University results", "url": "https://lsacomm.com/wp-content/uploads/2026/12/LSAC-20261212-Baton-Rouge-BotB-Results.pdf", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Eric Walker", "loser": "Rance Ward", "method": "Unanimous decision", "round": 8, "time": ""},
+  {"winner": "Noah Cutter", "loser": "Ratavious Thrasher", "method": "KO", "round": 1, "time": "1:20"},
+  {"winner": "Keon Papillion", "loser": "Pablo Fernandez", "method": "TKO", "round": 3, "time": "0:38"},
+  {"winner": "Travis Scott", "loser": "Cade Herod", "method": "Unanimous decision", "round": 4, "time": ""},
+  {"winner": "James Williams", "loser": "Harvey Mardis", "method": "TKO", "round": 2, "time": "1:11"},
+  {"winner": "John Williams", "loser": "Scott Thomas", "method": "KO", "round": 2, "time": "1:14"},
+  {"winner": "Kam'ron Hills", "loser": "Montrel James", "method": "Split decision", "round": 4, "time": ""},
+  {"winner": "Aiden McDaniel", "loser": "Alex Mundell", "method": "Majority decision", "round": 4, "time": ""}
+ ]},
+{"slug": "tx-lone-star-fight-league-7", "state": "tx", "date": "2026-12-12", "event": "Lone Star Fight League 7", "city": "Grand Prairie", "source": "Texas Department of Licensing and Regulation, event 20270069", "url": "https://www.tdlr.texas.gov/sports/results/2026-12-12-20270069-lonestar-grand-prairie.pdf", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Lexi Hills", "loser": "Maci Jae Adkins", "method": "Submission (rear-naked choke)", "round": 1, "time": "1:06"},
+  {"winner": "Logan Church", "loser": "Brian Jackson", "method": "TKO", "round": 3, "time": "1:31"},
+  {"winner": "Dreaton Robinson", "loser": "Darion Jackson", "method": "KO", "round": 1, "time": "1:25"},
+  {"winner": "Derriel Collins", "loser": "Manuel Arenivas", "method": "KO", "round": 2, "time": "0:56"},
+  {"winner": "Michael Arnold", "loser": "Max Fuentes", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Dylan Gordon", "loser": "Steve Perez", "method": "Submission (rear-naked choke)", "round": 2, "time": "0:25"},
+  {"winner": "Gavin Pease", "loser": "Kieran Sullivan", "method": "Submission (rear-naked choke)", "round": 1, "time": "1:47"},
+  {"winner": "Patrick Gray", "loser": "Thomas Huff", "method": "TKO", "round": 1, "time": "1:51"},
+  {"winner": "Aiden Ellis", "loser": "Jaydon Duckett", "method": "Unanimous decision", "round": 3, "time": ""}
+ ]},
+{"slug": "fl-probox-kissimmee-2026-12-12", "state": "fl", "date": "2026-12-12", "event": "ProBox TV Championship Series: Kissimmee", "city": "Kissimmee", "source": "Tapology, ProBox Championship Series results", "url": "https://www.tapology.com/fightcenter/events/150078-probox-championship-series", "extra": ["https://www.boxingscene.com/articles/hebert-conceicao-sousa-impresses-with-emphatic-win-over-isaias-lucero"], "complete": true,
+ "bouts": [
+  {"winner": "Hebert Conceição Sousa", "loser": "Isaias Lucero", "method": "TKO", "round": 8, "time": "2:51"},
+  {"winner": "Angel Garcia", "loser": "Frency Fortunato Saya", "method": "KO", "round": 2, "time": "2:49"},
+  {"winner": "Malachi Ross", "loser": "Rashid Stevens", "method": "TKO", "round": 2, "time": "0:48"},
+  {"winner": "Hugo Amador Mendez", "loser": "Moises Abraham Garcia Zenteno", "method": "TKO", "round": 2, "time": "2:53"},
+  {"winner": "Ramon Ordonez", "loser": "Francisco Guadalupe Rubio Tejada", "method": "Unanimous decision", "round": 4, "time": ""},
+  {"winner": "Antraveous Ingram", "loser": "Christian Aguirre", "method": "KO/TKO", "round": 4, "time": "0:35"},
+  {"winner": "Figo Ramirez", "loser": "Alexander Mejia", "method": "KO/TKO", "round": 4, "time": "2:55"},
+  {"winner": "Alan Knight", "loser": "Marques McBride", "method": "KO/TKO", "round": 3, "time": "1:23"},
+  {"winner": "Emanuel Lorenzo", "loser": "Pedro Perez", "method": "Unanimous decision", "round": 4, "time": ""}
+ ]},
+{"slug": "", "state": "sc", "date": "2026-12-12", "event": "Conflict MMA 74: Fight Night at the Point", "city": "Mount Pleasant", "source": "Tapology, Conflict MMA 74 results", "url": "https://www.tapology.com/fightcenter/events/152031-conflict-mma-74-fight-night-at-the-point", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Devone Goldinger", "loser": "Logan Williams", "method": "KO/TKO", "round": 1, "time": "2:18"},
+  {"winner": "Zacc Hill", "loser": "C.J. Williams", "method": "KO/TKO", "round": 1, "time": "2:58"},
+  {"winner": "Blake Glenn", "loser": "Justin Mata", "method": "Submission (rear-naked choke)", "round": 2, "time": "2:51"},
+  {"winner": "Yarriel Parada", "loser": "Leo Lopez", "method": "Submission (rear-naked choke)", "round": 2, "time": "2:37"},
+  {"winner": "Leo Oporto", "loser": "Abiezer Sanata Maria", "method": "Unanimous decision", "round": 3, "time": ""}
+ ]},
+{"slug": "ca-fight-club-oc-2026-12-10", "state": "ca", "date": "2026-12-10", "event": "Fight Club OC", "city": "Costa Mesa", "source": "SOCA Fights", "url": "https://socafights.com/closing-out-the-year-strong/", "extra": ["https://www.tapology.com/fightcenter/events/147529-fight-club-oc"], "complete": true,
+ "bouts": [
+  {"winner": "Sebastian Terteryan", "loser": "Cristian Perez Hernandez", "method": "KO", "round": 1, "time": "0:30"},
+  {"winner": "Mukater Katulusi", "loser": "Keith Berry", "method": "Unanimous decision", "round": 4, "time": ""},
+  {"winner": "Nikolai Terteryan", "loser": "Brian Damian Chaves", "method": "KO", "round": 2, "time": "2:02"},
+  {"winner": "Miguel Ceja", "loser": "Jesse Velazquez", "method": "Split decision", "round": 3, "time": ""},
+  {"winner": "Raymon Rivas", "loser": "Bryan Albarran", "method": "Split draw", "round": 6, "time": ""},
+  {"winner": "Jordan Fuentes", "loser": "Erick Nogueda Araujo", "method": "KO/TKO", "round": 1, "time": "1:53"}
+ ]},
+{"slug": "battle-at-the-hive-5", "state": "ca", "date": "2026-12-11", "event": "Battle at the Hive 5", "city": "Sacramento", "source": "CAMO", "url": "https://camomma.org/events/fxc-battle-at-the-hive-4-muq40uhr", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Ryan Harwell", "loser": "Jayden Allanach", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Andre Huddleston", "loser": "Ali Hashimi", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Niko Perez", "loser": "Viktor Oliver", "method": "TKO", "round": 1, "time": "1:46"},
+  {"winner": "Jacob Davis", "loser": "Ty Crisp", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Preston Scharf", "loser": "Ciaran Kemptner", "method": "TKO", "round": 1, "time": "0:39"},
+  {"winner": "Michael Peretti", "loser": "Carson Lutz", "method": "TKO", "round": 1, "time": "1:21"},
+  {"winner": "Colin Phillips", "loser": "Adrian Gonzalez Madrigal", "method": "TKO", "round": 1, "time": "0:35"},
+  {"winner": "Hakob Stepanyan", "loser": "Logan Dias", "method": "Split decision", "round": 3, "time": ""},
+  {"winner": "Josiah Sandoval", "loser": "Jared Hunter", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "John Parreira", "loser": "Daniel Stonefield", "method": "TKO", "round": 2, "time": "0:45"}
+ ]},
+{"slug": "mma-ssp-mma-l1919", "state": "ca", "date": "2026-12-12", "event": "SSP MMA", "city": "Commerce", "source": "CAMO", "url": "https://camomma.org/events/ssp-mma-l1919", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Colton Montoya", "loser": "Mike Ramirez", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Yervand Kachanyan", "loser": "Lauritz David", "method": "TKO", "round": 3, "time": "1:44"},
+  {"winner": "Dominik King", "loser": "Tyson Harris", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Hasan Bassam", "loser": "Rafael Marquez", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Ezekiel Bean", "loser": "Ahmed Abdalla", "method": "Split decision", "round": 3, "time": ""},
+  {"winner": "Manuel Lopez", "loser": "Jacob Stevens", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Max Gonzalez", "loser": "Joseph Bonnell", "method": "Submission", "round": 1, "time": "2:46"},
+  {"winner": "Daniel Labastida", "loser": "Niko Mills", "method": "Submission", "round": 1, "time": "2:03"},
+  {"winner": "Joseph Munoz", "loser": "Lance Conway", "method": "Submission", "round": 1, "time": "2:03"},
+  {"winner": "Kasandra Piccirilli", "loser": "Kimberly Padilla", "method": "Split decision", "round": 3, "time": ""},
+  {"winner": "Andrew Gonzalez", "loser": "Eden Ibarra", "method": "TKO", "round": 3, "time": "2:00"},
+  {"winner": "Carlos Meza", "loser": "Tyler Tapia", "method": "Submission", "round": 2, "time": "2:16"},
+  {"winner": "Michael Martinez", "loser": "Shawnee Buss", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Alejandro Barreto", "loser": "Joseph Francis Palomera", "method": "TKO", "round": 1, "time": "2:53"}
+ ]},
+{"slug": "ut-fierce-fc-55", "state": "ut", "date": "2026-12-12", "event": "Fierce FC 55", "city": "Salt Lake City", "source": "Combat Registry", "url": "https://combatreg.com/events/Fierce-Fighting-Championship-55:a3ef0593-9238-4733-ba63-6f404c6baafe", "extra": [], "complete": true,
+ "bouts": [
+  {"winner": "Kent Mafileo", "loser": "Phillip Latu", "method": "TKO (strikes)", "round": 2, "time": "1:27"},
+  {"winner": "Talon Carvalho", "loser": "Victor Flores", "method": "Submission (arm-triangle choke)", "round": 1, "time": "1:21"},
+  {"winner": "Blake Mitchell", "loser": "Mark Gonzalez", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Michael Pfeiffer", "loser": "Jett Swain", "method": "Split decision", "round": 5, "time": ""},
+  {"winner": "Brody Gourson", "loser": "Masen Hansen", "method": "Submission (armbar)", "round": 3, "time": "1:38"},
+  {"winner": "Hunter Birdsley", "loser": "Dillhan Tiedeman", "method": "TKO (strikes)", "round": 1, "time": "0:57"},
+  {"winner": "Ryker Church", "loser": "Landen Nez", "method": "Submission (rear-naked choke)", "round": 1, "time": "1:39"},
+  {"winner": "Joshua Hernandez", "loser": "Brock Labrum", "method": "Unanimous decision", "round": 3, "time": ""},
+  {"winner": "Pouya Bahamin", "loser": "Benjamin Evans", "method": "TKO (strikes)", "round": 1, "time": "0:34"},
+  {"winner": "Kevin Wilson", "loser": "Carston Olsen", "method": "TKO (strikes)", "round": 1, "time": "2:41"},
+  {"winner": "Roman Rowell", "loser": "Levi Hunick", "method": "TKO (strikes)", "round": 2, "time": "1:26"}
+ ]},
+{"slug": "ut-rival-series-vi", "state": "ut", "date": "2026-12-12", "event": "Rival Series VI", "city": "Ogden", "source": "Utah MMA and Boxing, Doug Gibson", "url": "https://utahfightgame.blogspot.com/2026/12/flores-tabile-win-main-bouts-at-ogden.html", "extra": ["https://www.tapology.com/fightcenter/events/150112-rival-series-vi"], "complete": true,
+ "bouts": [
+  {"winner": "Samuel Flores", "loser": "David de Leon", "method": "KO", "round": 2, "time": "0:42"},
+  {"winner": "Bobby Tabile", "loser": "Armando Huerta", "method": "Unanimous decision", "round": 6, "time": ""},
+  {"winner": "John Castro", "loser": "Devon Young", "method": "Unanimous decision", "round": 4, "time": ""},
+  {"winner": "Rebekah Robinson", "loser": "Josefina Soto", "method": "Majority decision", "round": 4, "time": ""},
+  {"winner": "Eduardo Samarripa Godinez", "loser": "William Dana", "method": "KO/TKO", "round": 1, "time": "0:34"},
+  {"winner": "Jose Angel Mata", "loser": "Zaden Clark", "method": "KO/TKO", "round": 3, "time": "2:38"}
+ ]}
+]}

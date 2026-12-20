@@ -124,6 +124,9 @@ class NationwideStore:
                 event_slug TEXT NOT NULL, story_slug TEXT NOT NULL, story TEXT NOT NULL,
                 visible INTEGER NOT NULL DEFAULT 1, pairing TEXT NOT NULL,
                 PRIMARY KEY (event_slug, story_slug))''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_weekly (
+                week_end TEXT PRIMARY KEY, checked BIGINT NOT NULL,
+                summary TEXT NOT NULL, edition TEXT NOT NULL)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_research (
                 job TEXT PRIMARY KEY, checked BIGINT NOT NULL, payload TEXT NOT NULL)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_discovery_queue (
