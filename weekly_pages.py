@@ -6,11 +6,11 @@ from flask import abort, redirect, render_template, url_for
 from psycopg import Error as PostgresError
 
 from amateur_events import PACIFIC
-from monday_finish import standings
+from monday_finish import standings, weekly_points
 from nationwide_store import STATES
 from rating_pages import rankings_public, register_rating_pages
 from regional_map import STATE_SHAPES
-from weekly_publication import latest_week, week_and_archive
+from weekly_publication import completed_week, latest_week, publication_time, week_and_archive
 
 
 def date_range(end):
@@ -61,7 +61,12 @@ def register_weekly_pages(app):
         previous = (end - timedelta(days=7)).isoformat()
         prior = next((item for item in archive if item['end'] == previous), None)
         positions = {r['code']: r['rank'] for r in prior['rows']} if prior else {}
-        season = [item for item in archive if week[:4] <= item['end'] <= week]
+        season = [issue] + [item for item in archive if week[:4] <= item['end'] < week]
+        # Keep the last two published weeks visible even as the season grows.
+        recent_weeks = [dict(end=date.fromisoformat(item['end']), points=weekly_points(item))
+                        for item in reversed(season[:2])]
+        updates_until = (publication_time(end + timedelta(days=7))
+                         if completed_week(datetime.now(PACIFIC)) == end else None)
         state_codes = {name: code for code, name in STATES.items()}
         season_places = {}
         season_rows = {}
@@ -72,6 +77,7 @@ def register_weekly_pages(app):
         return render_template('monday_finish.html', issue=issue, shapes=STATE_SHAPES,
                                show_ratings=rankings_public() and issue['has_ratings'],
                                weekly_rows=weekly_rows, prior=positions, season_rows=season_rows,
+                               recent_weeks=recent_weeks, season_count=len(season), updates_until=updates_until,
                                archive=archive, date_range=date_range,
                                published=datetime.fromisoformat(issue['published_at']).astimezone(PACIFIC),
                                updated=datetime.fromisoformat(issue['updated_at']).astimezone(PACIFIC),

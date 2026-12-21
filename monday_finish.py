@@ -319,10 +319,15 @@ def edition(sheets, end, copy=None):
     return competition_edition(rate_week(results_for_week(sheets, end))[0], end, copy)
 
 
+def weekly_points(issue):
+    """Season points earned by this week's top ten, separate from fight scores."""
+    return {row['code']: 11 - row['rank'] for row in issue['rows']}
+
+
 def standings(issues):
     """Award 10–1 points by place, once per published week, within the Sunday calendar year."""
     points = defaultdict(int)
     for issue in issues:
-        for row in issue['rows']:
-            points[row['code']] += 11 - row['rank']
+        for code, earned in weekly_points(issue).items():
+            points[code] += earned
     return sorted(((STATES[k], n) for k, n in points.items()), key=lambda row: (-row[1], row[0]))

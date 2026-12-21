@@ -1,5 +1,5 @@
 """Distribution of the weekly edition through the shared nationwide database."""
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from hashlib import sha256
 import json
 import logging
@@ -53,10 +53,14 @@ def load_sheets(db, end):
     return sheets
 
 
+def publication_time(end):
+    return datetime.combine(end + timedelta(days=1), time(9), tzinfo=PACIFIC)
+
+
 def completed_week(instant):
     local = instant.astimezone(PACIFIC)
     end = local.date() - timedelta(days=local.weekday() + 1)
-    if local.weekday() == 0 and local.hour < 9:
+    if local < publication_time(end):
         end -= timedelta(days=7)
     return end
 

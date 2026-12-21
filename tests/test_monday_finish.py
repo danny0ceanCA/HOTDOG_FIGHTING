@@ -187,7 +187,11 @@ class WeeklyPublicationTests(TestCase):
         self.assertEqual(len(soup.select('.mf-board svg text')), 10)
         for link in soup.select('.mf-board svg a'):
             self.assertIsNotNone(soup.find(id=link['href'][1:]))
-        self.assertEqual(len(soup.select('.mf-nav a')), 10)
+        self.assertEqual(len(soup.select('.mf-nav a')), issue['states'])
+        self.assertEqual(len(soup.select('#mf-points tbody tr')), 10)
+        for row in issue['others']:
+            self.assertTrue(soup.select_one(f'.mf-nav a[href="#{row["code"]}"]'))
+            self.assertFalse(soup.select_one(f'#mf-points a[href="#{row["code"]}"]'))
         self.assertEqual(len(soup.select('.mf-lineups')), issue['states'])
         self.assertEqual(len(soup.select('.mf-lineups h4')), issue['cards'])
         self.assertEqual(len(soup.select('.mf-lineups li')), issue['total'])
@@ -260,6 +264,41 @@ class WeeklyPublicationTests(TestCase):
         self.assertEqual({card['url'] for row in issue['rows'] for card in row['cards']},
                          {'https://example.org/ca', 'https://example.org/tx'})
         self.assertFalse(publish_week(self.store, MONDAY + timedelta(days=7)))
+
+    def test_standings_show_two_weeks_and_running_total_through_the_selected_edition(self):
+        self.assertTrue(publish_week(self.store, MONDAY - timedelta(days=1)))
+        for offset in range(3):
+            day = END + timedelta(weeks=offset)
+            cards = [sheet('id', date=day.isoformat()), sheet('nj', date=day.isoformat())]
+            with patch('weekly_publication._competition_cards', return_value=cards):
+                self.assertTrue(publish_week(self.store, MONDAY + timedelta(weeks=offset)))
+
+        def board(week):
+            response = self.client.get('/regional/monday-finish/' + week)
+            return BeautifulSoup(response.data, 'html.parser')
+
+        def points(page):
+            return [[cell.get_text(strip=True) for cell in row.select('th,td')]
+                    for row in page.select('#mf-points tbody tr')]
+
+        with patch('weekly_pages.datetime', wraps=datetime) as clock:
+            clock.now.return_value = MONDAY + timedelta(days=2)
+            current = board('2026-12-20')
+            self.assertEqual(current.select_one('.mf-updating time')['datetime'], '2026-12-28T09:00:00-08:00')
+            clock.now.return_value = MONDAY + timedelta(weeks=1)
+            self.assertFalse(board('2026-12-20').select('.mf-updating'))
+        self.assertTrue(current.select_one('#mf-season-view[checked]'))
+        self.assertEqual(points(current)[:3], [['1', 'New Jersey', '4', '9', '13'],
+                                              ['2', 'Idaho', '—', '10', '10'],
+                                              ['2', 'Oregon', '10', '—', '10']])
+        self.assertEqual(current.select_one('#mf-week a[href="#id"] span').text, '44.50')
+        for link in current.select('.mf-switcher a'):
+            self.assertTrue(current.find(id=link['href'][1:]))
+        later = board('2026-12-27')
+        self.assertEqual([t['datetime'] for t in later.select('#mf-points time')], ['2026-12-20', '2026-12-27'])
+        self.assertEqual(points(later)[0], ['1', 'New Jersey', '9', '9', '22'])
+        self.assertIn('3 weeks counted', later.select_one('.mf-note').text)
+        self.assertEqual(points(board('2027-01-03')), [['1', 'Idaho', '10', '10'], ['2', 'New Jersey', '9', '9']])
 
     def test_incomplete_stale_and_cancelled_cards_never_count(self):
         self.collect(sheet(complete=False), MONDAY)

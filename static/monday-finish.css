@@ -27,7 +27,11 @@
 #finish :is(.mf-lead,.mf-report,.mf-award) p {font:clamp(1.08rem,1.9vw,1.26rem)/1.56 Georgia,serif;margin:14px 0}
 #finish .mf-lead p:first-child:first-letter {float:left;font:900 3.6em/.8 Georgia,serif;padding:.08em .11em 0 0;color:var(--hot)}
 #finish h2 {font:italic 900 clamp(1.6rem,3.5vw,2.6rem)/1.12 var(--title);text-transform:uppercase}
-#finish .mf-title {padding:15px 0 12px;border-top:4px solid var(--ink)}
+#finish .mf-title {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:15px 0 12px;border-top:4px solid var(--ink)}
+#finish .mf-title h2 {letter-spacing:0;word-spacing:.08em}
+#finish .mf-updating {font-size:.84rem}
+#finish .mf-updating time {font-weight:700;white-space:nowrap}
+#finish .mf-updating::before {content:"";display:inline-block;background:var(--hot);border-radius:50%;width:.55em;height:.55em;margin-right:7px}
 #finish .mf-return {font:700 .82rem/1.5 Arial,sans-serif;color:var(--hot)}
 #finish .mf-spread {display:grid;grid-template-columns:minmax(0,1.95fr) minmax(298px,1fr);border:2px solid var(--ink);box-shadow:4px 4px var(--ink)}
 #finish .mf-board {
@@ -46,7 +50,41 @@
 #finish svg .mf-placed {fill:var(--sheet)}
 #finish svg .mf-week-outline {fill:none;stroke:#ff886f;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
 #finish svg text {font:900 22px var(--type);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
-#finish .mf-nav {display:flex;flex-direction:column;justify-content:center;background:#f5f1e6}
+#finish .mf-switcher {
+  position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);
+  background:#f5f1e6;contain:size;min-height:clamp(26rem,44vw,30.5rem)
+}
+#finish .mf-switcher input {position:absolute;clip-path:inset(50%);width:1px;height:1px;margin:0}
+#finish .mf-switcher label {
+  display:grid;place-items:center;min-height:44px;padding:6px;background:var(--ink);color:var(--sheet);
+  cursor:pointer;font-weight:800;font-size:.94rem;text-align:center
+}
+#finish .mf-switcher input:checked + label {background:var(--gold);color:var(--ink)}
+#finish .mf-switcher input:focus-visible + label {outline:3px solid;outline-offset:-5px}
+#finish .mf-switcher label:hover {text-decoration:underline;text-underline-offset:3px}
+#finish #mf-points, #finish #mf-week {grid-column:1/-1}
+#finish #mf-points {display:flex;flex-direction:column}
+#finish #mf-season-view:checked ~ #mf-week, #finish #mf-week-view:checked ~ #mf-points {display:none}
+#finish .mf-scroll, #finish .mf-nav {overflow:auto;scrollbar-width:thin}
+#finish .mf-scroll {flex:1;background:var(--sheet)}
+#finish .mf-scroll:focus-visible {outline:3px solid var(--hot);outline-offset:-3px}
+#finish .mf-scroll :is(td,th) {text-align:center;padding:5px 4px;font:700 .9rem/1.45 Arial,sans-serif;font-variant-numeric:tabular-nums}
+#finish .mf-scroll th:nth-child(2) {text-align:left}
+#finish .mf-scroll thead th {
+  position:sticky;top:0;z-index:1;background:#ede9dc;white-space:nowrap;
+  font:700 .74rem/1.8 var(--type);text-transform:uppercase
+}
+#finish .mf-scroll td:first-child {color:var(--hot);font:italic 900 1.05rem Georgia,serif;white-space:nowrap}
+#finish .mf-scroll :is(th,td):nth-last-child(2) {color:var(--hot)}
+#finish .mf-scroll .mf-empty {color:#79796f;font-weight:400}
+#finish .mf-scroll td:last-child {background:#ffcb5533;font-weight:900}
+#finish .mf-scroll .mf-leader {background:var(--gold)}
+#finish .mf-scroll tbody tr {position:relative}
+#finish .mf-scroll a {text-decoration:none}
+#finish .mf-scroll a::after {content:"";position:absolute;inset:0}
+#finish .mf-scroll tbody tr:is(:hover,:focus-within) {background:#ffedbc}
+#finish .mf-note {padding:7px 10px;border-top:1px solid #cfcdbe;font-size:.78rem;text-align:center;text-wrap:balance}
+#finish .mf-note strong {white-space:nowrap}
 #finish .mf-nav h3 {padding:15px 15px 6px}
 #finish .mf-week-totals {padding:0 15px 14px;font-size:.85rem}
 #finish .mf-nav :is(.mf-index,a) {display:grid;grid-template-columns:3rem 1fr auto;gap:6px;padding:9px 15px;align-items:center}
@@ -72,7 +110,7 @@
 #finish .mf-season p {margin:12px 0;font-size:.9rem}
 #finish table {width:100%;font-size:.92rem;border-collapse:collapse}
 #finish :is(td,th) {text-align:left;padding:7px 3px;border-bottom:1px solid #cfcdbe}
-#finish tr :last-child {text-align:right;font:700 1rem var(--type)}
+#finish .mf-season tr > :last-child {text-align:right;font:700 1rem var(--type)}
 #finish .mf-season tr:target {background:#fff2ce}
 #finish .mf-more {font-size:.95rem;max-width:780px}
 #finish .mf-more :is(p,h3) {margin-block:1em}
@@ -88,7 +126,15 @@
   #finish .mf-board {gap:8px}
   #finish .mf-key {font-size:.68rem}
   #finish .mf-line, #finish .mf-issue {font-size:.69rem}
-  #finish .mf-title {font-size:1.4rem}
+  #finish .mf-title h2 {font-size:1.4rem}
+  #finish .mf-switcher {min-height:30rem}
+}
+@media(max-width: 400px) {
+  #finish .mf-switcher {min-height:28.75rem}
+  #finish .mf-switcher label {font-size:.84rem;padding-inline:2px}
+  #finish .mf-scroll :is(td,th) {padding-inline:2px;font-size:.82rem}
+  #finish .mf-scroll thead th {font-size:.67rem}
+  #finish .mf-week-totals {text-wrap:balance}
 }
 #finish .mf-ratings {display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin-block:18px;padding:12px 0;border-block:1px solid var(--ink);font-size:.93rem}
 #finish .mf-ratings strong {margin-right:auto}

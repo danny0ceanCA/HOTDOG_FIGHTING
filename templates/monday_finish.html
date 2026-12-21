@@ -61,7 +61,12 @@
     </nav>
     {% endif %}
     <section id="rankings" aria-labelledby="rank-title">
-      <h2 id="rank-title" class="mf-title">{{ issue.end[:4] }} state standings</h2>
+      <div class="mf-title">
+        <h2 id="rank-title">{{ issue.end[:4] }} state standings</h2>
+        {% if updates_until %}
+        <p class="mf-updating">Results can change until <time datetime="{{ updates_until.isoformat() }}">{{ updates_until.strftime('%b') }} {{ updates_until.day }} at {{ updates_until.strftime('%I %p').lstrip('0') }} PT</time></p>
+        {% endif %}
+      </div>
       <div class="mf-spread">
         <div class="mf-board">
           <svg viewBox="0 0 975 610" aria-label="Season standings map. Outlined states also ranked this week." role="group">
@@ -83,17 +88,49 @@
           </svg>
           <div class="mf-key"><span class="mf-key-first">Season leader</span><span class="mf-key-placed">Season rank</span><span class="mf-key-week">Ranked this week</span></div>
         </div>
-        <nav aria-labelledby="mf-week-title" class="mf-nav">
-          <h3 id="mf-week-title">This week’s rankings</h3>
-          <p class="mf-week-totals">{{ issue.states }} state{{ 's' if issue.states != 1 }} · {{ issue.cards }} card{{ 's' if issue.cards != 1 }} · {{ issue.total }} fights · {{ issue.finishes }} finish{{ 'es' if issue.finishes != 1 }}</p>
-          <div class="mf-index"><span>Rank</span><span>State</span><span>Points</span></div>
-          {% for row in issue.rows %}
-          <a href="#{{ row.code }}"><b>{{ row.rank }}</b><strong>{{ row.name }}
-            {% if prior %}{% set change = prior.get(row.code, 0) - row.rank %}
-            <small>{% if row.code not in prior %}New{% elif change > 0 %}↑{{ change }}{% elif change < 0 %}↓{{ -change }}{% else %}—{% endif %}</small>{% endif %}</strong>
-            <span>{{ '%.2f'|format(row.score) }}</span></a>
-          {% endfor %}
-        </nav>
+        <div class="mf-switcher" role="group" aria-label="Standings view">
+          <input type="radio" name="standings" id="mf-season-view" aria-controls="mf-points" checked>
+          <label for="mf-season-view">Season points</label>
+          <input type="radio" name="standings" id="mf-week-view" aria-controls="mf-week">
+          <label for="mf-week-view">This week</label>
+          <div id="mf-points">
+            <div class="mf-scroll" tabindex="0" role="region" aria-label="Season standings by state">
+              <table aria-label="Season rank, points by week ending and season total">
+                <thead><tr>
+                  <th scope="col" aria-label="Rank">#</th><th scope="col">State</th>
+                  {% for item in recent_weeks %}
+                  <th scope="col"><time datetime="{{ item.end }}">{{ item.end.strftime('%b') }} {{ item.end.day }}</time></th>
+                  {% endfor %}
+                  <th scope="col">Total</th>
+                </tr></thead>
+                <tbody>
+                  {% for code, row in season_rows.items() %}
+                  <tr{% if row.rank == 1 %} class="mf-leader"{% endif %}>
+                    <td>{{ row.rank }}</td>
+                    <th scope="row"><a href="#{{ code if code in weekly_rows else 'season-' ~ code }}">{{ row.name }}</a></th>
+                    {% for item in recent_weeks %}
+                    <td>{% if code in item.points %}{{ item.points[code] }}{% else %}<span class="mf-empty">—</span>{% endif %}</td>
+                    {% endfor %}
+                    <td>{{ row.points }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <p class="mf-note">10 points for first, down to 1 for tenth. <strong>{{ season_count }} {{ 'week' if season_count == 1 else 'weeks' }} counted.</strong></p>
+          </div>
+          <nav id="mf-week" aria-labelledby="mf-week-title" class="mf-nav">
+            <h3 id="mf-week-title">{{ date_range(issue.end) }}</h3>
+            <p class="mf-week-totals">{{ issue.states }} state{{ 's' if issue.states != 1 }} · {{ issue.cards }} card{{ 's' if issue.cards != 1 }} · {{ issue.total }} fights · {{ issue.finishes }} finish{{ 'es' if issue.finishes != 1 }}</p>
+            <div class="mf-index"><span>Rank</span><span>State</span><span>Score</span></div>
+            {% for row in weekly_rows.values() %}
+            <a href="#{{ row.code }}"><b>{{ row.rank }}</b><strong>{{ row.name }}
+              {% if prior and row.rank <= 10 %}{% set change = prior.get(row.code, 0) - row.rank %}
+              <small>{% if row.code not in prior %}New{% elif change > 0 %}↑{{ change }}{% elif change < 0 %}↓{{ -change }}{% else %}—{% endif %}</small>{% endif %}</strong>
+              <span>{{ '%.2f'|format(row.score) }}</span></a>
+            {% endfor %}
+          </nav>
+        </div>
       </div>
     </section>
     <div class="mf-stories">
