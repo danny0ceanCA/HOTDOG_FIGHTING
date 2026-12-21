@@ -7,6 +7,7 @@ from psycopg import Error as PostgresError
 
 from amateur_events import PACIFIC
 from monday_finish import standings
+from nationwide_store import STATES
 from rating_pages import rankings_public, register_rating_pages
 from regional_map import STATE_SHAPES
 from weekly_publication import latest_week, week_and_archive
@@ -15,8 +16,12 @@ from weekly_publication import latest_week, week_and_archive
 def date_range(end):
     last = date.fromisoformat(end)
     first = last - timedelta(days=6)
-    left = first.strftime('%b %-d' if first.year == last.year else '%b %-d, %Y')
-    right = last.strftime('%-d, %Y' if first.month == last.month else '%b %-d, %Y')
+    left = f'{first:%b} {first.day}'
+    if first.year != last.year:
+        left += f', {first.year}'
+    right = f'{last.day}, {last.year}'
+    if first.month != last.month:
+        right = f'{last:%b} {right}'
     return f'{left}–{right}'
 
 
@@ -57,10 +62,17 @@ def register_weekly_pages(app):
         prior = next((item for item in archive if item['end'] == previous), None)
         positions = {r['code']: r['rank'] for r in prior['rows']} if prior else {}
         season = [item for item in archive if week[:4] <= item['end'] <= week]
+        state_codes = {name: code for code, name in STATES.items()}
+        season_places = {}
+        season_rows = {}
+        for position, (name, points) in enumerate(standings(season), 1):
+            rank = season_places.setdefault(points, position)
+            season_rows[state_codes[name]] = dict(name=name, points=points, rank=rank)
+        weekly_rows = {row['code']: row for row in issue['rows'] + issue['others']}
         return render_template('monday_finish.html', issue=issue, shapes=STATE_SHAPES,
                                show_ratings=rankings_public() and issue['has_ratings'],
-                               ranked={row['code']: row for row in issue['rows']}, prior=positions,
-                               standings=standings(season), archive=archive, date_range=date_range,
+                               weekly_rows=weekly_rows, prior=positions, season_rows=season_rows,
+                               archive=archive, date_range=date_range,
                                published=datetime.fromisoformat(issue['published_at']).astimezone(PACIFIC),
                                updated=datetime.fromisoformat(issue['updated_at']).astimezone(PACIFIC),
                                share_path=url_for('monday_finish', week=week))

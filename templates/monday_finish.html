@@ -46,8 +46,8 @@
       <div class="mf-issue">Regional MMA &ensp;/&ensp; Weekly state rankings</div>
       <h1>{{ issue.headline }}</h1>
       <div class="mf-credit">
-        <span>Hotdog Fighting · <time datetime="{{ issue.published_at }}">{{ published.strftime('%b %-d, %Y') }}</time>
-          {% if issue.updated_at != issue.published_at %} · Updated {{ updated.strftime('%b %-d, %-I:%M %p PT') }}{% endif %}</span>
+        <span>Hotdog Fighting · <time datetime="{{ issue.published_at }}">{{ published.strftime('%b') }} {{ published.day }}, {{ published.year }}</time>
+          {% if issue.updated_at != issue.published_at %} · Updated {{ updated.strftime('%b') }} {{ updated.day }}, {{ updated.hour % 12 or 12 }}{{ updated.strftime(':%M %p') }} PT{% endif %}</span>
         {% with share_label='Copy article link' %}{% include 'share_link.html' %}{% endwith %}
       </div>
     </header>
@@ -61,28 +61,31 @@
     </nav>
     {% endif %}
     <section id="rankings" aria-labelledby="rank-title">
-      <h2 id="rank-title" class="mf-title">This week’s {% if issue.rows|length == 10 %}top ten{% else %}rankings{% endif %}</h2>
+      <h2 id="rank-title" class="mf-title">{{ issue.end[:4] }} state standings</h2>
       <div class="mf-spread">
         <div class="mf-board">
-          <div class="mf-numbers">
-            <span><b>{{ issue.total }}</b> fights</span><span><b>{{ issue.cards }}</b> card{{ 's' if issue.cards != 1 }}</span>
-            <span><b>{{ issue.states }}</b> state{{ 's' if issue.states != 1 }}</span><span><b>{{ issue.finishes }}</b> finish{{ 'es' if issue.finishes != 1 }}</span>
-          </div>
-          <svg viewBox="0 0 975 610" aria-label="Ranked states. Select a highlighted state to read its story." role="group">
+          <svg viewBox="0 0 975 610" aria-label="Season standings map. Outlined states also ranked this week." role="group">
             {% for s in shapes %}
-            {% if s.code in ranked %}
-            {% set r = ranked[s.code] %}
-            <a href="#{{ s.code }}" aria-label="{{ r.rank }}. {{ r.name }}"><title>{{ r.name }} · No. {{ r.rank }}</title>
-              <path d="{{ s.d }}" class="{{ 'mf-first' if r.rank == 1 else 'mf-placed' }}"/></a>
+            {% set season = season_rows.get(s.code) %}
+            {% set week = weekly_rows.get(s.code) %}
+            {% if season or week %}
+            {% set label %}{{ (season or week).name }}{% if season %} · Season No. {{ season.rank }}, {{ season.points }} points{% endif %}{% if week %} · This week No. {{ week.rank }}{% endif %}{% endset %}
+            <a href="#{{ s.code if week else 'season-' ~ s.code }}" aria-label="{{ label }}"><title>{{ label }}</title>
+              <path d="{{ s.d }}"{% if season %} class="{{ 'mf-first' if season.rank == 1 else 'mf-placed' }}"{% endif %}/></a>
             {% else %}<path d="{{ s.d }}" aria-hidden="true"/>{% endif %}
             {% endfor %}
-            {% for s in shapes if s.code in ranked %}
-            <text x="{{ s.x }}" y="{{ s.y }}" aria-hidden="true">{{ ranked[s.code].rank }}</text>
+            {% for s in shapes if s.code in weekly_rows %}
+            <path d="{{ s.d }}" class="mf-week-outline" aria-hidden="true"/>
+            {% endfor %}
+            {% for s in shapes if s.code in season_rows %}
+            <text x="{{ s.x }}" y="{{ s.y }}" aria-hidden="true">{{ season_rows[s.code].rank }}</text>
             {% endfor %}
           </svg>
-          <div class="mf-key"><span>No. 1</span><span>Ranked</span><span>Unranked or no results</span></div>
+          <div class="mf-key"><span class="mf-key-first">Season leader</span><span class="mf-key-placed">Season rank</span><span class="mf-key-week">Ranked this week</span></div>
         </div>
-        <nav aria-label="Read a state’s weekly report" class="mf-nav">
+        <nav aria-labelledby="mf-week-title" class="mf-nav">
+          <h3 id="mf-week-title">This week’s rankings</h3>
+          <p class="mf-week-totals">{{ issue.states }} state{{ 's' if issue.states != 1 }} · {{ issue.cards }} card{{ 's' if issue.cards != 1 }} · {{ issue.total }} fights · {{ issue.finishes }} finish{{ 'es' if issue.finishes != 1 }}</p>
           <div class="mf-index"><span>Rank</span><span>State</span><span>Points</span></div>
           {% for row in issue.rows %}
           <a href="#{{ row.code }}"><b>{{ row.rank }}</b><strong>{{ row.name }}
@@ -115,8 +118,8 @@
         <section class="mf-season">
           <h2>{{ issue.end[:4] }} standings</h2>
           <p>Through {{ date_range(issue.end) }}</p>
-          <table><thead><tr><th scope="col">State</th><th scope="col">Pts</th></tr></thead>
-            <tbody>{% for name, points in standings %}<tr><th scope="row">{{ name }}</th><td>{{ points }}</td></tr>{% endfor %}</tbody>
+          <table><thead><tr><th scope="col">Rank</th><th scope="col">State</th><th scope="col">Pts</th></tr></thead>
+            <tbody>{% for code, row in season_rows.items() %}<tr id="season-{{ code }}"><td>{{ row.rank }}</td><th scope="row">{{ row.name }}</th><td>{{ row.points }}</td></tr>{% endfor %}</tbody>
           </table>
         </section>
       </aside>
@@ -125,7 +128,7 @@
     <section class="mf-more">
       <h2>More states this week</h2>
       {% for row in issue.others %}
-      <h3>{{ row.name }} · {{ '%.2f'|format(row.score) }} points</h3>
+      <h3 id="{{ row.code }}">{{ row.name }} · {{ '%.2f'|format(row.score) }} points</h3>
       {{ lineups(row, issue.end) }}
       {% endfor %}
     </section>

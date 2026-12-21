@@ -35,27 +35,29 @@
   background-color:var(--ink);color:var(--sheet);background-image:linear-gradient(#f4fcff0a 1px,transparent 1px),linear-gradient(90deg,#f4fcff0a 1px,transparent 1px);
   background-size:24px 24px
 }
-#finish .mf-numbers {display:flex;justify-content:space-around;flex-wrap:wrap;text-align:center;font:700 .76rem/1.3 var(--type);text-transform:uppercase}
-#finish .mf-numbers b {display:block;font:italic 900 clamp(1.45rem,3vw,2.4rem)/1.18 var(--title);color:var(--gold)}
 #finish .mf-key {display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;font-size:.76rem}
-#finish .mf-key span::before {content:"";display:inline-block;width:.8em;height:.8em;margin-right:6px;background:#58748e}
-#finish .mf-key span:first-child::before {background:var(--gold)}
-#finish .mf-key span:nth-child(2)::before {background:var(--sheet)}
+#finish .mf-key span::before {content:"";display:inline-block;width:.8em;height:.8em;margin-right:6px}
+#finish .mf-key-first::before {background:var(--gold)}
+#finish .mf-key-placed::before {background:var(--sheet)}
+#finish .mf-key-week::before {border:2px solid #ff886f}
 #finish svg {display:block;width:100%;height:auto;aspect-ratio:975/610}
 #finish svg path {fill:#58748e;stroke:var(--ink);stroke-width:2}
 #finish svg .mf-first, #finish svg a:is(:hover,:focus-visible) path {fill:var(--gold)}
 #finish svg .mf-placed {fill:var(--sheet)}
+#finish svg .mf-week-outline {fill:none;stroke:#ff886f;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
 #finish svg text {font:900 22px var(--type);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
-#finish .mf-nav {display:flex;flex-direction:column}
-#finish .mf-nav > * {display:grid;grid-template-columns:3rem 1fr auto;gap:6px;padding:9px 15px;align-items:center}
+#finish .mf-nav {display:flex;flex-direction:column;justify-content:center;background:#f5f1e6}
+#finish .mf-nav h3 {padding:15px 15px 6px}
+#finish .mf-week-totals {padding:0 15px 14px;font-size:.85rem}
+#finish .mf-nav :is(.mf-index,a) {display:grid;grid-template-columns:3rem 1fr auto;gap:6px;padding:9px 15px;align-items:center}
 #finish .mf-nav .mf-index {background:#ede9dc;font-size:.73rem}
-#finish .mf-nav a {text-decoration:none;flex:1;min-height:44px;border-top:1px solid #cfcdbe}
+#finish .mf-nav a {text-decoration:none;min-height:44px;border-top:1px solid #cfcdbe;background:var(--sheet)}
 #finish .mf-nav a:first-of-type {background:var(--gold)}
 #finish .mf-nav a:hover {background:#ffedbc;color:var(--ink)}
 #finish .mf-nav b {font:italic 900 1.28rem Georgia,serif;text-align:center;color:var(--hot)}
 #finish .mf-nav a span {font:700 1rem var(--type)}
 #finish .mf-nav small {color:var(--hot);font:700 .8rem var(--type)}
-#finish :is(section,header) {scroll-margin-top:14px}
+#finish :is(section,header,h3[id],tr[id]) {scroll-margin-top:14px}
 #finish .mf-stories {display:grid;grid-template-columns:minmax(0,2.5fr) minmax(220px,1fr);gap:clamp(18px,4.8vw,60px);margin:48px 0 10px}
 #finish .mf-report, #finish .mf-more {border-top:3px solid var(--ink);padding:22px 0 32px}
 #finish .mf-report:target {border-color:var(--hot)}
@@ -71,6 +73,7 @@
 #finish table {width:100%;font-size:.92rem;border-collapse:collapse}
 #finish :is(td,th) {text-align:left;padding:7px 3px;border-bottom:1px solid #cfcdbe}
 #finish tr :last-child {text-align:right;font:700 1rem var(--type)}
+#finish .mf-season tr:target {background:#fff2ce}
 #finish .mf-more {font-size:.95rem;max-width:780px}
 #finish .mf-more :is(p,h3) {margin-block:1em}
 #finish .mf-more h3 {font-size:1.2rem}
