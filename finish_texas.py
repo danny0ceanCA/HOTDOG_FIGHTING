@@ -8,6 +8,8 @@ from urllib.parse import urljoin
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
+from regional_polls import matchup_for
+
 
 DOMAINS = ('www.tdlr.texas.gov',)
 INDEX = 'https://www.tdlr.texas.gov/sports/_events-list.csv'
@@ -137,6 +139,14 @@ def _bout(block, sport, event, plain):
         if not 1 <= int(scheduled[1]) <= (5 if sport == 'mma' else 12):
             raise ValueError('Invalid schedule')
         body = body[scheduled.end():].strip()
+    if sport == 'mma' and result in ('PENDING', 'RESULT PENDING'):
+        # A numbered MMA pairing with an explicit pending result must not
+        # contain a verdict, stoppage clock or judges' scores elsewhere.
+        if (not scheduled or not matchup_for(*names) or block[1][1][-1] != scheduled[0]
+                or not re.fullmatch(r'\d+/\d+/\d+', block[2][1][-1])
+                or len(block[3][1]) != 2 or block[3][1][-1] != 'GOOD' or CLOCK.search(body)):
+            raise ValueError('Conflicting pending result')
+        return tuple(names)
     # TDLR printed these errors on event 20270069. The commission sheet and
     # Tapology event 149657 agree on Hills, Gordon and Pease by rear-naked choke.
     if event == '20270069':
@@ -217,7 +227,7 @@ def _parse(day, url, pages, metadata):
             return None
         if metadata and re.sub(r'^(?:amateur|pro|professional) ', '', category) != default:
             return None
-    bouts, seen = [], set()
+    bouts, seen, pending = [], set(), set()
     for i in range(0, len(rows), 4):
         block = rows[i:i+4]
         if block[1][0] != str(i // 4 + 1):
@@ -229,20 +239,28 @@ def _parse(day, url, pages, metadata):
         else:
             sport = default
         bout = _bout(block, sport, number, text)
+        if isinstance(bout, tuple):
+            if any(name in pending or any(name in pair for pair in seen) for name in bout):
+                return None
+            pending.update(bout)
+            continue
         # A mixed show's index label can refer to a different discipline.
         if category == 'amateur ' + sport:
             bout['level'] = 'amateur'
         elif category in ('pro ' + sport, 'professional ' + sport):
             bout['level'] = 'pro'
         pair = frozenset((bout['winner'], bout['loser']))
-        if len(pair) != 2 or pair in seen:
+        if len(pair) != 2 or pair in seen or pair & pending:
             return None
         seen.add(pair)
         bouts.append(bout)
     if bouts:
-        return dict(slug='', state='tx', date=day, event=title, promoter=title, city=city, complete=True,
-                    source=f'Texas Department of Licensing and Regulation, event {number}',
-                    url=url, extra=[], bouts=bouts)
+        sheet = dict(slug='', state='tx', date=day, event=title, promoter=title, city=city, complete=not pending,
+                     source=f'Texas Department of Licensing and Regulation, event {number}',
+                     url=url, extra=[], bouts=bouts)
+        if pending:
+            sheet['listed_count'] = sum(b['sport'] == 'mma' for b in bouts) + len(pending) // 2
+        return sheet
 
 
 def read_sheet(day, url, content, metadata=None):

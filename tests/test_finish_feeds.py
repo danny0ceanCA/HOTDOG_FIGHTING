@@ -75,6 +75,20 @@ class WeeklyFeedTests(TestCase):
                 refresh_feeds(self.store, START, MONDAY + timedelta(minutes=minute))
         self.assertEqual([call.args[0] for call in self.fetch.call_args_list], [finish_promoter.INDEX, REPORT])
 
+    def test_partial_promoter_card_meets_exact_half_then_drops_below_on_revision(self):
+        pending = [f'<li>Flyweight: John {name} vs. Mark {name} — Result pending</li>'
+                   for name in ('Lane', 'Wong', 'Martinez', 'Daniels')]
+        self.documents[REPORT] = RECAP.replace('</ul>', ''.join(pending[:3]) + '</ul>', 1).encode()
+        reports = read_feed('lfa', START, END, [])['sheets']
+        self.assertEqual(len(reports), 1)
+        issue = edition(reports, END)
+        self.assertEqual((issue['cards'], issue['total'], issue['finishes']), (1, 3, 2))
+        card = issue['rows'][0]['cards'][0]
+        self.assertTrue(card['provisional'])
+        self.assertEqual((card['verified_count'], card['listed_count']), (3, 6))
+        self.documents[REPORT] = RECAP.replace('</ul>', ''.join(pending) + '</ul>', 1).encode()
+        self.assertEqual(read_feed('lfa', START, END, reports), dict(sheets=[], failed=False))
+
     def test_report_correction_updates_same_week_and_temporary_outage_preserves_it(self):
         refresh_feeds(self.store, START, MONDAY)
         self.assertTrue(publish_week(self.store, MONDAY))

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% from 'monday_points.html' import points_table %}
+{% block title %}{{ year }} state standings | The Monday Finish · Hotdog Fighting{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='monday-finish.css') }}">
+<link rel="canonical" href="{{ public_share_url(url_for('monday_archive', year=year)) }}">
+{% endblock %}
+{% block content %}
+<main id="finish" class="mf-archive">
+  <header>
+    <div class="mf-line">
+      <a href="{{ url_for('monday_finish', week=latest) }}">← Latest edition</a>
+      <a href="{{ url_for('amateur', _anchor='national-spotlight') }}">National Spotlight →</a>
+    </div>
+    <h1 class="mf-flag">The Monday <em>Finish</em></h1>
+    <div class="mf-issue">Regional MMA &ensp;/&ensp; Season archive</div>
+  </header>
+  <div class="mf-title">
+    <h2>{{ year }} state standings</h2>
+    {% if years|length > 1 %}
+    <nav class="mf-years" aria-label="Choose season">
+      {% for season in years %}
+      <a href="{{ url_for('monday_archive', year=season) }}"{% if season == year %} aria-current="page"{% endif %}>{{ season }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+  <div class="mf-archive-grid">
+    <section class="mf-history" aria-labelledby="mf-history-title">
+      <h3 id="mf-history-title">Season points</h3>
+      <p>Pick a date to read that week’s edition.</p>
+      <div class="mf-scroll" tabindex="0" role="region" aria-label="Weekly points by state">
+        {{ points_table(weeks, season_rows) }}
+      </div>
+      <p class="mf-note">10 points for first, down to 1 for tenth. <strong>{{ weeks|length }} {{ 'week' if weeks|length == 1 else 'weeks' }} counted.</strong></p>
+    </section>
+    <nav class="mf-editions" aria-labelledby="mf-editions-title">
+      <h3 id="mf-editions-title">Weekly editions</h3>
+      {% for item in editions %}
+      <a href="{{ url_for('monday_finish', week=item.end) }}">
+        <time datetime="{{ item.end }}">{{ date_range(item.end) }}</time>
+        <strong>{{ item.headline }}</strong>
+        <span>{{ item.states }} state{{ 's' if item.states != 1 }} · {{ item.total }} fights · {{ item.finishes }} finish{{ 'es' if item.finishes != 1 }}
+          {% if item.provisional %}<small class="mf-provisional">Provisional</small>{% endif %}
+        </span>
+      </a>
+      {% endfor %}
+    </nav>
+  </div>
+</main>
+{% endblock %}

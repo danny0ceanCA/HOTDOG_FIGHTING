@@ -19,6 +19,8 @@ NUMBERS = ('zero one two three four five six seven eight nine ten eleven twelve 
 RESULT = re.compile(r"([\w .’'()-]+): ([\w .’'-]+?) (?:defeats|def\.) ([\w .’'-]+?) (?:via|by) (.+)", re.I)
 NO_CONTEST = re.compile(r"([\w .’'()-]+): ([\w .’'-]+?) vs\.? ([\w .’'-]+?) "
                         r"(?:declared|ruled) (?:a )?no contest\.?", re.I)
+PENDING = re.compile(r"([\w .’'()-]+): ([\w .’'-]+?) vs\.? ([\w .’'-]+?) "
+                     r"(?:[–—-] )?result pending\.?", re.I)
 DECISION = re.compile(r'((?:split|unanimous|majority) decision)(?: \(\d+-\d+(?:, \d+-\d+){2}\))?', re.I)
 DIVISION = re.compile(r'\b(?:(?:light|super|junior) )?(?:atom|straw|fly|bantam|feather|light|welter|'
                       r'middle|heavy|catch)weight\b', re.I)
@@ -72,7 +74,7 @@ def discover(start, end, get):
 
 
 def _bout(line):
-    match = RESULT.fullmatch(line) or NO_CONTEST.fullmatch(line)
+    match = RESULT.fullmatch(line) or NO_CONTEST.fullmatch(line) or PENDING.fullmatch(line)
     if not match:
         return None
     division, winner, loser = match.group(1, 2, 3)
@@ -80,6 +82,13 @@ def _bout(line):
             re.search(r'boxing|grappling|jiu.jitsu|BJJ|muay thai|karate', division, re.I) or
             min(len(n.split()) for n in (winner, loser)) < 2 or not matchup_for(winner, loser)):
         return None
+    if match.re is PENDING:
+        if (not DIVISION.fullmatch(re.sub(r'(?: Bout)?(?: \(\d{2,3} lbs?\))?$', '', division, flags=re.I))
+                or not all(re.fullmatch(r"[^\W\d_](?:[^\W\d_]|[ .’'-]){1,70}", n) for n in (winner, loser))
+                or re.search(r'\b(?:defeats?|def|by|via|winner|disputed|under review|vs|overturned|cancelled|'
+                             r'canceled|no contest|draw|KO|TKO|decision|submission)\b', winner + ' ' + loser, re.I)):
+            return None
+        return winner, loser
     details = {}
     classes = {name.title() for name in DIVISION.findall(division)}
     if len(classes) == 1:
@@ -153,7 +162,7 @@ def same_recap(day, url, content, previous):
 
 
 def read_sheet(day, url, content):
-    """Require both official lists. An unrecognized row invalidates the whole card."""
+    """Only a named, explicitly pending pair can be counted without a verdict."""
     recap = _recap(day, url, content)
     if not recap:
         return None
@@ -172,17 +181,23 @@ def read_sheet(day, url, content):
             bout = _bout(_text(row)) if row.name == 'li' else None
             if not bout:
                 return None
-            names = {bout[key].casefold() for key in ('winner', 'loser')}
-            if names & fighters:
+            pending = isinstance(bout, tuple)
+            names = {name.casefold() for name in (bout if pending else (bout['winner'], bout['loser']))}
+            if len(names) != 2 or names & fighters:
                 return None
             fighters.update(names)
-            bouts.append(bout)
+            if not pending:
+                bouts.append(bout)
+    listed = len(fighters) // 2
     counts = re.findall(r'\b(\w+)-bout (?:fight )?card\b', intro.lower())
-    expected = {str(len(bouts))}
-    if len(bouts) < len(NUMBERS):
-        expected.add(NUMBERS[len(bouts)])
-    if not set(counts) <= expected:
+    expected = {str(listed)}
+    if listed < len(NUMBERS):
+        expected.add(NUMBERS[listed])
+    if not bouts or not set(counts) <= expected:
         return None
-    return dict(slug='', state=info[2], date=day, city=info[1], event=f'LFA {number}',
-                source='Legacy Fighting Alliance', promoter='Legacy Fighting Alliance', url=url,
-                extra=[], complete=True, bouts=bouts)
+    sheet = dict(slug='', state=info[2], date=day, city=info[1], event=f'LFA {number}',
+                 source='Legacy Fighting Alliance', promoter='Legacy Fighting Alliance', url=url,
+                 extra=[], complete=len(bouts) == listed, bouts=bouts)
+    if not sheet['complete']:
+        sheet['listed_count'] = listed
+    return sheet

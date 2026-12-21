@@ -39,8 +39,9 @@ from regional_sources import REGIONAL_SOURCES
 from finish_evidence import camo_snapshot
 from finish_feeds import refresh_feeds
 from finish_results import read_results, source_identity
+from monday_finish import provisional_count
 from weekly_publication import (FIRST_WEEK, check_fighter_history, invalidate_result_sheet, publish_week,
-                                results_start, save_result_sheet)
+                                queue_open_results, results_start, save_result_sheet)
 from regional_calendar_readers import (DYNASTY_SCHEDULE, FURY_SCHEDULE, NE_SCHEDULE, NJ_SCHEDULE,
                                        REFERENCE_PAGES, already_listed, asap_cards, dynasty_lineup,
                                        fury_cards, nebraska_cards, new_jersey_cards, soca_cards)
@@ -1605,8 +1606,8 @@ def process_one(store, *, now=None, briefs=None):
             story=COALESCE(?,story), published_at=COALESCE(published_at,?)
             WHERE slug=? AND lease=? AND fingerprint=?''',
             (next_check, status, result, instant.isoformat() if result else None, slug, token, fingerprint))
-        if written.rowcount and sheet and sheet.get('complete'):
-            save_result_sheet(db, slug, fingerprint, now, sheet)
+        if written.rowcount and sheet and (sheet.get('complete') or provisional_count(sheet)):
+            save_result_sheet(db, slug, fingerprint, now, sheet, invalidated=invalidated)
         elif written.rowcount and invalidated:
             invalidate_result_sheet(db, slug, fingerprint, now, invalidated)
         # A lineup or story may have arrived while the card was being researched.
@@ -1679,6 +1680,8 @@ def run_worker(store, briefs, stop):
                 except (OSError, ValueError, KeyError, TypeError) as exc:
                     log.warning('Weekly publication deferred (%s)', type(exc).__name__)
             if pending is None:
+                if count := queue_open_results(store, datetime.now(timezone.utc)):
+                    log.info('Queued %d MMA cards for a fresh Monday Finish results check', count)
                 pending = prepare_guide_backfill(store, datetime.now(timezone.utc))
             if pending and time() >= retry_guides_at:
                 instant = datetime.now(timezone.utc)

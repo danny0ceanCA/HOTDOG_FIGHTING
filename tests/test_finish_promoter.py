@@ -72,3 +72,16 @@ class PromoterResultsTests(TestCase):
                               ('0:22', '0:00'), ('R3', 'R6'), ('</ul>', '<li>TBD</li></ul>')):
             with self.subTest(after=after):
                 self.assertIsNone(read_sheet(DAY, URL, SHEET.replace(before, after).encode()))
+
+    def test_named_pending_pair_counts_without_adding_a_winner(self):
+        row = '<li>Flyweight Bout: Pat Storm vs. Alex Rossi — Result pending</li>'
+        release = SHEET.replace('three-bout', 'four-bout').replace('</ul>', row + '</ul>', 1)
+        sheet = read_sheet(DAY, URL, release.encode())
+        self.assertFalse(sheet['complete'])
+        self.assertEqual((sheet['listed_count'], len(sheet['bouts'])), (4, 3))
+        self.assertNotIn('Pat Storm', str(sheet))
+        for old, new in (('four-bout', 'five-bout'), ('Pat Storm', 'Isaiah Parks'), ('Alex Rossi', 'TBD'),
+                         ('Result pending', 'under review'), ('Alex Rossi', 'Alex Rossi no contest'),
+                         ('Flyweight Bout: Pat', 'Kickboxing Flyweight Bout: Pat')):
+            with self.subTest(change=new):
+                self.assertIsNone(read_sheet(DAY, URL, release.replace(old, new).encode()))

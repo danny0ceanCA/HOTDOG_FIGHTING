@@ -25,7 +25,7 @@ FEEDS = {
 PREFIX = 'finish-feed:'
 MAX_DOCUMENTS = 20
 # Recheck the open weeks once when a reader changes, even with a warm cache.
-READER_VERSIONS = {'la': 3, 'soca': 3, 'lfa': 3, 'tx': 2, 'pa': 2}
+READER_VERSIONS = {'la': 4, 'soca': 3, 'lfa': 4, 'tx': 3, 'pa': 3}
 
 
 def cached_feeds(db):
@@ -129,4 +129,4 @@ def refresh_feeds(store, start, instant):
             snapshot.update(start=start.isoformat(), through=end.isoformat(),
                             reader_version=READER_VERSIONS.get(key, 1))
             store.save_research(PREFIX + key, now, snapshot)
-            log.info('Monday Finish %s through %s: %d complete reports', key, end, len(snapshot['sheets']))
+            log.info('Monday Finish %s through %s: %d eligible reports', key, end, len(snapshot['sheets']))

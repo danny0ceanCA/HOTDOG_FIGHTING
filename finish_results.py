@@ -9,7 +9,7 @@ from bs4 import BeautifulSoup
 from amateur_coverage import COVERAGE
 from amateur_events import _camo_bouts, _camo_start
 from mma_discovery import comparable, local_day
-from monday_finish import BARE_KNUCKLE, is_bare_knuckle
+from monday_finish import BARE_KNUCKLE, is_bare_knuckle, provisional_count
 from nationwide_store import STATES
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_polls import matchup_for
@@ -163,10 +163,15 @@ def registry_results(soup, card):
     # A Pro-Am card or a Main Card heading does not establish bout level.
     level = re.fullmatch(rf'(amateur|pro|professional) {sport}', label, re.I)
     results = []
+    other_bouts = 0
     for row in root.select('.event--main-fight, .event--basic-fight'):
         row_text = row.get_text(' ', strip=True)
-        if (OTHER_SPORT.search(row_text) or re.search(rf'\b{other}\b', row_text, re.I)
-                or (mixed and not re.search(rf'\b{sport}\b', row_text, re.I))):
+        if OTHER_SPORT.search(row_text) or re.search(rf'\b{other}\b', row_text, re.I):
+            if not re.search(rf'\b{sport}\b', row_text, re.I):
+                other_bouts += 1
+            results.append(None)
+            continue
+        if mixed and not re.search(rf'\b{sport}\b', row_text, re.I):
             results.append(None)
             continue
         links = [(a.get_text(' ', strip=True), a['href']) for a in row.select('a[href^="/fighters/"]')
@@ -188,7 +193,7 @@ def registry_results(soup, card):
                         and re.fullmatch(r"[a-zA-Z' -]+weight|\d{2,3}(?:\.\d+)? lbs?", weights[0], re.I)):
                     bout['weight_class'] = weights[0]
         results.append(bout)
-    return results, True, promoter
+    return results, True, promoter, True, other_bouts
 
 
 def clock_seconds(clock):
@@ -206,7 +211,10 @@ def camo_results(soup, card):
     if name.removeprefix('fxc ') != comparable(card['name']).removeprefix('fxc '):
         return None
     badges = {n.get_text(strip=True).casefold() for n in event.parent.select('[data-slot="badge"]')}
-    if 'completed' not in badges:
+    # CAMO can post individual results days before adding the Completed badge.
+    # Only a plain amateur listing may qualify in that interval.
+    finalized = 'completed' in badges
+    if not finalized and badges != {'amateur'}:
         return None
     promoter = promoter_name(a for a in event.parent.select('a[href^="/promoters/"]')
                              if a.parent.get_text(' ', strip=True).startswith('Promoted by '))
@@ -250,22 +258,24 @@ def camo_results(soup, card):
                 bout['weight_class'] = weight[1]
         results[-1] = bout
     # Pro-am shows can have professional bouts on a separate sheet.
-    return results, 'amateur' in badges and consecutive and len(bouts) == len(results), promoter
+    return results, 'amateur' in badges and consecutive and len(bouts) == len(results), promoter, finalized
 
 
-def report(slug, card, source, url, results, full_sheet, promoter=None):
+def report(slug, card, source, url, results, full_sheet, promoter=None, finalized=True, other_bouts=0):
     bouts = {}
     for bout in results:
         if bout:
             key = matchup_for(bout['winner'], bout['loser']).key
-            if key in bouts and bouts[key] != bout:
+            if key in bouts:
                 return None
             bouts[key] = bout
     if not bouts:
         return None
     sheet = dict(slug=slug, state=card['state'], date=card['date'], event=card['name'],
                  city=card.get('city') or card.get('venue', ''), source=source, url=url,
-                 complete=full_sheet and len(results) == len(bouts), bouts=list(bouts.values()), notes='')
+                 complete=full_sheet and finalized and len(results) == len(bouts), bouts=list(bouts.values()), notes='')
+    if not sheet['complete'] and full_sheet and card.get('category', 'mma') == 'mma':
+        sheet['listed_count'] = len(results) - other_bouts
     if promoter:
         sheet['promoter'] = promoter
     return sheet
@@ -329,7 +339,8 @@ def read_results(slug, card, *, invalidated=None):
             return result
         if invalidated is not None and sheet[0]:
             invalidated.add(url)
-        if result and (not partial or len(result['bouts']) > len(partial['bouts'])):
+        if result and (not partial or (provisional_count(result), len(result['bouts'])) >
+                       (provisional_count(partial), len(partial['bouts']))):
             partial = result
     if partial:
         return partial

@@ -103,3 +103,23 @@ class LouisianaResultsTests(TestCase):
         for key, value in [('boutRow1-winner_fighter', '/Off'), ('boutRow1-discipline(JL)', 'Kickboxing'),
                            ('EventName', 'Fury FC 123'), ('DateDay', '23'), ('EventCity', 'Gretna')]:
             self.assertIsNone(self.sheet(result, fields=FORM | {key: value}))
+
+    def test_mma_form_counts_only_named_mma_rows_with_no_outcome(self):
+        fields = FORM.copy()
+        for n, name in enumerate(('Gray', 'Hill', 'Cruz', 'Lane'), 2):
+            fields.update({k.replace('Row1-', f'Row{n}-'): v for k, v in FORM.items() if k.startswith('boutRow')})
+            fields.update({f'boutRow{n}-bout': str(n), f'boutRow{n}-fighter1Name': f'John {name}',
+                           f'boutRow{n}-fighter2Name': f'Pete {name}'})
+        fields['boutRow4-discipline(JL)'] = 'Boxing'
+        fields.update({'boutRow5-winner_fighter': '/Off', 'boutRow5-winningRound': '',
+                       'boutRow5-winningMethod': '', 'boutRow5-winningTime': ''})
+        title = 'MIXED MARTIAL ARTS BOUT RESULTS'
+        sheet = self.sheet(title, fields=fields)
+        self.assertFalse(sheet['complete'])
+        self.assertEqual(sheet['listed_count'], 4)
+        self.assertEqual(sum(b['sport'] == 'mma' for b in sheet['bouts']), 3)
+        self.assertNotIn('John Lane', str(sheet))
+        for key, value in [('winningMethod', 'TKO'), ('judge1winnersScore', '30'), ('fighter1Name', 'John Gray'),
+                           ('fighter2Name', 'To Be Determined'), ('discipline(JL)', 'Boxing')]:
+            with self.subTest(field=key):
+                self.assertIsNone(self.sheet(title, fields=fields | {'boutRow5-' + key: value}))

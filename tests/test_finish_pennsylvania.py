@@ -72,6 +72,20 @@ class PennsylvaniaResultsTests(TestCase):
         self.assertEqual((first['method'], first['round']), ('Draw', 4))
         self.assertEqual((second['winner'], second['time'], second['sport']), ('Dennis Thompson', '0:54', 'boxing'))
 
+    def test_mma_pending_requires_both_sides_and_no_contradictory_evidence(self):
+        rows = MMA + """
+       3 MILLER, DAVID                     W UNA 3RD        NJ
+         SEARS, MASON                      L UNA 3RD        NJ
+       3 HALL, SETH                        PENDING          NJ
+         LIMA, JOHN                        PENDING          NJ"""
+        sheet = self.sheet(HEADER + rows)
+        self.assertFalse(sheet['complete'])
+        self.assertEqual((sheet['listed_count'], len(sheet['bouts'])), (4, 3))
+        self.assertNotIn('Seth Hall', str(sheet))
+        for old, new in [('PENDING', 'W TKO 2RD'), ('PENDING', 'L PENDING'),
+                         ('3 HALL', 'HALL'), ('LIMA, JOHN', 'DOLDY, STEVEN')]:
+            self.assertIsNone(self.sheet(HEADER + rows.replace(old, new, 1)))
+
     def test_reject_any_unverified_page_or_inconsistent_pair(self):
         page = HEADER + MMA
         for before, after in [('12/12', '12/11'), ('Valley Forge', 'Other'), ('MIXED MARTIAL', 'KICKBOXING'),

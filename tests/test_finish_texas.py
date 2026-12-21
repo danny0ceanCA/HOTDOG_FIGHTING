@@ -87,3 +87,17 @@ MENARD          TUCSON, AZ   JUDGE  29 - 28'''
         no_labels = MIXED.replace('MMA', '   ').replace('MUY THAI', '        ')
         self.assertIsNone(read(no_labels, metadata=metadata))
         self.assertIsNone(read(no_labels))
+
+    def test_numbered_mma_pair_marked_pending_without_a_clock(self):
+        block = '\n'.join(MIXED.splitlines()[:4])
+        rows = [block.replace('CEJA', name).replace('OLIVARES', name + 'S').replace('  1 ', f'  {n} ')
+                for n, name in enumerate(('WOOD', 'JAME', 'RAY', 'COLE'), 1)]
+        rows[-1] = rows[-1].replace('COLE BY KO', 'PENDING').replace('0:16 OF FIRST ROUND', '')
+        layout = '\n'.join(rows)
+        sheet = read(layout)
+        self.assertFalse(sheet['complete'])
+        self.assertEqual((sheet['listed_count'], len(sheet['bouts'])), (4, 3))
+        self.assertNotIn('Cole', str(sheet))
+        for old, new in [('PENDING', 'IN DISPUTE'), ('COLE', 'WOOD'), ('  4 ', '  5 ')]:
+            self.assertIsNone(read(layout.replace(old, new)))
+        self.assertIsNone(read(layout + ' 0:16 OF FIRST ROUND'))

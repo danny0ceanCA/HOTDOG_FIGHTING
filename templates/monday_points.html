@@ -1,0 +1,32 @@
+{% macro points_table(weeks, season_rows, weekly_rows=none) %}
+<table aria-label="Season rank, points by week ending and season total">
+  <thead><tr>
+    <th scope="col" aria-label="Rank">#</th><th scope="col">State</th>
+    {% for item in weeks %}
+    <th scope="col">
+      {% set stamp %}<time datetime="{{ item.end }}">{{ item.end.strftime('%b') }} {{ item.end.day }}</time>{% endset %}
+      {% if weekly_rows is none %}
+      <a href="{{ url_for('monday_finish', week=item.end) }}" aria-label="Read The Monday Finish for the week ending {{ item.end|publication_label }}">{{ stamp }}</a>
+      {% else %}{{ stamp }}{% endif %}
+    </th>
+    {% endfor %}
+    <th scope="col">Total</th>
+  </tr></thead>
+  <tbody>
+    {% for code, row in season_rows.items() %}
+    <tr{% if row.rank == 1 %} class="mf-leader"{% endif %}>
+      <td>{{ row.rank }}</td>
+      <th scope="row">
+        {% if weekly_rows is not none %}
+        <a href="#{{ code if code in weekly_rows else 'season-' ~ code }}">{{ row.name }}</a>
+        {% else %}{{ row.name }}{% endif %}
+      </th>
+      {% for item in weeks %}
+      <td>{% if code in item.points %}{{ item.points[code] }}{% else %}<span class="mf-empty">—</span>{% endif %}</td>
+      {% endfor %}
+      <td>{{ row.points }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

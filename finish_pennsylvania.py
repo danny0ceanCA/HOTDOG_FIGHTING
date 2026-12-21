@@ -8,6 +8,8 @@ from bs4 import BeautifulSoup
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
+from regional_polls import matchup_for
+
 
 DOMAINS = ('www.pa.gov',)
 INDEX = 'https://www.pa.gov/agencies/dos/programs/state-athletic/results'
@@ -17,6 +19,7 @@ METHODS = {'SPL': 'Split decision', 'MAJ': 'Majority decision', 'UNA': 'Unanimou
            'KO': 'KO', 'TKO': 'TKO', 'SUB': 'Submission', 'TAP': 'Submission',
            'DRW': 'Draw', 'DQ': 'Disqualification', 'NC': 'No contest'}
 ROW = re.compile(r'(?:(\d{1,2}) )?([^\d,]+, [^\d,]+) (W|L|DRAW|NC) ([A-Z]+) (\d{1,2})RD')
+PENDING = re.compile(r'([1-5] )?([^\d,]+, [^\d,]+) PENDING')
 HOLDS = {'guillotine': 'guillotine choke', 'rear naked': 'rear-naked choke',
          'rnc': 'rear-naked choke', 'arm triangle': 'arm triangle', 'arm bar': 'armbar',
          'armbar': 'armbar', 'anaconda': 'anaconda choke'}
@@ -139,6 +142,16 @@ def _clock(notes, sport, number):
 
 
 def _bout(pair, sport):
+    if sport == 'mma' and all(row.endswith(' PENDING') and not notes.strip() for row, notes in pair):
+        first, second = (PENDING.fullmatch(row) for row, _ in pair)
+        if not first or not second or not first[1] or second[1]:
+            raise ValueError
+        names = (_name(first[2]), _name(second[2]))
+        if (not matchup_for(*names) or
+                any(re.search(r'\b(?:W|L|DRAW|NC|KO|TKO|SUB|UNA|SPL|MAJ|TAP|DRW|DQ|PENDING)\b', name.upper())
+                    for name in names)):
+            raise ValueError
+        return names
     first, second = (ROW.fullmatch(row) for row, _ in pair)
     if not first or not second or not first[1] or second[1] or first.groups()[3:] != second.groups()[3:]:
         raise ValueError
@@ -170,7 +183,7 @@ def _bout(pair, sport):
 
 
 def read_sheet(day, url, content, metadata=None):
-    """Reject the entire card if any page, pairing or result cannot be verified."""
+    """Only matching PENDING rows on both sides can stand in for a verdict."""
     if not metadata or not content or len(content) > 8_000_000 or not content.startswith(b'%PDF-'):
         return None
     try:
@@ -180,10 +193,14 @@ def read_sheet(day, url, content, metadata=None):
         doc = PdfReader(BytesIO(content))
         if doc.is_encrypted or not 1 <= len(doc.pages) <= 16:
             return None
-        bouts, promoters = [], set()
+        bouts, pending, promoters = [], [], set()
         for page in doc.pages:
             text = page.extract_text(extraction_mode='layout', layout_mode_space_vertically=False)
-            bouts.extend(_page(text, day, metadata))
+            for item in _page(text, day, metadata):
+                if isinstance(item, tuple):
+                    pending.append(item)
+                else:
+                    bouts.append(item)
             # The public Promoter field uses LAST, FIRST and sits next to the
             # commission staff column. Don't take a name from an adjacent cell.
             header = text.partition('Rounds')[0]
@@ -193,13 +210,16 @@ def read_sheet(day, url, content, metadata=None):
                 except ValueError:
                     continue
         names = [_key(b[k]) for b in bouts for k in ('winner', 'loser')]
+        names.extend(_key(name) for pair in pending for name in pair)
         if not bouts or len(set(names)) != len(names):
             return None
     except (ValueError, TypeError, IndexError, KeyError, AttributeError, OverflowError, RuntimeError, PyPdfError):
         return None
     title = 'MMA' if metadata['sport'] == 'mma' else 'Boxing'
     sheet = dict(slug='', state='pa', date=day, event=f"{title} at {metadata['venue']}", city=metadata['city'],
-                 source='Pennsylvania State Athletic Commission', url=url, extra=[], complete=True, bouts=bouts)
+                 source='Pennsylvania State Athletic Commission', url=url, extra=[], complete=not pending, bouts=bouts)
+    if pending:
+        sheet['listed_count'] = len(bouts) + len(pending)
     if len(promoters) == 1:
         sheet['promoter'] = promoters.pop()
     return sheet

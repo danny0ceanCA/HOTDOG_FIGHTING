@@ -23,6 +23,7 @@ EXCLUDED = re.compile(r"\b(?:ufc|pfl|one championship|one fight night|one friday
 BARE_KNUCKLE = re.compile(r'\b(?:BKFC|bare[\s‐‑–—-]*knuckles?|'
                           r'gamebred[\s-]+(?:F\.?C|fighting\s+championships?))(?=\b|\d)', re.I)
 PRIORITY = {'commission': 0, 'promoter': 1}
+NO_CONTEST = re.compile(r'\b(?:no contest|nc)\b', re.I)
 
 
 def is_bare_knuckle(record):
@@ -38,13 +39,25 @@ def seconds(bout):
     return minutes * 60 + sec
 
 
+def provisional_count(sheet):
+    """Only structured listings establish the denominator. Never infer it from a recap."""
+    listed = sheet.get('listed_count')
+    if sheet.get('complete') is not False or type(listed) is not int or listed < 3:
+        return 0
+    mma = [b for b in sheet.get('bouts', ()) if b.get('sport', sheet.get('sport', 'mma')) == 'mma']
+    verified = sum(not NO_CONTEST.search(b.get('method', '')) for b in mma)
+    if len(mma) > listed or verified < 3 or 2 * verified < listed:
+        return 0
+    return verified
+
+
 def eligible_sheet(sheet, end):
-    """Require a full result sheet to assess matchmaking across the entire card."""
+    """Validate every reported bout, even when the card qualifies provisionally."""
     if (sheet.get('state') not in STATES or not sheet.get('event') or EXCLUDED.search(sheet['event'])
             or EXCLUDED.search(sheet.get('promoter') or '')
             or is_bare_knuckle(sheet)
             or not sheet.get('source') or not candidate_url(sheet.get('url', ''))[0]
-            or sheet.get('complete') is not True or not sheet.get('bouts')
+            or not sheet.get('bouts') or (sheet.get('complete') is not True and not provisional_count(sheet))
             or not (end - timedelta(days=6)).isoformat() <= sheet.get('date', '') <= end.isoformat()):
         return False
     pairs = set()
@@ -104,7 +117,8 @@ def _with_evidence(bout, sheet, others):
 def preferred_sheet(copies):
     # A commission ruling supersedes a conflicting listing even when that listing
     # has more bouts. Keep the event page link when a PDF provides the results.
-    best = min(copies, key=lambda c: (PRIORITY.get(c.get('authority'), 2), -len(c['bouts']), c['url']))
+    best = min(copies, key=lambda c: (PRIORITY.get(c.get('authority'), 2), not c['complete'],
+                                     -len(c['bouts']), c['url']))
     others = [c for c in copies if c is not best and c['state'] == best['state'] and c['date'] == best['date']]
     if others:
         best = dict(best, bouts=[_with_evidence(b, best, others) for b in best['bouts']])
@@ -140,7 +154,11 @@ def results_for_week(sheets, end):
             # promoter name. Require a fighter in common to match by title.
             if title:
                 identities.update(('title', sheet['state'], sheet['date'], title, name) for name in pair)
-        bouts = [b for b in eligible if not re.search(r'\b(?:no contest|nc)\b', b['method'], re.I)]
+        bouts = [b for b in eligible if not NO_CONTEST.search(b['method'])]
+        if not sheet['complete']:
+            # An incomplete MMA listing cannot establish private boxing results.
+            bouts = [b for b in bouts if b.get('sport', sheet.get('sport', 'mma')) == 'mma']
+            sheet = dict(sheet, provisional=True, verified_count=len(bouts))
         # A third listing can connect two otherwise unrelated copies of a show.
         group = [dict(sheet, bouts=bouts, finishes=sum(bool(FINISH.fullmatch(b['method'])) for b in bouts))]
         for keys, copies in groups[:]:
@@ -309,10 +327,13 @@ def competition_edition(cards, end, copy=None):
 
 
 def _issue(ranked, end, headline, intro, awards, formula):
-    return dict(end=end.isoformat(), start=(end - timedelta(days=6)).isoformat(), formula=formula, sport=PUBLIC_SPORT,
+    issue = dict(end=end.isoformat(), start=(end - timedelta(days=6)).isoformat(), formula=formula, sport=PUBLIC_SPORT,
                 headline=headline, intro=intro, rows=ranked[:10], others=ranked[10:], awards=awards,
                 states=len(ranked), cards=sum(len(r['cards']) for r in ranked),
                 total=sum(r['total'] for r in ranked), finishes=sum(r['finishes'] for r in ranked))
+    if any(card.get('provisional') for row in ranked for card in row['cards']):
+        issue['provisional'] = True
+    return issue
 
 
 def edition(sheets, end, copy=None):

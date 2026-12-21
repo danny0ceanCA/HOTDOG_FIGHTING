@@ -11,6 +11,7 @@ from pypdf.generic import DecodedStreamObject, NameObject
 
 from finish_louisiana_scan import scan_document
 from finish_results import registry_name
+from regional_polls import matchup_for
 
 
 DOMAINS = ('lsacomm.com',)
@@ -52,13 +53,18 @@ def discover(start, end, get):
             yield row
 
 
-def _bout(first, second, winner, method, number, clock, sport):
-    if (not 1 <= number <= (5 if sport == 'mma' else 12) or winner not in (first, second)
-            or first.casefold() == second.casefold()):
+def _check_pair(first, second):
+    if first.casefold() == second.casefold():
         raise ValueError
     for name in (first, second):
         if len(name.split()) < 2 or not re.fullmatch(r"[^\W\d_](?:[^\W\d_]|[ .’'-])+", name):
             raise ValueError
+
+
+def _bout(first, second, winner, method, number, clock, sport):
+    _check_pair(first, second)
+    if not 1 <= number <= (5 if sport == 'mma' else 12) or winner not in (first, second):
+        raise ValueError
     if clock and (not re.fullmatch(CLOCK, clock) or clock > ('5:00' if sport == 'mma' else '3:00')):
         raise ValueError
     return dict(winner=winner, loser=second if winner == first else first, sport=sport,
@@ -133,7 +139,7 @@ def _boxing_page(page, day, city):
         yield bout
 
 
-def _mma_form(fields, day, event, city):
+def _mma_form(fields, day, event, city, pending):
     """Use the commission's selected winner radio button, never bout order."""
     data = {k: str(v.get('/V') or '').strip() for k, v in fields.items()}
     stamp = date(*(int(data['Date' + part]) for part in ('Year', 'Month', 'Day')))
@@ -152,9 +158,22 @@ def _mma_form(fields, day, event, city):
         if data[prefix + 'bout'] != str(n) or sport not in ('mma', 'boxing'):
             raise ValueError
         first, second = (data[prefix + 'fighter' + c + 'Name'] for c in '12')
-        winner = {'/1': first, '/2': second}[data[prefix + 'winner_fighter']]
-        number, scheduled = int(data[prefix + 'winningRound']), int(data[prefix + 'rounds'])
+        corner = data[prefix + 'winner_fighter']
+        scheduled = int(data[prefix + 'rounds'])
         method, clock = data[prefix + 'winningMethod'], data[prefix + 'winningTime']
+        if sport == 'mma' and corner in ('', '/Off'):
+            # A blank outcome on a numbered form is different from a partial
+            # ruling, unreadable PDF or ambiguous winner mark in a scan.
+            _check_pair(first, second)
+            if (not 1 <= scheduled <= 5 or method.casefold() not in ('', 'pending', 'result pending')
+                    or data[prefix + 'winningRound'] or clock
+                    or any(v for k, v in data.items() if k.startswith(prefix + 'judge') and k.endswith('Score'))
+                    or not matchup_for(first, second)):
+                raise ValueError
+            pending.append((first, second))
+            continue
+        winner = {'/1': first, '/2': second}[corner]
+        number = int(data[prefix + 'winningRound'])
         if DECISION.fullmatch(method) and number == scheduled and clock == 'End':
             method, clock = method.capitalize(), ''
         else:
@@ -228,6 +247,7 @@ def read_sheet(day, url, content, metadata=None):
         if not event or not city or reader.is_encrypted or not 1 <= len(reader.pages) <= 10:
             return None
         promoter = ''
+        pending = []
         if metadata['sport'] == 'boxing':
             bouts = [bout for page in reader.pages for bout in _boxing_page(page, day, city)]
             # In the flat text layer the public promoter appears on its own
@@ -239,7 +259,7 @@ def read_sheet(day, url, content, metadata=None):
             header = reader.pages[0].extract_text().strip()
             if 'MIXED MARTIAL ARTS BOUT RESULTS' in header:
                 fields = reader.get_fields() or {}
-                bouts = list(_mma_form(fields, day, event, city))
+                bouts = list(_mma_form(fields, day, event, city, pending))
                 promoter = str(fields.get('EventPromoter', {}).get('/V') or '').strip()
             elif not header and not reader.get_fields() and len(reader.pages) <= 5:
                 bouts = list(_scanned_bouts(content, day, event, city))
@@ -248,10 +268,13 @@ def read_sheet(day, url, content, metadata=None):
         else:
             return None
         names = [b[key].casefold() for b in bouts for key in ('winner', 'loser')]
+        names.extend(name.casefold() for pair in pending for name in pair)
         if not bouts or len(set(names)) != len(names):
             return None
         sheet = dict(slug='', state='la', date=day, event=event, city=city, source=SOURCE,
-                     url=url, extra=[], complete=True, bouts=bouts)
+                     url=url, extra=[], complete=not pending, bouts=bouts)
+        if pending:
+            sheet['listed_count'] = sum(b['sport'] == 'mma' for b in bouts) + len(pending)
         if (re.fullmatch(r"[A-Za-z][A-Za-z &'.,’-]{1,70}", promoter) and len(promoter.split()) > 1
                 and promoter.lower() not in ('not listed', 'not available', 'to be announced', 'to be determined')):
             sheet['promoter'] = promoter

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'monday_points.html' import points_table %}
 {% block title %}{{ issue.headline }} | The Monday Finish · Hotdog Fighting{% endblock %}
 {% block head %}
 <script defer src="{{ url_for('static', filename='share_link.js') }}"></script>
@@ -21,6 +22,12 @@
 {%- endmacro %}
 
 {% macro lineups(row, week) %}
+  {% for card in row.cards if card.provisional %}
+  <div class="mf-partial-card">
+    <span class="mf-provisional">Provisional</span>
+    <strong>{{ card.event }}</strong> · {{ card.verified_count }} of {{ card.listed_count }} results verified
+  </div>
+  {% endfor %}
   <details class="mf-lineups">
     <summary aria-label="Bout lineups and pre-fight records for {{ row.name }}">Bout lineups and pre-fight records</summary>
     {% for card in row.cards %}
@@ -63,8 +70,12 @@
     <section id="rankings" aria-labelledby="rank-title">
       <div class="mf-title">
         <h2 id="rank-title">{{ issue.end[:4] }} state standings</h2>
-        {% if updates_until %}
-        <p class="mf-updating">Results can change until <time datetime="{{ updates_until.isoformat() }}">{{ updates_until.strftime('%b') }} {{ updates_until.day }} at {{ updates_until.strftime('%I %p').lstrip('0') }} PT</time></p>
+        {% if updates_until or issue.provisional %}
+        <p class="mf-updating">
+          {% if issue.provisional %}<span class="mf-provisional">Provisional</span>{% endif %}
+          {% if updates_until %}Results can change until <time datetime="{{ updates_until.isoformat() }}">{{ updates_until.strftime('%b') }} {{ updates_until.day }} at {{ updates_until.strftime('%I %p').lstrip('0') }} PT</time>
+          {% else %}Some results were still missing at the cutoff.{% endif %}
+        </p>
         {% endif %}
       </div>
       <div class="mf-spread">
@@ -95,29 +106,8 @@
           <label for="mf-week-view">This week</label>
           <div id="mf-points">
             <div class="mf-scroll" tabindex="0" role="region" aria-label="Season standings by state">
-              <table aria-label="Season rank, points by week ending and season total">
-                <thead><tr>
-                  <th scope="col" aria-label="Rank">#</th><th scope="col">State</th>
-                  {% for item in recent_weeks %}
-                  <th scope="col"><time datetime="{{ item.end }}">{{ item.end.strftime('%b') }} {{ item.end.day }}</time></th>
-                  {% endfor %}
-                  <th scope="col">Total</th>
-                </tr></thead>
-                <tbody>
-                  {% for code, row in season_rows.items() %}
-                  <tr{% if row.rank == 1 %} class="mf-leader"{% endif %}>
-                    <td>{{ row.rank }}</td>
-                    <th scope="row"><a href="#{{ code if code in weekly_rows else 'season-' ~ code }}">{{ row.name }}</a></th>
-                    {% for item in recent_weeks %}
-                    <td>{% if code in item.points %}{{ item.points[code] }}{% else %}<span class="mf-empty">—</span>{% endif %}</td>
-                    {% endfor %}
-                    <td>{{ row.points }}</td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
+              {{ points_table(recent_weeks, season_rows, weekly_rows) }}
             </div>
-            <p class="mf-note">10 points for first, down to 1 for tenth. <strong>{{ season_count }} {{ 'week' if season_count == 1 else 'weeks' }} counted.</strong></p>
           </div>
           <nav id="mf-week" aria-labelledby="mf-week-title" class="mf-nav">
             <h3 id="mf-week-title">{{ date_range(issue.end) }}</h3>
@@ -130,6 +120,7 @@
               <span>{{ '%.2f'|format(row.score) }}</span></a>
             {% endfor %}
           </nav>
+          <a class="mf-all-weeks" href="{{ url_for('monday_archive', year=issue.end[:4]) }}">View all weeks</a>
         </div>
       </div>
     </section>
@@ -173,9 +164,12 @@
     {% if archive|length > 1 %}
     <nav class="mf-more" aria-label="Other editions">
       <h2>More from The Monday Finish</h2>
-      {% for item in archive if item.end != issue.end %}
-      <p><a href="{{ url_for('monday_finish', week=item.end) }}">{{ date_range(item.end) }} · {{ item.headline }}</a></p>
+      {% for item in (archive|rejectattr('end', 'equalto', issue.end)|list)[:3] %}
+      <p><a href="{{ url_for('monday_finish', week=item.end) }}">{{ date_range(item.end) }} · {{ item.headline }}</a>
+        {% if item.provisional %}<span class="mf-provisional">Provisional</span>{% endif %}
+      </p>
       {% endfor %}
+      {% if archive|length > 4 %}<a class="mf-all-weeks" href="{{ url_for('monday_archive', year=issue.end[:4]) }}">View all weeks</a>{% endif %}
     </nav>
     {% endif %}
     <a class="mf-return" href="#finish">Back to the top ↑</a>

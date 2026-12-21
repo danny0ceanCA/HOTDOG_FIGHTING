@@ -18,8 +18,18 @@ log = logging.getLogger(__name__)
 FIRST_WEEK = date(2026, 12, 13)
 
 
-def save_result_sheet(db, slug, fingerprint, now, sheet):
+def save_result_sheet(db, slug, fingerprint, now, sheet, *, invalidated=()):
     """Commit evidence only while the worker still owns this version of the card."""
+    if not sheet['complete']:
+        previous = db('SELECT payload FROM nationwide_research WHERE job=?', ('finish:' + slug,)).fetchone()
+        if previous:
+            saved = json.loads(previous[0])
+            old = saved['sheet']
+            # An alternate source must not downgrade better evidence during an outage.
+            if (saved['fingerprint'] == fingerprint and old['url'] != sheet['url']
+                    and old['url'] not in invalidated
+                    and (old['complete'] or len(old['bouts']) >= len(sheet['bouts']))):
+                return
     db('''INSERT INTO nationwide_research(job, checked, payload) VALUES (?,?,?)
           ON CONFLICT(job) DO UPDATE SET checked=excluded.checked,payload=excluded.payload
           WHERE nationwide_research.checked<=excluded.checked''',
@@ -68,6 +78,23 @@ def completed_week(instant):
 def results_start(instant):
     """Keep every day of the open issue eligible for late reports until the next cutoff."""
     return completed_week(instant) - timedelta(days=6)
+
+
+def queue_open_results(store, instant):
+    """Revisit the open week once after upgrading the result readers."""
+    end = completed_week(instant)
+    if end <= FIRST_WEEK:
+        return 0
+    now = int(instant.timestamp())
+    with store.transaction(write=True) as db:
+        marker = db("""INSERT INTO nationwide_research(job,checked,payload) VALUES (?,?,?)
+                       ON CONFLICT(job) DO NOTHING""", ('finish-recheck:partial-mma-v1', now, '{}'))
+        if not marker.rowcount:
+            return 0
+        return db("""UPDATE nationwide_cards SET next_check=0
+                     WHERE sport='mma' AND day BETWEEN ? AND ? AND status!='cancelled'
+                       AND (lease_until IS NULL OR lease_until<=?)""",
+                  (results_start(instant).isoformat(), end.isoformat(), now)).rowcount
 
 
 def _launch():
@@ -153,7 +180,8 @@ def publish_week(store, instant):
         issue['published_at'] = last.get('published_at', instant.isoformat())
         issue['updated_at'] = instant.isoformat()
         summary = {k: issue[k] for k in ('sport', 'start', 'end', 'headline', 'total', 'finishes', 'states', 'published_at')}
-        summary.update(digest=article_digest, rows=[dict(code=r['code'], rank=r['rank']) for r in issue['rows']])
+        summary.update(digest=article_digest, provisional=issue.get('provisional', False),
+                       rows=[dict(code=r['code'], rank=r['rank']) for r in issue['rows']])
     with store.transaction(write=True) as db:
         # Two worker processes can overlap during a deployment. Do not let
         # the older calculation overwrite a correction or add its fights twice.
@@ -181,6 +209,12 @@ def publish_week(store, instant):
 def latest_week(store):
     with store.transaction() as db:
         return next(_published(db), None)
+
+
+def published_weeks(store):
+    """Read the public MMA summaries without loading the full fight reports."""
+    with store.transaction() as db:
+        return list(_published(db))
 
 
 def _published(db):

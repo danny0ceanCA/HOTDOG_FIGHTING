@@ -2,6 +2,7 @@ from unittest import TestCase
 from unittest.mock import call, patch
 
 from finish_results import read_results
+from monday_finish import provisional_count
 
 
 IDENTITY = '570c64b8-7fe2-4407-bda8-ff047747e001'
@@ -192,6 +193,38 @@ class FinishResultsTests(TestCase):
                       html.replace('First Fighter', 'TBD'), html.replace('12, 2026', '13, 2026')):
             self.assertIsNone(self.sheet(wrong, CAMO))
         self.assertFalse(self.sheet(html.replace('amateur', 'pro_am'), CAMO)['complete'])
+
+    def test_unfinalized_amateur_card_preserves_denominator_and_only_verified_outcomes(self):
+        header = CAMO_HEADER.replace('<span data-slot="badge">completed</span>', '')
+        rows = []
+        for number in range(1, 16):
+            row = CAMO_BOUT.replace('Bout 1', f'Bout {number}').replace('First Fighter', f'First Fighter {number}')
+            row = row.replace('Second Fighter', f'Second Fighter {number}')
+            if number == 4:
+                row = row.replace('<span> Winner</span>', '').replace('<p>TKO</p><p>R2 · 1:44</p>', '<p>VS</p>')
+            rows.append(row)
+        sheet = self.sheet(header + ''.join(rows), CAMO)
+        self.assertFalse(sheet['complete'])
+        self.assertEqual((provisional_count(sheet), sheet['listed_count']), (14, 15))
+        self.assertNotIn('First Fighter 4', [b['loser'] for b in sheet['bouts']])
+        self.assertFalse(provisional_count(self.sheet(header + ''.join(rows[1:]), CAMO)))
+        self.assertIsNone(self.sheet(CAMO_HEADER.replace('completed', 'pending') + ''.join(rows), CAMO))
+        all_verified = header + ''.join(rows[:3])
+        self.assertEqual(provisional_count(self.sheet(all_verified, CAMO)), 3)
+        self.assertTrue(self.sheet(CAMO_HEADER + ''.join(rows[:3]), CAMO)['complete'])
+
+    def test_registry_half_verified_mma_rows_qualify_without_boxing_or_recap_credit(self):
+        def row(i, result):
+            return registry_row(result).replace('First Fighter', f'First Fighter {i}').replace(
+                'Second Fighter', f'Second Fighter {i}')
+        html = HEADER + ''.join(row(i, WIN if i < 3 else 'TBD') for i in range(6))
+        sheet = self.sheet(html)
+        self.assertEqual((provisional_count(sheet), sheet['listed_count']), (3, 6))
+        self.assertFalse(provisional_count(self.sheet(html + row(6, 'TBD'))))
+        boxing = html.replace('MMA Event', 'BOX Event').replace("Submission (D'arce Choke)", "TKO")
+        self.assertFalse(provisional_count(self.sheet(boxing, category='boxing')))
+        self.assertIsNone(self.sheet(html + row(0, WIN)))
+        self.assertFalse(provisional_count(self.sheet(html.replace('01:12', '09:90', 1))))
 
     def test_camo_verified_profiles_promoter_and_no_post_fight_records(self):
         red = 'da1bdaee-a5ff-4b59-93d0-4d804f1d95c3'

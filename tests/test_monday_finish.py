@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta
+import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,7 +12,8 @@ from amateur_events import PACIFIC
 from app import create_app
 from monday_finish import edition, ranking, standings
 from nationwide import NationwideStore, process_one, save_scan, scan
-from weekly_publication import completed_week, latest_week, load_sheets, publish_week, week_and_archive
+from weekly_publication import (completed_week, latest_week, load_sheets, publish_week, queue_open_results,
+                                week_and_archive)
 
 
 MONDAY = datetime(2026, 12, 21, 9, tzinfo=PACIFIC)
@@ -55,6 +57,36 @@ class FinishTests(TestCase):
             card['bouts'][0].update(change)
             self.assertIsNone(edition([card], END))
         self.assertEqual(edition([sheet(bouts=[dict(b, method='Decision') for b in sheet()['bouts']])], END)['finishes'], 0)
+
+    def test_provisional_needs_half_the_listed_mma_bouts_and_at_least_three_per_card(self):
+        for code in ('ca', 'id', 'nj', 'tx'):
+            card = sheet(code, complete=False, listed_count=6)
+            issue = edition([card], END)
+            self.assertTrue(issue['provisional'])
+            result, = issue['rows'][0]['cards']
+            self.assertEqual((result['verified_count'], result['listed_count']), (3, 6))
+            self.assertEqual(issue['total'], 3)
+            self.assertNotIn('verified_count', card)
+            for listed in (7, 2, None, '6', 6.0, True):
+                self.assertIsNone(edition([dict(card, listed_count=listed)], END))
+            for change in (dict(method='No contest'), dict(sport='boxing'), dict(method='TBD')):
+                bouts = [dict(card['bouts'][0], **change), *card['bouts'][1:]]
+                self.assertIsNone(edition([dict(card, listed_count=4, bouts=bouts)], END))
+            duplicate = dict(card, bouts=card['bouts'][:2] + [card['bouts'][0]])
+            self.assertIsNone(edition([duplicate], END))
+        # Two incomplete cards with only two verified fights each cannot pool eligibility.
+        short = dict(complete=False, listed_count=4, bouts=sheet()['bouts'][:2])
+        self.assertIsNone(edition([sheet(**short), sheet(slug='other', url='https://example.org/2',
+                                                         **dict(short, bouts=sheet('zz')['bouts'][:2]))], END))
+
+    def test_complete_copy_wins_over_longer_partial_copy_from_same_tier(self):
+        official = sheet()
+        partial = sheet(slug='alias', url='https://example.org/alias', complete=False, listed_count=5,
+                        bouts=official['bouts'] + [sheet('zz')['bouts'][0]])
+        for reports in ([partial, official], [official, partial]):
+            issue = edition(reports, END)
+            self.assertFalse(issue.get('provisional'))
+            self.assertEqual((issue['cards'], issue['total']), (1, 3))
 
     def test_mixed_card_needs_three_mma_fights_and_cannot_use_boxing_for_awards(self):
         mixed = sheet(promoter='Mixed Promotions')
@@ -265,13 +297,16 @@ class WeeklyPublicationTests(TestCase):
                          {'https://example.org/ca', 'https://example.org/tx'})
         self.assertFalse(publish_week(self.store, MONDAY + timedelta(days=7)))
 
-    def test_standings_show_two_weeks_and_running_total_through_the_selected_edition(self):
+    def publish_two_seasons(self):
         self.assertTrue(publish_week(self.store, MONDAY - timedelta(days=1)))
         for offset in range(3):
             day = END + timedelta(weeks=offset)
             cards = [sheet('id', date=day.isoformat()), sheet('nj', date=day.isoformat())]
             with patch('weekly_publication._competition_cards', return_value=cards):
                 self.assertTrue(publish_week(self.store, MONDAY + timedelta(weeks=offset)))
+
+    def test_standings_show_two_weeks_and_running_total_through_the_selected_edition(self):
+        self.publish_two_seasons()
 
         def board(week):
             response = self.client.get('/regional/monday-finish/' + week)
@@ -292,13 +327,74 @@ class WeeklyPublicationTests(TestCase):
                                               ['2', 'Idaho', '—', '10', '10'],
                                               ['2', 'Oregon', '10', '—', '10']])
         self.assertEqual(current.select_one('#mf-week a[href="#id"] span').text, '44.50')
-        for link in current.select('.mf-switcher a'):
+        for link in current.select('.mf-switcher a[href^="#"]'):
             self.assertTrue(current.find(id=link['href'][1:]))
+        self.assertEqual([t['datetime'] for t in current.select('#mf-points thead th > time')],
+                         ['2026-12-13', '2026-12-20'])
+        self.assertFalse(current.select('#mf-points thead a, .mf-switcher .mf-note'))
+        archive_link = current.select_one('.mf-switcher a.mf-all-weeks')
+        self.assertEqual(archive_link.get_text(strip=True), 'View all weeks')
+        self.assertEqual(archive_link['href'], '/regional/monday-finish/archive/2026')
         later = board('2026-12-27')
         self.assertEqual([t['datetime'] for t in later.select('#mf-points time')], ['2026-12-20', '2026-12-27'])
         self.assertEqual(points(later)[0], ['1', 'New Jersey', '9', '9', '22'])
-        self.assertIn('3 weeks counted', later.select_one('.mf-note').text)
         self.assertEqual(points(board('2027-01-03')), [['1', 'Idaho', '10', '10'], ['2', 'New Jersey', '9', '9']])
+
+    def test_archive_links_every_week_and_resets_the_totals_by_season(self):
+        self.publish_two_seasons()
+        base = '/regional/monday-finish'
+
+        def archive(path, weeks):
+            response = self.client.get(base + '/archive' + path, follow_redirects=True)
+            self.assertEqual(response.status_code, 200)
+            page = BeautifulSoup(response.data, 'html.parser').select_one('main#finish.mf-archive')
+            self.assertEqual(page.select_one('nav.mf-years a[aria-current="page"]')['href'],
+                             base + '/archive/' + weeks[0][:4])
+            self.assertCountEqual([a['href'] for a in page.select('nav.mf-years a')],
+                                  [base + '/archive/2026', base + '/archive/2027'])
+            table = page.select_one('table')
+            dates = table.select('thead a[href] > time')
+            urls = [base + '/' + week for week in weeks]
+            self.assertEqual([t['datetime'] for t in dates], weeks)
+            self.assertEqual([t.parent['href'] for t in dates], urls)
+            self.assertCountEqual([a['href'] for a in page.select('nav.mf-editions a')], urls)
+            return [[cell.get_text(strip=True) for cell in row.select('th,td')] for row in table.select('tbody tr')]
+
+        weeks = ['2026-12-13', '2026-12-20', '2026-12-27']
+        season = archive('/2026', weeks)
+        self.assertIn(b'3 weeks counted', self.client.get(base + '/archive/2026').data)
+        self.assertEqual(season[:3], [['1', 'New Jersey', '4', '9', '9', '22'],
+                                      ['2', 'Idaho', '—', '10', '10', '20'],
+                                      ['3', 'Oregon', '10', '—', '—', '10']])
+        for week in weeks:
+            response = self.client.get(base + '/' + week)
+            self.assertEqual(response.status_code, 200)
+            edition = BeautifulSoup(response.data, 'html.parser')
+            self.assertEqual(edition.select_one('.mf-line time')['datetime'], week)
+        for path in ('', '/2027'):
+            self.assertEqual(archive(path, ['2027-01-03']),
+                             [['1', 'Idaho', '10', '10'], ['2', 'New Jersey', '9', '9']])
+
+    def test_archive_excludes_withdrawn_and_mixed_editions_and_unknown_years(self):
+        path = '/regional/monday-finish/archive'
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.publish_two_seasons()
+        with self.store.transaction(write=True) as db:
+            db("UPDATE nationwide_weekly SET edition='' WHERE week_end='2027-01-03'")
+            summary, issue = db("SELECT summary,edition FROM nationwide_weekly WHERE week_end='2026-12-20'").fetchone()
+            db("UPDATE nationwide_weekly SET summary=?,edition=? WHERE week_end='2026-12-20'",
+               tuple(json.dumps(dict(json.loads(raw), sport='mixed')) for raw in (summary, issue)))
+        response = self.client.get(path, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        page = BeautifulSoup(response.data, 'html.parser')
+        self.assertEqual([t['datetime'] for t in page.select('.mf-archive table thead time')],
+                         ['2026-12-13', '2026-12-27'])
+        self.assertEqual([c.get_text(strip=True) for c in page.select('.mf-archive table tbody tr:first-child > *')],
+                         ['1', 'New Jersey', '4', '9', '13'])
+        self.assertFalse(page.select('a[href$="/2026-12-20"],a[href$="/2027-01-03"]'))
+        for year in ('2025', '2027', '20x6', '2026-12-13'):
+            with self.subTest(year=year):
+                self.assertEqual(self.client.get(path + '/' + year).status_code, 404)
 
     def test_incomplete_stale_and_cancelled_cards_never_count(self):
         self.collect(sheet(complete=False), MONDAY)
@@ -311,6 +407,34 @@ class WeeklyPublicationTests(TestCase):
             db("UPDATE nationwide_cards SET status='cancelled' WHERE slug='ut'")
         self.assertFalse(publish_week(self.store, MONDAY))
         self.assertIsNone(latest_week(self.store))
+
+    def test_recheck_promotes_provisional_then_replaces_it_without_double_counting(self):
+        partial = sheet('ca', complete=False, listed_count=6)
+        self.collect(partial, MONDAY)
+        self.assertTrue(publish_week(self.store, MONDAY))
+        self.assertEqual(queue_open_results(self.store, MONDAY), 1)
+        self.assertEqual(queue_open_results(self.store, MONDAY), 0)
+        before = latest_week(self.store)
+        self.assertTrue(before['provisional'])
+        page = BeautifulSoup(self.client.get('/regional/monday-finish/2026-12-20').data, 'html.parser')
+        self.assertIn('3 of 6 results verified', page.select_one('.mf-partial-card').get_text())
+        self.assertTrue(page.select_one('.mf-updating .mf-provisional'))
+        self.assertIn(b'Provisional', self.client.get('/regional/monday-finish/archive').data)
+        # A different source returning partial evidence must not overwrite a complete result.
+        full = sheet('ca', bouts=partial['bouts'] + sheet('zz')['bouts'])
+        for index, result in enumerate((full, dict(partial, url='https://example.org/alternate')), 1):
+            instant = MONDAY + timedelta(minutes=index)
+            with self.store.transaction(write=True) as db:
+                db('UPDATE nationwide_cards SET next_check=0')
+            with patch('nationwide.read_results', return_value=result):
+                self.assertTrue(process_one(self.store, now=int(instant.timestamp())))
+            self.assertEqual(publish_week(self.store, instant), index == 1)
+            issue, archive = week_and_archive(self.store, END.isoformat())
+            self.assertEqual((issue['total'], issue['cards']), (6, 1))
+            self.assertEqual(issue['published_at'], before['published_at'])
+            self.assertFalse(archive[0]['provisional'])
+            self.assertEqual(standings(archive), [('California', 10)])
+        self.assertNotIn(b'Provisional', self.client.get('/regional/monday-finish/archive').data)
 
     def test_cached_gamebred_registry_sheet_cannot_qualify_as_mma(self):
         # Older registry reports can omit the sport label from the calendar.
