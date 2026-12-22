@@ -336,6 +336,92 @@ COVERAGE = {
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 
 ARTICLES_BY_EVENT = {
+    'registry-d9c1b196-dac2-4b6e-85e7-1c17605ba787': {
+        'jahliel-palmer-gladius-51-flyweight-title': {
+            'published_at': '2026-12-22T18:38:19+00:00',
+            'published_on': '2026-12-22',
+            'type': 'Event recap',
+            'title': 'Jahliel Palmer Takes the Gladius Flyweight Belt Back to Utica',
+            'summary': (
+                'Palmer beat Dalton English in the Savona main event. Now the next Gladius challenger has '
+                'someone to chase.'
+            ),
+            'body': (
+                'A fight card at a bison ranch could have sold itself on the setting. At Gladius Fights 51 '
+                'in Savona, the headline belonged to a flyweight from Utica. WETM’s fight-night report had '
+                'Jahliel Palmer beating Dalton English for the Gladius flyweight title on Dec. 19.\n\n'
+                'Gladius brought MMA and kickboxing to Mud Creek Bison Ranch, where it had staged its 50th '
+                'show earlier in the year. Palmer and English had the main-event spot this time. On a '
+                'night built around fighters and gyms from the area, Palmer was the one who left with the '
+                'flyweight belt.\n\n'
+                'This is where the next Gladius booking gets interesting. A champion from Utica gives the '
+                'promotion a reason to bring in a flyweight from another part of upstate New York. The '
+                'other possibility is that English gets a chance to run it back if the promotion thinks '
+                'the fight merits a return. Either would give the next card a story fans already know.\n\n'
+                'The first interview question for Palmer is simple. Does he want a defense close to the '
+                'fans who saw him win in Savona, or is he looking for the opportunity that takes him '
+                'farther from home? There’s room on a regional champion’s schedule for both, and the first '
+                'choice will tell us plenty.'
+            ),
+        },
+    },
+    'va-event-d5cae428b5850dd6f6': {
+        'kineil-perez-shawn-donley-cagezilla-94-knockout': {
+            'published_at': '2026-12-22T18:38:19+00:00',
+            'published_on': '2026-12-22',
+            'type': 'Event recap',
+            'title': 'Kineil Perez Landed the Punch CageZilla Wanted Fans to See Again',
+            'summary': (
+                'Perez knocked out Shawn Donley in Manassas. The replay gives CageZilla a name to build on '
+                'heading into its February return.'
+            ),
+            'body': (
+                'CageZilla put Kineil Perez’s finish from its Dec. 19 show back in front of fans for a '
+                'reason. The promotion’s clip shows Perez landing the right hand that knocked out Shawn '
+                'Donley at the Salisbury Center in Manassas. You can see the whole reason to watch it '
+                'again in that one exchange.\n\n'
+                'Perez was on an undercard that gave CageZilla several finishes to show off. Mohamed Hawa '
+                'stopped Charles Denniston, and Stephen McGinley got the stoppage over Cameron Kersey in '
+                'the opener. Perez’s is the finish that could earn him a few more people looking for his '
+                'name the next time a poster goes up.\n\n'
+                'CageZilla is scheduled to return to the Salisbury Center on Feb. 27. Nothing in the '
+                'December result puts Perez on that card. If he does turn around for February, though, '
+                'there’s a natural test for the matchmaker. Give him someone with a history of going the '
+                'distance and see whether he can find the same opening later in a fight.\n\n'
+                'The venue already has a date on the calendar. A clean knockout on the last show gives '
+                'people a reason to check the lineup when it drops.'
+            ),
+        },
+    },
+    'registry-22c0d9e4-7b63-484d-9f07-c76691e64627': {
+        'christmas-chaos-three-stoppages-iowa-next': {
+            'published_at': '2026-12-22T18:38:19+00:00',
+            'published_on': '2026-12-22',
+            'type': 'Event recap',
+            'title': 'Three Stoppages Worth Remembering From Christmas Chaos',
+            'summary': (
+                'Brandon Williamson, Luke Musich, and John Barach won in three different rounds on Iowa’s '
+                'Dec. 19 card.'
+            ),
+            'body': (
+                'The Christmas Chaos results give you three different reasons to watch the next '
+                'AFC/Brutaal card. Brandon Williamson was done in the first. Luke Musich needed the '
+                'second. John Barach got his finish in the third.\n\n'
+                'Williamson stopped Graham Godsey at 2:10 of Round 1. Musich stopped Ryan Muller at 2:08 '
+                'of the second. Barach finished Aung Myint Tun at 1:35 of the third. Those are three '
+                'distinct wins from one night, and they give the promotion three fighters it can bring '
+                'back without having to sell them the same way.\n\n'
+                'Williamson is the one to watch if his next opponent gets him out of the opening round. '
+                'With Musich, the interview question is what he changed after the first. Barach’s result '
+                'makes a longer fight appealing because he still found a finish once he had been in there '
+                'for two full rounds. There’s a good post-fight conversation in each of those wins.\n\n'
+                'Cyrus Mathes also went the distance to beat Jimmy Padilla by unanimous decision. There’s '
+                'enough on this card to build the next one around more than a single winner. The next '
+                'round of matchmaking will show which of these December results the promotion wants fans '
+                'to remember.'
+            ),
+        },
+    },
     'registry-f2221833-0b0e-46f1-b441-e2e73d0eee00': {
         'two-beston-fights-define-the-fight-belcourt': {
             'published_at': '2026-12-17T19:18:46+00:00',
@@ -2833,6 +2919,32 @@ ARTICLES_BY_EVENT = {
         },
     },
     'nj-cffc-163': {
+        'xhelal-lleshi-moshe-aladi-unified-title-cffc-163': {
+            'published_at': '2026-12-22T18:38:19+00:00',
+            'published_on': '2026-12-22',
+            'type': 'Event recap',
+            'title': 'The Fight Cage Fury Waited Three Months For Went to a Split Decision',
+            'summary': (
+                'Xhelal Lleshi edged Moshe Aladi after five rounds. The flyweight division finally has one '
+                'champion and a case for a rematch.'
+            ),
+            'body': (
+                'Moshe Aladi and Xhelal “Jerry” Lleshi were supposed to fight in September. Aladi '
+                'withdrew, Lleshi beat Erik Calvert for an interim title, and Cage Fury carried two '
+                'flyweight champions into December. In Atlantic City, it took all five rounds and a split '
+                'decision to get back to one.\n\n'
+                'Lleshi beat Aladi at CFFC 163 on Dec. 19. What started as a title defense became the '
+                'fight that unified the division. Lleshi went from holding the promotion’s NextGen belt to '
+                'winning its interim pro title and then the unified championship.\n\n'
+                'A split decision gives Aladi a straightforward argument if he wants another shot. Cage '
+                'Fury can also let Lleshi start his reign against someone who has spent the last three '
+                'months waiting for this matchup to clear. The division goes in two different directions '
+                'depending on which bout the promotion books.\n\n'
+                'There’s a good question for both fighters in the meantime. Lleshi finally got the fight '
+                'that had been delayed. Does he feel like five rounds settled it, and does Aladi agree? '
+                'Their answers would make the next booking easier to read.'
+            ),
+        },
         'dante-rivera-hall-of-fame-lleshi-cffc-163': {
             'published_at': '2026-12-13T03:55:00+00:00',
             'published_on': '2026-12-12',
@@ -4280,6 +4392,34 @@ ARTICLES_BY_EVENT = {
         },
     },
     'id-front-street-fights-37': {
+        'travis-arellano-derek-meunier-late-knockout-boise': {
+            'published_at': '2026-12-22T18:38:19+00:00',
+            'published_on': '2026-12-22',
+            'type': 'Event recap',
+            'title': 'Travis Arellano Saved Boise’s Main-Event Finish for Round Three',
+            'summary': (
+                'Arellano knocked out Derek Meunier with 1:28 left in their catchweight bout. Now his next '
+                'assignment could tell us where he fits.'
+            ),
+            'body': (
+                'Travis Arellano and Derek Meunier had already gone into the final round at Idaho Central '
+                'Arena when Arellano ended their fight. The knockout came at 3:32 of Round 3 on Dec. 18. '
+                'Front Street Fights 37 had opened up plenty of room for early finishes, but the main '
+                'event made Boise wait.\n\n'
+                'Reese Bandurraga stopped Khary Williams in 45 seconds and Branden Tupou stopped Kiyren '
+                'McKee in the first round. Arellano’s win had a different clock attached to it. He could '
+                'still get a finish after fighting well into the third. There was still 1:28 on the clock '
+                'when he took the judges out of it.\n\n'
+                'The interesting wrinkle on the next booking is the weight. This one was listed at '
+                'catchweight. If Front Street brings Arellano back as a headliner, putting him in a '
+                'defined division against someone on a run would give the result a clearer place in his '
+                'career. If he takes another catchweight fight, the opponent probably tells us more than '
+                'the number on the scale.\n\n'
+                'Either way, Arellano has an answer for anyone who books him expecting an easier third '
+                'round. The best part of getting him back in Boise would be finding out what he does with '
+                'that reputation.'
+            ),
+        },
         'stoff-taylor-front-street-fights-37': {
             'published_at': '2026-12-08T23:59:21+00:00',
             'published_on': '2026-12-08',
@@ -4634,6 +4774,33 @@ ARTICLES_BY_EVENT = {
         },
     },
     'wa-coga-95': {
+        'patrick-benson-charon-spain-main-event-coga-95-recap': {
+            'published_at': '2026-12-22T18:38:19+00:00',
+            'published_on': '2026-12-22',
+            'type': 'Event recap',
+            'title': 'Patrick Benson Won a COGA 95 Main Event That Came Together Late',
+            'summary': (
+                'Benson and Charon Spain had different opponents on earlier listings. They wound up '
+                'closing the show in Suquamish.'
+            ),
+            'body': (
+                'The matchup on our COGA 95 preview was Charon Spain against Malique Lee. By fight night, '
+                'Spain was across from Patrick Benson in the main event at Clearwater. Lee still fought, '
+                'against Evian Rodriguez. It was the kind of reshuffle that can send a fight-night program '
+                'straight to the recycling bin.\n\n'
+                'Benson had been lined up to face Santiago Guzman. With Guzman out, Benson drew Spain and '
+                'won by first-round submission. COGA presented Benson with its BMF belt. Spain had already '
+                'won twice at Clearwater that year, both by first-round submission. That was a real reason '
+                'to think the late switch could go either way.\n\n'
+                'There was a separate championship result on the card. Cameron Cartier submitted Angelina '
+                'Calpito in the second round of their amateur flyweight fight. Fans who had circled that '
+                'pairing early got the matchup they expected and a new champion to follow.\n\n'
+                'What would make the next COGA card especially interesting is a clean run at the fight '
+                'Benson was supposed to have. If he and Guzman get booked again, the same pairing carries '
+                'a different weight after Suquamish. A fresh challenger for Benson or a first defense for '
+                'Cartier would give the promotion two other places to go.'
+            ),
+        },
         'charon-spain-has-made-quick-work-of-clearwater': {
             'published_at': '2026-12-17T04:58:04+00:00',
             'published_on': '2026-12-16',
@@ -5326,6 +5493,32 @@ ARTICLES_BY_EVENT = {
         },
     },
     'nv-lfa-248': {
+        'costa-ladd-two-new-champions-lfa-248': {
+            'published_at': '2026-12-22T18:38:19+00:00',
+            'published_on': '2026-12-22',
+            'type': 'Event recap',
+            'title': 'LFA Left Las Vegas With Two Very Different Champions',
+            'summary': (
+                'Davi Costa stopped Mason Hartshorn in the second. Shealor Ladd had to win a five-round '
+                'decision for his belt.'
+            ),
+            'body': (
+                'The Pearl Theater had two vacant belts to hand out at LFA 248. The first took 25 minutes '
+                'to settle. The second was decided at 1:27 of Round 2.\n\n'
+                'Shealor Ladd beat Wildemar Santos by unanimous decision for the light heavyweight title, '
+                'with all three judges scoring it 49–46. Then Davi Costa stopped Mason Hartshorn with '
+                'punches to win the flyweight championship. Costa had knocked out Devon Lozej in '
+                'September. Now he has another stoppage and the belt he came to the Pearl to win.\n\n'
+                'Ladd’s result is worth its own look. Vegas was his seventh pro fight. He earned the title '
+                'shot by submitting Matt Adams in October, then went five rounds with Santos in December. '
+                'A first defense against someone who can make him work that long again would tell us how '
+                'much of that performance he can repeat as champion.\n\n'
+                'Costa has a different question waiting. He’s already been on Dana White’s Contender '
+                'Series, and he has put a run of wins together since that loss. Does LFA get him back for '
+                'a defense, or does the wider flyweight market come calling first? That’s a year-end '
+                'result with consequences for the promotion’s first few cards of 2027.'
+            ),
+        },
         'hernandez-mecate-lfa-248-las-vegas': {
             'published_at': '2026-12-08T23:59:21+00:00',
             'published_on': '2026-12-08',
@@ -6038,6 +6231,60 @@ ARTICLES_BY_EVENT = {
         },
     },
     'mma-unf-37-mv5sus8m': {
+        'diego-sanchez-state-title-unf-37-farnsworth': {
+            'published_at': '2026-12-22T18:38:19+00:00',
+            'published_on': '2026-12-22',
+            'type': 'Event recap',
+            'title': 'Diego Sanchez Took the Belt With Two Seconds Left in the Round',
+            'summary': (
+                'Farnsworth moved up to meet Sanchez at 170. The new California champion left Burbank with '
+                'his eighth amateur win.'
+            ),
+            'body': (
+                'Brendan Farnsworth had already pictured the conversation after UNF 37. When Hotdog '
+                'Fighting asked about a second interview, he told us to get together after he got the win. '
+                'By the time they left Burbank, there was a more interesting question for Diego Sanchez. '
+                'What did he want to do with the belt he had just won?\n\n'
+                'Sanchez stopped Farnsworth by TKO at 2:58 of the opening round at the Burbank Marriott on '
+                'Dec. 19. Two seconds before the horn, the California amateur welterweight title fight was '
+                'over. CAMO now lists Sanchez at 8–1 and Farnsworth at 6–2.\n\n'
+                'One detail from the interview still matters after the result. Farnsworth usually fights '
+                'at 155. He took the fight at 170 and told us Sanchez was among the most complete '
+                'opponents he had faced. His next booking will tell us whether he sees welterweight as a '
+                'division he wants to explore or as a chance he took for this particular fight.\n\n'
+                'At 170, the next question belongs to Sanchez. A defense would tell us what a challenger '
+                'has to bring to take that belt from him. A move to the pros would open the division back '
+                'up. Either way, UNF has a welterweight story to pick up the next time it books a card.'
+            ),
+        },
+        'nurlan-kismetollayev-first-round-knockout-unf-37': {
+            'published_at': '2026-12-22T18:38:19+00:00',
+            'published_on': '2026-12-22',
+            'type': 'Event recap',
+            'title': 'Nurlan Kismetollayev Still Hasn’t Needed a Second Round',
+            'summary': (
+                'The Black House middleweight moved to 3–0 with an 84-second knockout of Brayan Ramirez in '
+                'Burbank.'
+            ),
+            'body': (
+                'Brayan Ramirez talked to Hotdog Fighting about patience before UNF 37. He had won two '
+                'amateur fights by decision and could point to the times waiting for an opening had paid '
+                'off. The fight with Nurlan Kismetollayev ended before either corner had a chance to send '
+                'its fighter back out.\n\n'
+                'Kismetollayev knocked out Ramirez at 1:24 of the first round on Dec. 19, winning the '
+                '185-pound club title. He came in with two first-round TKO wins. An unbeaten opponent with '
+                'two decision wins on his record gave this booking a different look on paper. The result '
+                'made it three fights and three opening-round finishes for Kismetollayev.\n\n'
+                'The next matchup has a hook built into it. Give Kismetollayev someone who has gone deep '
+                'in title fights and we might finally see what changes for him between rounds. Put another '
+                'quick starter across from him and neither fighter may get that far. Either matchup is '
+                'easy to sell after what happened in Burbank.\n\n'
+                'Ramirez told us before the fight he was interested in moving down a weight class '
+                'eventually. His first loss gives that decision more weight. He can look for another shot '
+                'at 185 or bring the same wrestling and patience to a smaller division. Kismetollayev will '
+                'be there at the top of the middleweight conversation if he stays.'
+            ),
+        },
         'at-20-jovani-castaneda-california-title-unf-37': {
             'published_at': '2026-12-15T16:52:11+00:00',
             'published_on': '2026-12-15',
