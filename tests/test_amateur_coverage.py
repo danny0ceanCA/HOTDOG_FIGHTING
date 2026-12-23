@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from app import create_app
 from regional_editorial import LocalArticles
+from regional_features import STATE_FEATURES
 
 
 EVENT_PATH = '/regional/events/battle-at-the-hive-5'
@@ -154,7 +155,7 @@ class AmateurCoverageTests(unittest.TestCase):
             }
             for slug, count in [('battle-at-the-hive-5', 8), ('boxing-692278', 6)]
         }
-        with patch('app.published_catalog', return_value=stories):
+        with patch('app.published_catalog', return_value=stories), patch.dict(STATE_FEATURES, clear=True):
             calendar = self.page('/regional/mma')
         mma = calendar.select_one('#amateur-mma .coverage-feed')
         boxing = calendar.select_one('#amateur-boxing .coverage-feed')
@@ -166,6 +167,21 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertEqual([a.get_text(strip=True) for a in older.select('article h3 a')], ['Story 2', 'Story 1'])
         self.assertEqual(len(boxing.select(':scope > article')), 6)
         self.assertIsNone(boxing.select_one('details.older-articles'))
+
+    def test_state_feature_appears_in_regional_feed_and_spotlight(self):
+        slug = 'test-california-feature'
+        path = f'/regional/features/{slug}'
+        story = dict(title='California statewide feature', type='Feature', state='ca', sport='mma',
+                     summary='Statewide coverage', body='“A test quote.”', published_on='2026-12-22')
+        with patch.dict(STATE_FEATURES, {slug: story}, clear=True):
+            feature = self.page(path)
+            self.assertEqual(feature.select_one('.story-prose blockquote').text, '“A test quote.”')
+            feed = self.page('/regional/mma?state=ca')
+            self.assertIsNotNone(feed.select_one(f'#amateur-mma .coverage-feed a[href="{path}"]'))
+            self.assertIsNone(feed.select_one(f'#amateur-boxing .coverage-feed a[href="{path}"]'))
+            spotlight = self.client.application.extensions['regional_spotlight']
+            self.assertTrue(spotlight.save([path], expected=None))
+            self.assertIsNotNone(self.page('/regional').select_one(f'#national-spotlight a[href="{path}"]'))
 
     def test_regional_navigation_and_legacy_urls(self):
         home_nav = self.page('/').select_one('nav[aria-label="Main navigation"]')
