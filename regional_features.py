@@ -4,6 +4,36 @@ from flask import url_for
 
 
 STATE_FEATURES = {
+    'the-next-washington-main-event-might-start-in-a-gym': {
+        'title': 'The Next Washington Main Event Might Start in a Gym',
+        'type': 'Feature',
+        'state': 'wa',
+        'sport': 'mma',
+        'published_at': '2026-12-23T17:24:11+00:00',
+        'published_on': '2026-12-23',
+        'summary': "Patrick Benson won a main event that came together late in Suquamish. The next few cards, from Vancouver to Airway Heights, are a chance to see who earns that spot next.",
+        'body': """Patrick Benson and Charon Spain spent the lead-up to COGA 95 on the same card, preparing for different opponents. Benson was lined up to fight Santiago Guzman. Our preview had Spain facing Malique Lee. By the time the main event came around in Suquamish, Benson and Spain were fighting each other.
+
+Benson won by first-round submission and left Clearwater with COGA’s BMF belt. Spain had already won twice at Clearwater that year, both times by first-round submission. Here was a fighter who knew that room and had given the people in it good reason to expect a quick finish. They got one. It went Benson’s way.
+
+A rebooking with Guzman would tell us something about the fight Benson originally prepared for. A fresh challenger would tell us what COGA wants to do with him now that he has the belt. There’s another good story on the same card. Cameron Cartier submitted Angelina Calpito in the second round to win the amateur flyweight title. I’d like to see who gets the first shot at Cartier. Washington fans who watched her win it already have a reason to come back for that fight.
+
+## A January card at the gym
+
+On Jan. 9, NorthWest Championship 32 brings MMA back to Fortitude Fitness Gym in Vancouver. The card also advertises tag-team jiu-jitsu and combat jiu-jitsu. The person behind it is Austin Springer, who submitted Giga Chikadze on Dana White’s Contender Series in 2018 and now runs Vancouver Elite MMA and NorthWest Championship.
+
+Springer’s fight record is a good introduction. The more interesting thing to watch in January is what he’s built close to home. Fortitude hosted NorthWest Championship 31 in November and is doing it again less than two months later. That gives someone who went to the last show a chance to come back and see another card in a room they already know.
+
+When the individual matchups are announced, I’ll be looking down the bill for someone getting an early amateur fight. A main event tells you who a promotion can count on to sell a show today. An early bout is where you can see who might give people a reason to buy a ticket six months from now.
+
+## Two rooms in Airway Heights
+
+The January calendar moves from Vancouver to ExciteFight at Muckleshoot in Auburn on Jan. 23, then to Conquest of the Cage at Northern Quest in Airway Heights on Jan. 30. Two weeks later, Total Fight League 11 is scheduled for Spokane Live at Spokane Tribe Resort & Casino, also in Airway Heights. The two shows near Spokane are at different venues, with their own cards and their own reasons to go.
+
+Spokane Live is billing the February show around amateurs from Washington, Idaho, Montana, and Oregon. That’s the part I’m most interested in once the final pairings are out. A fighter can look good against familiar opposition and still have plenty to learn when someone comes over from a gym their team rarely sees. Those are the bouts that give you something to look for the next time either fighter is booked.
+
+In Suquamish, Benson got a different opponent and came away with a belt. In Vancouver, Springer is putting on another card in the gym where he coaches. In Airway Heights, two shows in two weeks give fans a chance to follow fighters from around the Northwest without making two trips across the state. I’d start with the first few names on those cards. By the time one of them is closing a show, you’ll have a better story than the one on the poster.""",
+    },
     'california-mma-has-more-than-one-fight-town': {
         'title': 'California MMA Has More Than One Fight Town',
         'type': 'Feature',
