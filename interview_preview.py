@@ -48,6 +48,7 @@ from fighter_brief_api import confirmed_opponents, register_fighter_brief_api
 from nationwide_store import DISCOVERY_DAYS, EDITORIAL_DAYS, OUTREACH_LEAD_DAYS, verified_lineup
 from fighter_outreach_store import FighterOutreachStore
 from regional_editorial import public_articles, register_local_editorial
+from regional_features import STATE_FEATURES
 from regional_spotlight import register_spotlight_desk
 from regional_share_kit import share_kit_copy
 from regional_desk_cards import LocalCards, register_card_controls
@@ -703,6 +704,10 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                         item.title, url_for('preview_interview_article', slug=slug, key=interview_article_key(item),
                                             _anchor='discussion'))
             if slug == STANDALONE_SLUG:
+                continue
+            if feature := STATE_FEATURES.get(slug):
+                links[slug, f'story:{slug}'] = (
+                    feature['title'], url_for('regional_feature', slug=slug, _anchor='discussion'))
                 continue
             card = regional_event(app.config['DB_FILE'], slug)
             if not card:

@@ -10,6 +10,7 @@ from psycopg import Error as PostgresError
 from amateur_events import regional_event
 from nationwide_store import NationwideStore
 from regional_editorial import publication_time, published_catalog
+from regional_features import state_feature_stories
 
 
 def selection_token(selection):
@@ -66,6 +67,10 @@ class Spotlight:
             for key, article in articles.items():
                 include(dict(article, event_slug=slug, story_slug=key, interview=False,
                              path=url_for('amateur_story', slug=slug, story_slug=key)))
+        for story in state_feature_stories():
+            state = story['state']
+            if state in names and (wanted is None or story['path'] in wanted):
+                result[story['path']] = dict(story, state_name=names[state])
         interviews_available = True
         if (wanted is None or any('/interviews/' in path for path in wanted)) and (
                 feed := self.app.extensions.get('regional_interview_feed')):

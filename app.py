@@ -23,6 +23,7 @@ from regional_map import STATE_SHAPES, state_edition, state_highlights
 from regional_spotlight import Spotlight
 from weekly_pages import register_weekly_pages, weekly_spotlight
 from regional_editorial import public_articles, publication_time, published_catalog
+from regional_features import STATE_FEATURES, state_feature_stories
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from nationwide_store import NationwideStore, STATES
 from fight_sheet import register_fight_sheet
@@ -242,7 +243,9 @@ def create_app(db_file=None, discussion_database_url=None):
         ]
         if 'regional_interview_feed' in app.extensions:
             stories.extend(app.extensions['regional_interview_feed']())
-        stories.sort(key=lambda story: (publication_time(story).astimezone(timezone.utc), story['path']), reverse=True)
+        for story in state_feature_stories():
+            if story['state'] == state:
+                calendars[story['sport']]['coverage'].append(story)
         for story in stories:
             slug = story['event_slug']
             if category := story.get('coverage_sport'):
@@ -258,6 +261,9 @@ def create_app(db_file=None, discussion_database_url=None):
             if events[slug]:
                 category, title, venue = events[slug]
                 calendars[category]['coverage'].append(dict(story, event_title=title, venue=venue))
+        for calendar in calendars.values():
+            calendar['coverage'].sort(
+                key=lambda story: (publication_time(story).astimezone(timezone.utc), story['path']), reverse=True)
         if state_page:
             edition = state_edition(state, state_names[state], calendars, today)
             shape = next(shape for shape in STATE_SHAPES if shape['code'] == state)
@@ -280,6 +286,15 @@ def create_app(db_file=None, discussion_database_url=None):
             abort(404)
         return discussion_page(event, 'amateur_story', 'submit_story_comment',
                                thread_key=f'story:{story_slug}', article=event['articles'][story_slug])
+
+    @app.get('/regional/features/<slug>')
+    @app.post('/regional/features/<slug>/comments', endpoint='submit_feature_comment')
+    def regional_feature(slug):
+        article = STATE_FEATURES.get(slug)
+        if article is None:
+            abort(404)
+        return discussion_page(None, 'regional_feature', 'submit_feature_comment',
+                               thread_key=f'story:{slug}', article=article)
 
     @app.get('/events/<slug>')
     def event_page(slug):

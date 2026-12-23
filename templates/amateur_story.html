@@ -19,9 +19,9 @@
 {% set interview_key = ids.get('key') %}
 {% set category = event.category if event else article.sport %}
 <main class="regional-story" data-regional-page="{{ 'interview' if interview_key else 'article' }}"
-      data-sport="{{ category }}" data-event-slug="{{ event_slug }}" data-regional-state="{{ event.state if event else 'ca' }}"
-      data-story-slug="{{ interview_key.rsplit('-', 1)[-1] if interview_key else ids.get('story_slug', '') }}">
-    {% if not draft_editor %}{{ breadcrumbs(article.title, sport=category, event=event, slug=event_slug) }}{% endif %}
+      data-sport="{{ category }}" data-event-slug="{{ event_slug if not article.state or event else '' }}" data-regional-state="{{ event.state if event else article.state|default('ca') }}"
+      data-story-slug="{{ interview_key.rsplit('-', 1)[-1] if interview_key else ids.get('story_slug', ids.get('slug', '') if article.state else '') }}">
+    {% if not draft_editor %}{{ breadcrumbs(article.title, sport=category, event=event, slug=event_slug, state=article.state|default('ca'), event_index=article.state and not event) }}{% endif %}
     <article class="regional-page-content">
         {{ hero(event, article.type, article.title, sport_label='MMA' if category == 'mma' else 'Boxing') }}
         <div class="story-tools story-dateline article-dateline">
@@ -75,6 +75,11 @@
                 <a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor='bout-card-heading') }}" data-regional-action="open_event" data-regional-section="lineup">{{ 'View official results' if event.lineup_final else 'View bout lineup' }} &rarr;</a>
                 {% endif %}
                 <p><a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor='discussion') }}" data-regional-action="open_event" data-regional-section="discussion">Join the event discussion &rarr;</a></p>
+            </aside>
+            {% elif article.state %}
+            <aside class="story-event" aria-label="Regional coverage">
+                <h2>{{ regional_state_names[article.state] }} {{ 'MMA' if category == 'mma' else 'Boxing' }}</h2>
+                <p><a class="story-card-return" href="{{ url_for('regional_state', state=article.state, sport=category, _anchor='stories') }}" data-regional-action="site_navigation" data-destination="regional">More coverage &rarr;</a></p>
             </aside>
             {% else %}
             <aside class="story-event" aria-label="Interview guest">
