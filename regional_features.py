@@ -4,6 +4,38 @@ from flask import url_for
 
 
 STATE_FEATURES = {
+    'the-best-time-to-find-utahs-next-headliner-is-before-the-main-event': {
+        'title': 'The Best Time to Find Utah’s Next Headliner Is Before the Main Event',
+        'type': 'Feature',
+        'state': 'ut',
+        'sport': 'mma',
+        'published_at': '2026-12-23T18:13:16+00:00',
+        'published_on': '2026-12-23',
+        'summary': "Kent Mafileo gave Salt Lake City the finish it came for. Talon Carvalho gave Utah fans a reason to start following the next one.",
+        'body': """Talon Carvalho was on his third opponent in three weeks by the time Victor Flores accepted the fight. Fierce FC promoter Zack Partridge told Hotdog Fighting the matchup came together on Monday of fight week. On Saturday at the Salt Lake Masonic Temple, Carvalho submitted Flores with an arm-triangle choke 81 seconds into the first round.
+
+Later that night, Kent Mafileo stopped Phillip Latu in the second. That was the fight Partridge had put at the top of the bill after looking for a heavyweight with the experience to test Mafileo and the reliability to make it to fight night. Fierce FC 55 got both stories in the same room. The established heavyweight delivered in the main event, and a fighter making his second pro appearance gave everybody a name to look for the next time they bought a ticket.
+
+## The second win is where it gets interesting
+
+Carvalho had already submitted Roberto Vela in his pro debut in Heber City. That one took him into the second round. Before the Flores fight, Partridge brought up Vela’s wrestling and jiu-jitsu background to explain why he put weight on the result. Against Flores, the interesting part was how little time Carvalho had to prepare for the man he actually fought.
+
+What I want to see next is Carvalho against an opponent who gives him a full camp and makes him use more of it. Two submission wins tell us what happens when he gets to a finish. A longer fight would give us a better look at what he does when the first opening closes.
+
+Mafileo’s next booking raises a different question. Partridge has cornered him since his amateur days and thinks he can compete at UFC level. Latu had already fought on Dana White’s Contender Series. Beating him gave Mafileo a result to put next to that argument. If the next call comes from Fierce, I’d like to see what kind of heavyweight Partridge brings in after Latu. If the call comes from somewhere bigger, Utah fans will know which fight helped him get it.
+
+## A ticket for one fighter buys you the whole card
+
+When Partridge talked to us about selling fights in Utah, he brought up ski trips and the things families can do for free. A hometown fighter can be the reason somebody chooses a night at the fights instead. Fierce’s ticket page lets buyers pick the fighter they’re coming to support. Once they’re in the building, they get a look at everybody else on the card.
+
+Carvalho is a good example of what that can turn into. He was already fighting on Fierce cards as an amateur in 2023. A fan who bought a ticket to support somebody else that night could have seen Carvalho years before his first two professional wins. The next time Fierce puts him on a poster, that fan has a story to tell about where they first saw him.
+
+## Where I’d look next
+
+SteelFist has a Jan. 23 date at the Union Event Center in Salt Lake City. Fierce goes back to Heber City on Feb. 6, then returns to the Masonic Temple on March 13. Two weeks later, it’s in Idaho Falls, where Partridge told us crowds have kept turning out. That gives Utah fans a few different rooms to watch and more than one promotion to follow.
+
+I’ll be looking for Mafileo’s next opponent and for the first person who can make Carvalho fight deep into a pro bout. But I’d also get there early in Heber. Two years from now, the fight you’re telling somebody about might be the one you watched while the main-event crowd was still finding its seats.""",
+    },
     'the-next-washington-main-event-might-start-in-a-gym': {
         'title': 'The Next Washington Main Event Might Start in a Gym',
         'type': 'Feature',
