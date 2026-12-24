@@ -15,6 +15,7 @@ from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML
 from mma_discovery import allowed_url, fallback_cards, fetch_source
 from promoter_lineups import BARE_INTENTIONS, COMBAT_ZONE_95, NFC_195
 from fighter_brief_submission import register_brief_submission
+from nationwide_store import STAFF_PEN_NAMES, worker_article
 from nationwide import (
     DAY, STATES, NationwideStore, discover_gaps, editorial_request, existing_slug, process_one, public_lineup,
     matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan, searched_card, search_lineup,
@@ -25,6 +26,14 @@ from regional_mma_sources import (COMMISSION_TABLES, commission_cards, event_det
 
 
 class NationwideTests(TestCase):
+    def test_worker_byline_follows_first_publication_and_survives_edits(self):
+        for day, names in [('2026-12-20', ('Aiden', 'Daniel')), ('2026-12-25', STAFF_PEN_NAMES)]:
+            original = dict(published_at=day + 'T12:00:00+00:00', title='Preview')
+            revised = dict(original, title='Updated preview')
+            name = worker_article('card', 'preview', json.dumps(original))['staff_pen_name']
+            self.assertIn(name, names)
+            self.assertEqual(worker_article('card', 'preview', json.dumps(revised))['staff_pen_name'], name)
+
     def test_public_boxing_sheet_requires_sanction_and_uses_only_confirmed_pairs(self):
         url = 'https://www.matchmyboxer.com/bout_sheet/5158'
         results = ('<h3>Event Details</h3><table><tr><th>Date</th><th>Name</th><th>Type</th>'

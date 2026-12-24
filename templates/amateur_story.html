@@ -31,7 +31,7 @@
             {% else %}
             <span>{{ publication_date(article.published_on) }}</span>
             {% if article.staff_pen_name %}
-            <span class="article-byline">By {{ article.staff_pen_name }} · Hotdog Fighting <small>(staff pen name)</small></span>
+            <span class="article-byline">Written by {{ article.staff_pen_name }} · Hotdog Fighting <small>(staff pen name)</small></span>
             {% endif %}
             <a class="discussion-jump" href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Article discussion <span aria-hidden="true">&darr;</span></a>
             {% with share_label = 'Copy article link' %}{% include 'share_link.html' %}{% endwith %}

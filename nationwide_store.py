@@ -1,6 +1,6 @@
 """Shared storage for Regional event discovery and publication."""
 from contextlib import closing, contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 import sqlite3
@@ -29,11 +29,20 @@ def verified_lineup(lineup, state, sport):
     return bouts
 
 
+STAFF_PEN_NAMES = ('Jorge Ramos', 'Tim Smith', 'Mike Thompson')
+NEW_BYLINES_FROM = datetime.fromisoformat('2026-12-24T18:09:00+00:00')
+
+
 def worker_article(event_slug, story_slug, raw_story):
     # Use the story's identity so the pen name survives edits and redeploys.
     identity = f'worker-byline:{event_slug}/{story_slug}'.encode('utf-8')
-    name = ('Aiden', 'Daniel')[sha256(identity).digest()[0] % 2]
-    return dict(json.loads(raw_story), staff_pen_name=name)
+    article = json.loads(raw_story)
+    published = datetime.fromisoformat(article['published_at']) if article.get('published_at') else None
+    if published and published.tzinfo is None:
+        published = published.replace(tzinfo=timezone.utc)
+    names = STAFF_PEN_NAMES if published and published >= NEW_BYLINES_FROM else ('Aiden', 'Daniel')
+    article['staff_pen_name'] = names[sha256(identity).digest()[0] % len(names)]
+    return article
 
 
 class NationwideStore:

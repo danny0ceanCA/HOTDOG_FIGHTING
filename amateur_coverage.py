@@ -5,6 +5,7 @@ from arizona_cards import CARDS as ARIZONA_CARDS
 from mountain_cards import CARDS as MOUNTAIN_CARDS
 from northwest_cards import CARDS as NORTHWEST_CARDS
 from regional_pilot_cards import CARDS as PILOT_CARDS
+from regional_winter_coverage import STORIES as WINTER_COVERAGE
 
 # Historical numeric interview URLs used this exact order. Keep it fixed when updating a card.
 HIVE_5_ORIGINAL_BOUTS = (
@@ -6833,6 +6834,10 @@ ARTICLES_BY_EVENT = {
         },
     },
 }
+
+
+for event_slug, features in WINTER_COVERAGE.items():
+    ARTICLES_BY_EVENT.setdefault(event_slug, {}).update(features)
 
 
 def has_final_lineup(event):
