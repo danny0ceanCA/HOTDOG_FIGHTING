@@ -4,6 +4,98 @@ from flask import url_for
 
 
 STATE_FEATURES = {
+    'jayce-murphy-back-in-bangor': {
+        'title': 'Jayce Murphy Needed a Second Round in Bangor. He Left With the Belt.',
+        'type': 'Feature',
+        'state': 'me',
+        'sport': 'mma',
+        'published_at': '2026-12-24T18:22:05+00:00',
+        'published_on': '2026-12-24',
+        'staff_pen_name': 'Jorge Ramos',
+        'summary': 'The first two men Jayce Murphy beat in the New England Fights cage were out of there in a round. Eric Checinski made him come back for the second. Murphy took the belt home to Bucksport.',
+        'body': """The first two men Jayce Murphy beat in the New England Fights cage were out of there in a round. Eric Checinski made him come back for the second. Murphy took the belt home to Bucksport.
+
+I’d love to see a picture of the two of them side by side at weigh-ins. Murphy stands 6 feet 3 inches tall and fights at bantamweight. Try to find a guy that long at 135 to help you get ready for a title defense. Now tell him to spend a whole round trying to take your arm home.
+
+Checinski already had a pretty good trip to Maine under his belt. The American Top Team fighter came up from Florida in June and beat Ezra Butler on all three cards at NEF 67. His first fight outside Florida had made him a champion. His first defense brought him back to Bangor on Nov. 14.
+
+Murphy had made his amateur debut there in May 2025. A year and a half later, he caught Checinski in a second-round armbar at the Cross Insurance Center. That made three submissions in three NEF wins. It also gave Young’s MMA a new amateur champion at 135.
+
+What do you ask for if you’re the next guy in line? Give me the round Checinski got through. Everybody’s going to want to see the armbar. The fighter who has to deal with those long legs next might get more out of watching how Checinski made it to his corner the first time.""",
+        'sources': [
+            ('NEF title announcement', 'https://nefights.com/135-title-on-the-line-at-69/'),
+            ('WABI results from Bangor', 'https://www.wabi.tv/2026/11/20/local-mma-fighters-win-championships-nef-69-crossfire/?outputType=amp'),
+        ],
+    },
+    'stamford-new-haven-one-round-apart': {
+        'title': 'Stamford and New Haven Were One Round Apart at Mohegan Sun',
+        'type': 'Feature',
+        'state': 'ct',
+        'sport': 'boxing',
+        'published_at': '2026-12-24T18:22:05+00:00',
+        'published_on': '2026-12-24',
+        'staff_pen_name': 'Tim Smith',
+        'summary': 'Change one round on all three scorecards and Douglas Marroquin and Daine Smikle could have walked out of Mohegan Sun with the same thing they’d walked in with. Two unbeaten records.',
+        'body': """Change one round on all three scorecards and Douglas Marroquin and Daine Smikle could have walked out of Mohegan Sun with the same thing they’d walked in with. Two unbeaten records.
+
+All three judges gave Stamford’s Marroquin a 58–56 decision over New Haven’s Smikle in July. Take a 10–9 round from Marroquin and give it to Smikle. Now you’ve got 57–57 across the board. That’s how close the two Connecticut middleweights came to going home with a draw.
+
+If I could bring back one Connecticut undercard fight from this year, this would be it. Smikle had the length to make Marroquin work just to get close. Marroquin did his best work in combinations once he got there, and his late push won him the fight. He came out 11–0. Smikle went home 4–1.
+
+Here’s my argument for giving them eight rounds next time. The first six told us Marroquin could get inside often enough to win a close one. I want to see what Smikle does when he still has two rounds to answer that late run. Can he meet Marroquin with the jab, step off and make him start over? Or has Marroquin already figured out how to get past it by then?
+
+Stamford has the win. New Haven has a pretty good reason to want another crack. Put the two gyms in the same room again and I’ll take a seat close enough to hear both corners between rounds.""",
+        'sources': [
+            ('Championship Jackpot results', 'https://fightnews.com/full-report-championship-jackpot-2026/192962'),
+            ('Smikle on the loss', 'https://fightnews.com/both-feet-in-daine-smikle-looks-to-rebound-november-7-at-encore-boston-harbor/198909'),
+        ],
+    },
+    'kendrick-ball-twelve-nights-in-lincoln': {
+        'title': 'Worcester Gets Kendrick Ball Jr. in January. Lincoln Saw Him First.',
+        'type': 'Feature',
+        'state': 'ri',
+        'sport': 'boxing',
+        'published_at': '2026-12-24T18:22:05+00:00',
+        'published_on': '2026-12-24',
+        'staff_pen_name': 'Mike Thompson',
+        'summary': 'By the time Kendrick Ball Jr. got back to Lincoln in September, eight years had gone by since he’d last fought there. Job Herrera got less than two rounds with him.',
+        'body': """By the time Kendrick Ball Jr. got back to Lincoln in September, eight years had gone by since he’d last fought there. Job Herrera got less than two rounds with him.
+
+Ball stopped Herrera in the second on Sept. 26 at Bally’s Lincoln. It was Ball’s 12th fight in the building where he turned pro in 2016. Add the Herrera result to the record CES kept for his first 11 visits and you get 11 wins, a draw and eight stoppages in one Rhode Island venue.
+
+That draw is the number I keep coming back to. Somewhere in that room there might have been a fan who bought a ticket the night Ball had to settle for a draw, saw him win the next time out and then brought somebody along to see the kid from Worcester. Twelve appearances give a crowd time to develop an opinion on a fighter. Eight years away gives them a pretty good reason to come see what changed.
+
+On Jan. 22, Ball gets the main event at the DCU Center in Worcester. It’ll be his hometown’s turn to make the noise. Lincoln has a pretty convincing claim on the first chapter.
+
+If you were there for his pro debut, what do you remember about that night? We’d love to hear from the people who saw him before anybody had a dozen trips to Lincoln to count.""",
+        'sources': [
+            ('CES on Ball’s Lincoln record', 'https://cesfights.com/ces-boxing/kendrick-ball-jr-homecoming-ballys-lincoln/'),
+            ('Worcester Guardian fight report and January date', 'https://theworcesterguardian.org/f/kendrick-ball-jr-to-fulfill-hometown-boxing-dream-at-dcu-center/'),
+        ],
+    },
+    'two-arm-triangles-in-rock-springs': {
+        'title': 'The Same Choke Won Twice in Rock Springs. One Took 42 Seconds.',
+        'type': 'Feature',
+        'state': 'wy',
+        'sport': 'mma',
+        'published_at': '2026-12-24T18:22:05+00:00',
+        'published_on': '2026-12-24',
+        'staff_pen_name': 'Jorge Ramos',
+        'summary': 'Forty-two seconds into his fight at the Rock Springs Family Recreation Center, Garrett Lester was already done. Taylor Martin needed a second round to get to the very same finish.',
+        'body': """Forty-two seconds into his fight at the Rock Springs Family Recreation Center, Garrett Lester was already done. Taylor Martin needed a second round to get to the very same finish.
+
+Both men won with arm-triangles at Wyo Fight 4 on June 6. Lester caught Colby Frith 42 seconds into the first. Martin submitted John Michael Weed Jr. at 1:39 of the second. Put those two fights on a screen at the gym and I know exactly where I’d hit pause.
+
+Find the moment the trapped elbow gets across the face. A fighter on his back can reach up to make a little room to breathe and wind up putting his own shoulder against one side of his neck. The fighter on top can use his head to hold that arm in place. By the time the crowd sees the squeeze, the fight over where the elbow goes may already be over.
+
+That’s what makes the second fight worth digging up. Did Martin spend the first round trying to get that arm across? Did Weed give it to him trying to get off the floor in the second? The result sheet gives the time of the tap. I’d like to hear from Martin about the first time he felt the opening.
+
+Those are the two conversations I’d want to have after watching the Rock Springs card again. Ask Lester how he got there so fast. Then ask Martin what he saw the second time out.""",
+        'sources': [
+            ('Wyoming Combat Sports Commission results via Combat Registry', 'https://combatreg.com/events/Wyo-Fight-4%3A35c35370-50a3-4390-a45a-32d42ec6c603'),
+            ('Wyo Fight', 'https://www.wyofight.com/'),
+        ],
+    },
     'the-best-time-to-find-utahs-next-headliner-is-before-the-main-event': {
         'title': 'The Best Time to Find Utah’s Next Headliner Is Before the Main Event',
         'type': 'Feature',
