@@ -13,11 +13,12 @@ from boxing_lineups import read_sheet
 from app import create_app, register_event_discussions, register_fight_sheet, register_regional_polls
 from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
 from mma_discovery import allowed_url, fallback_cards, fetch_source
+from promoter_lineups import BARE_INTENTIONS, COMBAT_ZONE_95, NFC_195
 from fighter_brief_submission import register_brief_submission
 from nationwide import (
     DAY, STATES, NationwideStore, discover_gaps, editorial_request, existing_slug, process_one, public_lineup,
     matching_mma_card, promoter_cards, registry_links, research_briefs, save_scan, scan, searched_card, search_lineup,
-    matching_tkotix_title, verified_tkotix_cards, wake_ready_articles,
+    matching_tkotix_title, verified_tkotix_cards, wake_promoter_cards, wake_ready_articles,
 )
 from regional_mma_sources import (COMMISSION_TABLES, commission_cards, event_detail_urls,
                                   fightertix_cards, fightertix_lineup, rdc_cards)
@@ -199,6 +200,84 @@ class NationwideTests(TestCase):
                (self.slug, fingerprint, json.dumps([{'red': 'Detroit Red Wings', 'blue': 'New York Rangers'}]), self.stamp))
         self.assertEqual(self.store.lineup(self.slug), [])
         self.assertEqual(self.store.lineups()[self.slug], [])
+
+    def test_vermont_reads_mma_pairs_from_both_mixed_card_formats(self):
+        card = dict(self.card, name='Bare Intentions — DonnyBrooke Fight Promotions', state='vt',
+                    venue='DoubleTree by Hilton Burlington Vermont', date='2027-01-23',
+                    url='https://www.joincombatconnect.com/event/bare-intentions')
+        direct = '''<h1 class="wp-block-post-title">Bare Intentions</h1><div class="entry-content">
+            <span class="tc_event_date_title_front">January 23, 2027</span>
+            <span class="tc_event_location_title_front">DoubleTree by Hilton, South Burlington, VT</span>
+            <p>185 MMA Brooklyn Gardley VS David Ebigghausen</p><p>125 MMA Rajai Abdo VS Connor Shantyrohe</p>
+            <p>135 MMA First Fighter VS TBA</p><p>230 Muay Thai Marc Fil-aime VS Christian Bayles</p></div>'''
+        listing = f'''<h1>{card['name']}</h1><div>January 23, 2027 at {card['venue']}, South Burlington, VT
+            FEATURED MATCHUPS • Brooklyn Gardley vs. David Ebigghausen — 185 lb MMA
+            • Rajai Abdo vs. Connor Shantyrohe — 125 lb MMA • Marc Fil-aime vs. Christian Bayles — 230 lb Muay Thai
+            </div>'''
+        expected = [('Brooklyn Gardley', 'David Ebigghausen', 'MMA · 185 lb'),
+                    ('Rajai Abdo', 'Connor Shantyrohe', 'MMA · 125 lb')]
+        with patch('nationwide.fetch_source', side_effect=[('', direct), TimeoutError(), ('', listing),
+                                                          ('', direct.replace('January 23', 'January 24'))]):
+            self.assertEqual(public_lineup(BARE_INTENTIONS, card), expected)
+            self.assertEqual(public_lineup(BARE_INTENTIONS, card), expected)
+            with self.assertRaises(ValueError):
+                public_lineup(BARE_INTENTIONS, card)
+
+    def test_nfc_guide_allows_one_preview_after_brief_window(self):
+        card = dict(self.card, name='NFC 195', state='ga', slug=NFC_195, date='2027-01-22', end_date='2027-01-22',
+                    venue='Live! at the Battery Atlanta, Atlanta, GA')
+        poster = '35800398-b887-4f64-a02c-2bdf641eb4b1/NFC195_Leach_Scalise.jpg'
+        image = f'<img data-src="https://images.squarespace-cdn.com/content/v1/id/{poster}">'
+        html = f'''<div class="nfc195-date"><time datetime="2027-01-22"></time></div>
+            <h1 id="nfc195-title">NFC #195</h1><p class="nfc195-venue-title">Live! at The Battery Atlanta</p>
+            <p class="nfc195-match">Elizabeth Gonzalez vs. Amanda Wellmaker</p>
+            <p>NFC MMA Flyweight Championship</p>{image}{image}
+            <img data-src="https://images.squarespace-cdn.com/another/Unknown.jpeg">'''
+        now = self.stamp + 15 * DAY
+        save_scan(self.store, 'fixture', {NFC_195: card, self.slug: self.card}, now)
+        with self.store.transaction(write=True) as db:
+            db("UPDATE nationwide_cards SET status='waiting-lineup',next_check=?", (now + DAY,))
+        self.assertEqual(wake_promoter_cards(self.store, now, datetime.fromtimestamp(now, PACIFIC).date()), 1)
+        with patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': '1', 'OPENAI_API_KEY': ''}), \
+                patch('nationwide.fetch_source', return_value=('', html)) as fetch:
+            self.assertTrue(process_one(self.store, now=now))
+            self.assertEqual(len(self.store.lineup(NFC_195)), 2)
+            self.assertFalse(self.store.articles(NFC_195))
+            self.assertTrue(process_one(self.store, now=now + DAY))
+            preview = self.store.articles(NFC_195)[NFC_195]['regional-card-preview']
+            self.assertIn('Kris Leach', preview['body'])
+            self.assertIn('Amanda Wellmaker', preview['title'])
+            fetch.return_value = '', html.replace(image, '')
+            self.assertTrue(process_one(self.store, now=now + 2 * DAY))
+            updated = self.store.articles(NFC_195)[NFC_195]
+            self.assertEqual(list(updated), ['regional-card-preview'])
+            self.assertNotIn('Kris Leach', updated['regional-card-preview']['body'])
+            self.assertEqual(preview['published_at'], updated['regional-card-preview']['published_at'])
+
+    def test_combat_zone_keeps_specialty_bouts_out_of_mma_preview(self):
+        card = dict(self.card, name='Combat Zone 95', state='nh', slug=COMBAT_ZONE_95,
+                    venue='SNHU Arena', date='2027-02-20', end_date='2027-02-20')
+        html = '<script type="module" src="/assets/index-aBc_1.js"></script>'
+        data = '''e="Combat Zone 95",d="2027-02-20T17:00:00-05:00",v="SNHU Arena",l={state:"NH"},
+            cards=[{image:"/images/cz-95/Rosa-Pilla.webp",fighters:"Rosa vs Pilla"},
+            {image:"/images/cz-95/Chiasson-Oracio.webp",fighters:"Chiasson vs Oracio Jr"},
+            {image:"/images/cz-95/Shawdee-Thomas.webp",fighters:"Shawdee vs Thomas"},
+            {image:"/images/cz-95/Teer-Bilodeau.webp",fighters:"Teer vs Replacement"},
+            {image:"/images/cz-94/Shakir-Howard.webp",fighters:"Shakir vs Howard"}]'''
+        now = int(datetime(2027, 1, 9, 11, tzinfo=PACIFIC).timestamp())
+        save_scan(self.store, 'fixture', {COMBAT_ZONE_95: card}, now)
+        with patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': '1', 'OPENAI_API_KEY': ''}), \
+                patch('nationwide.fetch_source', side_effect=[('', html), ('', data)] * 3):
+            process_one(self.store, now=now)
+            self.assertEqual(len(self.store.lineup(COMBAT_ZONE_95)), 3)
+            process_one(self.store, now=now + DAY)
+            self.assertFalse(self.store.articles(COMBAT_ZONE_95))
+            window = int(datetime(2027, 1, 11, tzinfo=PACIFIC).timestamp())
+            self.assertTrue(process_one(self.store, now=window))
+            preview = self.store.articles(COMBAT_ZONE_95)[COMBAT_ZONE_95]['regional-card-preview']
+            self.assertIn('Rosa vs. Pilla', preview['body'])
+            self.assertNotIn('Chiasson', preview['body'])
+            self.assertNotIn('Shawdee', preview['body'])
 
     def test_discovery_follows_search_candidates_and_reopens_saved_sources(self):
         source = 'https://www.eventbrite.com/e/verified-mma-card'

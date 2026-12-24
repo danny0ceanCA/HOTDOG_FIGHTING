@@ -37,7 +37,7 @@ class WorkerSchedulingTests(TestCase):
         for days, hours in ((60, 24), (30, 12), (7, 4), (3, 4), (0, 2), (-2, 4), (-5, 24)):
             with self.subTest(days=days):
                 self.assertEqual(next_card_check(self.card(days), late), late + hours * HOUR)
-        for days in (31, 8, 1):
+        for days in (41, 31, 8, 1):
             with self.subTest(days=days):
                 self.assertEqual(next_card_check(self.card(days), late), late + HOUR)
         ongoing = dict(self.card(-2), end_date=self.card(1)['date'])

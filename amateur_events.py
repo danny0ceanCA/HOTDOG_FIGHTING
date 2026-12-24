@@ -17,6 +17,7 @@ from amateur_coverage import (
     COVERAGE, COVERAGE_BY_CARD_URL, has_final_lineup, research_promoter_bouts, supplemental_bouts,
 )
 from nevada_calendar import nsac_feed, parse_nsac_calendar
+from promoter_lineups import FIGHT_CARDS
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_sources import REGIONAL_SOURCES, REGIONAL_STATES
 from regional_editorial import public_articles
@@ -358,6 +359,9 @@ def regional_event(db_file, slug):
     sources = [card, cached[1] if cached else {}, starter[1] if starter else {}, curated]
     starts_at = next((source['starts_at'] for source in sources if 'starts_at' in source), None)
     state = card.get('state', curated.get('state', 'ca'))
+    lineup_sources = list(curated.get('lineup_sources', ()))
+    if slug in FIGHT_CARDS and FIGHT_CARDS[slug] not in lineup_sources:
+        lineup_sources.insert(0, FIGHT_CARDS[slug])
     return dict(
         curated, category=sport, sport=card.get('sport_label', curated.get('sport', AMATEUR_SPORTS[sport])),
         state=state,
@@ -365,7 +369,7 @@ def regional_event(db_file, slug):
         starts_at=_start_on_date(starts_at, day, state),
         end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
         venue=card['venue'], official_url=card['url'],
-        ticket_url=card.get('ticket_url'),
+        ticket_url=card.get('ticket_url'), lineup_sources=lineup_sources,
         source=card['source'], details=card.get('details'),
         calendar_visible=card.get('calendar_visible', True) and not card.get('duplicate_of'),
         articles=public_articles(slug), promoter_bouts=supplemental_bouts(curated),
@@ -406,7 +410,7 @@ def calendar_bout_counts(db_file, slugs):
 
 def confirmed_bouts(lineup):
     return [(bout['red'], bout['blue'], None, None) for bout in lineup
-            if bout.get('red') and bout.get('blue') and bout['red'] != bout['blue']]
+            if not bout.get('research_hold') and bout.get('red') and bout.get('blue') and bout['red'] != bout['blue']]
 
 
 def research_bouts(event, lineup):

@@ -452,8 +452,7 @@ CARDS = {
         ('NFC official event listing', 'https://www.freshtix.com/events/nfc-january-22-live-at-the-battery-atlanta'),
         starts_at='2027-01-22T18:00:00-05:00',
         sources=(('NFC promotion calendar', 'https://www.nfcfighting.com/'),
-                 ('Georgia commission agendas', 'https://sos.ga.gov/events/board/39')),
-        note='The promoter has announced the event. Individual matchups are awaiting a public bout sheet.'),
+                 ('Georgia commission agendas', 'https://sos.ga.gov/events/board/39'))),
     'pa-247-mma-at-the-venue-9': card(
         'pa', '247 MMA at the Venue 9', '2027-01-30', 'Sunny Days Arena, North Versailles, PA',
         ('247 Fighting Championships official ticket listing',

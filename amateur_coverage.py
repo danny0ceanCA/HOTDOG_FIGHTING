@@ -2770,24 +2770,23 @@ ARTICLES_BY_EVENT = {
             'type': 'Event guide',
             'title': 'NFC 195 Is Set for Jan. 22 at The Battery Atlanta',
             'summary': (
-                'National Fighting Championship returns to The Battery on Jan. 22. Individual '
-                'bouts are pending.'
+                'National Fighting Championship returns to The Battery on Jan. 22. '
+                'Fights start at 6 p.m. Eastern.'
             ),
             'body': (
                 'National Fighting Championship returns to Live! at The Battery Atlanta on '
-                'Friday, Jan. 22, for NFC 195. The promoter has announced the date and venue. '
-                'Individual opponents and bout order are pending.\n\n'
+                'Friday, Jan. 22, for NFC 195. Doors open at 5 p.m. Eastern.\n\n'
                 'The same venue hosted NFC 194 in November. Flyweight Shameek Harvey '
                 'submitted C.J. Hamilton in the second round of that main event, and Pablo '
                 'Hernandez stopped Ben Rainwater in the first round of another flyweight '
                 'bout. Kyle Zimick also took a unanimous bantamweight decision over Akeem '
                 'Bashir. Those results give returning fans a reference point for where the '
                 'promotion left off in Atlanta.\n\n'
-                'The event listing puts NFC 195 on the calendar for 6 p.m. Eastern. Fans '
-                'following a particular division can use the promoter’s event page for the '
-                'announced bout sheet as it becomes available.'
+                'The first fight is scheduled for 6 p.m. Eastern. NFC is advertising '
+                'MMA, Muay Thai and K-1 rules bouts on the same bill.'
             ),
             'sources': [
+                ['NFC 195 fight card', 'https://www.nfcfighting.com/nfc195'],
                 ['NFC 195 event listing',
                  'https://www.freshtix.com/events/nfc-january-22-live-at-the-battery-atlanta'],
                 ['NFC promotion calendar',

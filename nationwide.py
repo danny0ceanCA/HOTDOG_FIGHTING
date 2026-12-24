@@ -35,6 +35,7 @@ from nationwide_store import (DISCOVERY_DAYS, EDITORIAL_DAYS, MMA_LINEUP_EVIDENC
                               OUTREACH_LEAD_DAYS, NationwideStore, STATES)
 from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
+from promoter_lineups import COMBAT_ZONE_95, FIGHT_CARDS, preview_opening, promoter_lineup
 from regional_sources import REGIONAL_SOURCES
 from finish_evidence import camo_snapshot
 from finish_feeds import refresh_feeds
@@ -946,6 +947,16 @@ def wake_ready_articles(store, now, today):
                   (now, now, today.isoformat(), (today + timedelta(days=EDITORIAL_DAYS)).isoformat(), now)).rowcount
 
 
+def wake_promoter_cards(store, now, today):
+    """Revisit previously empty listings when a dedicated reader becomes available."""
+    with store.transaction(write=True) as db:
+        return db(f"""UPDATE nationwide_cards SET next_check=?
+            WHERE slug IN ({','.join('?' for _ in FIGHT_CARDS)}) AND sport='mma' AND day>=?
+                AND status IN ('waiting-lineup','queued','retry') AND story IS NULL
+                AND next_check>? AND (lease_until IS NULL OR lease_until<=?)""",
+                  (now, *FIGHT_CARDS, today.isoformat(), now, now)).rowcount
+
+
 def registry_bouts(soup, *, mma_only=False):
     for row in soup.select('.event--main-fight, .event--basic-fight'):
         if mma_only and not re.search(r'\b(?:MMA|mixed martial arts)\b', row.get_text(' ', strip=True), re.I):
@@ -974,6 +985,8 @@ def card_urls(card):
 
 
 def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None):
+    if slug in FIGHT_CARDS:
+        return promoter_lineup(slug, card, fetch_source)
     if card.get('listing_only') and card.get('category') != 'boxing':
         return None
     if card.get('lineup_adapter') == 'fightertix':
@@ -1154,8 +1167,9 @@ def recap_for(card, published_at, *, documents=None):
 
 def article_for(card, bouts, published_at, *, corrected=False, lead=None, research=()):
     date_label = date.fromisoformat(card['date']).strftime('%B %d, %Y')
-    lines = [f"{card['name']} is listed for {date_label} at {card['venue']}.",
-             '## Matchups on the card']
+    opening = preview_opening(card, bouts) if card.get('slug') in FIGHT_CARDS else None
+    title, lines = opening or (f"{card['name']} fight card",
+                               [f"{card['name']} is listed for {date_label} at {card['venue']}."])
     sources = [(card['source'], card['url']), *card.get('lineup_sources', ())]
     fact = None
     if lead is not None and type(lead) is int and 0 <= lead < len(bouts):
@@ -1163,18 +1177,22 @@ def article_for(card, bouts, published_at, *, corrected=False, lead=None, resear
         highlight = f'One matchup to watch is {red} vs. {blue}.'
         if details:
             highlight += f' The listed bout details are {details}.'
-        lines.insert(1, highlight)
+        if not opening:
+            lines.append(highlight)
         for fighter, excerpt, url, pair in research:
             if pair == sorted((red, blue)) and fighter in pair and sporting_fact(fighter, excerpt):
                 fact = [fighter, excerpt, url, pair]
-                lines.insert(2, f'According to {urlsplit(url).hostname}, “{excerpt}”')
+                lines.append(f'According to {urlsplit(url).hostname}, “{excerpt}”')
                 if url not in card_urls(card):
                     sources.append(('Fighter background source', url))
                 break
-    lines.extend(f'{red} vs. {blue}' for red, blue, _ in bouts)
+    lines.append('## MMA matchups' if opening else '## Matchups on the card')
+    for red, blue, details in bouts:
+        label = f' · {details}' if opening and details else ''
+        lines.append(f'{red} vs. {blue}{label}')
     if corrected:
         lines.append(f"Updated {datetime.now(PACIFIC).date().isoformat()} with the latest verified card details.")
-    article = sourced_article(f"{card['name']} fight card", 'Card preview', lines, published_at, sources)
+    article = sourced_article(title, 'Card preview', lines, published_at, sources)
     if fact:
         article['public_fact'] = fact
     return article
@@ -1380,7 +1398,7 @@ def feature_for(store, card, bouts, day, now, existing, published_at, briefs, re
     red, blue, details = next((bout for bout in bouts if bout[2]), bouts[0])
     pairing = json.dumps(sorted((red, blue)))
     sources = [(card['source'], card['url']), *card.get('lineup_sources', ())]
-    if 14 <= days <= 26 and 'fighter-profile' not in existing:
+    if 14 <= days <= 26 and 'fighter-profile' not in existing and card.get('slug') != COMBAT_ZONE_95:
         profile = profile_for(store, card, bouts, briefs, researched)
         if profile:
             fighter, detail, url, matchup = profile
@@ -1421,7 +1439,7 @@ def next_card_check(card, now):
     else:
         hours = 24
     due = now + hours * HOUR
-    if (start - today).days in (GUIDE_DAYS + 1, 31, 8, 1):
+    if (start - today).days in (GUIDE_DAYS + 1, EDITORIAL_DAYS + 1, 31, 8, 1):
         midnight = datetime.combine(today + timedelta(days=1), datetime.min.time(), PACIFIC)
         return min(due, int(midnight.timestamp()))
     return due
@@ -1453,6 +1471,9 @@ def process_one(store, *, now=None, briefs=None):
         days_left = (date.fromisoformat(card['date']) - today).days
         active = card.get('calendar_visible', True)
         if active and not past:
+            if slug in FIGHT_CARDS and FIGHT_CARDS[slug][1] not in card_urls(card):
+                card['slug'] = slug
+                card['lineup_sources'] = [FIGHT_CARDS[slug], *card.get('lineup_sources', ())]
             if card.get('category') == 'boxing' and (cached_sheets := store.research(SHEET_CACHE)):
                 sheets = [sheet['url'] for sheet in cached_sheets[1] if sheet_matches(sheet, slug, card)]
                 if len(sheets) == 1:
@@ -1465,14 +1486,14 @@ def process_one(store, *, now=None, briefs=None):
                     # Use the observation time, including when a request crosses midnight.
                     observed = int(time()) if use_wall_clock else now
             except (OSError, ValueError):
-                if card.get('state') not in GAP_STATES or card.get('category') != 'mma':
+                if slug in FIGHT_CARDS or card.get('state') not in GAP_STATES or card.get('category') != 'mma':
                     raise
             if (publishing and not bouts and not old_story and 0 < days_left <= GUIDE_DAYS
                     and eligible_event(slug, card)):
                 with store.transaction() as db:
                     consider_guide = not has_coverage(db, slug, card['date'])
             early_search = OUTREACH_LEAD_DAYS <= days_left <= EDITORIAL_DAYS and bouts is None
-            if (card.get('category') == 'mma' and days_left > 0 and
+            if (slug not in FIGHT_CARDS and card.get('category') == 'mma' and days_left > 0 and
                     (early_search or consider_guide or card.get('state') in GAP_STATES or card.get('discovery_domains'))):
                 bouts = search_lineup(store, slug, card, bouts, now)
             if card.get('category') == 'boxing' and (0 < days_left <= EDITORIAL_DAYS or consider_guide) and not bouts:
@@ -1487,6 +1508,8 @@ def process_one(store, *, now=None, briefs=None):
             if card.get('state') in GAP_STATES and card.get('category') == 'mma':
                 for bout in lineup:
                     bout['evidence_version'] = MMA_LINEUP_EVIDENCE_VERSION
+                    if slug == COMBAT_ZONE_95:
+                        bout['research_hold'] = True
             serialized_lineup = json.dumps(lineup)
             with store.transaction(write=True) as db:
                 gate = db('UPDATE nationwide_cards SET status=status WHERE slug=? AND lease=? AND fingerprint=?',
@@ -1499,6 +1522,9 @@ def process_one(store, *, now=None, briefs=None):
                          (slug, fingerprint, serialized_lineup)).fetchone()
                 if row:
                     first_seen = row[0]
+            if slug == COMBAT_ZONE_95:
+                # The promoter lists multiple rulesets together on this event page.
+                bouts = [bout for bout in bouts if 'MMA' in bout[2]]
         spacing = 6 * HOUR + int(evidence_key({'slug': slug})[:8], 16) % DAY
         due = first_seen + (spacing if days_left >= 3 else 0)
         submitted = {}
@@ -1552,7 +1578,9 @@ def process_one(store, *, now=None, briefs=None):
             lead = None
             # Submitted notes stay in the desk. Only the names and verified public excerpts go to the model.
             search_missing = (not old_story or days_left >= 14) and now >= due and days_left > 0
-            researched = research_briefs(store, card, bouts, submitted, now, search_missing=search_missing)
+            # The Combat Zone posters identify fighters only by surname.
+            researched = [] if slug == COMBAT_ZONE_95 else research_briefs(
+                store, card, bouts, submitted, now, search_missing=search_missing)
             saved_briefs = sorted(submitted)
             previous = json.loads(old_story) if old_story else {}
             if not old_story:
@@ -1564,6 +1592,9 @@ def process_one(store, *, now=None, briefs=None):
                     {'type': 'object', 'properties': {'lead': {'type': 'integer'}},
                      'required': ['lead'], 'additionalProperties': False})
                 lead = (response or {}).get('lead')
+            elif slug in FIGHT_CARDS and previous.get('public_fact'):
+                lead = next((i for i, bout in enumerate(bouts)
+                             if sorted(bout[:2]) == previous['public_fact'][3]), None)
             elif match := re.search(r'^One matchup to watch is (.+?)\.(?: The listed|$)',
                                     previous['body'], re.M):
                 lead = next((i for i, (red, blue, _) in enumerate(bouts)
@@ -1641,6 +1672,10 @@ def process_one(store, *, now=None, briefs=None):
         store.save_research('finish-pre:' + slug, observed, dict(pre_fight, fingerprint=fingerprint))
     if written.rowcount and status == 'published' and result and not old_story:
         log.info('Published regional card preview: %s', slug)
+    if written.rowcount and slug in FIGHT_CARDS and serialized_lineup is not None:
+        log.info('Promoter card %s: %d bouts, %d MMA, %s, next check %s, brief deadline %s', slug,
+                 len(lineup), len(bouts), status, datetime.fromtimestamp(next_check, PACIFIC),
+                 datetime.fromtimestamp(due, PACIFIC))
     if written.rowcount and feature and feature[0] == GUIDE_KEY:
         log.info('Published regional event guide: %s', slug)
     return True
@@ -1745,6 +1780,7 @@ def main():
             today = datetime.fromtimestamp(now, PACIFIC).date()
             log.info('Automatic regional publishing enabled; %d ready cards moved forward',
                      wake_ready_articles(store, now, today))
+            log.info('Rechecking %d promoter cards', wake_promoter_cards(store, now, today))
             log.info('Checking %d upcoming cards for pre-lineup guides', wake_guides(store, now, today))
         try:
             run_worker(store, briefs, stop)
