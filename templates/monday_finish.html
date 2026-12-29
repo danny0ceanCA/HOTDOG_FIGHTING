@@ -8,7 +8,8 @@
 {% if canonical %}<link rel="canonical" href="{{ canonical }}"><meta property="og:url" content="{{ canonical }}">{% endif %}
 <meta property="og:type" content="article">
 <meta property="og:title" content="The Monday Finish | {{ issue.headline }}">
-<meta property="og:description" content="{{ issue.intro[0] }}">
+<meta property="og:description" content="{{ issue.deck or issue.intro[0] }}">
+{% if issue.staff_pen_name %}<meta name="author" content="{{ issue.staff_pen_name }}">{% endif %}
 <meta property="article:published_time" content="{{ issue.published_at }}">
 {% endblock %}
 
@@ -46,18 +47,23 @@
   <article>
     <div class="mf-line">
       <a href="{{ url_for('amateur', _anchor='national-spotlight') }}">← National Spotlight</a>
-      <time datetime="{{ issue.end }}">{{ date_range(issue.end) }}</time>
+      {% if issue.special %}<time datetime="{{ issue.end[:7] }}">December 2026</time>
+      {% else %}<time datetime="{{ issue.end }}">{{ date_range(issue.end) }}</time>{% endif %}
     </div>
     <header>
       <div class="mf-flag">The Monday <em>Finish</em></div>
-      <div class="mf-issue">Regional MMA &ensp;/&ensp; Weekly state rankings</div>
+      <div class="mf-issue">Regional MMA &ensp;/&ensp; {{ issue.special or 'Weekly state rankings' }}</div>
       <h1>{{ issue.headline }}</h1>
+      {% if issue.deck %}<p class="mf-deck">{{ issue.deck }}</p>{% endif %}
       <div class="mf-credit">
-        <span>Hotdog Fighting · <time datetime="{{ issue.published_at }}">{{ published.strftime('%b') }} {{ published.day }}, {{ published.year }}</time>
-          {% if issue.updated_at != issue.published_at %} · Updated {{ updated.strftime('%b') }} {{ updated.day }}, {{ updated.hour % 12 or 12 }}{{ updated.strftime(':%M %p') }} PT{% endif %}</span>
+        <span>{% if issue.staff_pen_name %}<span class="article-byline">Written by {{ issue.staff_pen_name }} · Hotdog Fighting <small>(staff pen name)</small></span>{% else %}Hotdog Fighting{% endif %} · <time datetime="{{ issue.published_at }}">{{ published.strftime('%b') }} {{ published.day }}, {{ published.year }}</time>
+          {% if issue.updated_at and issue.updated_at != issue.published_at %} · Updated {{ updated.strftime('%b') }} {{ updated.day }}, {{ updated.hour % 12 or 12 }}{{ updated.strftime(':%M %p') }} PT{% endif %}</span>
         {% with share_label='Copy article link' %}{% include 'share_link.html' %}{% endwith %}
       </div>
     </header>
+    {% if issue.special %}
+    {% include 'monday_year_end_2026.html' %}
+    {% else %}
     <div class="mf-lead">{% for paragraph in issue.intro %}<p>{{ paragraph }}</p>{% endfor %}</div>
     {% if show_ratings %}
     <nav class="mf-ratings" aria-label="Regional rankings">
@@ -161,13 +167,16 @@
       {% endfor %}
     </section>
     {% endif %}
+    {% endif %}
     {% if archive|length > 1 %}
     <nav class="mf-more" aria-label="Other editions">
       <h2>More from The Monday Finish</h2>
-      {% for item in (archive|rejectattr('end', 'equalto', issue.end)|list)[:3] %}
-      <p><a href="{{ url_for('monday_finish', week=item.end) }}">{{ date_range(item.end) }} · {{ item.headline }}</a>
+      {% for item in archive[:4] if (item.slug or item.end) != (issue.slug or issue.end) %}
+      {% if loop.index <= 3 %}
+      <p><a href="{{ url_for('monday_finish', week=item.slug|default(item.end)) }}">{{ item.special or date_range(item.end) }} · {{ item.headline }}</a>
         {% if item.provisional %}<span class="mf-provisional">Provisional</span>{% endif %}
       </p>
+      {% endif %}
       {% endfor %}
       {% if archive|length > 4 %}<a class="mf-all-weeks" href="{{ url_for('monday_archive', year=issue.end[:4]) }}">View all weeks</a>{% endif %}
     </nav>

@@ -261,6 +261,46 @@ class WeeklyPublicationTests(TestCase):
         self.assertTrue(all(b['sport'] == 'mma' for c in shows.values() for b in c['bouts']))
         self.assertEqual(self.client.get(path + '/2026-12-20').status_code, 404)
 
+    def test_year_end_leads_the_map_without_scoring_a_third_week(self):
+        base = '/regional/monday-finish'
+        special = base + '/2026-year-end'
+        self.assertTrue(publish_week(self.store, MONDAY - timedelta(days=1)))
+        self.assertEqual(self.client.get(special).status_code, 404)
+        summary = dict(sport='mma', end='2026-12-20', headline='Idaho edges California by 0.65 points',
+                       total=45, finishes=29, states=4, provisional=True,
+                       rows=[dict(code=c, rank=i) for i, c in enumerate(('id', 'ca', 'nj', 'wa'), 1)])
+        with self.store.transaction(write=True) as db:
+            db('INSERT INTO nationwide_weekly(week_end, checked, summary, edition) VALUES (?,?,?,?)',
+               (summary['end'], int(MONDAY.timestamp()), json.dumps(summary), '{}'))
+        pick = '/regional/events/ut-fierce-fc-55/stories/talon-carvalho-three-opponents-fierce-55'
+        self.app.extensions['regional_spotlight'].save([pick], expected=None)
+        spot = BeautifulSoup(self.client.get('/regional').data, 'html.parser').select_one('#national-spotlight')
+        self.assertEqual(spot.select_one('.atlas-weekly h3 a')['href'], special)
+        self.assertEqual(spot.select_one('.atlas-week-link')['href'], special + '#rankings')
+        self.assertEqual(spot.select_one('.atlas-weekly + .atlas-spotlight-grid h3 a')['href'], pick)
+        self.assertIn('193 MMA fights · 118 finishes · 12 ranked states', spot.get_text(' ', strip=True))
+        self.assertEqual(self.client.get(base).location, special)
+        self.assertEqual(self.client.get(base + '/2026-12-27').location, special)
+        page = BeautifulSoup(self.client.get(special).data, 'html.parser')
+        self.assertEqual(page.h1.get_text(), 'California Took First Without Winning a Week')
+        self.assertIn('Written by Mike Thompson', page.select_one('.article-byline').text)
+        self.assertEqual(page.select_one('meta[name="author"]')['content'], 'Mike Thompson')
+        self.assertIn('Portland saw to that.', page.get_text())
+        self.assertEqual(len(page.select('#rankings tbody tr')), 12)
+        self.assertEqual(page.select_one('#rankings #ca td:last-child').text, '16')
+        self.assertEqual(page.select_one('#rankings #or td').text, '3')
+        archive = BeautifulSoup(self.client.get(base + '/archive/2026').data, 'html.parser')
+        self.assertEqual([a['href'] for a in archive.select('.mf-editions a')],
+                         [special, base + '/2026-12-20', base + '/2026-12-13'])
+        self.assertIn('2 weeks counted', archive.get_text())
+        self.assertEqual(latest_week(self.store)['end'], '2026-12-20')
+        # A new scored edition takes over the slot while the year-end link stays live.
+        with patch('weekly_publication._competition_cards', return_value=[sheet('tx', date='2027-01-02')]):
+            self.assertTrue(publish_week(self.store, MONDAY + timedelta(weeks=2)))
+        self.assertEqual(self.client.get(base).location, base + '/2027-01-03')
+        self.assertEqual(self.client.get(special).status_code, 200)
+        self.assertIn(special, self.client.get(base + '/archive/2026').get_data(as_text=True))
+
     def test_worker_and_late_results_revise_one_issue_preserving_publication_time(self):
         self.assertTrue(publish_week(self.store, MONDAY - timedelta(days=1)))
         self.assertFalse(publish_week(self.store, MONDAY))

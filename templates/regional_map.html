@@ -50,7 +50,7 @@
             {% else %}{{ regional_state_names[code] }}{% endif %}
           </h2>
           {% if weekly and code in weekly.ranks %}
-          <a class="atlas-state-rank" href="{{ url_for('monday_finish', week=weekly.end, _anchor=code) }}">No. {{ weekly.ranks[code] }} in The Monday Finish →</a>
+          <a class="atlas-state-rank" href="{{ url_for('monday_finish', week=weekly.slug|default(weekly.end), _anchor=code) }}">No. {{ weekly.ranks[code] }} in The Monday Finish →</a>
           {% endif %}
           <div class="atlas-calendar-stats">
             <dl>{% for key, label in [('mma','MMA'),('boxing','Boxing')] %}<div><dt>{{ label }} event{{ '' if info.counts[key] == 1 else 's' }}</dt><dd>{{ info.counts[key] }}</dd></div>{% endfor %}</dl>
@@ -82,16 +82,17 @@
     <section id="national-spotlight" class="atlas-spotlight" aria-labelledby="national-spotlight-title" data-regional-section="coverage">
       <h2 id="national-spotlight-title">The National Spotlight</h2>
       {% if weekly %}
+      {% set week_key = weekly.slug|default(weekly.end) %}
       <article class="atlas-weekly">
         <div>
           <strong>The Monday Finish</strong>
-          <time datetime="{{ weekly.end }}">{{ weekly.dates }}</time>
+          <time datetime="{{ weekly.end }}">{{ weekly.special or weekly.dates }}</time>
         </div>
         <div>
-          <h3><a href="{{ url_for('monday_finish', week=weekly.end) }}" data-regional-action="open_article">{{ weekly.headline }}</a></h3>
-          <p>{{ weekly.total }} MMA fights · {{ weekly.finishes }} finish{{ 'es' if weekly.finishes != 1 }} · {{ weekly.states }} state{{ 's' if weekly.states != 1 }}</p>
+          <h3><a href="{{ url_for('monday_finish', week=week_key) }}" data-regional-action="open_article">{{ weekly.headline }}</a></h3>
+          <p>{{ weekly.total }} MMA fights · {{ weekly.finishes }} finish{{ 'es' if weekly.finishes != 1 }} · {{ weekly.states }} {% if weekly.special %}ranked {% endif %}state{{ 's' if weekly.states != 1 }}</p>
         </div>
-        <a class="atlas-week-link" href="{{ url_for('monday_finish', week=weekly.end, _anchor='rankings') }}">State rankings →</a>
+        <a class="atlas-week-link" href="{{ url_for('monday_finish', week=week_key, _anchor='rankings') }}">State rankings →</a>
       </article>
       {% endif %}
       {% if featured_stories %}

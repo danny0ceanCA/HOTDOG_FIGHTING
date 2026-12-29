@@ -24,6 +24,14 @@
 #finish .share-link button {font:700 .8rem Arial,sans-serif;padding:7px 10px;cursor:pointer;color:var(--ink);background:transparent;border:1px solid var(--ink);border-radius:0}
 #finish .share-link .story-meta {margin:0}
 #finish .mf-lead {max-width:710px;margin:26px auto 40px}
+#finish .mf-deck {max-width:710px;margin:0 auto 18px;text-align:center;font:italic 1.2rem/1.45 Georgia,serif}
+#finish .mf-year-end {max-width:710px;margin:auto}
+#finish .mf-year-end .mf-matchup {border-left:5px solid var(--gold);padding:12px 18px;background:#fff2ce}
+#finish .mf-year-end .mf-season {border:2px solid var(--ink);margin-top:24px;padding:clamp(12px,3vw,24px)}
+#finish .mf-year-end .mf-season table {margin-top:12px}
+#finish .mf-year-end .mf-season tbody tr:first-child {background:var(--gold)}
+#finish .mf-year-end .mf-season tr:target {outline:2px solid var(--hot)}
+#finish .mf-year-end .mf-season p {font-size:.95rem}
 #finish :is(.mf-lead,.mf-report,.mf-award) p {font:clamp(1.08rem,1.9vw,1.26rem)/1.56 Georgia,serif;margin:14px 0}
 #finish .mf-lead p:first-child:first-letter {float:left;font:900 3.6em/.8 Georgia,serif;padding:.08em .11em 0 0;color:var(--hot)}
 #finish h2 {font:italic 900 clamp(1.6rem,3.5vw,2.6rem)/1.12 var(--title);text-transform:uppercase}
