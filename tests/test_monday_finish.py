@@ -261,6 +261,40 @@ class WeeklyPublicationTests(TestCase):
         self.assertTrue(all(b['sport'] == 'mma' for c in shows.values() for b in c['bouts']))
         self.assertEqual(self.client.get(path + '/2026-12-20').status_code, 404)
 
+    def test_weekly_discussion_follows_the_edition_and_only_accepts_published_articles(self):
+        self.assertTrue(publish_week(self.store, MONDAY - timedelta(days=1)))
+        path = '/regional/monday-finish/2026-12-13'
+        response = self.client.get(path)
+        self.assertTrue(response.cache_control.no_store)
+        page = BeautifulSoup(response.data, 'html.parser')
+        self.assertTrue(page.select_one('.mf-credit a[href="#discussion"]'))
+        self.assertEqual(page.select_one('#discussion')['data-draft-path'], path)
+        self.assertEqual(page.select_one('#discussion form')['action'], path + '/comments#discussion')
+        self.assertEqual(page.select_one('#discussion-heading').text, 'Article discussion')
+        data = dict(csrf=page.select_one('#discussion [name=csrf]')['value'], display_name='Reader',
+                    body='My vote is <b>Oregon</b>.')
+        self.assertEqual(self.client.post(path + '/comments', data=dict(data, body=' ')).status_code, 422)
+        missing = '/regional/monday-finish/2026-12-20/comments'
+        self.assertEqual(self.client.post(missing, data=data).status_code, 404)
+        for notice in ('Your comment is posted.', 'You already submitted this comment.'):
+            post = self.client.post(path + '/comments', data=data)
+            self.assertEqual(post.status_code, 303)
+            self.assertTrue(post.location.startswith(path + '?comment_receipt='))
+            self.assertTrue(post.location.endswith('#discussion'))
+            self.assertIn(notice, self.client.get(post.location).get_data(as_text=True))
+        self.assertFalse(publish_week(self.store, MONDAY))
+        self.collect(sheet(), MONDAY)
+        self.assertTrue(publish_week(self.store, MONDAY))
+        self.assertEqual(self.client.post(missing, data=data).status_code, 400)
+        reader = self.app.test_client()
+        self.assertNotIn(b'My vote', reader.get('/regional/monday-finish', follow_redirects=True).data)
+        self.assertIn(b'My vote is &lt;b&gt;Oregon&lt;/b&gt;.', reader.get(path).data)
+        store = self.app.extensions['regional_discussions']
+        comment, = store.recent()
+        self.assertEqual(comment.thread_title, page.h1.get_text())
+        self.assertTrue(store.remove(comment.id))
+        self.assertNotIn(b'My vote', reader.get(path).data)
+
     def test_year_end_leads_the_map_without_scoring_a_third_week(self):
         base = '/regional/monday-finish'
         special = base + '/2026-year-end'
@@ -286,6 +320,12 @@ class WeeklyPublicationTests(TestCase):
         self.assertIn('Written by Mike Thompson', page.select_one('.article-byline').text)
         self.assertEqual(page.select_one('meta[name="author"]')['content'], 'Mike Thompson')
         self.assertIn('Portland saw to that.', page.get_text())
+        self.assertEqual(page.select_one('#discussion form')['action'], special + '/comments#discussion')
+        data = dict(csrf=page.select_one('#discussion [name=csrf]')['value'],
+                    display_name='Virginia fan', body='Virginia gets my vote.')
+        sent = self.client.post(special + '/comments', data=data, follow_redirects=True)
+        self.assertIn(b'Your comment is posted.', sent.data)
+        self.assertNotIn(b'Virginia gets my vote.', self.client.get(base + '/2026-12-13').data)
         self.assertEqual(len(page.select('#rankings tbody tr')), 12)
         self.assertEqual(page.select_one('#rankings #ca td:last-child').text, '16')
         self.assertEqual(page.select_one('#rankings #or td').text, '3')
@@ -298,7 +338,7 @@ class WeeklyPublicationTests(TestCase):
         with patch('weekly_publication._competition_cards', return_value=[sheet('tx', date='2027-01-02')]):
             self.assertTrue(publish_week(self.store, MONDAY + timedelta(weeks=2)))
         self.assertEqual(self.client.get(base).location, base + '/2027-01-03')
-        self.assertEqual(self.client.get(special).status_code, 200)
+        self.assertIn(b'Virginia gets my vote.', self.client.get(special).data)
         self.assertIn(special, self.client.get(base + '/archive/2026').get_data(as_text=True))
 
     def test_worker_and_late_results_revise_one_issue_preserving_publication_time(self):

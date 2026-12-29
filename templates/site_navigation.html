@@ -13,7 +13,7 @@
     {% set back = url_for('regional_state', state=nav_state, sport=event.category) if nav_state in regional_state_names else regional %}
 {% elif request.endpoint == 'monday_archive' %}
     {% set back = url_for('current_finish') %}
-{% elif request.endpoint in ('friday_fight_sheet', 'monday_finish') %}
+{% elif request.endpoint in ('friday_fight_sheet', 'monday_finish', 'submit_monday_comment') %}
     {% set back = regional %}
 {% elif request.endpoint == 'amateur' and calendars %}
     {% set back = regional %}

@@ -14,7 +14,7 @@ from amateur_coverage import COVERAGE
 from app import create_app
 from interview_preview import create_preview_app, DEMO_PASSCODE, enable_production_interview_desk, interview_article_key
 from interview_storage import Interview, InterviewStore
-from regional_discussion import interview_thread_key
+from regional_discussion import MONDAY_FINISH_SLUG, interview_thread_key
 
 
 class CommentModerationTests(unittest.TestCase):
@@ -87,6 +87,17 @@ class CommentModerationTests(unittest.TestCase):
         form = pending.select_one('form:has(button[value=approve])')
         self.owner.post(form['action'], data={'action': 'approve', 'csrf': form.select_one('[name=csrf]')['value']})
         self.assertEqual(self.store.approved(slug)[0].id, comment_id)
+
+    def test_monday_finish_moderation_links_to_the_correct_edition(self):
+        self.store.submit(MONDAY_FINISH_SLUG, 'Fan', 'Go Boise!', 'fan', 'one',
+                          thread_key='story:2026-year-end', thread_title='California Took First')
+        self.sign_in()
+        queue = BeautifulSoup(self.owner.get(self.queue).data, 'html.parser')
+        link = queue.find('a', href='/regional/monday-finish/2026-year-end#discussion')
+        self.assertEqual(link.text, 'The Monday Finish · California Took First')
+        form = queue.select_one('form:has(button[value=remove])')
+        self.owner.post(form['action'], data={'action': 'remove', 'csrf': form.select_one('[name=csrf]')['value']})
+        self.assertEqual(self.store.recent(), [])
 
     def test_thread_links_and_pagination(self):
         slug = 'battle-at-the-hive-5'

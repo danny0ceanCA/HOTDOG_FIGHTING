@@ -1,8 +1,9 @@
 {% extends 'base.html' %}
+{% from 'coverage_layout.html' import assets %}
 {% from 'monday_points.html' import points_table %}
 {% block title %}{{ issue.headline }} | The Monday Finish · Hotdog Fighting{% endblock %}
 {% block head %}
-<script defer src="{{ url_for('static', filename='share_link.js') }}"></script>
+{{ assets() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='monday-finish.css') }}">
 {% set canonical = public_share_url(share_path) %}
 {% if canonical %}<link rel="canonical" href="{{ canonical }}"><meta property="og:url" content="{{ canonical }}">{% endif %}
@@ -58,6 +59,7 @@
       <div class="mf-credit">
         <span>{% if issue.staff_pen_name %}<span class="article-byline">Written by {{ issue.staff_pen_name }} · Hotdog Fighting <small>(staff pen name)</small></span>{% else %}Hotdog Fighting{% endif %} · <time datetime="{{ issue.published_at }}">{{ published.strftime('%b') }} {{ published.day }}, {{ published.year }}</time>
           {% if issue.updated_at and issue.updated_at != issue.published_at %} · Updated {{ updated.strftime('%b') }} {{ updated.day }}, {{ updated.hour % 12 or 12 }}{{ updated.strftime(':%M %p') }} PT{% endif %}</span>
+        <a class="discussion-jump" href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Join the discussion <span aria-hidden="true">↓</span></a>
         {% with share_label='Copy article link' %}{% include 'share_link.html' %}{% endwith %}
       </div>
     </header>
@@ -168,6 +170,7 @@
     </section>
     {% endif %}
     {% endif %}
+    {% include 'event_discussion.html' %}
     {% if archive|length > 1 %}
     <nav class="mf-more" aria-label="Other editions">
       <h2>More from The Monday Finish</h2>

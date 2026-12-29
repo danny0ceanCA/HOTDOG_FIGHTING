@@ -1,5 +1,6 @@
 #finish {
   --ink: #142e4b; --hot:#9f3027; --gold:#ffcb55; --sheet:#fffdf6;
+  --paper:var(--sheet); --mustard:var(--gold); --red:var(--hot);
   --type: "Courier New", monospace; --title: var(--hf-wordmark-font);
   background:var(--sheet); color:var(--ink); margin:auto; max-width:1160px;
   padding:clamp(16px,4vw,50px); font:1rem/1.48 Arial,sans-serif;
@@ -21,6 +22,12 @@
 #finish .mf-issue {text-align:center;background:var(--gold);padding:7px}
 #finish h1 {max-width:850px;margin:32px auto 14px;text-align:center;font:italic 800 clamp(2.2rem,5.5vw,4.15rem)/1.03 Georgia,serif;letter-spacing:-.04em}
 #finish .mf-credit {justify-content:center;font-size:.86rem;color:#545960;gap:16px}
+#finish .discussion-jump {color:var(--ink);font-weight:700}
+#finish .event-discussion {margin:12px auto 36px}
+#finish .event-discussion h2 {margin-bottom:20px}
+#finish .event-discussion h3 {font-size:1.25rem;margin-bottom:14px}
+#finish .discussion-form p, #finish .discussion-notice, #finish .discussion-error {margin-bottom:14px}
+#finish .discussion-posts p {margin-top:6px}
 #finish .share-link button {font:700 .8rem Arial,sans-serif;padding:7px 10px;cursor:pointer;color:var(--ink);background:transparent;border:1px solid var(--ink);border-radius:0}
 #finish .share-link .story-meta {margin:0}
 #finish .mf-lead {max-width:710px;margin:26px auto 40px}

@@ -9,6 +9,7 @@ from amateur_events import PACIFIC
 from monday_finish import standings, weekly_points
 from nationwide_store import STATES
 from rating_pages import rankings_public, register_rating_pages
+from regional_discussion import MONDAY_FINISH_SLUG, discussion_response
 from regional_map import STATE_SHAPES
 from weekly_publication import completed_week, publication_time, published_weeks, week_and_archive
 
@@ -87,6 +88,19 @@ def weekly_spotlight(app):
     return latest
 
 
+def _edition_page(issue, **context):
+    # Keep discussions attached to the edition when a result changes its headline.
+    key = issue.get('slug', issue['end'])
+
+    def render(**discussion):
+        return render_template('monday_finish.html', issue=issue, date_range=date_range,
+                               published=datetime.fromisoformat(issue['published_at']).astimezone(PACIFIC),
+                               **context, **discussion)
+
+    return discussion_response('monday_finish', 'submit_monday_comment', slug=MONDAY_FINISH_SLUG,
+                               thread_key=f'story:{key}', thread_title=issue['headline'], render=render)
+
+
 def register_weekly_pages(app):
     register_rating_pages(app)
 
@@ -115,6 +129,7 @@ def register_weekly_pages(app):
                                weeks=_point_columns(season), season_rows=_season_rows(season))
 
     @app.get('/regional/monday-finish/<week>')
+    @app.post('/regional/monday-finish/<week>/comments', endpoint='submit_monday_comment')
     def monday_finish(week):
         store = app.extensions.get('nationwide')
         if not store:
@@ -125,10 +140,7 @@ def register_weekly_pages(app):
             if week == YEAR_END['slug']:
                 if not special:
                     abort(404)
-                return render_template('monday_finish.html', issue=special, archive=archive, date_range=date_range,
-                                       season_rows=special['season_rows'],
-                                       published=datetime.fromisoformat(special['published_at']).astimezone(PACIFIC),
-                                       share_path=url_for('monday_finish', week=week))
+                return _edition_page(special, archive=archive, season_rows=special['season_rows'])
             if special and not any(item['end'] == week for item in archive):
                 return redirect(url_for('monday_finish', week=special['slug']))
         issue, archive = week_and_archive(store, week)
@@ -144,11 +156,7 @@ def register_weekly_pages(app):
         updates_until = (publication_time(end + timedelta(days=7))
                          if completed_week(datetime.now(PACIFIC)) == end else None)
         weekly_rows = {row['code']: row for row in issue['rows'] + issue['others']}
-        return render_template('monday_finish.html', issue=issue, shapes=STATE_SHAPES,
-                               show_ratings=rankings_public() and issue['has_ratings'],
-                               weekly_rows=weekly_rows, prior=positions, season_rows=_season_rows(season),
-                               recent_weeks=recent_weeks, updates_until=updates_until,
-                               archive=_editions(archive), date_range=date_range,
-                               published=datetime.fromisoformat(issue['published_at']).astimezone(PACIFIC),
-                               updated=datetime.fromisoformat(issue['updated_at']).astimezone(PACIFIC),
-                               share_path=url_for('monday_finish', week=week))
+        return _edition_page(issue, shapes=STATE_SHAPES, show_ratings=rankings_public() and issue['has_ratings'],
+                             weekly_rows=weekly_rows, prior=positions, season_rows=_season_rows(season),
+                             recent_weeks=recent_weeks, updates_until=updates_until, archive=_editions(archive),
+                             updated=datetime.fromisoformat(issue['updated_at']).astimezone(PACIFIC))

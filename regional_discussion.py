@@ -20,6 +20,7 @@ from regional_poll_routes import event_poll_views
 
 
 COMMENTS_PER_PAGE = 20
+MONDAY_FINISH_SLUG = 'series:monday-finish'
 STORAGE_ERRORS = (sqlite3.Error, PostgresError)
 RECEIPT_SECONDS = 600
 RECEIPT_MESSAGES = {'posted': 'Your comment is posted.', 'duplicate': 'You already submitted this comment.'}
@@ -95,9 +96,21 @@ def register_event_discussions(app, database_url):
 
 
 def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', article=None, lineup=None):
-    """Show or accept comments only after the calling route has resolved a public page."""
+    slug = request.view_args['slug']
+
+    def render(**discussion):
+        return render_template(
+            'amateur_story.html' if article is not None else 'amateur_event.html',
+            event=event, event_slug=slug, lineup=lineup, article=article,
+            polls=event_poll_views(event, slug, lineup) if lineup else {}, **discussion)
+
+    return discussion_response(page_endpoint, comment_endpoint, slug=slug, thread_key=thread_key,
+                               thread_title=article['title'] if article is not None else None, render=render)
+
+
+def discussion_response(page_endpoint, comment_endpoint, *, slug, thread_key, thread_title, render):
+    """Bind the form, receipts and pagination to a public page resolved by its route."""
     route_values = request.view_args
-    slug = route_values['slug']
     identity = [slug, thread_key]
     store = current_app.extensions['regional_discussions']
     signer = URLSafeTimedSerializer(current_app.secret_key, salt='regional-event-comment')
@@ -148,12 +161,9 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
             result = legacy.get('result')
             acknowledged_form = legacy.get('form_id')
             session.pop('discussion_receipt')
-        response = make_response(render_template(
-            'amateur_story.html' if article is not None else 'amateur_event.html',
-            event=event, event_slug=slug, lineup=lineup, article=article,
-            polls=event_poll_views(event, slug, lineup) if lineup else {},
+        response = make_response(render(
             share_path=page_path,
-            discussion_is_article=article is not None,
+            discussion_is_article=thread_title is not None,
             discussion_action=url_for(comment_endpoint, **route_values, _anchor='discussion'),
             discussion_comments=comments, discussion_csrf=token,
             discussion_form_id=form_id, discussion_acknowledged_form=acknowledged_form,
@@ -199,7 +209,7 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
                            error='Enter a comment of up to 1,200 characters.')
     try:
         result = store.submit(slug, name, body, sha256(visitor.encode()).hexdigest(), claim[2],
-                              thread_key=thread_key, thread_title=article['title'] if article else '')
+                              thread_key=thread_key, thread_title=thread_title or '')
     except STORAGE_ERRORS as exc:
         current_app.logger.warning('Comment submission unavailable (%s)', type(exc).__name__)
         return render_page(name=name, body=body, status=503, retry_token=token, result='unavailable',

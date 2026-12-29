@@ -35,7 +35,8 @@ from interview_storage import (Interview, InterviewStore, MAX_STANDALONE_MINUTES
                                preview_storage_settings, reserved_fighter_spots)
 from local_interview_store import LocalInterviewStore
 from interview_voice import VOICE_LIMIT_SECONDS, build_promoter_briefing, create_voice_session, hang_up
-from regional_discussion import STORAGE_ERRORS, comment_boundary, discussion_page, interview_thread_key
+from regional_discussion import (MONDAY_FINISH_SLUG, STORAGE_ERRORS, comment_boundary, discussion_page,
+                                 interview_thread_key)
 from regional_operations import register_operations
 from desk_research import register_invite_controls, register_owner_brief_editor, register_owner_research
 from desk_staff import authenticate_staff, configured_staff, credential_version
@@ -698,6 +699,14 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         links = {}
         interview_slugs = {item.event_slug for item in comments if item.thread_key.startswith('interview:')}
         for slug in {item.event_slug for item in comments}:
+            if slug == MONDAY_FINISH_SLUG:
+                for item in comments:
+                    if item.event_slug == slug and item.thread_key.startswith('story:'):
+                        week = item.thread_key.removeprefix('story:')
+                        links[slug, item.thread_key] = (
+                            'The Monday Finish · ' + item.thread_title,
+                            url_for('monday_finish', week=week, _anchor='discussion'))
+                continue
             if slug in interview_slugs:
                 for item in published(slug):
                     links[slug, interview_thread_key(item)] = (
