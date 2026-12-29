@@ -1,4 +1,4 @@
-"""December 24 regional features and previews."""
+"""Winter regional features and previews."""
 
 
 STORIES = {
@@ -164,6 +164,77 @@ STORIES = {
         },
     },
     'registry-a19b0810-5cce-4ea9-aabc-b28b6386055b': {
+        'dallas-ducote-angel-garcia-welterweight-title-shot': {
+            'title': 'Dallas Ducote Lost His First Fight at 170. His Second Could Earn Him a Title Shot',
+            'type': 'Feature',
+            'summary': (
+                'Angel Garcia could leave his Virginia debut as the first man in line for Rocket’s vacant '
+                'welterweight belt.'
+            ),
+            'body': (
+                'The only man to beat Dallas Ducote had to spend nine minutes in there with him. Even then, '
+                'Andrew Thompson couldn’t get all three judges to agree.\n\n'
+                'Thompson took a split decision in September at Shogun Challenger Series 3. It was Ducote’s '
+                'first trip to the scorecards, his first loss and his first amateur MMA fight at 170 pounds.\n\n'
+                'Rocket Combat Sports just gave him a hell of a reason to stay at 170.\n\n'
+                'Ducote meets Angel Garcia at Rocket Combat Sports 26 on Friday, Feb. 19, at Dominion Raceway '
+                'in Woodford. The promotion bills both men at 2–1 and says the winner gets the next crack at '
+                'its vacant welterweight title.\n\n'
+                'Ducote’s been climbing the scale since his amateur debut in Manassas. He fought Antonio '
+                'Fuller at lightweight that night at CageZilla 81 and stopped him with punches 1:40 into the '
+                'third round. In March, Ducote and Damon Harris both weighed in at 160 for Brawlers Ball 4. '
+                'Ducote got Harris out of there 1:14 into the second.\n\n'
+                'The Fuller fight is the one I’d be running back in Garcia’s camp.\n\n'
+                'Say Garcia puts the first two rounds in his pocket in Woodford. He’s six minutes into a '
+                'nine-minute fight and three minutes from a title shot. He can take another minute and a half '
+                'off the clock and he’s still ten seconds shy of the point where Ducote put Fuller away.\n\n'
+                'If I’m in Garcia’s corner and we’re up two rounds, I’m sending him out to win the third.'
+            ),
+            'published_at': '2026-12-29T19:46:54+00:00',
+            'published_on': '2026-12-29',
+            'staff_pen_name': 'Jorge Ramos',
+            'poll_pair': ['Dallas Ducote', 'Angel Garcia'],
+            'sources': [
+                ('Rocket Combat Sports 26 welterweight announcement, Dec. 19', 'https://picmany.com/kaizen_mma'),
+                ('Dallas Ducote’s amateur MMA record', 'https://combatreg.com/fighters/Dallas-Ducote:7E3B19136103F8F1'),
+                ('CageZilla 81 lightweight bout', 'https://www.youtube.com/watch?v=P_CHL6pjSQo'),
+                ('Ducote’s stoppages', 'https://www.sherdog.com/fighter/Dallas-Ducote-461763'),
+            ],
+        },
+        'hunter-roche-stefano-pacheco-kickboxing': {
+            'title': 'Hunter Roche Steps Into Stefano Pacheco’s Game at Rocket 26',
+            'type': 'Card preview',
+            'summary': (
+                'Two winners from Rocket’s November show meet in Woodford for three rounds of middleweight '
+                'kickboxing.'
+            ),
+            'body': (
+                'Stefano Pacheco and Hunter Roche each spent six minutes fighting at Rocket Combat Sports 25. '
+                'Both won unanimous decisions. Only one of them had the option of shooting a double-leg.\n\n'
+                'That was Roche, who beat Jauhn Taylor in an amateur MMA bout on Nov. 6. Pacheco got his hand '
+                'raised against Julian Kelch in kickboxing. On Feb. 19 at Dominion Raceway, Roche is coming '
+                'over to kickboxing to fight him.\n\n'
+                'Pacheco knows a little about switching sports himself. In June he went three rounds with '
+                'Sean Stroosnyder in a Muay Thai bout at Bar Fights FC and won unanimously there, too. The '
+                '20-year-old weighed 170 pounds for both wins. This time he’s moving up to middleweight.\n\n'
+                'I’m curious how Roche handles a hard kick to the ribs. In an MMA fight, he can catch the '
+                'leg, dump the guy on his back and make him spend the next minute trying to get up. Pacheco '
+                'can put everything he’s got into that kick without having to worry about any of that.\n\n'
+                'But he still has to get his leg back.\n\n'
+                'If Roche takes it on the forearms and waits for Pacheco to settle back into his stance, he '
+                'might have to eat two or three more. Fire a straight right the instant he feels the kick '
+                'land and he’s got a chance to catch Pacheco balancing on one foot.\n\n'
+                'Which gets there first, Pacheco’s foot back to the floor or Roche’s right hand to the chin?'
+            ),
+            'published_at': '2026-12-29T19:46:54+00:00',
+            'published_on': '2026-12-29',
+            'staff_pen_name': 'Tim Smith',
+            'poll_pair': ['Stefano Pacheco', 'Hunter Roche'],
+            'sources': [
+                ('Stefano Pacheco’s kickboxing and Muay Thai record', 'https://combatreg.com/fighters/Stefano-Pacheco:69B17C74C76A5633'),
+                ('Hunter Roche’s MMA and kickboxing record', 'https://combatreg.com/fighters/Hunter-Roche:D973BC100586A64D'),
+            ],
+        },
         'five-lightweight-fights-at-dominion': {
             'title': 'Five Lightweight Fights in One Night at Dominion Raceway',
             'type': 'Card preview',
