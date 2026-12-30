@@ -429,6 +429,25 @@ class NationwideTests(TestCase):
         save_scan(self.store, 'promoter', {self.slug: dict(self.card, calendar_visible=True)}, self.stamp + 4)
         self.assertTrue(self.store.card(self.slug)[1]['calendar_visible'])
 
+    def test_camo_rechecks_inside_editorial_window_and_preserves_last_good_revision(self):
+        slug = 'mma-local'
+        card = dict(self.card, slug=slug, state='ca', url='https://camomma.org/events/local',
+                    date='2027-01-17', end_date='2027-01-17')
+        save_scan(self.store, 'camo', {slug: card}, self.stamp)
+        page = ('<h1>Regional Test</h1><h2>Bout Card</h2><div data-slot="card"><p>Bout 1</p>'
+                '<p title="Red Corner">Alice Red</p><p title="Blue Corner">Bob Blue</p></div>')
+        moved = '<p>When</p><p>Monday, January 18, 2027</p>' + page.replace('Bob Blue', 'Other Fighter')
+        with patch.dict('os.environ', NATIONWIDE_AUTO_PUBLISH='0'), \
+                patch('amateur_events.fetch_html', side_effect=[page, '<h1>Regional Test</h1>', moved,
+                                                               page.replace('Bob Blue', 'New Fighter')]):
+            self.assertTrue(process_one(self.store, now=self.stamp))
+            save_scan(self.store, 'existing-cards', {slug: dict(card, venue='Seed venue')}, self.stamp + 1)
+            for hour in (4, 5):
+                self.assertTrue(process_one(self.store, now=self.stamp + hour * 3600))
+                self.assertEqual(self.store.lineup(slug)[0]['blue'], 'Bob Blue')
+            self.assertTrue(process_one(self.store, now=self.stamp + 6 * 3600))
+            self.assertEqual(self.store.lineup(slug)[0]['blue'], 'New Fighter')
+
     def test_empty_confirmed_lineup_withdraws_bouts_but_an_outage_preserves_them(self):
         card = dict(self.card, url='https://camomma.org/events/test')
         save_scan(self.store, 'test', {self.slug: card}, self.stamp)
@@ -450,6 +469,8 @@ class NationwideTests(TestCase):
             article = articles['regional-card-preview']
             self.assertNotIn('Alice Red', article['body'])
             self.assertIn('lineup', article['body'])
+            previous = self.store.research(f'camo-preview:{self.slug}:{self.stamp + DAY + DAY // 2}')
+            self.assertIn('Alice Red vs. Bob Blue', previous[1]['body'])
 
     def test_outreach_drops_withdrawn_contact_and_will_not_claim_cancelled_card(self):
         save_scan(self.store, 'promoter', {self.slug: dict(self.card, organizer_email='office@example.org')}, self.stamp)

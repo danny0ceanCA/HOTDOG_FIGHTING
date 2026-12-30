@@ -169,6 +169,10 @@ def registry_card(entry):
                 sport_label='MMA & other combat sports' if sport == 'mma' else 'Boxing')
 
 
+def is_camo_card(card):
+    return urlsplit(card.get('url', '')).hostname in ('camomma.org', 'www.camomma.org')
+
+
 def camo_cards():
     return [dict(card, slug=card_slug('mma', card['url']), state='ca', category='mma',
                  end_date=card.get('end_date', card['date'])) for card in fetch_camo_calendar()]
@@ -406,6 +410,11 @@ def save_scan(store, key, cards, started, *, status=None, retryable=False):
             card = {key: value for key, value in card.items() if key != 'organizer_email'}
             prior = db('SELECT payload,story FROM nationwide_cards WHERE slug=?' + lock, (slug,)).fetchone()
             previous = json.loads(prior[0]) if prior else {}
+            # A less detailed seed would hide a live lineup until CAMO is
+            # scanned again, and indefinitely if that calendar is unavailable.
+            if (key == 'existing-cards' and is_camo_card(card)
+                    and previous.get('url') == card['url'] and previous.get('date') == card['date']):
+                continue
             cancelled = card.get('calendar_visible') is False
             if previous.get('calendar_visible') is False:
                 owner = previous.get('cancellation_source')
@@ -751,6 +760,15 @@ def scan(store, *, today=None, only_source=None):
                     # Registry imports follow CAMO. Retain its verified alternate on
                     # repeat scans, but never carry it across a move or a reschedule.
                     previous = known[slug][1]
+                    # A curated Registry UUID can match even with a subtitle.
+                    # Its empty Location page must not replace the official card.
+                    seed = seeded.get(slug)
+                    if (seed and seed['date'] == card['date'] == previous['date']
+                            and previous['url'] == seed['url']
+                            and is_camo_card(seed)
+                            and (rid := registry_id(card['url']))
+                            and any(registry_id(url) == rid for _, url in seed['lineup_sources'])):
+                        continue
                     if (previous['date'] == card['date'] and previous.get('calendar_visible', True)
                             and normalize(previous['name']) == normalize(card['name'])):
                         sources = [(previous['source'], previous['url']), *previous.get('lineup_sources', ())]
@@ -998,15 +1016,16 @@ def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None):
     if discovery_domains and urlsplit(card['url']).hostname in ('fightertix.com', 'www.fightertix.com'):
         _, html = fetch_source(card['url'], discovery_domains)
         return fightertix_lineup(html)
-    host = urlsplit(card['url']).hostname
-    if host in ('camomma.org', 'www.camomma.org'):
+    if is_camo_card(card):
         if pre_fight is None:
-            _, rows, _ = fetch_camo_lineup(card)
+            _, rows, schedule = fetch_camo_lineup(card)
         else:
             metadata = {}
             _, rows, schedule = fetch_camo_lineup(card, metadata=metadata)
             if rows is not None:
                 pre_fight.update(camo_snapshot(card, rows, schedule, metadata))
+        if schedule and schedule[0] != card['date']:
+            return None
         return None if rows is None else [(row['red'], row['blue'], row.get('details', '')) for row in rows]
     curated = COVERAGE.get(slug, {})
     expected_registry = urlsplit(card['url']).hostname in REGISTRY_HOSTS
@@ -1432,7 +1451,7 @@ def next_card_check(card, now):
         hours = 4 if (today - end).days <= 3 else 24
     elif start <= today:
         hours = 2
-    elif (start - today).days <= 7:
+    elif (start - today).days <= (EDITORIAL_DAYS if is_camo_card(card) else 7):
         hours = 4
     elif (start - today).days <= 30:
         hours = 12
@@ -1460,6 +1479,7 @@ def process_one(store, *, now=None, briefs=None):
     bouts = None
     serialized_lineup = None
     first_seen = now
+    camo = is_camo_card(card)
     publishing = os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1'
     consider_guide = False
     sheet = None
@@ -1482,6 +1502,8 @@ def process_one(store, *, now=None, briefs=None):
             try:
                 bouts = public_lineup(slug, card, store=store, documents=documents,
                                       pre_fight=pre_fight if days_left > 0 else None)
+                if camo and bouts is None:
+                    raise ValueError('CAMO lineup unavailable')
                 if pre_fight:
                     # Use the observation time, including when a request crosses midnight.
                     observed = int(time()) if use_wall_clock else now
@@ -1646,6 +1668,16 @@ def process_one(store, *, now=None, briefs=None):
             feature = None
             serialized_lineup = None
         if written.rowcount and serialized_lineup is not None:
+            if camo:
+                # Keep earlier revisions for review. An omitted pair is not a cancellation.
+                db('''INSERT INTO nationwide_research(job,checked,payload)
+                      SELECT ?,first_seen,lineup FROM nationwide_lineups
+                      WHERE slug=? AND lineup<>? ON CONFLICT(job) DO NOTHING''',
+                   (f'camo-lineup:{slug}:{now}', slug, serialized_lineup))
+                if old_story and result and result != old_story:
+                    db('''INSERT INTO nationwide_research(job,checked,payload)
+                          VALUES (?,?,?) ON CONFLICT(job) DO NOTHING''',
+                       (f'camo-preview:{slug}:{now}', now, old_story))
             db('''INSERT INTO nationwide_lineups VALUES (?,?,?,?) ON CONFLICT(slug) DO UPDATE SET
                 fingerprint=excluded.fingerprint,lineup=excluded.lineup,first_seen=excluded.first_seen''',
                 (slug, fingerprint, serialized_lineup, first_seen))
@@ -1670,6 +1702,9 @@ def process_one(store, *, now=None, briefs=None):
     if (written.rowcount and observed and serialized_lineup is not None
             and datetime.fromtimestamp(observed, PACIFIC).date().isoformat() < card['date']):
         store.save_research('finish-pre:' + slug, observed, dict(pre_fight, fingerprint=fingerprint))
+    if written.rowcount and camo and serialized_lineup is not None:
+        log.info('CAMO lineup %s: %d bouts, next check %s', slug, len(bouts),
+                 datetime.fromtimestamp(next_check, PACIFIC))
     if written.rowcount and status == 'published' and result and not old_story:
         log.info('Published regional card preview: %s', slug)
     if written.rowcount and slug in FIGHT_CARDS and serialized_lineup is not None:

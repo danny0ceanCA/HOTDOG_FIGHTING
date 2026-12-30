@@ -184,6 +184,10 @@ def _camo_bouts(soup):
     if not soup.select_one('h1'):
         raise ValueError('Missing CAMO event heading')
     if not any(heading.get_text(strip=True) == 'Bout Card' for heading in soup.select('h2')):
+        # A dated event can withdraw its lineup. A bare page heading alone
+        # cannot establish which event (or revision) we actually received.
+        if not _camo_start(soup):
+            raise ValueError('Missing CAMO schedule and bout section')
         return []
 
     # CAMO streams some corners separately from the bout row. Match the

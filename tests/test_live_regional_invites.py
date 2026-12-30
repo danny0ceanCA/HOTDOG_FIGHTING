@@ -77,6 +77,57 @@ class LiveRegionalInviteTests(unittest.TestCase):
         fields = {'fighters': number, guard: desk.find('input', attrs={'name': guard})['value']}
         return self.post(self.owner, f'/interview-desk/{slug}/invites', desk, **fields)
 
+    def test_camo_roster_survives_registry_scan_and_refreshes_both_routes(self):
+        from nationwide import NationwideStore, process_one, scan
+        from interview_storage import FighterBrief
+
+        slug = 'mma-559-fights-130-mun6f9ok'
+        card = COVERAGE[slug]
+        registry = card['lineup_sources'][0][1]
+        listing = (f'<table><tr><td>01/08/2027</td><td>MMA</td>'
+                   f'<td><a href="{registry}">559 Fights 130 "Perez vs. Arroyo"</a></td></tr></table>')
+        detail = '<table><tr><th>Location:</th><td>Visalia, California United States</td></tr></table>'
+        calendar = [dict(url=card['official_url'], name=card['title'], date=card['date'],
+                         source='CAMO bout card', venue=card['venue'])]
+        regional = NationwideStore(self.db.with_name('nationwide.db'), sqlite=True)
+        regional.initialize()
+        self.app.extensions['nationwide'] = regional
+        now = datetime(2026, 12, 29, 18, tzinfo=timezone.utc)
+        stamp = int(now.timestamp())
+        with patch('nationwide.fetch_camo_calendar', return_value=calendar), \
+                patch('nationwide.fetch_html', side_effect=[listing, detail]), \
+                patch('nationwide.time', return_value=stamp):
+            for source in ('camo', 'combat-registry'):
+                scan(regional, today=now.date(), only_source=source)
+        self.assertEqual(regional.card(slug)[1]['url'], card['official_url'])
+        form = '/fighter-briefs?event=' + slug
+        public = '/regional/events/' + slug
+        self.assertEqual(self.dot.get(form).status_code, 404)
+
+        def refresh(hours, pairs):
+            html = '<h1>559 Fights 130</h1><h2>Bout Card</h2>' + ''.join(
+                f'<div data-slot="card"><p>Bout {i}</p><p title="Red Corner">{red}</p>'
+                f'<p title="Blue Corner">{blue}</p></div>' for i, (red, blue) in enumerate(pairs, 1))
+            with patch('amateur_events.fetch_html', return_value=html), \
+                    patch.dict(os.environ, NATIONWIDE_AUTO_PUBLISH='0'):
+                self.assertTrue(process_one(regional, now=stamp + hours * 3600, briefs=self.store))
+
+        refresh(0, self.bouts)
+        self.assertIn('First Fighter vs. Second Fighter', self.page(self.dot, form).get_text(' ', strip=True))
+        brief = FighterBrief('Second Fighter', 'Private notes', now.date())
+        self.store.submit_briefs(slug, {'First Fighter': brief})
+        refresh(4, [('First Fighter', 'New Opponent'), ('Ezra Garber', 'Jonathan Hernandez')])
+        for client, path in [(self.fighter, public), (self.dot, form)]:
+            text = self.page(client, path).get_text(' ', strip=True)
+            self.assertIn('Ezra Garber vs. Jonathan Hernandez', text)
+            self.assertIn('First Fighter vs. New Opponent', text)
+            self.assertNotIn('First Fighter vs. Second Fighter', text)
+            self.assertNotIn('Private notes', text)
+        self.assertEqual(self.store.stored_briefs(slug)['First Fighter'], brief)
+        self.assertFalse(self.store.briefs(slug, {'First Fighter': 'New Opponent'}))
+        earlier = regional.research(f'camo-lineup:{slug}:{stamp + 4 * 3600}')[1]
+        self.assertEqual([(row['red'], row['blue']) for row in earlier], self.bouts)
+
     def test_imported_research_is_visible_to_owner_and_personalizes_only_the_matching_invite(self):
         for slug in (self.mma, self.boxing):
             with self.subTest(slug=slug):
