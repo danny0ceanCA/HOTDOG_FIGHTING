@@ -936,18 +936,18 @@ def scan(store, *, today=None, only_source=None):
         raise RuntimeError('No external calendar sources could be read')
 
 
-def claim(store, now, today):
+def claim(store, now, today, target=None):
     earliest = today - timedelta(days=7)
     if os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1':
         earliest = min(earliest, results_start(datetime.fromtimestamp(now, PACIFIC)))
     with store.transaction(write=True) as db:
         lock = '' if store.sqlite else ' FOR UPDATE SKIP LOCKED'
         row = db('''SELECT slug,payload,fingerprint,published_at,story FROM nationwide_cards
-            WHERE day>=? AND day<=? AND next_check<=? AND (lease_until IS NULL OR lease_until<=?)
+            WHERE day>=? AND day<=? AND ((?='' AND next_check<=?) OR slug=?) AND (lease_until IS NULL OR lease_until<=?)
             ORDER BY CASE WHEN day BETWEEN ? AND ? THEN 0 WHEN day>? THEN 1 ELSE 2 END,
                      next_check,day,slug LIMIT 1''' + lock,
                  (earliest.isoformat(), (today + timedelta(days=DISCOVERY_DAYS)).isoformat(),
-                  now, now, (today + timedelta(days=OUTREACH_LEAD_DAYS)).isoformat(),
+                  target or '', now, target or '', now, (today + timedelta(days=OUTREACH_LEAD_DAYS)).isoformat(),
                   (today + timedelta(days=EDITORIAL_DAYS)).isoformat(), today.isoformat())).fetchone()
         if row:
             lease = uuid4().hex
@@ -1464,12 +1464,12 @@ def next_card_check(card, now):
     return due
 
 
-def process_one(store, *, now=None, briefs=None):
+def process_one(store, *, now=None, briefs=None, target=None):
     use_wall_clock = now is None
     now = int(time()) if now is None else now
     instant = datetime.fromtimestamp(now, timezone.utc)
     today = instant.astimezone(PACIFIC).date()
-    job = claim(store, now, today)
+    job = claim(store, now, today, target) if target else claim(store, now, today)
     if not job:
         return False
     (slug, raw, fingerprint, first_published, old_story), token = job
@@ -1786,6 +1786,48 @@ def run_worker(store, briefs, stop):
             delay = min(300, delay * 2)
 
 
+def refresh_camo_once(store, briefs):
+    targets = {
+        'mma-559-fights-130-mun6f9ok': '2027-01-08',
+        'mma-chaos-in-the-coop-chicken-ranch-casino-resort-mvixliwr': '2027-01-23',
+        'mma-hendo-s-fight-night-27-mw2m20qv': '2027-02-06',
+        'mma-unf-38-mwtn8ry0': '2027-01-29',
+    }
+    today = datetime.now(PACIFIC).date()
+    if today >= date(2027, 1, 8):
+        return
+    seeds = {c['slug']: c for c in curated_cards(today)}
+    for slug, day in targets.items():
+        marker = 'camo-refresh-dec29:' + slug
+        if store.research(marker):
+            continue
+        before = briefs.stored_briefs(slug)
+        current = store.card(slug)
+        if not current or current[0] != 'mma':
+            log.warning('CAMO audit missing card %s', slug)
+            continue
+        card = current[1]
+        if card['date'] != day or card['state'] != 'ca' or not card.get('calendar_visible', True):
+            log.warning('CAMO audit identity changed %s', slug)
+            continue
+        url = 'https://camomma.org/events/' + slug[4:]
+        if card['url'] != url:
+            seed = seeds.get(slug)
+            if (not seed or seed['url'] != url or seed['date'] != day or
+                    card['url'] not in card_urls(seed)):
+                log.warning('CAMO audit source mismatch %s', slug)
+                continue
+            official = next(c for c in camo_cards() if c['slug'] == slug and c['date'] == day and c['url'] == url)
+            save_scan(store, 'camo-dec29-repair', {slug: {**seed, **official}}, int(time()))
+        worked = process_one(store, briefs=briefs, target=slug)
+        after = briefs.stored_briefs(slug)
+        rows = store.lineup(slug) or []
+        log.info('CAMO audit %s processed=%s bouts=%d saved_before=%d saved_after=%d identical=%s',
+                 slug, worked, len(rows), len(before), len(after), before == after)
+        if worked and rows and before == after:
+            store.save_research(marker, int(time()), {'count': len(rows)})
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('command', choices=('scan', 'worker', 'work-once'))
@@ -1818,6 +1860,11 @@ def main():
             log.info('Rechecking %d promoter cards', wake_promoter_cards(store, now, today))
             log.info('Checking %d upcoming cards for pre-lineup guides', wake_guides(store, now, today))
         try:
+            if briefs and not store.sqlite:
+                try:
+                    refresh_camo_once(store, briefs)
+                except Exception as exc:
+                    log.warning('CAMO audit deferred (%s)', type(exc).__name__)
             run_worker(store, briefs, stop)
         finally:
             store.close()

@@ -142,6 +142,10 @@ def register_brief_submission(app, events, get_store, upload_key_hash, get_event
         selected_roster = [(fighter, opponent) for red, blue, _, _ in card['bouts']
                            for fighter, opponent in ((red, blue), (blue, red))]
 
+        if request.method == 'GET' and slug and slug.endswith(('-mun6f9ok','-mvixliwr','-mw2m20qv','-mwtn8ry0')):
+            app.logger.warning('CAMO form audit %s entries=%d roster=%s', slug, len(selected_roster),
+                               hashlib.sha256(json.dumps(sorted(selected_roster)).encode()).hexdigest())
+
         def render(error='', status=200):
             nationwide = app.extensions.get('nationwide')
             pending = [key for key in nationwide.pending(date.today()) if key in catalog] if nationwide and signed_in else []
