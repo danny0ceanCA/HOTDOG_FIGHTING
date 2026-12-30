@@ -191,6 +191,24 @@ class EventMatchups(TestCase):
                      'http://youtu.be/abcXY_123-0','https://youtube.com/watch?v=abcXY_123-0%22']:
             self.assertIsNone(youtube_id(link))
 
+    def test_ufc_before_bouts_are_announced(self):
+        card = dict(title='Fight Night',slug='fight-night',label='Fight Night',url='https://example.org',
+                    bouts=[])
+        story = dict(title='Card announced',link='https://example.org/story', publisher='Local sports',
+                     event_tags=[])
+        with patch('app.event_article_feed', return_value=(card, [])):
+            page = self.page('/events/fight-night')
+            self.assertIn('No public bout lineup', page.select_one('.fight-rail').text)
+            self.assertIn('No interviews or articles', page.select_one('.fight-reads').text)
+            self.assertFalse(page.select('.fight-detail, .fight-row, .fight-scroll, .fight-clips'))
+        with patch('app.event_article_feed', return_value=(card, [story])):
+            page = self.page('/events/fight-night')
+            self.assertEqual(page.select_one('#event-stories .story-title')['href'], story['link'])
+            self.assertIn(story['publisher'], page.select_one('.fight-credit').text)
+            missing = self.page('/events/fight-night?matchup=withdrawn')
+            self.assertIsNotNone(missing.select_one('.fight-missing:not([hidden])'))
+            self.assertEqual(missing.select_one('#event-stories .story-title').text, story['title'])
+
     def test_ufc_deep_link(self):
         card = dict(title='Fight Night',slug='fight-night',label='Fight Night',url='https://example.org',
                     bouts=[dict(red={'name':r},blue={'name':b}) for r,b in (self.pair,self.other)])

@@ -30,7 +30,7 @@
 }
 .event-page-content .story-hero h1,.public-site .ufc-coverage .event-banner h1 {font:900 clamp(26px,3.2vw,40px)/1.06 Arial,sans-serif;letter-spacing:-.045em;margin:0}
 .event-banner .story-hero p {margin:6px 0 0}
-.event-banner .official-card-link {margin-top:0;flex-shrink:0}
+.public-site .ufc-coverage .event-banner .official-card-link {margin-top:0;flex-shrink:0;color:var(--hf-mustard)}
 .event-page-content .story-dateline {flex:1;min-width:0;margin:0;padding:0 0 0 clamp(16px,2.5vw,32px);border:0;border-left:1px solid #ffffff4d;color:#e0eaf2}
 .event-banner .story-hero h1,.event-banner .share-link [role=status] {color:var(--hf-paper)}
 .event-banner .share-link {max-width:100%;min-width:0}
