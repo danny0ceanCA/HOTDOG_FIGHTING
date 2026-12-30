@@ -134,6 +134,23 @@ class GuideTests(TestCase):
             request = Mock(side_effect=[dict(self.response, **changes), {'approved': False}])
             self.assertIsNone(write_guide(request, self.card, [source]))
 
+    def test_roster_filler_cannot_bypass_review_in_either_guide_path(self):
+        source = dict(label='Host', url=self.card['url'], text=self.html)
+        for line in ('To see where the corners split, you had to read the gym names.',
+                     'Strong Style had a Cleveland pairing at welterweight against Black Lotus BJJ.',
+                     'You have to scan the bout sheet to see the affiliations.'):
+            with self.subTest(line=line):
+                draft = dict(self.response, paragraphs=[self.day, self.response['paragraphs'][1], line])
+                request = Mock(side_effect=[draft, {'approved': True}])
+                self.assertIsNone(write_guide(request, self.card, [source]))
+                self.assertEqual(request.call_count, 1)
+                item = dict(self.card, end_date=self.card['date'], title='Local news', summary='Akron', body=line, sources=[],
+                            lineup_checked_at=self.today.isoformat())
+                self.assertIsNone(reviewed_copy(item, self.slug, self.card, self.html, True))
+                self.save()
+                with patch('event_guides.reporting', return_value={self.slug: item}):
+                    self.assertEqual(publish_recent_checks(self.store, self.today, self.today.date()), 0)
+
     def test_prepared_reporting_is_dated_and_has_sources(self):
         for slug, item in reporting().items():
             if 'hold' in item:

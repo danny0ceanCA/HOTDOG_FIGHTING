@@ -37,6 +37,12 @@ def worker_article(event_slug, story_slug, raw_story):
     # Use the story's identity so the pen name survives edits and redeploys.
     identity = f'worker-byline:{event_slug}/{story_slug}'.encode('utf-8')
     article = json.loads(raw_story)
+    # The launch guide is already stored in production. Preserve later editorial edits.
+    if (event_slug == 'oh-event-ff18308814a623d307' and story_slug == 'event-guide'
+            and 'To see where the corners split' in article.get('body', '')):
+        from event_guides import reporting
+        if revised := reporting().get(event_slug):
+            article.update({field: revised[field] for field in ('title', 'summary', 'body')})
     published = datetime.fromisoformat(article['published_at']) if article.get('published_at') else None
     if published and published.tzinfo is None:
         published = published.replace(tzinfo=timezone.utc)
