@@ -68,32 +68,8 @@
 .event-when-where { flex: 1 1 14rem; line-height: 1.55; }
 .event-when-where > :first-child { color: var(--ink); font-size: 1rem; }
 .event-page-content .story-dateline { margin-bottom: 0; border-bottom: 0; }
-.event-section-nav {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: flex;
-    align-items: stretch;
-    background: var(--card-color);
-    border-bottom: 3px solid var(--mustard);
-}
-.event-section-nav a {
-    display: flex;
-    gap: .25em;
-    align-items: center;
-    justify-content: center;
-    padding: 0 clamp(6px, 2vw, 20px);
-    min-height: 44px;
-    color: var(--paper);
-    font: 700 clamp(.8rem, 2.8vw, .95rem)/1.2 Arial, sans-serif;
-    text-align: center;
-    text-decoration: none;
-}
-.event-section-nav a:hover { color: var(--mustard); text-decoration: underline; }
-.event-section-nav a:focus-visible { outline: 2px solid var(--mustard); outline-offset: -4px; }
-.event-section-nav span { color: var(--mustard); }
 .event-page-content .amateur-coverage-grid { padding-top: 22px; }
-.event-page-content :is([id], a, button, input, textarea, [tabindex]) { scroll-margin-top: 60px; }
+.event-page-content :is([id], a, button, input, textarea, [tabindex]) { scroll-margin-top: 14px; }
 .lineup-scroll {
     margin-top: 12px;
     max-height: min(50vh, 25rem);
@@ -103,21 +79,6 @@
 }
 .lineup-scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .lineup-scroll .amateur-bout-list { margin: 0; border-top: 0; }
-@media (max-width: 520px) {
-    .event-section-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .event-section-nav:has(a:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .event-section-nav a {
-        display: block;
-        box-sizing: border-box;
-        align-content: center;
-        padding: 6px 4px;
-        overflow-wrap: normal;
-    }
-    .event-section-nav span { white-space: nowrap; }
-    .event-page-content:has(.event-section-nav a:nth-child(4)) :is([id], a, button, input, textarea, [tabindex]) {
-        scroll-margin-top: 105px;
-    }
-}
 .discussion-jump { display: inline-block; padding: 10px 0; color: var(--ink); text-underline-offset: 3px; }
 .discussion-jump span { color: var(--red); }
 @media (max-width: 520px) {

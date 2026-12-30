@@ -1,7 +1,7 @@
 {% macro article_list(articles, category, current_event=none) %}
 <ul class="news-list">
 {% for article in articles %}
-    <li class="story-card">
+    <li class="story-card"{% if current_event %} id="event-story-{{ loop.index0 }}"{% endif %}>
         {% set tags = article.event_tags if current_event is none else
                       article.event_tags|selectattr('slug', 'equalto', current_event)|selectattr('fighter')|list %}
         {% if tags %}

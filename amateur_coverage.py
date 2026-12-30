@@ -6322,6 +6322,7 @@ ARTICLES_BY_EVENT = {
             },
         },
         'brayan-ramirez-bringing-patience-unf-37-title-fight': {
+            'matchup_pairs': [('Brayan Ramirez', 'Nurlan Kismetollayev')],
             'published_at': '2026-12-15T02:16:00+00:00',
             'published_on': '2026-12-14',
             'scheduled': True,
@@ -6456,6 +6457,8 @@ ARTICLES_BY_EVENT = {
             ),
         },
         'three-fights-at-unf-37-have-a-little-history': {
+            'matchup_pairs': [('Kyle Pearce', 'Michael Williams'), ('Rafayel Ktikyan', 'Colin Lauterbach'),
+                              ('Diego Sanchez', 'Brendan Farnsworth')],
             'published_at': '2026-12-13T20:22:00+00:00',
             'published_on': '2026-12-13',
             'scheduled': True,
@@ -6507,6 +6510,7 @@ ARTICLES_BY_EVENT = {
             ),
         },
         'what-upnext-fighting-gives-southern-california-fighters': {
+            'matchup_pairs': [],  # A promotion profile, not a story about a particular pairing.
             'published_at': '2026-12-14T02:22:00+00:00',
             'published_on': '2026-12-13',
             'scheduled': True,

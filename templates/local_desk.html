@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='flying-frank.png') }}">
     {% set page_labels = {'desk':'Event workspace','workspace':'Overview','outreach':'Outreach','contact':'Promoter outreach','fighters':'Fighters','fighter_outreach':'Fighter outreach','desk_empty':'Interview desk','review':'Review interview','comments':'Regional comments','login':'Sign in',
-        'standalone':'Standalone interviews','lineup':'Bout lineup','card_details':'Event details','articles':'Article desk','article_edit':'Article editor',
+        'standalone':'Standalone interviews','lineup':'Bout lineup','card_details':'Event details','articles':'Article desk','article_edit':'Article editor','videos':'Video interviews',
         'research':'Fighter research','assignments':'Brief assignments','lineup_request':'Request lineup','brief':'Edit fighter brief','operations':'Desk operations','analytics':'Analytics',
         'spotlight':'National Spotlight','records': {'events':'Events','promoters':'Promoters','interviews':'Interviews','coverage':'Coverage'}.get(tab, 'Regional records')} %}
     <title>{{ 'Interview desk' if view == 'desk' else page_labels[view] }} | Hotdog Fighting</title>
@@ -127,6 +127,7 @@
                     <div class="ld-poster-links">
                         <a class="ld-public-link" href="#fighters">Fighter &amp; coach invites</a>
                         <a href="#promoter-interview">Promoter interviews</a>
+                        <a href="{{ url_for('desk_videos',slug=slug) }}">Video interviews</a>
                         <a href="{{ url_for('amateur_event_page',slug=slug) }}">View event page <span aria-hidden="true">↗</span></a>
                     </div>
                 </div>
@@ -247,6 +248,7 @@
         {% elif view == 'standalone' %}{% include 'desk_standalone.html' %}
         {% elif view == 'review' %}{% include 'desk_review.html' %}
         {% elif view == 'lineup' %}{% include 'desk_lineup.html' %}
+        {% elif view == 'videos' %}{% include 'desk_videos.html' %}
         {% elif view == 'card_details' %}{% include 'desk_card_details.html' %}
         {% elif view in ('articles','article_edit') %}{% include 'desk_articles.html' %}
         {% elif view in ('research','brief') %}{% include 'desk_research.html' %}

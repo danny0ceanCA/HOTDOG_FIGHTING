@@ -1,0 +1,40 @@
+<section class="desk-ed desk-editorial">
+    <header class="desk-ed-header">
+        <p class="desk-ed-kicker">{{ event.title }}</p><h1>Video interviews</h1>
+        <a href="{{ path }}">View event page ↗</a>
+    </header>
+    {% for notice in get_flashed_messages() %}<p role="status" class="desk-ed-notice">{{ notice }}</p>{% endfor %}
+    {% if error %}<p role="alert" class="desk-ed-alert">{{ error }}</p>{% endif %}
+    <section class="desk-ed-panel">
+        <h2>{{ 'Local preview only' if config.LOCAL_MATCHUP_PREVIEW or config.INTERVIEW_PREVIEW else 'Publish an interview' }}</h2>
+        {% if options %}
+        <p>Choose the person speaking. Saving another video for the same fighter and fight replaces their current interview. Anyone visiting the event can watch and share an unlisted video.</p>
+        <form method="post" class="desk-ed-form desk-article-form">{{ form_token() }}
+            <label for="slot">Guest and opponent</label>
+            <select id="slot" name="slot" required>
+                <option value="">Select a fighter</option>
+                {% for slot, names in options.items() %}
+                <option value="{{ slot }}" {% if request.form.slot == slot %}selected{% endif %}>{{ names[0] }} · vs. {{ names[1] }}</option>
+                {% endfor %}
+            </select>
+            <label for="title">Interview headline</label>
+            <input id="title" name="title" maxlength="140" value="{{ request.form.title }}" required>
+            <label for="url">YouTube video link</label>
+            <input id="url" name="url" type="url" value="{{ request.form.url }}" required>
+            <label><input type="checkbox" name="approved" value="yes" required> I have permission to publish this recording.</label>
+            <button class="desk-ed-button desk-ed-primary" type="submit">{{ 'Save locally' if config.LOCAL_MATCHUP_PREVIEW or config.INTERVIEW_PREVIEW else 'Publish video' }}</button>
+        </form>
+        {% else %}<p>Videos can be attached once the lineup includes a named matchup.</p>{% endif %}
+    </section>
+    {% for clip in clips %}
+    <section class="desk-ed-panel"><h2>{{ clip.fighter }}</h2>
+        {% if clip.pair_key ~ '.' ~ clip.fighter_id in options %}<a href="{{ path }}?matchup={{ clip.pair_key }}#matchup">{{ clip.title }}</a>
+        {% else %}<p>{{ clip.title }} · Hidden because the matchup has changed.</p>{% endif %}
+        <form method="post">{{ form_token() }}
+            <input type="hidden" name="slot" value="{{ clip.pair_key }}.{{ clip.fighter_id }}">
+            <input type="hidden" name="id" value="{{ clip.video_id }}">
+            <button class="desk-ed-button" name="action" value="remove">Remove from event</button>
+        </form>
+    </section>
+    {% endfor %}
+</section>

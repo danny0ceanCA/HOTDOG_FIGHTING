@@ -85,6 +85,8 @@ class RegionalAnalyticsMarkupTests(unittest.TestCase):
         self.assertEqual(self.client.get(report_path).status_code, 404)
 
     def test_feed_orders_published_coverage_across_cards_and_links_directly_to_each_story(self):
+        # This test supplies its own event stories. Isolate it from unrelated statewide features.
+        self.enterContext(patch('app.state_feature_stories', return_value=[]))
         second = 'mma-ringside-night'
         boxing = 'boxing-692278'
         self.enterContext(patch.dict(COVERAGE, {second: {

@@ -1,0 +1,165 @@
+{% macro assets() -%}
+<link rel="stylesheet" href="{{ url_for('static', filename='matchup_board.css') }}">
+<script defer src="{{ url_for('static', filename='matchup_board.js') }}"></script>
+{% endmacro %}
+
+{% macro lineup_heading(label, count) %}
+<div class="lineup-heading">
+    <h2 id="bout-card-heading" tabindex="-1">{{ label }}</h2>
+    {% if count %}<span id="bout-count">({{ count }})</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro row(bout) -%}
+{% if bout %}
+<a class="fight-row" data-select-fight="{{ bout.key }}" href="{{ bout.path }}"
+   aria-controls="fight-{{ bout.key }}"{% if board.selected == bout %} aria-current="true"{% endif %}>
+    <span class="fight-label"><span>{{ bout.label }}</span><span>{{ bout.details or '' }}</span></span>
+    <b>{{ bout.red }} <i>vs.</i> {{ bout.blue }}</b>
+    {% if bout.videos or bout.stories %}
+    <span class="fight-counts">{% if bout.videos %}▶ {{ bout.videos|length }} video{{ 's' if bout.videos|length != 1 }}{% endif %}
+        {% if bout.videos and bout.stories %} · {% endif %}
+        {% if bout.stories %}{{ bout.stories|length }} {{ 'story' if bout.stories|length == 1 else 'stories' }}{% endif %}
+    </span>
+    {% endif %}
+</a>
+{% endif %}
+{%- endmacro %}
+
+{% macro clip_card(clip) %}
+<button class="fight-video" data-corner="{{ clip.corner }}" data-clip="{{ clip.video_id }}" type="button" aria-label="Watch {{ clip.fighter }} · {{ clip.title }}">
+    <span class="fight-poster"><span>{{ clip.fighter }}</span><span aria-hidden="true">▶</span></span>
+</button>
+{% endmacro %}
+
+{% macro quotes(matchup) %}
+<section class="both-corners" id="corners-{{ matchup.bout.anchor }}" aria-label="Both Corners">
+    {% if matchup.question %}<p class="corner-question">{{ matchup.question }}</p>{% endif %}
+    <div class="corner-quotes">
+        {% for corner in matchup.corners %}
+        {% set key = interview_article_key(corner.item) %}
+        <figure>
+            <figcaption>{{ corner.item.fighter }}’s take</figcaption>
+            <blockquote>“{{ corner.quote }}”</blockquote>
+            <a href="{{ url_for('preview_interview_article', slug=event_slug, key=key) }}">Read {{ corner.item.fighter }}’s interview</a>
+        </figure>
+        {% endfor %}
+    </div>
+</section>
+{% endmacro %}
+
+{% macro hometown(value) -%}
+    {% set city, separator, region = value.rpartition(', ') -%}
+    {% if separator and region|length == 2 -%}
+        {{ 'Van Nuys' if city|lower == 'vannuys' and region|upper == 'CA' else city }}, {{ region|upper }}
+    {%- else -%}{{ value }}{%- endif %}
+{%- endmacro %}
+
+{% macro panels(board, corners=[]) %}
+<section id="matchup" class="fight-detail" tabindex="-1" aria-label="Matchup coverage"{% if not board.direct %} hidden{% endif %}>
+    <div class="fight-missing"{% if not board.missing %} hidden{% endif %}>
+        <h2>This matchup is no longer listed</h2>
+        <p>The card may have changed. <a href="#bout-card-heading">See the current lineup</a>.</p>
+    </div>
+    {% for key, bout in board.bouts.items() %}
+    {% set excerpt = corners|selectattr('bout.anchor','equalto',bout.anchor)|first %}
+    <section class="fight-panel" id="fight-{{ key }}" data-fight="{{ key }}" data-anchor="{{ bout.anchor }}"
+             aria-labelledby="fight-title-{{ key }}"{% if not board.selected or key != board.selected.key %} hidden{% endif %}>
+        {% set sides = [(bout.red,bout.red_fighter or {}),(bout.blue,bout.blue_fighter or {})] %}
+        <h2 id="fight-title-{{ key }}" class="fight-names">
+            {%- for name, fighter in sides -%}
+            {% if not loop.first %} <i>vs.</i> {% endif %}<span>{% if fighter.url %}<a href="{{ fighter.url }}" data-regional-action="official_card">{{ name }}</a>{% else %}{{ name }}{% endif %}</span>
+            {%- endfor -%}
+        </h2>
+        {% if bout.red_fighter or bout.blue_fighter %}
+        <div class="fight-profile">
+            {% for name, fighter in sides %}
+            <div aria-label="{{ name }}">
+                {% if fighter.record %}<b>{{ fighter.record }}</b>{% endif %}
+                {% if fighter.hometown %}<span>{{ hometown(fighter.hometown) }}</span>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if bout.result %}<p class="fight-outcome">{{ bout.result }}</p>{% endif %}
+        {% if bout.videos %}
+        <div class="fight-clips">
+            {% for clip in bout.videos %}{{ clip_card(clip) }}{% endfor %}
+        </div>
+        <noscript>{% for clip in bout.videos %}<a href="https://www.youtube.com/watch?v={{ clip.video_id }}">Watch {{ clip.fighter }} on YouTube ↗</a>{% endfor %}</noscript>
+        {% endif %}
+        {% if excerpt %}{{ quotes(excerpt) }}{% endif %}
+    </section>
+    {% endfor %}
+</section>
+{% endmacro %}
+
+{% macro ballots(board,polls) %}
+{% from 'bout_poll.html' import ballot with context %}
+{% for key, bout in board.bouts.items() if polls.get(bout.anchor) %}
+<div class="fight-ballot" data-ballot="{{ key }}"{% if not board.selected or key != board.selected.key %} hidden{% endif %}>
+    {{ ballot(polls[bout.anchor], event_slug) }}
+</div>
+{% endfor %}
+{% endmacro %}
+
+{% macro mic() -%}
+<svg class="interview-mic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg>
+{%- endmacro %}
+
+{% macro headlines(posts) %}
+{% for post in posts %}
+<li data-story-position="{{ post.position }}" data-fights="{{ post.targets|join(' ') }}" id="{{ post.anchor }}"{% if post.interview %} data-interview{% endif %}>
+    {% if post.external %}
+    <a class="fight-story story-title" href="{{ post.path }}" data-article-category="MMA">{{ post.title }}</a>
+    <span class="fight-credit">{{ post.external.publisher }}{% for tag in post.external.event_tags if tag.slug == event.slug and tag.fighter %} · Fighter on {{ tag.label }}{% endfor %}</span>
+    {% else %}
+    <article class="regional-story-card" data-event-slug="{{ event_slug }}" data-story-slug="{{ post.story_id }}">
+        <h3><a class="fight-story story-title" href="{{ post.path }}"
+               data-regional-action="{{ 'open_interview' if post.interview else 'open_article' }}"
+               {% if post.interview_kind %}aria-describedby="kind-{{ post.anchor }}"
+               {% elif post.interview %}aria-label="Interview with Hotdog Fighting · {{ post.title }}"{% endif %}>{{ post.title }}</a></h3>
+        {% if post.interview_kind %}<span id="kind-{{ post.anchor }}" class="fight-sr">{{ post.interview_kind }}</span>{% endif %}
+        {% if post.day %}<time class="fight-sr" datetime="{{ post.day }}">{{ post.day|publication_label }}</time>{% endif %}
+        {% with share_label='Copy article link',share_path=post.path,compact_share=post.title %}{% include 'share_link.html' %}{% endwith %}
+    </article>
+    {% endif %}
+</li>
+{% endfor %}
+{% endmacro %}
+
+{% macro coverage_list(board, name) %}
+<section class="fight-reads" aria-labelledby="coverage-heading" data-regional-section="coverage">
+    <h2 class="fight-sr" id="coverage-heading" tabindex="-1">Stories</h2>
+    <div class="fight-related"{% if not board.related %} hidden{% endif %}>
+        <h3>Related stories</h3>
+        <ul>{{ headlines(board.related) }}</ul>
+    </div>
+    <div class="fight-others"{% if not board.other and (board.selected or not board.clips) %} hidden{% endif %}>
+        <div class="event-stories-title">
+            <h3>{{ name }} stories</h3>
+            {% set total = board.other|length + board.related|length + board.clips|length %}
+            {% if 0 < board.interview_count < total %}
+            <div class="story-filters" role="group" aria-label="Filter event stories" hidden>
+                <button type="button" aria-pressed="true" aria-controls="event-stories">All ({{ total }})</button>
+                <button class="interview-switch" type="button" aria-pressed="false" aria-controls="event-stories">
+                    {{ mic() }} Interviews ({{ board.interview_count }})
+                </button>
+            </div>
+            {% endif %}
+        </div>
+        {% if board.clips %}
+        <ul id="event-clips"{% if board.selected %} hidden{% endif %}>
+            {% for clip in board.clips %}
+            <li><a class="event-clip" data-select-fight="{{ clip.pair_key }}" href="{{ clip.path }}" aria-label="Video interview with {{ clip.fighter }} · {{ clip.title }}">{{ clip.title }}</a></li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        <ul id="event-stories">{{ headlines(board.other) }}</ul>
+        <button type="button" class="fight-more" aria-controls="event-stories" aria-expanded="false" hidden>Show more stories</button>
+    </div>
+    {% if not board.related and not board.other and not board.clips %}
+        <p>No interviews or articles have been published for this card yet.</p>
+    {% endif %}
+</section>
+{% endmacro %}

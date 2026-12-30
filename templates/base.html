@@ -11,7 +11,7 @@
     <meta name="theme-color" content="#ffcb55">
     <link rel="stylesheet" href="{{ url_for('static', filename='public-site.css') }}">
     {% endif %}
-    {% if not navigation_error and not config.INTERVIEW_PREVIEW and not g.private_interview_page %}
+    {% if not navigation_error and not config.INTERVIEW_PREVIEW and not config.LOCAL_MATCHUP_PREVIEW and not g.private_interview_page %}
     <!-- Google Analytics -->
     <meta name="hf-regional-states" content="{{ regional_state_names|tojson|forceescape }}">
     <script src="{{ url_for('static', filename='analytics.js') }}"></script>

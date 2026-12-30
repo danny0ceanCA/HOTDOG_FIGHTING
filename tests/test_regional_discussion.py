@@ -89,9 +89,9 @@ class RegionalDiscussionTests(unittest.TestCase):
                                       body='An interview.', published_at='2026-12-11T14:00:00-08:00')
         articles = {
             'guide': dict(title='Event guide', type='Feature', published_on='2026-12-11'),
-            'late': dict(title='Evening article', type='Report', published_on='2026-12-11',
+            'late': dict(title='Evening article', type='Report', published_on='2026-12-11', poll_pair=pair,
                          published_at='2026-12-11T23:00:00+00:00'),
-            'early': dict(title='Morning article', type='Report', published_on='2026-12-11',
+            'early': dict(title='Morning article', type='Report', published_on='2026-12-11', poll_pair=pair,
                           published_at='2026-12-11T17:00:00+00:00'),
         }
         with patch.dict(ARTICLES_BY_EVENT, {self.slug: articles}):
@@ -99,8 +99,13 @@ class RegionalDiscussionTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         page = BeautifulSoup(response.data, 'html.parser')
         headlines = page.select('section[aria-labelledby="coverage-heading"] .story-title')
+        self.assertFalse(page.select('.fight-related .story-title'))
+        self.assertEqual(len(page.select('.fight-others .story-title')), 4)
         self.assertEqual([headline.get_text() for headline in headlines],
                          ['Evening article', 'Afternoon interview', 'Morning article', 'Event guide'])
+        description = page.find(id=headlines[1]['aria-describedby'])
+        self.assertIn('fight-sr', description['class'])
+        self.assertEqual(description.get_text(strip=True), 'Interview')
 
     def test_interview_thread_follows_fighter_after_reorder_and_requires_publication(self):
         self.enterContext(hive_before_results())

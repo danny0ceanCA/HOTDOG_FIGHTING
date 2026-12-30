@@ -1,14 +1,44 @@
 {% extends "base.html" %}
 {% from "articles.html" import article_list %}
-{% block title %}{{ event_label }} coverage | HOTDOG FIGHTING{% endblock %}
+{% from 'matchup_board.html' import assets, panels, row, coverage_list, lineup_heading with context %}
+{% block title %}{% if board.direct and board.selected %}{{ board.selected.red }} vs. {{ board.selected.blue }} · {% endif %}{{ event_label }} coverage | HOTDOG FIGHTING{% endblock %}
+{% block head %}
+{{ assets() }}<script defer src="{{ url_for('static',filename='share_link.js') }}"></script>
+{% if board.direct and board.selected %}
+<link rel="canonical" href="{{ public_share_url(board.selected.path.split('#')[0]) }}">
+<meta property="og:title" content="{{ board.selected.red }} vs. {{ board.selected.blue }} · {{ event_label }}">
+<meta property="og:url" content="{{ public_share_url(board.selected.path.split('#')[0]) }}">
+{% endif %}
+{% endblock %}
 {% block content %}
 <main class="news-section event-coverage ufc-coverage">
-    <header>
-        <h1>{{ event_label }}</h1>
-        {% if event.title not in event_label %}<p>{{ event.title }}</p>{% endif %}
+    <header class="event-banner">
+        <div class="story-hero">
+            <div class="event-promotion">Ultimate Fighting Championship</div>
+            <h1>{{ event_label }}</h1>
+            {% if event.title not in event_label %}<p>{{ event.title }}</p>{% endif %}
+        </div>
         <a class="official-card-link" href="{{ event.url }}">Official fight card <span aria-hidden="true">↗</span></a>
     </header>
+    {% if board.bouts or board.missing %}
+    <div class="fight-browser">
+        <div class="fight-main">
+            {{ panels(board) }}
+            {{ coverage_list(board, event_label) }}
+        </div>
+        <section class="fight-rail">
+            {{ lineup_heading('Fight card', board.count) }}
+            <div id="bout-list" class="fight-scroll" tabindex="0" role="region" aria-label="Fight card">
+                {% for bout in lineup %}
+                {% if bout.anchor in board.rows %}{{ row(board.rows[bout.anchor]) }}
+                {% else %}<p>{{ bout.red }} vs. {{ bout.blue }}</p>{% endif %}
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+    {% else %}
     <h2>Latest coverage</h2>
     {{ article_list(articles, 'MMA', current_event=event.slug) }}
+    {% endif %}
 </main>
 {% endblock %}

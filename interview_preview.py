@@ -396,6 +396,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             abort(403)
 
     register_spotlight_desk(app, owner_signed_in)
+    from matchup_videos import register_video_desk
+    register_video_desk(app, require_owner)
     get_cards = local_cards.catalog if preview else live_cards
 
     def get_interviews():

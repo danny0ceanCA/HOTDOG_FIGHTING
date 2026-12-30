@@ -38,7 +38,7 @@ class AmateurCoverageTests(unittest.TestCase):
         self.assertEqual(len(listed), 11)
         self.assertIn('First fighter', page.select_one('.promoter-bout-list').text)
         self.assertNotIn('Adam Post', page.select_one('.promoter-bout-list').text)
-        count = page.select_one('.event-section-nav a[href="#bout-card-heading"] span')
+        count = page.select_one('.fight-rail #bout-count')
         self.assertEqual(count.get_text(strip=True), f'({len(listed)})')
 
     def test_both_sports_link_to_coverage_and_upcoming_events(self):
@@ -275,12 +275,10 @@ class AmateurCoverageTests(unittest.TestCase):
             with self.subTest(path=path):
                 page = self.page(path)
                 sections = ['coverage-heading', 'bout-card-heading', 'discussion']
-                navigation = page.select_one('.event-section-nav')
-                self.assertCountEqual([link['href'] for link in navigation.select('a')],
-                                      ['#' + section for section in sections])
+                self.assertIsNone(page.select_one('.event-section-nav'))
                 self.assertEqual([target['id'] for target in page.find_all(id=sections)], sections)
                 grid = page.select_one('.amateur-coverage-grid')
-                self.assertIn(navigation, grid.find_all_previous('nav'))
+                self.assertEqual(grid.find_previous_sibling().name, 'header')
                 self.assertIsNotNone(grid.find(id='coverage-heading'))
                 self.assertIsNotNone(grid.find(id='bout-card-heading'))
                 board = grid.find_next_sibling(id='discussion')

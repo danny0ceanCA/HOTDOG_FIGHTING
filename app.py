@@ -30,6 +30,8 @@ from fight_sheet import register_fight_sheet
 from friday_editions import refresh_weekend_edition
 from regional_discussion import discussion_page, register_event_discussions
 from regional_poll_routes import register_regional_polls
+from event_matchups import matchup_board
+from matchup_videos import MatchupVideos, ufc_lineup
 from ai_grouping import init_schema
 from ufc_events import init_events, refresh_events, cached_events
 from event_coverage import article_feed, event_article_feed, init_coverage, update_event_coverage
@@ -57,6 +59,8 @@ def create_app(db_file=None, discussion_database_url=None):
 
     @app.template_global()
     def public_share_url(path):
+        if app.config.get('LOCAL_MATCHUP_PREVIEW') or (app.config.get('INTERVIEW_PREVIEW') and '?matchup=' in path):
+            return request.url_root.rstrip('/') + path
         # Locally published interviews belong to their originating workspace.
         if app.config.get('INTERVIEW_PREVIEW'):
             if path.startswith('/regional/friday/') or (path.startswith('/regional/events/') and '/picks/' in path):
@@ -115,6 +119,8 @@ def create_app(db_file=None, discussion_database_url=None):
     app.extensions['regional_spotlight'] = spotlight
     register_weekly_pages(app)
     register_event_discussions(app, regional_database)
+    app.extensions['matchup_videos'] = MatchupVideos(app.config['DB_FILE'], regional_database)
+    app.add_template_global(matchup_board)
     register_regional_polls(app, regional_database)
     register_fight_sheet(app, regional_database)
 
@@ -303,7 +309,12 @@ def create_app(db_file=None, discussion_database_url=None):
         if coverage is None:
             abort(404)
         event, articles = coverage
-        return render_template('event.html', event=event, event_label=event['label'], articles=articles)
+        lineup = ufc_lineup(event)
+        stories = [(str(i), dict(a, type=a.get('publisher') or 'Story', external=True))
+                   for i, a in enumerate(articles)]
+        board = matchup_board(event, slug, lineup, stories, ufc=True)
+        return render_template('event.html', event=event, event_label=event['label'], articles=articles,
+                               board=board, lineup=lineup)
 
     return app
 

@@ -333,6 +333,34 @@ def _start_on_date(value, day, state='ca'):
     return when.isoformat() if when.date() == day else None
 
 
+def _public_promotion(card, curated, state):
+    """A listing source can be a venue, registry or commission. Only use promotion names."""
+    name = card.get('promotion') or curated.get('promotion')
+    if isinstance(name, str) and name.strip():
+        return name.strip()
+    title = card['name'].strip()
+    if state == 'ca' and re.match(r'^UNF\s*\d+\b', title, re.I):
+        return 'Up Next Fighting'
+    if state == 'ca' and re.match(r'^FXC\b', title, re.I):
+        return 'FXC'
+    if state == 'ca' and re.match(r'^Fight Club OC\b', title, re.I):
+        return 'SOCA Fights'
+    if state == 'ga' and re.match(r'^NFC\s+\d+\b', title, re.I):
+        return 'National Fighting Championship'
+    if state == 'ut' and re.match(r'^CFC\s+\d+\b', title, re.I):
+        return 'Crown Fighting Championships'
+    if state == 'wa' and re.match(r'^COGA\s+\d+\b', title, re.I):
+        return 'Combat Games'
+    for prefix, full in (
+        ('Fierce FC', 'Fierce Fighting Championship'), ('LFA', 'Legacy Fighting Alliance'),
+        ('CFFC', 'Cage Fury Fighting Championships'), ('WFC', 'World Fighting Championships'),
+        ('BKFC', 'Bare Knuckle Fighting Championship'), ('Gamebred FC', 'Gamebred Fighting Championship'),
+    ):
+        if re.match(rf'^{re.escape(prefix)}(?:\s+\d+\b|:)', title, re.I):
+            return full
+    return ''
+
+
 def regional_event(db_file, slug):
     if slug in REGIONAL_EVENT_ALIASES:
         return None
@@ -369,7 +397,8 @@ def regional_event(db_file, slug):
     return dict(
         curated, category=sport, sport=card.get('sport_label', curated.get('sport', AMATEUR_SPORTS[sport])),
         state=state,
-        title=card['name'], date=day.isoformat(), date_label=day.strftime('%A, %B %d, %Y'),
+        title=card['name'], promotion=_public_promotion(card, curated, state),
+        date=day.isoformat(), date_label=day.strftime('%A, %B %d, %Y'),
         starts_at=_start_on_date(starts_at, day, state),
         end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
         venue=card['venue'], official_url=card['url'],

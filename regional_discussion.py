@@ -87,7 +87,7 @@ def register_event_discussions(app, database_url):
     @app.post('/regional/events/<slug>/comments', endpoint='submit_event_comment')
     def amateur_event_page(slug):
         if request.method in ('GET', 'HEAD') and (canonical := REGIONAL_EVENT_ALIASES.get(slug)):
-            return redirect(url_for('amateur_event_page', slug=canonical), code=301)
+            return redirect(url_for('amateur_event_page', slug=canonical, matchup=request.args.get('matchup')), code=301)
         event = regional_event(db_file, slug)
         if event is None:
             abort(404)

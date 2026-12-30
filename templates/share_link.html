@@ -1,6 +1,6 @@
 {% set public_url = public_share_url(share_path) %}
 {% if public_url %}
-{% if config.INTERVIEW_PREVIEW and public_url == request.url_root.rstrip('/') ~ share_path %}{% set share_label = 'Copy local preview link' %}{% endif %}
+{% if config.INTERVIEW_PREVIEW and not config.LOCAL_MATCHUP_PREVIEW and public_url == request.url_root.rstrip('/') ~ share_path and '?matchup=' not in share_path %}{% set share_label = 'Copy local preview link' %}{% endif %}
 <div class="share-link" data-share-path="{{ share_path }}"{% if not config.INTERVIEW_PREVIEW and not g.private_interview_page and share_path.startswith('/regional/events/') and '/picks/' not in share_path %} data-track-share{% endif %}>
     <a href="{{ public_url }}">{{ share_label.removeprefix('Copy ')|capitalize }}</a>
     {% if not config.INTERVIEW_PREVIEW and not g.private_interview_page and share_path.startswith('/regional/events/') and '/picks/' not in share_path %}
@@ -14,7 +14,11 @@
         </select>
     </label>
     {% endif %}
-    <button type="button" class="section-tab" hidden>{{ share_label }}</button>
+    {% if compact_share %}
+    <button type="button" class="headline-copy" title="{{ share_label }}" aria-label="Copy link to {{ compact_share }}" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14l4-4m-6 1-2 2a4 4 0 0 0 6 6l3-3m1-3 2-2a4 4 0 0 0-6-6L9 8"/></svg>
+    </button>
+    {% else %}<button type="button" class="section-tab" hidden>{{ share_label }}</button>{% endif %}
     <input type="url" aria-label="Link to share" readonly hidden>
     <div class="story-meta" role="status"></div>
 </div>

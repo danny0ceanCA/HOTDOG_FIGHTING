@@ -1,0 +1,287 @@
+.public-site:has(.fight-browser) .home-masthead {min-height:75px}
+.public-site:has(.fight-browser) .home-frank img {width:min(90%,73px)}
+.public-site:has(.fight-browser) .home-brand {font-size:clamp(25px,4.3vw,48px)}
+.public-site:has(.fight-browser) > .site-nav {padding-block:5px 8px}
+.public-site:has(.fight-browser) > .site-nav a {min-height:35px;padding-block:4px}
+.regional-story:has(.fight-browser),.event-coverage:has(.fight-browser){max-width:1160px}
+.event-page-content {display:grid;grid-template-columns:minmax(0,1fr);padding:20px clamp(15px,3vw,36px) 32px;gap:16px}
+.event-page-content .event-banner,.public-site .ufc-coverage .event-banner {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:clamp(16px,2.5vw,32px);
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+    padding:18px clamp(16px,2.1vw,26px);
+    border:1px solid var(--hf-navy);
+    border-left:6px solid var(--hf-mustard);
+    background:linear-gradient(110deg,var(--hf-navy) 10%,#1c4266 100%);
+    color:var(--hf-paper);
+}
+.event-banner .story-hero {min-width:0;overflow-wrap:anywhere}
+.event-page-content .event-banner .story-hero {max-width:42%}
+.event-banner .event-promotion {
+    color:var(--hf-mustard);
+    font:800 12px/1.3 Arial,sans-serif;
+    text-transform:uppercase;
+    letter-spacing:.09em;
+    margin-bottom:5px;
+}
+.event-page-content .story-hero h1,.public-site .ufc-coverage .event-banner h1 {font:900 clamp(26px,3.2vw,40px)/1.06 Arial,sans-serif;letter-spacing:-.045em;margin:0}
+.event-banner .story-hero p {margin:6px 0 0}
+.event-banner .official-card-link {margin-top:0;flex-shrink:0}
+.event-page-content .story-dateline {flex:1;min-width:0;margin:0;padding:0 0 0 clamp(16px,2.5vw,32px);border:0;border-left:1px solid #ffffff4d;color:#e0eaf2}
+.event-banner .story-hero h1,.event-banner .share-link [role=status] {color:var(--hf-paper)}
+.event-banner .share-link {max-width:100%;min-width:0}
+.event-banner .share-link input {box-sizing:border-box;max-width:100%}
+.event-page-content .event-when-where {font-size:13px;font-weight:500}
+.event-page-content .event-when-where>:first-child {font-size:15px;font-weight:bold;color:var(--hf-paper)}
+.event-fact {display:flex;align-items:baseline;gap:9px}
+.event-fact+.event-fact {margin-top:3px}
+.event-fact svg {align-self:flex-start;flex:none;width:16px;height:16px;margin-top:.2em;fill:none;stroke:var(--hf-mustard);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.event-note {padding-left:25px;margin-top:3px}
+.event-page-content .story-dateline .share-link button {font-size:13px;box-shadow:none;border-color:var(--hf-mustard);background:var(--hf-mustard);color:var(--hf-navy);min-height:36px;padding:6px 10px}
+.event-page-content .story-dateline .share-link button:hover {background:var(--hf-hover)}
+.event-banner a:focus-visible,.event-banner button:focus-visible {outline-color:var(--hf-paper)}
+.event-page-content .event-discussion {margin-top:10px;border-width:2px}
+.event-page-content .event-discussion h2 {font-size:24px}
+.event-page-content .fight-browser {padding:0}
+.fight-browser {display:grid;grid-template-columns:minmax(0,1.75fr) minmax(302px,1fr);gap:clamp(20px,3vw,42px);align-items:start;color:var(--hf-ink);margin:8px 0 16px}
+.fight-browser [hidden] {display:none!important}
+.fight-browser * {box-sizing:border-box}
+.fight-browser :is(a,button) {color:var(--hf-ink)}
+.fight-browser button {cursor:pointer;font-family:inherit}
+.fight-browser [id],.fight-browser .video-slot {scroll-margin-top:14px}
+.fight-main,.fight-side,.fight-rail {min-width:0}
+.fight-browser .fight-detail:focus {outline:none}
+.fight-browser .fight-detail:focus-visible:not(:target) {outline:2px solid var(--hf-focus);outline-offset:4px}
+.fight-browser .fight-panel h2,.fight-browser .fight-rail h2 {
+    color:inherit;font:bold 20px/1.15 Arial,sans-serif;letter-spacing:-.03em;
+    background:none;text-transform:none;margin:0;padding:0;text-align:left;display:block
+}
+.fight-browser h2:after {display:none}
+.fight-panel {
+    --corner-gap:clamp(8px,2.3cqi,14px);
+    container-type:inline-size;
+    position:relative;
+    isolation:isolate;
+    padding:clamp(14px,1.65vw,20px) clamp(10px,1.4vw,16px);
+    border:1px solid #101e34;
+    background:
+        linear-gradient(transparent 48px,#0b192c 123px),
+        linear-gradient(105deg,#a32c28,#611826 calc(50% - 1px),#edb94d calc(50% - 1px) calc(50% + 1px),
+                        #102544 calc(50% + 1px),#19507a) center -20px / 100% 144px no-repeat,
+        #0b192c;
+    box-shadow:0 3px 0 #142e4b33,0 5px 14px #142e4b18;
+}
+.fight-panel::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    background:
+        linear-gradient(110deg,#ffffff18 4%,transparent 4% 5%,#ffffff18 5% 6%,transparent 6%),
+        linear-gradient(290deg,#ffffff18 4%,transparent 4% 5%,#ffffff18 5% 6%,transparent 6%),
+        radial-gradient(#080d1c99 1px,transparent 1.5px) 0 0/5px 5px;
+    mask-image:linear-gradient(90deg,#000,transparent 28% 72%,#000);
+}
+.fight-browser .fight-panel .fight-names,.fight-profile {
+    display:grid;grid-template-columns:minmax(0,1fr) var(--corner-gap) minmax(0,1fr);text-align:center;align-items:center
+}
+.fight-browser .fight-panel .fight-names {
+    font-size:clamp(19px,4.2cqi,28px);line-height:1.1;text-wrap:balance;overflow-wrap:anywhere;
+    color:var(--hf-paper);text-shadow:0 2px 2px #080f2099;
+}
+.fight-names>span {padding-inline:12px}
+.fight-browser .fight-names a {color:inherit;text-decoration:none}
+.fight-browser .fight-names a:hover {text-decoration:underline;text-underline-offset:.12em;text-decoration-color:var(--hf-mustard)}
+.fight-panel :is(a,button):focus-visible {outline:2px solid var(--hf-mustard);outline-offset:3px}
+.fight-names i {
+    display:grid;place-items:center;justify-self:center;
+    width:38px;height:32px;transform:skewX(-11deg) rotate(-4deg);
+    background:var(--hf-mustard);color:var(--hf-navy);
+    box-shadow:0 0 0 2px #0b192c,2px 3px 0 #0b192c;
+    font:900 19px/1 var(--hf-wordmark-font);text-transform:uppercase;text-shadow:none;
+    font-synthesis:none;letter-spacing:-.02em;
+}
+.fight-profile {margin-top:6px;align-items:start;font:14px/1.4 Arial,sans-serif;color:#f1f4f8}
+.fight-profile>div {display:flex;justify-content:center;flex-wrap:wrap;align-items:baseline;gap:2px 10px;overflow-wrap:anywhere}
+.fight-profile>div+div {grid-column:3}
+.fight-profile b {font-variant-numeric:tabular-nums;white-space:nowrap;color:#ffd36d}
+.fight-profile span {font-size:13px}
+.fight-credit {color:var(--hf-muted)}
+@container (max-width:450px) {
+    .fight-browser .fight-panel .fight-names {font-size:clamp(16px,6.4cqi,21px)}
+    .fight-names>span {padding-inline:10px}
+    .fight-names i {width:29px;height:25px;font-size:15px}
+    .fight-profile {font-size:13px;margin-top:7px}
+    .fight-profile>div {flex-direction:column;align-items:center}
+    .fight-profile span {font-size:12px}
+}
+.fight-outcome {padding:10px;margin:14px 0 4px;background:var(--hf-ticket);font-weight:bold;text-align:center;line-height:1.4}
+.fight-more {
+    min-height:36px;font-size:13px;font-weight:bold;padding:6px 0;background:none;
+    color:var(--hf-ink);border:0;box-shadow:none;text-decoration:underline;text-underline-offset:3px
+}
+.fight-more:hover {color:var(--hf-red);background:none}
+.fight-browser .share-link input {max-width:100%}
+.fight-browser .share-link [role=status] {margin:0;font-size:12px}
+.fight-browser .share-link [role=status]:empty {display:none}
+.fight-missing {padding:15px;background:var(--hf-ticket)}
+.fight-browser .both-corners {border-top:0;margin:14px 0}
+.fight-panel .corner-question,.fight-panel .video-slot a,.fight-panel noscript a {color:var(--hf-paper)}
+.fight-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fight-reads {
+    position:relative;
+    min-width:0;
+    padding:16px clamp(16px,1.7vw,22px) 10px;
+    border:1px solid var(--hf-line);
+    background:#f7f4ec;
+    box-shadow:0 3px 10px #142e4b0d;
+}
+.fight-reads:has(>.fight-related[hidden]+.fight-others[hidden]) {border:0;background:none;box-shadow:none;padding:0}
+.fight-reads #coverage-heading {top:0}
+.fight-detail:not([hidden])+.fight-reads {margin-top:20px}
+.fight-reads h3 {margin:0}
+.fight-reads .event-stories-title {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}
+.fight-reads .event-stories-title h3 {font:inherit;letter-spacing:inherit;flex:1 1 125px}
+.fight-reads>div>h3,.fight-reads .event-stories-title {font:bold 19px/1.25 Arial,sans-serif;letter-spacing:-.02em;padding-bottom:9px;border-bottom:1px solid var(--hf-line);position:relative}
+.fight-reads>div>h3::after,.fight-reads .event-stories-title::after {content:"";position:absolute;left:0;bottom:-1px;width:32px;height:3px;background:var(--hf-mustard)}
+.story-filters {display:inline-flex;gap:2px;padding:2px;border:1px solid #cbc6b9;border-radius:6px;background:var(--hf-paper)}
+.story-filters button {display:inline-flex;gap:5px;align-items:center;justify-content:center;white-space:nowrap;min-height:32px;background:none;border:0;border-radius:4px;padding:5px 10px;font-size:13px;font-weight:bold}
+.story-filters button:hover {background:var(--hf-ticket)}
+.story-filters button[aria-pressed=true] {background:var(--hf-navy);color:var(--hf-paper)}
+.story-filters button[aria-pressed=false] .interview-mic {color:var(--hf-red)}
+.fight-reads #event-clips li:last-child {border-bottom:1px solid var(--hf-line)}
+.fight-related:not([hidden])+.fight-others {margin-top:19px}
+.fight-reads ul {list-style:none;margin:0;padding:0}
+.fight-reads li {margin:0;padding:0;border-bottom:1px solid var(--hf-line);overflow-wrap:anywhere}
+.fight-reads li:not(:has(~ li:not([hidden]))) {border-bottom:0}
+.fight-reads li:target {background:var(--hf-ticket)}
+.fight-reads .regional-story-card {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.fight-reads li a.fight-story.story-title,.fight-reads .event-clip {display:block;text-decoration:none;color:var(--hf-ink);padding:12px 0;font:bold 16px/1.3 Arial,sans-serif}
+.fight-reads li a.fight-story.story-title:hover,.fight-reads .event-clip:hover {text-decoration:underline;color:var(--hf-red);text-underline-offset:3px}
+.fight-reads .fight-credit {display:block;margin:-7px 0 10px;font-size:12px}
+.fight-reads .share-link {max-width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.fight-reads .headline-copy {display:grid;place-items:center;background:transparent;border:0;color:var(--hf-muted);width:34px;height:36px;padding:0}
+.fight-reads .headline-copy:hover {background:var(--hf-ticket);color:var(--hf-ink)}
+.fight-reads .regional-story-card:has(input:not([hidden])) .share-link {grid-column:1/-1;padding-bottom:8px}
+.fight-reads .fight-more {margin-top:5px}
+.fight-rail {background:#faf8f0;border:1px solid var(--hf-line);border-top:3px solid var(--hf-ink)}
+.lineup-heading {position:relative;display:flex;align-items:center;gap:6px;padding:11px 14px}
+.fight-browser .fight-rail h2 {font-size:18px}
+.lineup-heading #bout-count {color:var(--hf-muted);font:14px Arial,sans-serif}
+.lineup-toggle {position:absolute;inset:0;width:100%;border:0;background:transparent;display:flex;align-items:center;justify-content:flex-end;padding-right:17px}
+.lineup-toggle::after {content:"";border-right:2px solid;border-bottom:2px solid;width:8px;height:8px;transform:translateY(-2px) rotate(45deg)}
+.lineup-toggle[aria-expanded=true]::after {transform:translateY(2px) rotate(225deg)}
+.fight-scroll {max-height:clamp(240px,39vh,400px);overflow:auto;scrollbar-width:thin;border-top:1px solid var(--hf-line);scrollbar-color:#778493 transparent}
+@media(min-width:801px) {
+ .fight-browser:has(.fight-detail[hidden]) .fight-scroll {max-height:clamp(320px,60vh,540px)}
+}
+.fight-rail .lineup-scroll {max-height:none;overflow:visible;border:0;margin:0}
+.fight-rail .lineup-source,.fight-rail h3,.fight-rail p {margin:7px 12px;font-size:13px;display:inline-block}
+.fight-rail h3 {display:block;font-size:14px}
+.fight-rail ul:is(.amateur-bout-list,.promoter-bout-list) {border:0;margin:0}
+.fight-rail .fight-scroll li {padding:10px 14px;display:block}
+.fight-rail .fight-scroll li:has(.fight-row) {padding:0}
+.fight-rail .fight-scroll li:has(.fight-row)>:is(.story-meta,.bout-fighters,div:not(.fight-row),a[data-story-slug]) {display:none}
+.fight-rail .fight-scroll li:has(.fight-row)>:is(.bout-result,a:not(.fight-row,[data-story-slug]),span:not(.story-meta,.bout-fighters)) {display:block;padding:0 14px 10px;font-size:13px}
+.fight-rail .fight-scroll .fight-row {position:relative;width:100%;display:grid;gap:5px;padding:10px 27px 10px 14px;line-height:1.24;font-size:15px;text-decoration:none;overflow-wrap:anywhere}
+.fight-scroll>.fight-row {border-bottom:1px solid var(--hf-line)}
+.fight-row:after {content:'›';position:absolute;right:11px;top:calc(50% - 15px);font-size:23px}
+.fight-row:hover {background:var(--hf-ticket)}
+.fight-row[aria-current=true] {background:#ffedbb;box-shadow:inset 4px 0 var(--hf-mustard)}
+.fight-row[aria-current=true][aria-description]::after {content:'×' / '';font-size:19px;top:50%;transform:translateY(-50%);right:10px}
+.fight-row:focus-visible {outline-offset:-4px!important}
+.fight-label {display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--hf-muted)}
+.fight-label span:last-child {text-align:right}
+.fight-row i {font:italic .88em Georgia,serif;color:var(--hf-red)}
+.fight-counts {color:var(--hf-muted);font-size:12px}
+.fight-side .fight-ballot .bout-poll {width:100%;margin:16px 0 0;padding:12px 14px 8px;background:#faf8f0}
+.fight-side .pick-header h3 {font-size:19px}
+.fight-side .pick-option {font-size:14px;padding:7px}
+.fight-side .pick-status {font-size:12px}
+.fight-clips{display:flex;align-items:flex-start;gap:var(--corner-gap);margin-top:14px}
+.fight-video{flex:1;min-width:0;border:0;background:none;padding:0;text-align:left}
+.fight-video .fight-poster {box-shadow:0 0 0 1px #fffdf64d,0 3px 7px #050e1c66}
+.fight-video:enabled:hover .fight-poster {outline:2px solid var(--hf-mustard)}
+.fight-poster{position:relative;display:block;aspect-ratio:16/9;width:100%;overflow:hidden;background:linear-gradient(161deg,#8b2423 0 50%,#d33b28 50% 72%,#702222 72%);color:var(--hf-paper);container-type:inline-size}
+.fight-video[data-corner=blue] .fight-poster{background:linear-gradient(161deg,#142e4b 0 50%,#226d89 50% 72%,#122944 72%)}
+.fight-poster:before{content:'';position:absolute;inset:0;background:radial-gradient(#09182d80 1px,transparent 1.6px) 0 0 / 5px 5px;mask-image:linear-gradient(110deg,transparent,#000)}
+.fight-poster:after{content:'';position:absolute;right:0;bottom:-22%;width:32%;height:87%;transform:rotate(23deg);background:url('flying-frank.png') no-repeat center/contain}
+.fight-poster span:first-child{position:absolute;top:10%;left:6%;max-width:84%;font:900 10cqw/.98 var(--hf-wordmark-font);font-synthesis:none;text-transform:uppercase;text-wrap:balance;transform:rotate(-4deg);text-shadow:1px 2px var(--hf-ink)}
+.fight-poster span:last-child{position:absolute;bottom:8%;left:6%;font-size:6cqw;line-height:1;background:var(--hf-mustard);color:var(--hf-ink);border-radius:50%;width:13%;aspect-ratio:1;display:grid;place-items:center}
+.fight-clips>:only-child{max-width:400px;margin-inline:auto}
+.video-slot {
+    flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;
+    justify-content:space-between;font-size:13px;row-gap:4px;
+}
+.video-slot iframe {display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:none;background:#080f19}
+.video-slot a {text-underline-offset:3px}
+.fight-panel .video-slot button {min-height:36px;background:none;color:var(--hf-paper);border:0;padding:0;font-weight:bold}
+.fight-panel .video-slot :is(a,button):hover {color:var(--hf-mustard)}
+/* Give an active player at least 200px in each direction, including on phones. */
+@container (max-width:450px) {
+    .fight-clips:has(.video-slot) {flex-direction:column}
+    .video-slot {flex:none;order:-1;width:100%}
+    .fight-clips:has(.video-slot) .fight-video {flex:none;width:max(126px,calc((100% - var(--corner-gap))/2))}
+    .video-slot~.fight-video {align-self:flex-end}
+}
+@container (max-width:260px) {
+    .fight-clips {flex-direction:column}
+    .fight-clips .fight-video {flex:none;width:100%}
+}
+@container (max-width:200px) {
+    .fight-clips {margin-inline:-8px}
+}
+
+@media(max-width:800px) {
+ .event-page-content {display:block;padding:16px}
+ .event-page-content .event-banner,.public-site .ufc-coverage .event-banner {padding:14px;gap:14px}
+ .event-page-content .story-dateline {gap:8px;padding-left:14px}
+ .event-page-content .event-when-where>:first-child {font-size:13px}
+ .event-page-content .story-dateline .share-link button {padding-inline:6px;font-size:12px}
+ .event-banner .event-promotion {font-size:11px;letter-spacing:.07em}
+ .event-page-content .event-when-where {flex:1 1 175px}
+ .fight-browser {display:flex;flex-direction:column;align-items:stretch;gap:14px;margin-top:18px}
+ .fight-main,.fight-side {display:contents}
+ .fight-rail .lineup-heading {min-height:44px}
+ .fight-browser .fight-rail h2 {font-size:16px}
+ .fight-browser :is(#matchup,#coverage-heading) {scroll-margin-top:76px}
+ .fight-browser .fight-scroll {max-height:67vh}
+ .fight-browser .fight-detail+.fight-reads {margin-top:0}
+ .fight-side .fight-ballot .bout-poll {margin-top:0}
+ .fight-clips {margin-top:10px}
+ .fight-browser:not(:has(.fight-detail)) .fight-rail {order:-1}
+}
+@media(max-width:600px) {
+ .event-page-content .event-banner {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+ .event-page-content .event-banner .story-hero {max-width:none}
+ .event-page-content .event-banner .story-dateline {display:contents}
+ .event-page-content .event-banner .event-when-where {grid-column:1/-1;grid-row:2}
+ .event-page-content .event-banner .share-link {grid-column:2;grid-row:1}
+ .event-page-content .event-banner[data-long-title] .story-hero {grid-column:1/-1}
+ .event-page-content .event-banner[data-long-title] .share-link,
+ .event-page-content .event-banner .share-link:has(input:not([hidden])) {grid-column:1/-1;grid-row:3;justify-self:start}
+ .public-site .ufc-coverage .event-banner {align-items:flex-start;flex-direction:column}
+}
+@media(max-width:550px) {
+ .public-site:has(.fight-browser) .home-masthead {min-height:60px;grid-template-columns:1fr 6fr 1fr}
+ .public-site:has(.fight-browser) .home-masthead .home-brand {font-size:clamp(22px,6vw,30px);white-space:nowrap}
+ .public-site:has(.fight-browser) .home-frank img {width:53px}
+ .public-site:has(.fight-browser) > .site-nav a {padding-inline:8px;font-size:12px}
+ .event-page-content {padding:14px}
+ .event-page-content .event-when-where {font-size:12px;flex-basis:166px}
+ .fight-reads li a.fight-story.story-title,.fight-reads .event-clip {font-size:15px}
+ .story-filters button {font-size:12px;gap:3px;padding:5px 7px;min-height:35px}
+ .fight-reads .event-stories-title h3 {flex-basis:auto}
+ .fight-reads .event-stories-title {gap:6px}
+ .fight-reads {padding:17px 12px 6px}
+ .fight-reads .headline-copy {width:28px}
+ .fight-related:not([hidden])+.fight-others {margin-top:13px}
+ .fight-reads>div>h3,.fight-reads .event-stories-title {font-size:18px}
+ .fight-reads .regional-story-card {gap:4px}
+ .fight-label {font-size:11px}
+}
