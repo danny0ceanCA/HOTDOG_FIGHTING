@@ -5,6 +5,7 @@ import re
 from unicodedata import normalize
 
 from competition import key, rate_week, score
+from editorial_style import needs_edit
 from mma_discovery import candidate_url, comparable
 from nationwide_store import STATES
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
@@ -309,7 +310,11 @@ def competition_edition(cards, end, copy=None):
         return None
     copy = copy or {}
     for row in ranked[:10]:
-        row['heading'], row['body'] = copy.get('states', {}).get(row['code']) or dispatch(row)
+        heading, body = copy.get('states', {}).get(row['code']) or dispatch(row)
+        if needs_edit(heading, body):
+            bout = max((b for c in row['cards'] for b in c['bouts']), key=_highlight)
+            heading, body = row['name'], result_line(bout)
+        row['heading'], row['body'] = heading, body
     lead = ranked[0]
     headline = f"{lead['name']} takes first in the regional MMA rankings"
     intro = f"{lead['name']} put up {lead['score']:.2f} points across {lead['total']} fights."
@@ -323,6 +328,9 @@ def competition_edition(cards, end, copy=None):
         if margin and margin <= 2:
             headline = f"{lead['name']} edges {second['name']} by {margin:.2f} points"
     awards = copy.get('awards') or _awards([c for r in ranked for c in r['cards']])
+    awards = [award for award in awards if not needs_edit(*award)]
+    if needs_edit(copy.get('headline', ''), *copy.get('intro', [])):
+        return _issue(ranked, end, headline, [intro], awards, 'competition')
     return _issue(ranked, end, copy.get('headline', headline), copy.get('intro', [intro]), awards, 'competition')
 
 

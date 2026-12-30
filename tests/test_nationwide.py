@@ -159,6 +159,21 @@ class NationwideTests(TestCase):
                          date='2026-12-11', end_date='2026-12-11', venue='Test Arena',
                          url='https://example.org/card', source='Official card')
 
+    def test_flagged_preview_preserves_verified_lineup_and_can_recover(self):
+        save_scan(self.store, 'test', {self.slug: self.card}, self.stamp)
+        with patch.dict('os.environ', NATIONWIDE_AUTO_PUBLISH='1', OPENAI_API_KEY=''), \
+                patch('nationwide.public_lineup', return_value=[('Alice Red', 'Bob Blue', 'MMA')]), \
+                patch('nationwide.editorial_request', return_value={'lead': 0}), \
+                patch('nationwide.research_briefs', return_value=[]):
+            with patch('nationwide.article_for', return_value=dict(title='More than just a fight', body='Details')):
+                process_one(self.store, now=self.stamp)
+            self.assertFalse(self.store.articles())
+            self.assertEqual(self.store.lineup(self.slug)[0]['red'], 'Alice Red')
+            process_one(self.store, now=self.stamp + DAY)
+            article = self.store.articles()[self.slug]['regional-card-preview']
+            self.assertIn('Alice Red and Bob Blue meet', article['summary'])
+            self.assertNotIn('One matchup to watch', article['body'])
+
     def test_all_states_are_polled_and_failed_source_retains_card(self):
         save_scan(self.store, 'tx-usab', {self.slug: self.card}, self.stamp)
         with patch('nationwide.fetch_state_boxing', return_value=[]) as fetch, \
@@ -647,7 +662,8 @@ class NationwideTests(TestCase):
             fetch.return_value = lineup.format(result='Bob Blue defeated Alice Red by KO at 00:32 of Round 1')
             process_one(self.store, now=self.stamp + 4 * DAY)
             recap = self.store.articles(self.slug)[self.slug]['fight-results']
-            self.assertIn('Bob Blue defeated Alice Red', recap['body'])
+            self.assertEqual(recap['body'], 'Bob Blue defeated Alice Red by knockout in 32 seconds.')
+            self.assertEqual(recap['result_lines'], ['Bob Blue defeated Alice Red by KO at 00:32 of Round 1'])
             self.assertNotIn('Someone Blue', recap['body'])
 
     def test_research_requires_source_text_and_reuses_verified_excerpts(self):

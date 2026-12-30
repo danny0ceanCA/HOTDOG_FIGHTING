@@ -41,6 +41,18 @@ class FridayEditionTests(unittest.TestCase):
         with closing(sqlite3.connect(self.db)) as db:
             self.assertFalse(db.execute("SELECT name FROM sqlite_master WHERE name='regional_friday_editions'").fetchone())
 
+    def test_padded_copy_is_excluded_from_friday_leads_and_notes(self):
+        filler = 'To see where the corners split, you had to read the gym names.'
+        self.cache('mma', [dict(self.mma, details=filler)])
+        self.cache('boxing', [])
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute('INSERT INTO amateur_bout_lineups VALUES(?,?)', ('mma-winter-mma', json.dumps([
+                dict(number=1, red='Red', blue='Blue', details=filler)])))
+        issue = refresh_weekend_edition(self.db, today=self.monday)
+        self.assertNotIn(filler, json.dumps(issue))
+        self.assertEqual(issue['cards'][0]['title'], 'Winter MMA')
+        self.assertIn('1 matchup', issue['cards'][0]['note'])
+
     def test_overlap_sources_persistence_and_one_call_per_change(self):
         self.cache('mma', [self.mma])
         self.cache('boxing', [self.boxing, dict(self.boxing, date='2026-12-22', end_date='2026-12-22')])

@@ -11,6 +11,7 @@ import psycopg
 
 from ai_grouping import request_json, settings
 from amateur_events import PACIFIC, card_slug
+from editorial_style import needs_edit
 
 log = logging.getLogger(__name__)
 FIRST_FRIDAY = date(2026, 12, 11)
@@ -64,6 +65,8 @@ def _weekend_facts(db_file, friday):
                 slug = card_slug(sport, source['url'])
                 card = dict(slug=slug, sport=sport, title=source['name'], date=start.isoformat(),
                             venue=source['venue'], url=source['url'], note=source.get('details') or '')
+                if needs_edit(card['note']):
+                    card['note'] = ''
                 if end != start:
                     card['end_date'] = end.isoformat()
                 cards.append(card)
@@ -76,12 +79,12 @@ def _weekend_facts(db_file, friday):
                     for bout in bouts:
                         matchup = f"{bout['red']} vs. {bout['blue']}"
                         details = f" ({bout['details']})" if bout.get('details') else ''
-                        options.append((slug, f"{card['title']} lists {matchup}{details}."))
+                        options.append((slug, f"{matchup}{details} is on the {card['title']} card."))
                 else:
                     options.append((slug, f"{card['title']} is on the calendar for {card['venue']}."))
     cards.sort(key=lambda c: (c['date'], c['title'], c['slug']))
     options.sort()
-    return cards, [lead for _, lead in options]
+    return cards, [lead for _, lead in options if not needs_edit(lead)]
 
 
 def _pick_lead(options):
@@ -117,7 +120,9 @@ def refresh_weekend_edition(db_file, database_url='', *, today=None):
         return read_weekend_edition(db_file, database_url, friday)
     cards, options = facts
     fingerprint = sha256(json.dumps(facts, sort_keys=True).encode()).hexdigest()
-    intro = options[0] if options else 'The California calendars currently list no cards for this weekend.'
+    intro = 'The California calendars currently list no cards for this weekend.'
+    if cards:
+        intro = options[0] if options else 'This weekend’s California fight schedule.'
     payload = dict(intro=intro, cards=cards)
     day = today.isoformat()
     with _store(db_file, database_url, write=True) as execute:

@@ -367,5 +367,6 @@ def read_results(slug, card, *, invalidated=None):
         for _, url in recap.get('sources', []):
             identity = source_identity(url)
             if identity in unavailable and identity[0] == 'Combat Registry':
-                rows = [outcome(line, sport=card.get('category', 'mma')) for line in recap.get('body', '').splitlines()]
+                lines = recap.get('result_lines') or recap.get('body', '').splitlines()
+                rows = [outcome(line, sport=card.get('category', 'mma')) for line in lines]
                 return report(slug, card, identity[0], url, rows, False)

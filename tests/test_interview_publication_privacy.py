@@ -21,6 +21,42 @@ class InterviewPublicationPrivacyTests(unittest.TestCase):
                                       dict(kind='quote', text=self.quote),
                                       dict(kind='paragraph', text='The whole team joined in.')])
 
+    def test_one_rewrite_for_padded_narration_and_recheck_the_replacement(self):
+        first = dict(self.feature, headline='To see where the corners split, you had to read the gym names.')
+        bad_quote = dict(self.feature, sections=[*self.feature['sections'], dict(kind='quote', text='I never said this.')])
+        for rewrite in (self.feature, first, bad_quote):
+            with patch('interview_articles.request_json', side_effect=[first, rewrite]) as writer:
+                result = write_feature('key', 'model', self.slug, self.event, self.item)
+                self.assertEqual(writer.call_count, 2)
+                self.assertIn('Write a fresh', writer.call_args.args[2])
+                if rewrite is self.feature:
+                    self.assertEqual(result[0], self.feature['headline'])
+                else:
+                    self.assertIsNone(result)
+
+    def test_guest_words_stay_verbatim_but_old_padded_drafts_cannot_publish(self):
+        spoken = 'Only time will tell.'
+        self.item.transcript.append(['Fighter', spoken])
+        self.feature['sections'][1]['text'] = spoken
+        with patch('interview_articles.request_json', return_value=self.feature) as writer:
+            title, body, card = write_feature('key', 'model', self.slug, self.event, self.item)
+            self.assertIn(f'“{spoken}”', body)
+            self.assertEqual(writer.call_count, 1)
+        store = InterviewStore('', {self.slug: self.event})
+        now = datetime(2026, 12, 4, tzinfo=timezone.utc)
+        queue_article(self.item, now)
+        self.item.article_state = 'written'
+        self.item.article_run_after = self.item.publish_after
+        self.item.title, self.item.body, self.item.article_card = title, body + '\n\n' + spoken, card
+        pair = self.item.fighter, self.item.opponent
+        with store.card(self.slug, write=True) as entries:
+            entries[pair] = self.item
+        process_articles(store, 'key', 'model', lambda slug: self.event, logging.getLogger(__name__),
+                         clock=lambda: now + timedelta(minutes=10))
+        self.assertEqual(store.publications(self.slug), [])
+        with store.card(self.slug) as entries:
+            self.assertEqual(entries[pair].article_state, 'queued')
+
     def test_private_contact_in_call_holds_interview_before_invoking_writer(self):
         for contact in ('9165550142', '+1 (916) 555-0142', '+44 20 7946 0100', 'me@example.test',
                         'me at example dot com', 'nine one six, five five five, zero one four two'):

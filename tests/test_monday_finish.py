@@ -30,6 +30,14 @@ def sheet(code='tx', **changes):
 
 
 class FinishTests(TestCase):
+    def test_bad_weekly_copy_uses_verified_results_without_changing_ranks(self):
+        filler = 'To see where the corners split, you had to read the gym names.'
+        issue = edition([sheet()], END, dict(headline=filler, states={'tx': ['Texas', filler]},
+                                             awards=[['Fight of the week', 'Lee', filler]]))
+        self.assertNotIn(filler, json.dumps(issue))
+        self.assertEqual(issue['rows'][0]['name'], 'Texas')
+        self.assertTrue(issue['rows'][0]['body'])
+
     def test_monday_cutover_uses_pacific_in_winter_and_summer(self):
         for when in (MONDAY, datetime(2027, 7, 5, 9, tzinfo=PACIFIC)):
             self.assertEqual(completed_week(when.astimezone()), when.date() - timedelta(days=1))

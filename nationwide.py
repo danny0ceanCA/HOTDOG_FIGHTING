@@ -28,6 +28,7 @@ from amateur_events import (
     fetch_state_boxing, research_bouts,
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
+from editorial_style import article_needs_edit, needs_edit
 from event_guides import (GUIDE_DAYS, GUIDE_KEY, eligible_event, guide_copy, has_coverage,
                           publish_recent_checks, recent_check, reporting, wake_guides)
 from boxing_lineups import SHEET_CACHE, published_sheets, read_sheet, sheet_matches, sheet_url
@@ -40,8 +41,8 @@ from regional_sources import REGIONAL_SOURCES
 from regional_polls import matchup_for
 from finish_evidence import camo_snapshot
 from finish_feeds import refresh_feeds
-from finish_results import read_results, registry_location, source_identity
-from monday_finish import provisional_count
+from finish_results import outcome, read_results, registry_location, source_identity
+from monday_finish import clock_copy, provisional_count
 from weekly_publication import (FIRST_WEEK, check_fighter_history, invalidate_result_sheet, publish_week,
                                 queue_open_results, results_start, save_result_sheet)
 from regional_calendar_readers import (DYNASTY_SCHEDULE, FURY_SCHEDULE, NE_SCHEDULE, NJ_SCHEDULE,
@@ -1228,6 +1229,21 @@ def sourced_article(title, kind, paragraphs, published_at, sources):
                 published_on=datetime.fromisoformat(published_at).astimezone(PACIFIC).date().isoformat())
 
 
+def recap_line(raw, sport):
+    result = outcome(raw, sport=sport)
+    if not result:
+        return raw
+    method = result['method']
+    timing = clock_copy(result)
+    if 'decision' in method.lower():
+        method, timing = method.lower(), ''
+    elif method.upper() == 'KO':
+        method = 'knockout'
+    elif method.lower().startswith('submission'):
+        method = method.lower()
+    return f"{result['winner']} defeated {result['loser']} by {method}{timing}."
+
+
 def recap_for(card, published_at, *, documents=None):
     for url in card_urls(card):
         if urlsplit(url).hostname not in REGISTRY_HOSTS:
@@ -1241,40 +1257,48 @@ def recap_for(card, published_at, *, documents=None):
         soup = BeautifulSoup(html, 'html.parser')
         outcomes = list(dict.fromkeys(outcome for _, _, _, outcome in registry_bouts(soup) if outcome))
         if outcomes:
-            return sourced_article(f"{card['name']} results", 'Recap',
-                                   ['Combat Registry has posted the following bout results.', *outcomes],
-                                   published_at, [('Combat Registry results', url)])
+            lines = [recap_line(raw, card.get('category', 'mma')) for raw in outcomes]
+            recap = sourced_article(f"{card['name']} results", 'Recap', lines,
+                                    published_at, [('Combat Registry results', url)])
+            # The rankings fallback needs the original wording, even after copy edits.
+            recap['result_lines'] = outcomes
+            return recap
     return None
 
 
+def fight_date(card):
+    return date.fromisoformat(card['date']).strftime('%B %d, %Y').replace(' 0', ' ')
+
+
 def article_for(card, bouts, published_at, *, corrected=False, lead=None, research=()):
-    date_label = date.fromisoformat(card['date']).strftime('%B %d, %Y')
+    date_label = fight_date(card)
     opening = preview_opening(card, bouts) if card.get('slug') in FIGHT_CARDS else None
     title, lines = opening or (f"{card['name']} fight card",
-                               [f"{card['name']} is listed for {date_label} at {card['venue']}."])
+                               [f"{card['name']} takes place on {date_label} at {card['venue']}."])
     sources = [(card['source'], card['url']), *card.get('lineup_sources', ())]
     fact = None
-    if lead is not None and type(lead) is int and 0 <= lead < len(bouts):
-        red, blue, details = bouts[lead]
-        highlight = f'One matchup to watch is {red} vs. {blue}.'
-        if details:
-            highlight += f' The listed bout details are {details}.'
+    lead_pair = None
+    if type(lead) is int and 0 <= lead < len(bouts):
+        red, blue, _ = bouts[lead]
+        lead_pair = sorted((red, blue))
         if not opening:
-            lines.append(highlight)
+            lines[0] = f"{red} and {blue} meet on {date_label} when {card['name']} comes to {card['venue']}."
         for fighter, excerpt, url, pair in research:
             if pair == sorted((red, blue)) and fighter in pair and sporting_fact(fighter, excerpt):
                 fact = [fighter, excerpt, url, pair]
-                lines.append(f'According to {urlsplit(url).hostname}, “{excerpt}”')
+                lines.append(f'“{excerpt}” — {urlsplit(url).hostname}')
                 if url not in card_urls(card):
                     sources.append(('Fighter background source', url))
                 break
     lines.append('## MMA matchups' if opening else '## Matchups on the card')
     for red, blue, details in bouts:
-        label = f' · {details}' if opening and details else ''
+        label = f' · {details}' if details and not needs_edit(details) else ''
         lines.append(f'{red} vs. {blue}{label}')
     if corrected:
-        lines.append(f"Updated {datetime.now(PACIFIC).date().isoformat()} with the latest verified card details.")
+        lines.append(f"Updated {datetime.now(PACIFIC).date().isoformat()}.")
     article = sourced_article(title, 'Card preview', lines, published_at, sources)
+    if lead_pair:
+        article['lead_pair'] = lead_pair
     if fact:
         article['public_fact'] = fact
     return article
@@ -1286,7 +1310,7 @@ def sporting_fact(fighter, sentence):
         return False
     subject = normalize(fighter) + ' '
     text = normalize(sentence)
-    if not text.startswith(subject) or re.search(r'@|https?:|\d{5}', sentence, re.I):
+    if needs_edit(sentence) or not text.startswith(subject) or re.search(r'@|https?:|\d{5}', sentence, re.I):
         return False
     if re.search(r'\b(?:youth|junior|minor|under \d+|years? old|aged?|injur\w*|medical|diagnos\w*|hospital\w*|'
                  r'arrest\w*|alleg\w*|family|phone|email|address)\b', text):
@@ -1484,24 +1508,21 @@ def feature_for(store, card, bouts, day, now, existing, published_at, briefs, re
         profile = profile_for(store, card, bouts, briefs, researched)
         if profile:
             fighter, detail, url, matchup = profile
+            opponent = next(name for name in matchup if name != fighter)
             return 'fighter-profile', json.dumps(matchup), sourced_article(
-                f'{fighter} · Fighter profile', 'Feature',
-                [f"{fighter} is listed on {card['name']} in a matchup against "
-                 f"{next(name for name in matchup if name != fighter)}.",
-                 f'The event source describes the fighter this way. “{detail}”'],
+                f"{fighter} Meets {opponent} at {card['name']}", 'Feature',
+                [f"{fighter} faces {opponent} at {card['venue']} on {fight_date(card)}.",
+                 f'“{detail}” — {urlsplit(url).hostname}'],
                 now.isoformat(), [('Fighter background source', url), *sources])
     if not details:
         return None
-    fixture = f"{card['name']} lists {red} vs. {blue} at {card['venue']}."
-    detail = f'The official lineup describes the matchup as {details}.'
+    fixture = f"{red} and {blue} fight on {fight_date(card)} at {card['venue']}."
     if 2 <= days <= 7 and 'matchup-breakdown' not in existing:
         return 'matchup-breakdown', pairing, sourced_article(
-            f'{red} vs. {blue} · Matchup breakdown', 'Feature', [fixture, detail], now.isoformat(), sources)
-    if 8 <= days <= 16 and 'fight-to-watch' not in existing and 'title' in details.casefold():
+            f"{red} vs. {blue} at {card['name']}", 'Feature', [fixture, details], now.isoformat(), sources)
+    if 8 <= days <= 16 and 'fight-to-watch' not in existing and re.search(r'\btitle\b', details, re.I):
         return 'fight-to-watch', pairing, sourced_article(
-            f'Opinion · Why {red} vs. {blue} is a fight to watch', 'Opinion',
-            [fixture, detail, 'Our pick for a bout to follow is this title matchup.'],
-            now.isoformat(), sources)
+            f"{red} vs. {blue} · {details}", 'Feature', [fixture], now.isoformat(), sources)
     return None
 
 
@@ -1687,6 +1708,9 @@ def process_one(store, *, now=None, briefs=None):
                     {'type': 'object', 'properties': {'lead': {'type': 'integer'}},
                      'required': ['lead'], 'additionalProperties': False})
                 lead = (response or {}).get('lead')
+            elif previous.get('lead_pair'):
+                lead = next((i for i, bout in enumerate(bouts)
+                             if sorted(bout[:2]) == previous['lead_pair']), None)
             elif slug in FIGHT_CARDS and previous.get('public_fact'):
                 lead = next((i for i, bout in enumerate(bouts)
                              if sorted(bout[:2]) == previous['public_fact'][3]), None)
@@ -1727,6 +1751,15 @@ def process_one(store, *, now=None, briefs=None):
         next_check = now + HOUR
         serialized_lineup = None
         result = feature = None
+    # A failed prose check must not discard a verified lineup or results sheet.
+    if status == 'published' and result and article_needs_edit(json.loads(result)):
+        log.warning('Holding regional preview for editing: %s', slug)
+        result, status = None, 'ready'
+    if feature and article_needs_edit(feature[2]):
+        log.warning('Holding regional %s for editing: %s', feature[0], slug)
+        feature = None
+        if status == 'results-published':
+            status = 'waiting-results'
     with store.transaction(write=True) as db:
         written = db('''UPDATE nationwide_cards SET lease=NULL,lease_until=NULL,next_check=?,status=?,
             story=COALESCE(?,story), published_at=COALESCE(published_at,?)

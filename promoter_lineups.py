@@ -172,23 +172,20 @@ def preview_opening(card, bouts):
         flyweights = [f'{red} vs. {blue}' for red, blue, details in bouts if details == 'Flyweight MMA']
         if len(flyweights) == 2:
             paragraphs.append(
-                f'Fans wondering who might get the winner can start with two fights on the same bill. '
                 f'NFC has booked {flyweights[0]} and {flyweights[1]} at flyweight.')
         if all(pair in pairs for pair in [('Kris Leach', 'Shayna Scalise'), ('Jaral Bowman', 'Kiara West'),
                                           ('Zach Bjork', 'Davin Melton')]):
             paragraphs.append(
-                'For Beast Sports Center, the night stretches across three weight classes. Kris Leach '
-                'represents the gym at flyweight, Davin Melton at bantamweight and Kiara West at featherweight.')
+                'Beast Sports Center has three fighters on the card. Kris Leach fights at flyweight, '
+                'Davin Melton at bantamweight and Kiara West at featherweight.')
         return title, paragraphs
     if (slug == BARE_INTENTIONS and card['date'] == '2027-01-23'
             and pairs.get(('Brooklyn Gardley', 'David Ebigghausen')) == 'MMA · 185 lb'
             and pairs.get(('Rajai Abdo', 'Connor Shantyrohe')) == 'MMA · 125 lb'):
-        return 'Sixty Pounds Apart, Two MMA Matchups Take Shape at Bare Intentions', [
+        return 'Gardley and Ebigghausen Meet at 185 Pounds at Bare Intentions', [
             'Brooklyn Gardley and David Ebigghausen meet at 185 pounds on Jan. 23 in South Burlington. '
-            'Sixty pounds down the scale, Rajai Abdo draws Connor Shantyrohe at 125.',
-            'Both fights share a DonnyBrooke bill with kickboxing and Muay Thai at the DoubleTree by Hilton. '
-            'Watch what happens when the fighters close the distance. A clinch that ends with a referee’s '
-            'break under one set of rules can turn into a takedown and a long stretch on the mat in these two.',
+            'Rajai Abdo and Connor Shantyrohe fight at 125.',
+            'DonnyBrooke also has kickboxing and Muay Thai bouts at the DoubleTree by Hilton.',
             'Doors open at 5 p.m. Eastern. The first fight is scheduled for 6.',
         ]
     if (slug == COMBAT_ZONE_95 and card['date'] == '2027-02-20'
@@ -196,12 +193,10 @@ def preview_opening(card, bouts):
         paragraphs = [
             'Rosa and Pilla will fight for the 145-pound title when Combat Zone returns to SNHU Arena '
             'in Manchester on Feb. 20.',
-            'Rosa comes out of American Combat Gym. Across the cage, Pilla will try to bring the belt '
-            'home to Gorilla Crew Fitness.',
+            'Rosa trains at American Combat Gym and Pilla at Gorilla Crew Fitness.',
         ]
         welterweights = [f'{red} vs. {blue}' for red, blue, details in bouts if details == 'Pro MMA · 170 lb']
         if len(welterweights) == 2:
             paragraphs.append(
-                f'At 170 pounds, {welterweights[0]} and {welterweights[1]} give Manchester fans two '
-                'welterweight fights to compare. Which winner makes the better case for a shot at the belt?')
+                f'The two pro welterweight bouts are {welterweights[0]} and {welterweights[1]}.')
         return 'Rosa and Pilla Meet for the Featherweight Title at Combat Zone 95', paragraphs

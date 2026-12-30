@@ -179,6 +179,8 @@ class FinishResultsTests(TestCase):
         self.assertEqual(invalidated, set())
         self.assertFalse(report['complete'])
         self.assertEqual(report['bouts'][0]['winner'], 'Second Fighter')
+        edited = dict(recap, body='Second Fighter won.', result_lines=[WIN])
+        self.assertEqual(read_results('local', dict(card, recap=edited))['bouts'], report['bouts'])
         self.assertIsNone(read_results('local', dict(card, date='2026-11-01')))
         self.assertIsNone(self.sheet(HEADER + registry_row('TBD'), recap=recap))
 

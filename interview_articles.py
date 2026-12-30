@@ -5,6 +5,7 @@ import re
 import sqlite3
 
 from ai_grouping import request_json
+from editorial_style import HOUSE_STYLE, needs_edit
 from nationwide_store import STATES
 from regional_corners import MATCHUP_QUESTION, QUESTION_HEADING, matchup_answers
 
@@ -286,7 +287,27 @@ def write_feature(key, model, slug, event, item):
         prompt += (f' If Hotdog asks "{MATCHUP_QUESTION}" and the fighter answers on the record, '
                    'select a short, representative quote from that answer as one of the feature’s quote '
                    'sections. Keep the answer in context. The app adds the question heading itself.')
-    feature = request_json(key, model, prompt, data, schema)
+    prompt += '\n\n' + HOUSE_STYLE
+    for _ in range(2):
+        feature = request_json(key, model, prompt, data, schema)
+        result = checked_feature(feature, event, item, data, card)
+        if result is None or not interview_needs_edit(result[0], result[1]):
+            return result
+        # Rewrite from the original material. Recheck consent-sensitive data,
+        # quotations and the roster on the replacement just as on the first draft.
+        prompt += ('\nWrite a fresh, shorter version. The prior draft used stock phrasing. '
+                   'Open with what the guest actually said or did. Drop the generic setup and closing.')
+    return None
+
+
+def interview_needs_edit(headline, body):
+    # Only called after quotes_match_guest has verified all quoted text.
+    narration = [block for block in body.split('\n\n')
+                 if not (block.startswith('“') and block.endswith('”'))]
+    return needs_edit(DIRECT_QUOTE.sub('', headline), *(DIRECT_QUOTE.sub('', block) for block in narration))
+
+
+def checked_feature(feature, event, item, data, card):
     if feature['decision'] == 'review':
         return None
     answers = guest_answers(item)
@@ -373,10 +394,9 @@ def process_articles(store, key, model, event_lookup, log, *, clock=lambda: date
                     if not current_card or (item.article_card and current_card != item.article_card):
                         item.article_state = 'review'
                         continue
-                    if not item.article_card:
-                        # Older scheduled drafts did not record which version of the card the writer saw.
-                        item.article_state = 'queued'
-                        item.article_attempts = 0
+                    if not item.article_card or interview_needs_edit(item.title, item.body):
+                        # Rebuild older scheduled drafts under the current rules before release.
+                        item.article_state = 'queued' if item.article_attempts < MAX_ATTEMPTS else 'review'
                         continue
                     item.status = 'Published'
                     item.article_state = 'published'
