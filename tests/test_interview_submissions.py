@@ -6,6 +6,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+from bs4 import BeautifulSoup
+
 from amateur_coverage import COVERAGE
 from fighter_brief_api import register_fighter_brief_api
 from interview_articles import process_articles, write_feature
@@ -125,3 +127,34 @@ class InterviewSubmissionTests(TestCase):
         output['sections'].append({'kind': 'quote', 'text': 'Words the guest never said'})
         with patch('interview_articles.request_json', return_value=output):
             self.assertIsNone(write_feature('mock', 'mock', 'standalone', None, item))
+
+    def test_event_submission_reaches_its_own_state_and_spotlight_catalog(self):
+        slug = 'nv-lfa-248'
+        payload = dict(event=slug, submission_id='nevada-1', guest='Guest Fighter', on_record=True,
+                       summary=self.summary)
+        response = self.client.post(self.endpoint, json=payload, headers={'Authorization': 'Bearer ' + self.aiden})
+        self.assertEqual(response.status_code, 201)
+        due = datetime.fromisoformat(response.json['publish_after'])
+        store = LocalInterviewStore(self.private, COVERAGE)
+        output = dict(decision='publish', headline='The footwork behind the finish', sections=[
+            dict(kind='paragraph', text='The guest added footwork drills after practice.'),
+            dict(kind='paragraph', text='Shorter combinations left room for an exit.')])
+        app = self.client.application
+        lookup = app.extensions['local_regional_cards'].event
+        with app.test_request_context(), patch('interview_articles.request_json', return_value=output) as writer:
+            process_articles(store, 'mock', 'mock', lookup, Mock(), clock=lambda: due - timedelta(minutes=1))
+            self.assertEqual(writer.call_args.args[3]['event_state'], 'Nevada')
+            process_articles(store, 'mock', 'mock', lookup, Mock(), clock=lambda: due)
+            [(_, published)] = store.publications(slug)
+            path = f'/regional/events/{slug}/interviews/{interview_article_key(published)}'
+            articles, _ = app.extensions['regional_spotlight'].stories()
+            self.assertEqual(articles[path]['state'], 'nv')
+
+        def stories(state):
+            response = self.client.get(f'/regional/states/{state}?sport=mma')
+            page = BeautifulSoup(response.data, 'html.parser')
+            return json.loads(page.select_one('#regional-state-data').string)['stories']
+
+        [story] = [row for row in stories('nv') if row['link'] == path]
+        self.assertTrue(story['onCard'].startswith(f'/regional/events/{slug}#interview-'))
+        self.assertNotIn(path, [row['link'] for row in stories('ca')])

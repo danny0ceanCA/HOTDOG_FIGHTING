@@ -399,6 +399,94 @@ class NationwideTests(TestCase):
         card['url'] = next(iter(entries.values()))[0]
         self.assertEqual(existing_slug(card, {self.slug: ('mma', self.card)}), self.slug)
 
+    def test_location_only_registry_uses_official_alternate_and_survives_its_outage(self):
+        registry = 'https://combatreg.com/events/example:570c64b8-7fe2-4407-bda8-ff047747e001'
+        card = dict(self.card, url=registry, lineup_sources=[('Promoter', self.card['url'])])
+        location = '<table><tr><th>Location:</th><td>Test Arena, Texas United States</td></tr></table>'
+        poster = ('<h1>Regional Test</h1><p>December 11, 2026 at Test Arena, Austin, TX</p>'
+                  '<p>MMA Alice Red vs. Bob Blue</p>')
+        save_scan(self.store, 'registry', {self.slug: card}, self.stamp)
+        with patch.dict('os.environ', NATIONWIDE_AUTO_PUBLISH='1', OPENAI_API_KEY=''), \
+                patch('nationwide.fetch_html', side_effect=[location, poster, location, TimeoutError()]), \
+                patch('nationwide.editorial_request', return_value={
+                    'bouts': [{'red': 'Alice Red', 'blue': 'Bob Blue', 'row': 0}]}) as editor:
+            self.assertTrue(process_one(self.store, now=self.stamp))
+            lineup = self.store.lineup(self.slug)
+            self.assertEqual(lineup[0]['blue'], 'Bob Blue')
+            articles = self.store.articles(self.slug)
+            self.assertIn('Alice Red vs. Bob Blue', articles[self.slug]['regional-card-preview']['body'])
+            editor.return_value = None
+            self.assertTrue(process_one(self.store, now=self.stamp + DAY))
+            self.assertEqual(self.store.lineup(self.slug), lineup)
+            self.assertEqual(self.store.articles(self.slug), articles)
+
+    def test_registry_fallback_checks_the_camo_event_and_date(self):
+        registry = 'https://combatreg.com/events/example:570c64b8-7fe2-4407-bda8-ff047747e001'
+        camo = 'https://camomma.org/events/regional-test'
+        card = dict(self.card, state='ca', url=registry, lineup_sources=[('CAMO', camo)])
+        page = (f'<link rel="canonical" href="{camo}"><div><span data-slot="badge">amateur</span>'
+                '<h1>Regional Test</h1></div><p>When</p><p>Friday, December 11, 2026</p>'
+                '<h2>Bout Card</h2><div data-slot="card"><p>Bout 3</p>'
+                '<p title="Red Corner">Alice Red</p><p title="Blue Corner">Bob Blue</p></div>')
+        with patch('nationwide.fetch_html', return_value='<p>Location:</p>'), \
+                patch('amateur_events.fetch_html', return_value=page):
+            self.assertEqual(public_lineup(self.slug, card), [('Alice Red', 'Bob Blue', '')])
+            self.assertIsNone(public_lineup(self.slug, dict(card, date='2026-12-12')))
+            self.assertIsNone(public_lineup(self.slug, dict(card, name='Another Event')))
+
+    def test_registry_fallback_rejects_a_different_registry_event(self):
+        registry = 'https://combatreg.com/events/example:570c64b8-7fe2-4407-bda8-ff047747e001'
+        card = dict(self.card, url=registry, lineup_sources=[('Registry', registry[:-1] + '2')])
+        with patch('nationwide.fetch_html', return_value='<p>Location:</p>') as fetch:
+            self.assertIsNone(public_lineup(self.slug, card))
+            fetch.assert_called_once_with(registry)
+
+    def test_reordering_and_detail_edits_do_not_restart_the_brief_window(self):
+        card = dict(self.card, date='2027-01-02', end_date='2027-01-02')
+        save_scan(self.store, 'test', {self.slug: card}, self.stamp)
+        original = [('Alice Red', 'Bob Blue', ''), ('Jade West', 'Sam East', '')]
+        revised = [('Sam East', 'Jade West', '125 lb'), ('Bob Blue', 'Alice Red', '3 rounds')]
+        with patch.dict('os.environ', NATIONWIDE_AUTO_PUBLISH='1', OPENAI_API_KEY=''), \
+                patch('nationwide.public_lineup', side_effect=[original, revised]):
+            self.assertTrue(process_one(self.store, now=self.stamp))
+            self.assertFalse(self.store.articles(self.slug))
+            self.assertTrue(process_one(self.store, now=self.stamp + 2 * DAY))
+            article = self.store.articles(self.slug)[self.slug]['regional-card-preview']
+            self.assertIn('Sam East vs. Jade West', article['body'])
+            self.assertEqual(self.store.lineup(self.slug)[0]['details'], '125 lb')
+
+    def test_replacing_an_opponent_starts_a_new_brief_window(self):
+        card = dict(self.card, date='2027-01-02', end_date='2027-01-02')
+        save_scan(self.store, 'test', {self.slug: card}, self.stamp)
+        original = [('Alice Red', 'Bob Blue', '')]
+        revised = [('Alice Red', 'Casey Blue', '')]
+        with patch.dict('os.environ', NATIONWIDE_AUTO_PUBLISH='1', OPENAI_API_KEY=''), \
+                patch('nationwide.public_lineup', side_effect=[original, revised, revised]):
+            self.assertTrue(process_one(self.store, now=self.stamp))
+            self.assertTrue(process_one(self.store, now=self.stamp + 2 * DAY))
+            self.assertFalse(self.store.articles(self.slug))
+            self.assertTrue(process_one(self.store, now=self.stamp + 4 * DAY))
+            article = self.store.articles(self.slug)[self.slug]['regional-card-preview']
+            self.assertIn('Alice Red vs. Casey Blue', article['body'])
+
+    def test_evolving_boxing_card_keeps_its_deadline_but_publishes_only_current_pairs(self):
+        slug = 'boxing-786233'
+        card = dict(self.card, slug=slug, state='nj', category='boxing',
+                    date='2027-01-02', end_date='2027-01-02')
+        save_scan(self.store, 'test', {slug: card}, self.stamp)
+        original = [('Alice Red', 'Bob Blue', ''), ('Jade West', 'Sam East', '')]
+        revised = [('Jade West', 'Sam East', ''), ('Alice Red', 'Casey Blue', ''),
+                   ('Jesse North', 'Charlie South', '')]
+        with patch.dict('os.environ', NATIONWIDE_AUTO_PUBLISH='1', OPENAI_API_KEY=''), \
+                patch('nationwide.public_lineup', side_effect=[original, revised]):
+            self.assertTrue(process_one(self.store, now=self.stamp))
+            self.assertFalse(self.store.articles(slug))
+            self.assertTrue(process_one(self.store, now=self.stamp + 2 * DAY))
+            article = self.store.articles(slug)[slug]['regional-card-preview']
+            self.assertNotIn('Bob Blue', article['body'])
+            for red, blue, _ in revised:
+                self.assertIn(f'{red} vs. {blue}', article['body'])
+
     def test_changed_matchup_updates_same_article_and_cancellation_corrects_it(self):
         save_scan(self.store, 'test', {self.slug: self.card}, self.stamp)
         with patch.dict('os.environ', {'NATIONWIDE_AUTO_PUBLISH': '1', 'OPENAI_API_KEY': ''}), \

@@ -8,6 +8,19 @@ from interview_voice import build_promoter_briefing, create_voice_session, PROMO
 
 
 class PromoterVoiceTests(unittest.TestCase):
+    def test_interview_instructions_use_the_card_state_for_each_guest(self):
+        for kind, code, state in [('fighter', 'ny', 'New York'), ('coach', 'nv', 'Nevada'),
+                                  ('promoter', 'fl', 'Florida'), ('demo', 'ca', 'California')]:
+            with self.subTest(kind=kind):
+                event = dict(title='Community Fight Night', interview_kind=kind, state=code, coach_name='Rae')
+                response = BytesIO(b'{"session":{"id":"call"},"transport":{"sdp":"answer"}}')
+                with patch('interview_voice.urlopen', return_value=response) as connection:
+                    create_voice_session('test', 'offer', 'Aria', 'Elle', event)
+                instructions = json.loads(connection.call_args.args[0].data)['session']['instructions']
+                self.assertIn(state, instructions)
+                if code != 'ca':
+                    self.assertNotIn('California', instructions)
+
     def test_preparation_uses_both_corners_even_on_large_cards(self):
         pairs = [(f'Red {i}', f'Blue {i}') for i in range(30)]
         card = {'bouts': [(red, blue, 135, None) for red, blue in pairs]}

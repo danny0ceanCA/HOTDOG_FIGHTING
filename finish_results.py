@@ -114,6 +114,25 @@ def outcome(text, fighters=None, *, sport='mma'):
     return result
 
 
+def registry_location(address):
+    """Read the state at the end of a US address, ignoring venue and city names."""
+    address = ' '.join(address.split())
+    country = re.search(r'\b(?:United States(?: of America)?|U\.?S(?:\.?A)?)\.?$', address, re.I)
+    if not country:
+        return None
+    venue = address[:country.start()].rstrip(' ,')
+    region = re.sub(r'\b\d{5}(?:-\d{4})?$', '', venue).rstrip(' ,')
+    # Check the full suffix first so West Virginia cannot be read as Virginia.
+    for code, name in sorted(STATES.items(), key=lambda pair: -len(pair[1])):
+        if re.search(rf'\b{re.escape(name)}$', region, re.I):
+            return code, venue
+    # Postal codes can also be ordinary words such as "in" and "or".
+    postal = re.search(r'(?:^|[\s,])([A-Z]{2})$', region)
+    if postal and postal[1].lower() in STATES:
+        return postal[1].lower(), venue
+    return None
+
+
 def registry_results(soup, card):
     root = soup.select_one('main.event--show') or soup
     promoter = promoter_name(a for a in root.select('aside.event--sidebar a[href]')
@@ -128,11 +147,8 @@ def registry_results(soup, card):
             if cell is None or key in fields:
                 return None
             fields[key] = cell.get_text(' ', strip=True)
-    # Prefer the longest suffix so West Virginia can't count for Virginia.
-    location = fields.get('Location:', '')
-    state = next((code for code, name in sorted(STATES.items(), key=lambda pair: -len(pair[1]))
-                  if re.search(rf'\b{re.escape(name)}\s*,?\s+United States\b', location, re.I)), None)
-    if local_day(fields.get('Date/Time:', '')) != card['date'] or state != card['state']:
+    location = registry_location(fields.get('Location:', ''))
+    if not location or location[0] != card['state'] or local_day(fields.get('Date/Time:', '')) != card['date']:
         return None
     title = comparable(fields.get('Name:', ''))
     name = comparable(card['name'])

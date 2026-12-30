@@ -10,7 +10,7 @@ from amateur_events import PACIFIC
 from brief_assignments import BriefAssignments, initialize_assignments
 from interview_storage import FighterBrief, InterviewStore
 from nationwide import (
-    HOUR, NationwideStore, claim, main, next_card_check, process_discovery, process_one,
+    HOUR, STATES, NationwideStore, claim, main, next_card_check, process_discovery, process_one,
     retry_source, run_worker, save_scan, scan,
 )
 
@@ -31,6 +31,72 @@ class WorkerSchedulingTests(TestCase):
         day = (self.today + timedelta(days=days)).isoformat()
         return dict(state='tx', category='mma', name='Test MMA', date=day, end_date=day,
                     venue='Test Arena', url='https://example.org/card', source='Official card')
+
+    def test_worker_publishes_a_verified_preview_in_both_sports_for_every_state(self):
+        cards = {}
+        pages = {}
+        for state, name in STATES.items():
+            for sport in ('boxing', 'mma'):
+                slug = f'{state}-{sport}'
+                url = f'https://combatreg.com/events/{slug}'
+                cards[slug] = dict(self.card(10), state=state, category=sport, url=url,
+                                   name=f'{name} {sport.upper()} Night', source='Combat Registry')
+                pages[url] = (f'<div class="event--basic-fight">{sport.upper()}'
+                              '<a href="/fighters/red">Alice Red</a><a href="/fighters/blue">Bob Blue</a>'
+                              '<div class="col-sm-10">Fight is scheduled for 3 rounds.</div></div>')
+        self.assertEqual(len(cards), 100)
+        save_scan(self.store, 'combat-registry', cards, self.stamp)
+        with patch.dict('os.environ', NATIONWIDE_AUTO_PUBLISH='1', OPENAI_API_KEY=''), \
+                patch('nationwide.fetch_html', side_effect=pages.__getitem__), \
+                patch('nationwide.research_briefs', return_value=[]):
+            for now in (self.stamp, self.stamp + 48 * HOUR):
+                for _ in cards:
+                    self.assertTrue(process_one(self.store, now=now))
+                self.assertFalse(process_one(self.store, now=now))
+                if now == self.stamp:
+                    self.assertFalse(self.store.articles())
+        articles = self.store.articles()
+        self.assertEqual(articles.keys(), cards.keys())
+        self.assertEqual(self.store.lineups().keys(), cards.keys())
+        for slug, card in cards.items():
+            with self.subTest(slug=slug):
+                story = articles[slug]['regional-card-preview']
+                self.assertIn(card['name'], story['body'])
+                self.assertIn('Alice Red vs. Bob Blue', story['body'])
+
+    def test_seed_does_not_disconnect_a_verified_lineup_if_calendar_fails(self):
+        card = dict(self.card(12), state='nj', category='boxing', venue='Updated Arena')
+        save_scan(self.store, 'nj-usab', {'fixture': card}, self.stamp)
+        with patch.dict('os.environ', NATIONWIDE_AUTO_PUBLISH='0'), \
+                patch('nationwide.public_lineup', return_value=[('Alice Red', 'Bob Blue', '')]):
+            self.assertTrue(process_one(self.store, now=self.stamp))
+        seed = dict(card, venue='Old Arena', curated=True)
+        save_scan(self.store, 'existing-cards', {'fixture': seed}, self.stamp + 1)
+        save_scan(self.store, 'nj-usab', None, self.stamp + 1, status='http-503')
+        self.assertEqual(self.store.card('fixture')[1], card)
+        self.assertEqual(self.store.lineup('fixture')[0]['red'], 'Alice Red')
+        changed = dict(seed, date=self.card(14)['date'], end_date=self.card(14)['date'])
+        save_scan(self.store, 'existing-cards', {'fixture': changed}, self.stamp + 2)
+        self.assertIsNone(self.store.lineup('fixture'))
+
+    def test_registry_rescans_keep_matching_official_sources_but_not_after_rescheduling(self):
+        official = self.card(12)
+        save_scan(self.store, 'promoter', {'fixture': official}, self.stamp)
+        registry = dict(official, source='Combat Registry',
+                        url='https://combatreg.com/events/example:570c64b8-7fe2-4407-bda8-ff047747e001')
+        with patch('nationwide.registry_links', return_value={'test': ()}), \
+                patch('nationwide.registry_card', return_value=registry), \
+                patch('nationwide.fetch_html', return_value=''), patch('nationwide.curated_cards', return_value=[]), \
+                patch('nationwide.time', return_value=self.stamp + 1) as clock:
+            for _ in range(2):
+                scan(self.store, today=self.today, only_source='combat-registry')
+                saved = self.store.card('fixture')[1]
+                self.assertEqual(saved['url'], registry['url'])
+                self.assertEqual(saved['lineup_sources'], [[official['source'], official['url']]])
+                clock.return_value += 1
+            registry.update(date=self.card(14)['date'], end_date=self.card(14)['date'])
+            scan(self.store, today=self.today, only_source='combat-registry')
+            self.assertFalse(self.store.card('fixture')[1].get('lineup_sources'))
 
     def test_adaptive_checks_cross_midnight_unless_the_card_enters_a_faster_window(self):
         late = int(self.now.replace(hour=23).timestamp())
@@ -97,6 +163,35 @@ class WorkerSchedulingTests(TestCase):
             self.assertFalse(process_discovery(self.store))
         self.assertEqual(self.editor.call_count, 4)
         self.assertEqual(self.store.scans()[0][2], 'no-verified-card')
+
+    def test_bad_discovery_response_retries_only_its_state_and_does_not_poison_the_cache(self):
+        with self.store.transaction(write=True) as db:
+            for state in ('ok', 'tx'):
+                db('INSERT INTO nationwide_discovery_queue(state, requested) VALUES (?, ?)', (state, self.stamp))
+        self.editor.side_effect = [{'events': [{}]}, {'events': []}, {'events': []}]
+        with patch('nationwide.time', return_value=self.stamp) as clock:
+            self.assertTrue(process_discovery(self.store))
+            self.assertIsNone(self.store.research('mma-source-search-v2:ok'))
+            self.assertTrue(process_discovery(self.store))
+            self.assertFalse(process_discovery(self.store))
+            statuses = {key: status for key, _, status, _ in self.store.scans()}
+            self.assertEqual(statuses['ok: MMA web search'], 'search-unavailable')
+            self.assertEqual(statuses['tx: MMA web search'], 'no-verified-card')
+            clock.return_value += 900
+            self.assertTrue(process_discovery(self.store))
+            self.assertIsNotNone(self.store.research('mma-source-search-v2:ok'))
+
+    def test_one_malformed_registry_card_does_not_discard_other_states(self):
+        def detail(entry):
+            if entry == 'broken':
+                raise IndexError('Malformed address')
+            return dict(self.card(12), slug='other-state')
+
+        with patch('nationwide.registry_links', return_value={'one': 'broken', 'two': 'intact'}), \
+                patch('nationwide.registry_card', side_effect=detail), \
+                patch('nationwide.fetch_html', return_value=''):
+            scan(self.store, today=self.today, only_source='combat-registry')
+        self.assertEqual(self.store.card('other-state')[1]['state'], 'tx')
 
     def test_retry_refetches_only_failed_calendar_and_keeps_previous_cards(self):
         save_scan(self.store, 'tx-usab', {'fixture': self.card(10)}, self.stamp - 1)

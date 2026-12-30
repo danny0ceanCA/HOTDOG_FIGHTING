@@ -32,14 +32,15 @@ from event_guides import (GUIDE_DAYS, GUIDE_KEY, eligible_event, guide_copy, has
                           publish_recent_checks, recent_check, reporting, wake_guides)
 from boxing_lineups import SHEET_CACHE, published_sheets, read_sheet, sheet_matches, sheet_url
 from nationwide_store import (DISCOVERY_DAYS, EDITORIAL_DAYS, MMA_LINEUP_EVIDENCE_VERSION,
-                              OUTREACH_LEAD_DAYS, NationwideStore, STATES)
+                              OUTREACH_LEAD_DAYS, NationwideStore, STATES, verified_lineup)
 from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from promoter_lineups import COMBAT_ZONE_95, FIGHT_CARDS, preview_opening, promoter_lineup
 from regional_sources import REGIONAL_SOURCES
+from regional_polls import matchup_for
 from finish_evidence import camo_snapshot
 from finish_feeds import refresh_feeds
-from finish_results import read_results, source_identity
+from finish_results import read_results, registry_location, source_identity
 from monday_finish import provisional_count
 from weekly_publication import (FIRST_WEEK, check_fighter_history, invalidate_result_sheet, publish_week,
                                 queue_open_results, results_start, save_result_sheet)
@@ -61,6 +62,7 @@ log = logging.getLogger(__name__)
 DAY = 86400
 HOUR = 3600
 SOURCE_RETRY_DELAYS = (15 * 60, HOUR, 4 * HOUR)
+SOURCE_ERRORS = (OSError, HTTPException, ValueError, KeyError, IndexError, TypeError, AttributeError, OverflowError)
 REGISTRY = 'https://combatreg.com/events/upcoming'
 REGISTRY_HOSTS = ('combatreg.com', 'www.combatreg.com')
 REGISTRY_ID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.I)
@@ -159,12 +161,11 @@ def registry_card(entry):
     address = ' '.join(node.get_text(' ', strip=True) for node in fields)
     if not address:
         address = location.parent.parent.get_text(' ', strip=True).split('Location:', 1)[-1]
-    state = next((code for code, name in sorted(STATES.items(), key=lambda pair: -len(pair[1]))
-                  if re.search(rf'\b{re.escape(name)}\s*,?\s+United States\b', address, re.I)), None)
-    if state is None:
+    parsed = registry_location(address)
+    if not parsed:
         return None
-    venue = re.split(r'\bUnited States\b', address, flags=re.I)[0].strip(' ,')[:240]
-    return dict(name=title, date=day.isoformat(), end_date=day.isoformat(), venue=venue,
+    state, venue = parsed
+    return dict(name=title, date=day.isoformat(), end_date=day.isoformat(), venue=venue[:240],
                 category=sport, state=state, url=url, source='Combat Registry',
                 sport_label='MMA & other combat sports' if sport == 'mma' else 'Boxing')
 
@@ -218,6 +219,34 @@ def structured_events(html, *, promoter=''):
         yield event
 
 
+# Group states by the local clocks in use for upcoming events. States that
+# span zones occur in multiple groups, including Arizona during daylight time.
+PROMOTER_ZONES = {
+    'America/New_York': 'ct de fl ga in ky me md ma mi nh nj ny nc oh pa ri sc tn vt va wv'.split(),
+    'America/Chicago': 'al ar fl il in ia ks ky la mi mn ms mo ne nd ok sd tn tx wi'.split(),
+    'America/Denver': 'az co id ks mt ne nv nm nd or sd tx ut wy'.split(),
+    'America/Phoenix': ('az',),
+    'America/Los_Angeles': 'ca id nv or wa'.split(),
+    'America/Anchorage': ('ak',),
+    'America/Adak': ('ak',),
+    'Pacific/Honolulu': ('hi',),
+}
+
+
+def promoter_day(item, state):
+    when = datetime.fromisoformat(str(item.get('startDate', '')))
+    if not when.tzinfo or when.utcoffset():
+        return when.date()
+    # Several promoters publish UTC timestamps for the previous evening.
+    # Near midnight, a split-zone state alone may not establish the local date.
+    zones = [zone for zone, states in PROMOTER_ZONES.items() if state in states]
+    schedule = item.get('eventSchedule')
+    if isinstance(schedule, dict) and schedule.get('scheduleTimezone') in zones:
+        return when.astimezone(ZoneInfo(schedule['scheduleTimezone'])).date()
+    days = {when.astimezone(ZoneInfo(zone)).date() for zone in zones}
+    return days.pop() if len(days) == 1 else None
+
+
 def promoter_cards(state, label, source_url, *, mma_names=None, html=None):
     origin = urlsplit(source_url).hostname
     html = fetch_html(source_url) if html is None else html
@@ -264,13 +293,10 @@ def promoter_cards(state, label, source_url, *, mma_names=None, html=None):
         if str(address.get('addressCountry', 'US')).casefold() not in ('us', 'usa', 'united states', 'united states of america'):
             continue
         try:
-            when = datetime.fromisoformat(str(item.get('startDate', '')))
-            # Several promoters publish a UTC timestamp after midnight for
-            # the previous evening's local card.
-            if when.tzinfo and not when.utcoffset() and card_state in REGIONAL_SOURCES:
-                when = when.astimezone(ZoneInfo(REGIONAL_SOURCES[card_state].zone))
-            day = when.date()
-        except ValueError:
+            day = promoter_day(item, card_state)
+        except (ValueError, OverflowError):
+            continue
+        if day is None:
             continue
         venue = location.get('name')
         raw_url = item.get('url') or source_url
@@ -410,11 +436,21 @@ def save_scan(store, key, cards, started, *, status=None, retryable=False):
             card = {key: value for key, value in card.items() if key != 'organizer_email'}
             prior = db('SELECT payload,story FROM nationwide_cards WHERE slug=?' + lock, (slug,)).fetchone()
             previous = json.loads(prior[0]) if prior else {}
-            # A less detailed seed would hide a live lineup until CAMO is
-            # scanned again, and indefinitely if that calendar is unavailable.
-            if (key == 'existing-cards' and is_camo_card(card)
-                    and previous.get('url') == card['url'] and previous.get('date') == card['date']):
-                continue
+            # The starting catalog is loaded before the calendars. Replacing a
+            # matching live card here would disconnect its verified lineup if
+            # the subsequent calendar request failed.
+            if (key == 'existing-cards' and card.get('calendar_visible', True)
+                    and previous.get('url') == card['url']
+                    and previous.get('date') == card['date'] and previous['state'] == card['state']
+                    and previous['category'] == card['category']):
+                if is_camo_card(card):
+                    continue
+                if (normalize(previous['name']) == normalize(card['name'])
+                        and set(card_urls(card)).issubset(card_urls(previous))
+                        and db('''SELECT 1 FROM nationwide_lineups l JOIN nationwide_cards c
+                                  ON c.slug=l.slug AND c.fingerprint=l.fingerprint
+                                  WHERE l.slug=? AND l.lineup <> '[]' ''', (slug,)).fetchone()):
+                    continue
             cancelled = card.get('calendar_visible') is False
             if previous.get('calendar_visible') is False:
                 owner = previous.get('cancellation_source')
@@ -582,7 +618,7 @@ def discover_gaps(store, today, horizon, started, known, *, search_state=None):
             visited.add(url)
             try:
                 final_url, html = fetch_source(url, domains)
-            except (OSError, ValueError) as exc:
+            except (OSError, HTTPException, ValueError) as exc:
                 reason = str(exc) if isinstance(exc, ValueError) else 'fetch-failed'
                 errors.add(reason)
                 log.info('%s discovery source %s: %s', state, urlsplit(url).hostname, reason)
@@ -657,8 +693,8 @@ def discover_gaps(store, today, horizon, started, known, *, search_state=None):
                                       if (url := allowed_url(item, domains)))) if result else []
             if result is not None:
                 candidates = {'urls': urls, 'events': result.get('events', [])[:3]}
-                store.save_research(cache_key, started, candidates)
                 verify(candidates)
+                store.save_research(cache_key, started, candidates)
                 search = f'search-urls-{len(urls)}-events-{len(candidates["events"])}'
             else:
                 search = 'search-unavailable'
@@ -671,6 +707,15 @@ def discover_gaps(store, today, horizon, started, known, *, search_state=None):
         details = ','.join(sorted(errors)) or 'none'
         log.info('%s MMA discovery: %s, %s, errors=%s, cards=%d', state, status, search, details, len(findings))
         return state, list(findings.values()), status
+
+    def check_state(state):
+        # An unreadable response must not abort the pool or clear another
+        # state's pending search. The worker retries failed web searches.
+        try:
+            return check(state)
+        except SOURCE_ERRORS as exc:
+            log.warning('%s MMA discovery failed (%s)', state, type(exc).__name__)
+            return state, [], 'search-unavailable' if search_state else 'source-unavailable'
 
     def save(results):
         for state, cards, status in results:
@@ -685,12 +730,12 @@ def discover_gaps(store, today, horizon, started, known, *, search_state=None):
             save_scan(store, f'{state}: {source}', fresh, started, status=status)
 
     if search_state:
-        results = list(map(check, targets))
+        results = list(map(check_state, targets))
         save(results)
         return any(status == 'search-unavailable' for _, _, status in results)
     else:
         with ThreadPoolExecutor(max_workers=4) as pool:
-            save(pool.map(check, targets))
+            save(pool.map(check_state, targets))
 
 
 def process_discovery(store):
@@ -756,9 +801,9 @@ def scan(store, *, today=None, only_source=None):
                 if not today.isoformat() <= card['date'] <= horizon:
                     continue
                 slug = existing_slug(card, known)
-                if key == 'combat-registry' and slug in known and card['state'] == 'ca' and card['category'] == 'mma':
-                    # Registry imports follow CAMO. Retain its verified alternate on
-                    # repeat scans, but never carry it across a move or a reschedule.
+                if key == 'combat-registry' and slug in known:
+                    # Preserve official lineup links for the same event, including
+                    # on subsequent scans when Registry is already the main URL.
                     previous = known[slug][1]
                     # A curated Registry UUID can match even with a subtitle.
                     # Its empty Location page must not replace the official card.
@@ -769,13 +814,15 @@ def scan(store, *, today=None, only_source=None):
                             and (rid := registry_id(card['url']))
                             and any(registry_id(url) == rid for _, url in seed['lineup_sources'])):
                         continue
-                    if (previous['date'] == card['date'] and previous.get('calendar_visible', True)
+                    if (previous['date'] == card['date'] and previous['state'] == card['state']
+                            and previous['category'] == card['category'] and previous.get('calendar_visible', True)
+                            and not previous.get('listing_only') and not previous.get('discovery_domains')
                             and normalize(previous['name']) == normalize(card['name'])):
                         sources = [(previous['source'], previous['url']), *previous.get('lineup_sources', ())]
-                        camo = [(label, url) for label, url in sources
-                                if (identity := source_identity(url)) and identity[0] == 'CAMO']
-                        if camo:
-                            card = dict(card, lineup_sources=list(dict.fromkeys(camo)))
+                        alternates = [(label, url) for label, url in sources
+                                      if urlsplit(url).hostname not in REGISTRY_HOSTS]
+                        if alternates:
+                            card = dict(card, lineup_sources=list(dict.fromkeys(alternates)))
                 if match_mma and (matched := matching_mma_card(card, known)):
                     slug, previous = matched
                     if card.get('listing_only') and not previous.get('listing_only'):
@@ -792,7 +839,7 @@ def scan(store, *, today=None, only_source=None):
                 cards[slug] = card
             save_scan(store, key, cards, started, status=status)
             known.update({slug: (card['category'], card) for slug, card in cards.items()})
-        except (OSError, ValueError, HTTPException) as error:
+        except SOURCE_ERRORS as error:
             failed.add(key)
             reason = type(error).__name__
             if isinstance(error, HTTPError):
@@ -817,7 +864,7 @@ def scan(store, *, today=None, only_source=None):
         def detail(entry):
             try:
                 return registry_card(entry), False
-            except (OSError, ValueError):
+            except SOURCE_ERRORS:
                 log.warning('Combat Registry card unavailable')
                 return None, True
         with ThreadPoolExecutor(max_workers=3) as pool:
@@ -1028,12 +1075,26 @@ def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None):
             return None
         return None if rows is None else [(row['red'], row['blue'], row.get('details', '')) for row in rows]
     curated = COVERAGE.get(slug, {})
+    urls = [url for url in card_urls(card) if urlsplit(url).hostname not in ('tapology.com', 'www.tapology.com')]
     expected_registry = urlsplit(card['url']).hostname in REGISTRY_HOSTS
     pages = []
-    for url in card_urls(card):
-        if urlsplit(url).hostname in ('tapology.com', 'www.tapology.com'):
+    for url in urls:
+        if (expected_registry and url != card['url'] and urlsplit(url).hostname in REGISTRY_HOSTS
+                and registry_id(url) != registry_id(card['url'])):
             continue
         try:
+            if expected_registry and card.get('state') == 'ca' and card.get('category') == 'mma':
+                identity = source_identity(url)
+                if identity and identity[0] == 'CAMO':
+                    alternate = dict(card, url=url)
+                    metadata = {}
+                    _, rows, schedule = fetch_camo_lineup(alternate, metadata=metadata)
+                    snapshot = camo_snapshot(alternate, rows, schedule, metadata) if rows is not None else None
+                    if snapshot:
+                        if pre_fight is not None:
+                            pre_fight.update(snapshot)
+                        return [(row['red'], row['blue'], row.get('details', '')) for row in rows]
+                    continue
             if card.get('category') == 'boxing' and (sheet := sheet_url(url)):
                 _, html = fetch_source(sheet, ('matchmyboxer.com',))
                 event, bouts = read_sheet(html)
@@ -1051,10 +1112,12 @@ def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None):
                     # A card in progress is not an official withdrawal of the earlier bouts.
                     return None
                 bouts = [(red, blue, details) for red, blue, details, _ in rows]
-                if bouts or (expected_registry and soup.find(string=lambda text: text and text.strip() == 'Location:')):
+                # A Registry venue alone says nothing about a separately sourced lineup.
+                # Keep the last verified pairs if that alternate cannot be read.
+                if bouts or (len(urls) == 1 and soup.find(string=lambda text: text and text.strip() == 'Location:')):
                     return bouts
                 continue
-            if discovery_domains or scoped or os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1':
+            if expected_registry or discovery_domains or scoped or os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1':
                 root = event_page(card['state'], card, html, require_mma=False)
                 if root is not None:
                     pages.extend(matchup_rows(root, card.get('category', 'mma')))
@@ -1464,6 +1527,12 @@ def next_card_check(card, now):
     return due
 
 
+def _preview_pairs(slug, lineup):
+    return {pair.key for bout in lineup
+            if (slug != COMBAT_ZONE_95 or 'MMA' in bout.get('details', ''))
+            and (pair := matchup_for(bout['red'], bout['blue']))}
+
+
 def process_one(store, *, now=None, briefs=None):
     use_wall_clock = now is None
     now = int(time()) if now is None else now
@@ -1540,10 +1609,14 @@ def process_one(store, *, now=None, briefs=None):
                     db('UPDATE nationwide_cards SET lease=NULL,lease_until=NULL WHERE slug=? AND lease=?',
                        (slug, token))
                     return True
-                row = db('''SELECT first_seen FROM nationwide_lineups WHERE slug=? AND fingerprint=? AND lineup=?''',
-                         (slug, fingerprint, serialized_lineup)).fetchone()
+                row = db('''SELECT first_seen,lineup FROM nationwide_lineups WHERE slug=? AND fingerprint=?''',
+                         (slug, fingerprint)).fetchone()
                 if row:
-                    first_seen = row[0]
+                    # The deadline belongs to the card while at least one confirmed
+                    # matchup survives. Publish only the current revision below.
+                    prior = verified_lineup(row[1], card['state'], card['category'])
+                    if row[1] == serialized_lineup or _preview_pairs(slug, prior) & _preview_pairs(slug, lineup):
+                        first_seen = row[0]
             if slug == COMBAT_ZONE_95:
                 # The promoter lists multiple rulesets together on this event page.
                 bouts = [bout for bout in bouts if 'MMA' in bout[2]]
@@ -1648,7 +1721,7 @@ def process_one(store, *, now=None, briefs=None):
                                                   published_on=today.isoformat()))
             except (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError) as exc:
                 log.warning('Regional guide deferred for %s (%s)', slug, type(exc).__name__)
-    except (OSError, HTTPException, ValueError, KeyError, TypeError) as exc:
+    except SOURCE_ERRORS as exc:
         log.warning('Regional card %s needs retry (%s)', slug, type(exc).__name__)
         status = 'retry'
         next_check = now + HOUR

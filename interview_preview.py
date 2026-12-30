@@ -369,7 +369,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             lead = next((p for p in (item.body or '').splitlines() if p.strip() and not p.startswith('## ')), '')
             yield dict(event_slug=slug, story_slug=key.rsplit('-', 1)[-1], title=item.title,
                        kind=item.article_kind, interview=True,
-                       coverage_sport=item.sport if item.interview_kind == 'standalone' else None,
+                       coverage_sport=item.sport if slug == STANDALONE_SLUG else None,
                        summary=shorten(lead, width=200, placeholder='…'),
                        published_on=item.published_on.isoformat() if item.published_on else None,
                        published_at=item.published_at or '', path=url_for('preview_interview_article', slug=slug, key=key))

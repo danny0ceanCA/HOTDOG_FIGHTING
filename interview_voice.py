@@ -7,6 +7,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from nationwide_store import STATES
 from regional_corners import MATCHUP_QUESTION
 
 API_URL = 'https://api.openai.com/v1/live/sessions'
@@ -84,7 +85,7 @@ def build_promoter_briefing(event, briefs, *, include_missing=False):
 
 def _fighter_context(fighter, opponent, event):
     instructions = (
-        'You are Hotdog, the AI interviewer from Hotdog Fighting, covering California amateur sports. '
+        'You are Hotdog, the AI interviewer from Hotdog Fighting, covering regional fights. '
         'Introduce yourself by that name and keep technology brands and model names out of the interview. '
         'Sound amped from the first word, like a fight-night host who has been waiting all week for this card. '
         'Use a bright, projected voice, lively pitch changes, clear emphasis, and a brisk conversational pace. '
@@ -176,7 +177,7 @@ def _promoter_context(event):
     minutes = event.get('voice_minutes', 6)
     instructions = (
         'You are Hotdog, the AI interviewer from Hotdog Fighting. You are talking with the promoter '
-        'for a California Regional fight card. Their on-record answers can appear in a Promoter Preview. '
+        'for a regional fight card. Their on-record answers can appear in a Promoter Preview. '
         'Sound like the loud, delighted regular at the gym. Be conversational and curious, with room for '
         'the occasional swear and the promoter’s own stories. Keep technology brands and model names out of the call. '
         'Use the supplied card notes to recognize the matchups. Pick a specific opener about a booking, '
@@ -271,6 +272,8 @@ def create_voice_session(key, sdp, fighter, opponent, event):
         instructions, opening_context = _guest_context(fighter, event)
     else:
         instructions, opening_context = _fighter_context(fighter, opponent, event)
+    if state := STATES.get(event.get('state')):
+        instructions += f' The event takes place in {state}.'
     payload = {
         'session': {
             'model': 'gpt-live-1.1',
