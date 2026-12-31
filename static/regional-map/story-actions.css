@@ -1,0 +1,30 @@
+.map-story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  gap: 10px;
+  padding-top: 16px;
+}
+
+.map-story-actions a {
+  /* Keep each action above the headline link that covers the story row. */
+  position: relative;
+  display: inline-flex;
+  flex: 1 0 auto;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--hf-ink);
+  border-radius: 2px;
+  box-shadow: 2px 2px var(--hf-ink);
+  background: var(--hf-paper);
+  color: var(--hf-ink);
+  font: 700 14px/1.2 Arial, sans-serif;
+  text-decoration: none;
+}
+
+.map-story-actions a:first-child { background: var(--hf-mustard); }
+.map-story-actions a:is(:hover, :focus-visible) { background: var(--hf-hover); }

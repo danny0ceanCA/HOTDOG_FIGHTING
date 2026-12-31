@@ -79,7 +79,7 @@ def state_edition(state, name, calendars, today):
             if story.get('event_title'):
                 event_path = url_for('amateur_event_page', slug=story['event_slug'])
             anchor = 'interview-' + story['story_slug'] if story['interview'] else story['story_slug']
-            item = dict(sport=sport, title=story['title'], kind=story['kind'], link=path,
+            item = dict(sport=sport, title=story['title'], kind=story['kind'], link=path, interview=story['interview'],
                         event=story.get('event_title'), eventPath=event_path,
                         onCard=f'{event_path}#{anchor}' if event_path else path,
                         summary=story.get('summary'), venue=story.get('venue'),

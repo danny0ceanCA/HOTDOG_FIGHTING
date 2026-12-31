@@ -181,7 +181,10 @@ class AmateurCoverageTests(unittest.TestCase):
             self.assertIsNone(feed.select_one(f'#amateur-boxing .coverage-feed a[href="{path}"]'))
             spotlight = self.client.application.extensions['regional_spotlight']
             self.assertTrue(spotlight.save([path], expected=None))
-            self.assertIsNotNone(self.page('/regional').select_one(f'#national-spotlight a[href="{path}"]'))
+            spotlight = self.page('/regional').select_one('#national-spotlight')
+            self.assertEqual(spotlight.select_one('h3 a')['href'], path)
+            self.assertEqual([(a.text, a['href']) for a in spotlight.select('.map-story-actions a')],
+                             [('Read article', path)])
 
     def test_regional_navigation_and_legacy_urls(self):
         home_nav = self.page('/').select_one('nav[aria-label="Main navigation"]')

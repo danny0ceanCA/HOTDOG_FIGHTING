@@ -156,5 +156,7 @@ class InterviewSubmissionTests(TestCase):
             return json.loads(page.select_one('#regional-state-data').string)['stories']
 
         [story] = [row for row in stories('nv') if row['link'] == path]
+        self.assertTrue(story['interview'])
+        self.assertEqual(story['eventPath'], f'/regional/events/{slug}')
         self.assertTrue(story['onCard'].startswith(f'/regional/events/{slug}#interview-'))
         self.assertNotIn(path, [row['link'] for row in stories('ca')])

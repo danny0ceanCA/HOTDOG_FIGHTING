@@ -87,6 +87,9 @@ class RegionalStateTests(TestCase):
             picked = [story for story in stories if story['link'].startswith(event_path)]
             self.assertEqual([story['title'] for story in picked], ['later-story', 'earlier-story'])
             for entry in picked:
+                self.assertEqual(entry['eventPath'], event_path)
+                self.assertEqual(entry['link'], f"{event_path}/stories/{entry['title']}")
+                self.assertFalse(entry['interview'])
                 path, anchor = entry['onCard'].split('#')
                 card = BeautifulSoup(self.client.get(path).data, 'html.parser')
                 self.assertEqual(card.find(id=anchor).h3.get_text(strip=True), entry['title'])

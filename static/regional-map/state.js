@@ -19,14 +19,21 @@
   const arrow = '<svg viewBox="0 0 24 16" aria-hidden="true"><path stroke="currentColor" stroke-width="2.1" fill="none" d="M1 8h21m-7-6 7 6-7 6"/></svg>';
   let filter = region.dataset.sport, visible = [], selected = 0;
   let pinsReady = false;
-  function onCard(link,story){
-    link.href=story.onCard;
-    if (story.event) link.title='View this story on '+story.event;
-    link.dataset.regionalAction=story.eventPath ? 'open_event' : 'open_article';
+  function storyLink(link, story) {
+    link.href = story.link;
+    link.dataset.regionalAction = story.interview ? 'open_interview' : 'open_article';
     return link;
   }
-  function eventLink(link, event) {
-    link.href = event.link;
+  function storyActions(story) {
+    const actions = textNode('div', '', 'map-story-actions');
+    actions.append(storyLink(textNode('a', 'Read article'), story));
+    if (story.eventPath) {
+      actions.append(eventLink(textNode('a', 'View event page'), story.eventPath));
+    }
+    return actions;
+  }
+  function eventLink(link, path) {
+    link.href = path;
     link.dataset.regionalAction = 'open_event';
     return link;
   }
@@ -57,7 +64,7 @@
     const date=card.querySelector('time');
     date.dateTime=event.day;
     date.textContent=dayLabel(event);
-    const headline=eventLink(card.querySelector('.headline'),event);
+    const headline=eventLink(card.querySelector('.headline'),event.link);
     headline.textContent=event.title;
     headline.classList.toggle('long',event.title.length>62);
     card.querySelector('.ticket-bouts').textContent=event.bouts;
@@ -137,7 +144,7 @@
       dot.setAttribute('aria-label',multi ? ids.length+' events · '+cities : event.city+' · '+event.title);
       if(multi)dot.onclick=()=>openCluster(ids);
       else if(phone.matches)dot.onclick=()=>selectPhoneEvent(ids[0]);
-      else eventLink(dot,event);
+      else eventLink(dot,event.link);
       if(phone.matches)dot.tabIndex=-1;
       attach(dot,ids.join(','));
       layer.append(dot);
@@ -183,8 +190,8 @@
     metadata.append(textNode('b',sport,'discipline '+entry.sport));
     const title = document.createElement('h3');
     const link = textNode('a',entry.title,'row-link');
-    if(story)onCard(link,entry);
-    else eventLink(link,entry);
+    if(story)storyLink(link,entry);
+    else eventLink(link,entry.link);
     const label = dayLabel(entry);
     if(story){
       metadata.append(textNode('b',entry.kind));
@@ -208,10 +215,13 @@
     }
     title.append(link);
     content.append(metadata,title);
-    if (story && lead && entry.summary) content.append(textNode('p',entry.summary));
+    if (story && lead) {
+      if (entry.summary) content.append(textNode('p', entry.summary));
+      content.append(storyActions(entry));
+    }
     if (!story && entry.venue) content.append(textNode('p',entry.venue));
     row.append(content);
-    row.insertAdjacentHTML('beforeend',arrow);
+    if (!story || !lead) row.insertAdjacentHTML('beforeend', arrow);
     return row;
   }
   function searchText(value) {
@@ -438,7 +448,7 @@
       const entry=visible[index];
       const item=textNode('li','','story-item');
       const head=document.createElement('h3');
-      const link=eventLink(textNode('a',entry.title,'row-link'),entry);
+      const link=eventLink(textNode('a',entry.title,'row-link'),entry.link);
       link.addEventListener('click',event=>{
         if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
         if(phone.matches)selectPhoneEvent(index);

@@ -57,6 +57,20 @@ class RegionalSpotlightTests(unittest.TestCase):
         self.assertEqual(self.save().status_code, 303)
         self.assertEqual(self.featured(reader), [])
 
+    def test_spotlight_links_to_the_full_article_and_the_event_separately(self):
+        self.assertEqual(self.save(story_1=STORIES[0]).status_code, 303)
+        page = BeautifulSoup(self.owner.get('/regional').data, 'html.parser')
+        story = page.select_one('.atlas-spotlight-story')
+        actions = story.select('.map-story-actions a')
+        self.assertEqual([(a.text, a['href'], a['data-regional-action']) for a in actions], [
+            ('Read article', STORIES[0], 'open_article'),
+            ('View event page', f'/regional/events/{EVENT}', 'open_event'),
+        ])
+        self.assertEqual(story.select_one('h3 a')['href'], actions[0]['href'])
+        for link, destination in zip(actions, ('article', 'event')):
+            opened = BeautifulSoup(self.owner.get(link['href']).data, 'html.parser')
+            self.assertEqual(opened.main['data-regional-page'], destination)
+
     def test_rejects_invalid_selections_and_hides_withdrawn_stories(self):
         self.assertEqual(self.owner.post(DESK, data={'story_1': STORIES[0]}).status_code, 400)
         self.assertEqual(self.save(story_1='/unpublished').status_code, 422)

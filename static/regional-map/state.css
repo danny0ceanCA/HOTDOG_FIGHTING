@@ -304,6 +304,7 @@
   padding:clamp(16px,1.5vw,21px) var(--pad);
 }
 .story-item {grid-template-columns: minmax(0,1fr) 22px}
+#stories .story-item:first-child {grid-template-columns:minmax(0,1fr)}
 .story-item:first-child {background-color:#fffaf0;padding-block:clamp(20px,2vw,28px)}
 .story-meta,.event-meta {
   flex-wrap:wrap;gap:6px 9px;

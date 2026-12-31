@@ -1,7 +1,8 @@
 {% extends 'base.html' %}
 {% block title %}The Fight Map · Hotdog Fighting Regional{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/map.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/map.css', v=2) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/story-actions.css') }}">
 <script defer src="{{ url_for('static', filename='regional-map/anime.umd.min.js') }}"></script>
 <script defer src="{{ url_for('static', filename='regional-map/map.js') }}"></script>
 {% endblock %}
@@ -101,8 +102,15 @@
         <article class="atlas-spotlight-story" data-event-slug="{{ story.event_slug }}" data-story-slug="{{ story.story_slug }}">
           <div class="atlas-spotlight-copy">
             <a class="atlas-spotlight-state" href="{{ url_for('regional_state', state=story.state, sport=story.sport) }}">{{ story.state_name }}</a>
-            <h3><a href="{{ story.path }}" data-regional-action="{{ 'open_interview' if story.interview else 'open_article' }}">{{ story.title }}</a></h3>
+            {% set read_action = 'open_interview' if story.interview else 'open_article' %}
+            <h3><a href="{{ story.path }}" data-regional-action="{{ read_action }}">{{ story.title }}</a></h3>
             {% if story.summary %}<p>{{ story.summary }}</p>{% endif %}
+            <div class="map-story-actions">
+              <a href="{{ story.path }}" data-regional-action="{{ read_action }}">Read article</a>
+              {% if story.event_slug %}
+              <a href="{{ url_for('amateur_event_page', slug=story.event_slug) }}" data-regional-action="open_event">View event page</a>
+              {% endif %}
+            </div>
           </div>
         </article>
         {% endfor %}
