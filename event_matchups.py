@@ -11,6 +11,24 @@ from flask import current_app, request, url_for
 from regional_polls import matchup_for
 
 
+_LIMIT = re.compile(r'(?<![\w.])(\d{2,3}(?:\.\d+)?)[\s-]*(lbs?|pounds?|kgs?)\b', re.I)
+_CLASS = re.compile(r'\b(?:(?:super|junior|jr\.?|light|mini)[ -])?(?:atom|straw|minimum|fly|bantam|'
+                    r'feather|light|welter|middle|cruiser|bridger|heavy|catch|iron|open)weight\b', re.I)
+
+
+def lineup_weight(details):
+    """Show a reported limit or class without inferring pounds from a division."""
+    details = details or ''
+    limits = list(_LIMIT.finditer(details))
+    if len(limits) == 1:
+        limit = limits[0]
+        if not re.search(r'\d\s*(?:[-–—/]|to)\s*$', details[:limit.start()], re.I):
+            unit = 'kg' if limit[2].lower().startswith('kg') else 'lb'
+            return f'{limit[1]} {unit}'
+    classes = _CLASS.findall(details)
+    return classes[0].replace('-', ' ').title() if len(classes) == 1 else ''
+
+
 def words(value):
     text = normalize('NFKD', value or '').casefold()
     return ' ' + ' '.join(re.findall(r'[^\W_]+', ''.join(c for c in text if not 0x300 <= ord(c) <= 0x36f))) + ' '
@@ -18,14 +36,12 @@ def words(value):
 
 def card_rows(event, lineup):
     """Use the same three sources displayed by the event page, including archived pro results."""
-    rows = []
-    for bout in lineup:
-        rows.append(dict(bout, label=f"Bout {bout['number']}" if bout.get('number') else 'Matchup'))
+    rows = list(lineup)
     for i, bout in enumerate(event.get('promoter_bouts') or []):
-        rows.append(dict(bout, anchor=f'promoter-{i}', label='Promoter listing'))
+        rows.append(dict(bout, anchor=f'promoter-{i}'))
     for i, (winner, opponent, method) in enumerate(event.get('pro_results') or []):
         rows.append(dict(red=winner, blue=opponent, result=f'{winner} defeated {opponent} · {method}',
-                         anchor=f'pro-{i}', label='Professional result'))
+                         anchor=f'pro-{i}'))
     return rows
 
 

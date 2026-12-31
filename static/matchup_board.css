@@ -120,6 +120,7 @@
     .fight-profile>div {flex-direction:column;align-items:center}
     .fight-profile span {font-size:12px}
 }
+.fight-details {margin:10px 0 0;text-align:center;color:var(--hf-paper);font:14px/1.4 Arial,sans-serif;overflow-wrap:anywhere}
 .fight-outcome {padding:10px;margin:14px 0 4px;background:var(--hf-ticket);font-weight:bold;text-align:center;line-height:1.4}
 .fight-more {
     min-height:36px;font-size:13px;font-weight:bold;padding:6px 0;background:none;
@@ -184,21 +185,21 @@
 .fight-rail .lineup-source,.fight-rail h3,.fight-rail p {margin:7px 12px;font-size:13px;display:inline-block}
 .fight-rail h3 {display:block;font-size:14px}
 .fight-rail ul:is(.amateur-bout-list,.promoter-bout-list) {border:0;margin:0}
-.fight-rail .fight-scroll li {padding:10px 14px;display:block}
-.fight-rail .fight-scroll li:has(.fight-row) {padding:0}
-.fight-rail .fight-scroll li:has(.fight-row)>:is(.story-meta,.bout-fighters,div:not(.fight-row),a[data-story-slug]) {display:none}
-.fight-rail .fight-scroll li:has(.fight-row)>:is(.bout-result,a:not(.fight-row,[data-story-slug]),span:not(.story-meta,.bout-fighters)) {display:block;padding:0 14px 10px;font-size:13px}
-.fight-rail .fight-scroll .fight-row {position:relative;width:100%;display:grid;gap:5px;padding:10px 27px 10px 14px;line-height:1.24;font-size:15px;text-decoration:none;overflow-wrap:anywhere}
-.fight-scroll>.fight-row {border-bottom:1px solid var(--hf-line)}
+.fight-rail ul:is(.amateur-bout-list,.promoter-bout-list) li {padding:0;display:block}
+.fight-rail .bout-result {display:block;padding:0 14px 10px;font-size:13px}
+.fight-rail .fight-pair {
+    position:relative;display:grid;grid-template-columns:minmax(0,1fr) fit-content(40%);gap:10px;align-items:center;
+    min-height:44px;padding:10px 28px 10px 14px;font:15px/1.3 Arial,sans-serif;text-decoration:none;overflow-wrap:anywhere
+}
+.fight-rail>.fight-pair,.fight-scroll>.fight-pair {border-bottom:1px solid var(--hf-line)}
 .fight-row:after {content:'›';position:absolute;right:11px;top:calc(50% - 15px);font-size:23px}
 .fight-row:hover {background:var(--hf-ticket)}
 .fight-row[aria-current=true] {background:#ffedbb;box-shadow:inset 4px 0 var(--hf-mustard)}
 .fight-row[aria-current=true][aria-description]::after {content:'×' / '';font-size:19px;top:50%;transform:translateY(-50%);right:10px}
 .fight-row:focus-visible {outline-offset:-4px!important}
-.fight-label {display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--hf-muted)}
-.fight-label span:last-child {text-align:right}
-.fight-row i {font:italic .88em Georgia,serif;color:var(--hf-red)}
-.fight-counts {color:var(--hf-muted);font-size:12px}
+.fight-pair .bout-fighters {text-wrap:balance}
+.fight-pair i {font:italic .88em Georgia,serif;color:var(--hf-red)}
+.fight-weight {text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:var(--hf-muted);overflow-wrap:normal}
 .fight-side .fight-ballot .bout-poll {width:100%;margin:16px 0 0;padding:12px 14px 8px;background:#faf8f0}
 .fight-side .pick-header h3 {font-size:19px}
 .fight-side .pick-option {font-size:14px;padding:7px}
@@ -283,5 +284,4 @@
  .fight-related:not([hidden])+.fight-others {margin-top:13px}
  .fight-reads>div>h3,.fight-reads .event-stories-title {font-size:18px}
  .fight-reads .regional-story-card {gap:4px}
- .fight-label {font-size:11px}
 }

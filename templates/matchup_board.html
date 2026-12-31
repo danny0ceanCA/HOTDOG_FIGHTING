@@ -1,5 +1,5 @@
 {% macro assets() -%}
-<link rel="stylesheet" href="{{ url_for('static', filename='matchup_board.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='matchup_board.css', v=2) }}">
 <script defer src="{{ url_for('static', filename='matchup_board.js') }}"></script>
 {% endmacro %}
 
@@ -11,19 +11,16 @@
 {% endmacro %}
 
 {% macro row(bout) -%}
-{% if bout %}
-<a class="fight-row" data-select-fight="{{ bout.key }}" href="{{ bout.path }}"
+{% set weight = bout.details|lineup_weight %}
+{% if bout.key %}
+<a class="fight-pair fight-row" data-select-fight="{{ bout.key }}" href="{{ bout.path }}"
    aria-controls="fight-{{ bout.key }}"{% if board.selected == bout %} aria-current="true"{% endif %}>
-    <span class="fight-label"><span>{{ bout.label }}</span><span>{{ bout.details or '' }}</span></span>
-    <b>{{ bout.red }} <i>vs.</i> {{ bout.blue }}</b>
-    {% if bout.videos or bout.stories %}
-    <span class="fight-counts">{% if bout.videos %}▶ {{ bout.videos|length }} video{{ 's' if bout.videos|length != 1 }}{% endif %}
-        {% if bout.videos and bout.stories %} · {% endif %}
-        {% if bout.stories %}{{ bout.stories|length }} {{ 'story' if bout.stories|length == 1 else 'stories' }}{% endif %}
-    </span>
-    {% endif %}
-</a>
+{% else %}
+<div class="fight-pair">
 {% endif %}
+    <b class="bout-fighters">{{ bout.red }} <i>vs.</i> {{ bout.blue }}</b>
+    {% if weight %}<span class="fight-weight">{{ weight }}</span>{% endif %}
+{% if bout.key %}</a>{% else %}</div>{% endif %}
 {%- endmacro %}
 
 {% macro clip_card(clip) %}
@@ -81,6 +78,7 @@
             {% endfor %}
         </div>
         {% endif %}
+        {% if bout.details %}<p class="fight-details">{{ bout.details }}</p>{% endif %}
         {% if bout.result %}<p class="fight-outcome">{{ bout.result }}</p>{% endif %}
         {% if bout.videos %}
         <div class="fight-clips">

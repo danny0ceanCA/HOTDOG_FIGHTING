@@ -30,7 +30,7 @@ from fight_sheet import register_fight_sheet
 from friday_editions import refresh_weekend_edition
 from regional_discussion import discussion_page, register_event_discussions
 from regional_poll_routes import register_regional_polls
-from event_matchups import matchup_board
+from event_matchups import lineup_weight, matchup_board
 from matchup_videos import MatchupVideos, ufc_lineup
 from ai_grouping import init_schema
 from ufc_events import init_events, refresh_events, cached_events
@@ -121,6 +121,7 @@ def create_app(db_file=None, discussion_database_url=None):
     register_event_discussions(app, regional_database)
     app.extensions['matchup_videos'] = MatchupVideos(app.config['DB_FILE'], regional_database)
     app.add_template_global(matchup_board)
+    app.add_template_filter(lineup_weight)
     register_regional_polls(app, regional_database)
     register_fight_sheet(app, regional_database)
 

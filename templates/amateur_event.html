@@ -6,12 +6,6 @@
 {% set direct = board.selected if board.direct else none %}
 {% from 'matchup_board.html' import assets as fight_assets, panels, ballots, coverage_list, lineup_heading, row with context %}
 {% macro match_title() %}{% if direct %}{{ direct.red }} vs. {{ direct.blue }} · {% endif %}{{ event.title }}{% endmacro %}
-{% macro fighter_name(name, fighter) -%}
-    {% if fighter.url %}<a href="{{ fighter.url }}" data-regional-action="official_card">{{ name }}</a>{% else %}{{ name }}{% endif %}
-    {%- if fighter.record or fighter.hometown %} <small class="fighter-details">
-        {{- fighter.record or '' }}{% if fighter.record and fighter.hometown %} · {% endif %}{{ fighter.hometown or '' -}}
-    </small>{% endif %}
-{%- endmacro %}
 {% block head %}
 {{ assets() }}
 {{ fight_assets() }}
@@ -71,19 +65,19 @@
             </div>
             <div class="fight-side">
                 <section class="fight-rail" aria-labelledby="bout-card-heading" data-regional-section="lineup">
-                    {{ lineup_heading('Official Results' if event.lineup_final else 'Bout Lineup', board.count) }}
+                    {% set has_results = event.pro_results or lineup|selectattr('result')|first %}
+                    {{ lineup_heading('Official Results' if event.lineup_final else 'Bout Results' if has_results else 'Bout Lineup', board.count) }}
                     {% if board.bouts %}<div id="bout-list" class="fight-scroll" tabindex="0" role="region" aria-label="Fight card">{% endif %}
+                    {% if event.ticket_url and event.calendar_visible %}
+                    <a class="lineup-source" href="{{ event.ticket_url }}" data-regional-action="ticket_click">Tickets &rarr;</a>
+                    {% endif %}
+                    {% if event.lineup_note %}<p class="story-meta">{{ event.lineup_note }}</p>{% endif %}
                     {% if event.promoter_bouts %}
                     <h3>{{ 'Professional bout card' if event.sport == 'Pro MMA' else 'Also announced by the promoter' }}</h3>
                     {% if event.promoter_bouts|length > 4 %}<div class="lineup-scroll" role="region" aria-label="All {{ event.promoter_bouts|length }} promoter-listed bouts" tabindex="0">{% endif %}
                     <ul class="promoter-bout-list">
                         {% for bout in event.promoter_bouts %}
-                        <li>
-                            {{ row(board.rows.get('promoter-' ~ loop.index0)) }}
-                            <span class="bout-fighters">{{ fighter_name(bout.red, bout.red_fighter|default({})) }} vs. {{ fighter_name(bout.blue, bout.blue_fighter|default({})) }}</span>
-                            <span class="story-meta">{{ bout.details }}</span>
-                            {% if bout.url %}<a href="{{ bout.url }}" data-regional-action="official_card">{{ bout.source }} &rarr;</a>{% endif %}
-                        </li>
+                        <li>{{ row(board.rows.get('promoter-' ~ loop.index0, bout)) }}</li>
                         {% endfor %}
                     </ul>
                     {% if event.promoter_bouts|length > 4 %}</div>{% endif %}
@@ -94,45 +88,37 @@
                     <ul class="promoter-bout-list">
                         {% for winner, opponent, method in event.pro_results %}
                         <li>
-                            {{ row(board.rows.get('pro-' ~ loop.index0)) }}
-                            <span><strong>{{ winner }}</strong> defeated {{ opponent }}</span>
-                            <span class="story-meta">{{ method }}</span>
+                            {{ row(board.rows.get('pro-' ~ loop.index0, dict(red=winner, blue=opponent))) }}
+                            <strong class="bout-result">{{ winner }} won by {{ method }}</strong>
                         </li>
                         {% endfor %}
                     </ul>
                     <h3>Amateur bouts</h3>
                     {% endif %}
-                    <a class="lineup-source" href="{{ event.official_url }}" data-regional-action="official_card">{{ event.source }} &rarr;</a>
-                    {% if event.ticket_url and event.calendar_visible %}
-                    <a class="lineup-source" href="{{ event.ticket_url }}" data-regional-action="ticket_click">Tickets &rarr;</a>
-                    {% endif %}
-                    {% for label, url in event.lineup_sources|default([]) %}
-                    <a class="lineup-source" href="{{ url }}" data-regional-action="official_card">{{ label }} &rarr;</a>
-                    {% endfor %}
-                    {% if event.tapology_url %}
-                    <a class="lineup-source" href="{{ event.tapology_url }}" data-regional-action="official_card">Tapology listing &rarr;</a>
-                    {% endif %}
-                    {% if event.lineup_note %}<p class="story-meta">{{ event.lineup_note }}</p>{% endif %}
                     {% if lineup %}
                     {% if lineup|length > 4 %}<div class="lineup-scroll" role="region" aria-label="All {{ lineup|length }} bouts" tabindex="0">{% endif %}
                     <ul class="amateur-bout-list">
                         {% for bout in lineup %}
                         {% set related = event.articles.get(bout.story_slug) %}
                         <li id="{{ related.bout_anchor if related and related.bout_anchor else bout.anchor }}">
-                            {{ row(board.rows.get(bout.anchor)) }}
-                            <div>
-                                <div class="story-meta">Bout {{ bout.number }}</div>
-                                <span class="bout-fighters">{{ fighter_name(bout.red, bout.red_fighter|default({})) }} vs. {{ fighter_name(bout.blue, bout.blue_fighter|default({})) }}</span>
-                            </div>
-                            {% if bout.details %}<span class="story-meta">{{ bout.details }}</span>{% endif %}
+                            {{ row(board.rows.get(bout.anchor, bout)) }}
                             {% if bout.result %}<strong class="bout-result">{{ bout.result }}</strong>{% endif %}
-                            {% if related %}<a href="{{ url_for('amateur_story', slug=event_slug, story_slug=bout.story_slug) }}" data-regional-action="open_article" data-story-slug="{{ bout.story_slug }}">Related article</a>{% endif %}
                         </li>
                         {% endfor %}
                     </ul>
                     {% if lineup|length > 4 %}</div>{% endif %}
                     {% elif not event.promoter_bouts %}
                     <p>No public bout lineup is available for this event.</p>
+                    {% endif %}
+                    <a class="lineup-source" href="{{ event.official_url }}" data-regional-action="official_card">{{ event.source }} &rarr;</a>
+                    {% for bout in event.promoter_bouts|selectattr('url')|unique(attribute='url') %}
+                    <a class="lineup-source" href="{{ bout.url }}" data-regional-action="official_card">{{ bout.source }} &rarr;</a>
+                    {% endfor %}
+                    {% for label, url in event.lineup_sources|default([]) %}
+                    <a class="lineup-source" href="{{ url }}" data-regional-action="official_card">{{ label }} &rarr;</a>
+                    {% endfor %}
+                    {% if event.tapology_url %}
+                    <a class="lineup-source" href="{{ event.tapology_url }}" data-regional-action="official_card">Tapology listing &rarr;</a>
                     {% endif %}
                     {% if board.bouts %}</div>{% endif %}
                 </section>

@@ -28,8 +28,7 @@
             {{ lineup_heading('Fight card', board.count) }}
             {% if board.bouts %}<div id="bout-list" class="fight-scroll" tabindex="0" role="region" aria-label="Fight card">{% endif %}
             {% for bout in lineup %}
-            {% if bout.anchor in board.rows %}{{ row(board.rows[bout.anchor]) }}
-            {% else %}<p>{{ bout.red }} vs. {{ bout.blue }}</p>{% endif %}
+            {{ row(board.rows.get(bout.anchor, bout)) }}
             {% else %}
             <p>No public bout lineup is available for this event.</p>
             {% endfor %}

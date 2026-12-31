@@ -7,9 +7,26 @@ import time
 from bs4 import BeautifulSoup
 
 from app import create_app
+from event_matchups import lineup_weight
 from interview_preview import register_interview_desk
 from matchup_videos import youtube_id
 from regional_polls import matchup_for
+
+
+class LineupWeightTests(TestCase):
+    def test_only_reported_weights_and_classes(self):
+        for details, weight in [
+            ('Main card · Bantamweight (135 lb)', '135 lb'),
+            ('Pro kickboxing · 4 oz gloves · 205 lbs', '205 lb'),
+            ('Catchweight · 68.5kg', '68.5 kg'),
+            ('3 scheduled rounds · Light-heavyweight Division', 'Light Heavyweight'),
+            ("Women's Strawweight Bout", 'Strawweight'),
+            ('Super welterweight title · 8 rounds', 'Super Welterweight'),
+            ('145–155 lb', ''), ('144.5 lb vs. 145 lb', ''),
+            ('3 × 2:00 · Club Title', ''), (None, ''),
+        ]:
+            with self.subTest(details=details):
+                self.assertEqual(lineup_weight(details), weight)
 
 
 class EventMatchups(TestCase):
@@ -106,12 +123,29 @@ class EventMatchups(TestCase):
         self.assertNotEqual(updated.select_one('#bout-8 .fight-row')['href'],link)
 
     def test_placeholders_and_old_bout_do_not_receive_media(self):
-        self.rows[0]['red']='TBD'
+        self.rows[0].update(red='TBD', details='3 scheduled rounds · Featherweight Division')
         self.rows[1]['red']='New Opponent'
         p = self.page()
         self.assertFalse(p.select_one('#bout-1 .fight-row'))
+        self.assertEqual(p.select_one('#bout-1').get_text(' ', strip=True),
+                         f'TBD vs. {self.pair[1]} Featherweight')
         self.assertFalse(p.select_one('[data-fights~="' + matchup_for('New Opponent',self.other[1]).key + '"]'))
         self.assertTrue(p.find(id='discussion'))
+
+    def test_lineup_shows_only_names_and_weight_even_with_coverage(self):
+        self.rows[0].update(details='170 lbs · 3 × 2:00')
+        pair = matchup_for(*self.pair)
+        self.app.extensions['matchup_videos'].put(self.path, pair.key, pair.red_id,
+                                                  self.pair[0], 'Interview', 'abc123XYZ_1')
+        page = self.page()
+        self.assertEqual(page.select_one('#bout-1').get_text(' ', strip=True),
+                         ' vs. '.join(self.pair) + ' 170 lb')
+        self.assertEqual(page.select_one('#bout-2').get_text(' ', strip=True), ' vs. '.join(self.other))
+        self.assertEqual(page.select_one('.promoter-bout-list li').get_text(' ', strip=True),
+                         'Sergio Perez vs. Patrick Becker')
+        selected = self.page(page.select_one('#bout-1 a')['href']).select_one('.fight-panel:not([hidden])')
+        self.assertEqual(selected.select_one('.fight-details').text, self.rows[0]['details'])
+        self.assertIsNotNone(selected.select_one('.fight-video'))
 
     def test_switching_bouts_moves_headlines_and_poll_without_duplicates(self):
         self.rows[0].update(red_fighter=dict(record='7–1–0', hometown='Vannuys, CA'),
