@@ -4,7 +4,7 @@
 {% set coverage = event.articles|newest_event_coverage(interviews) %}
 {% set board = matchup_board(event, event_slug, lineup, coverage, interview_article_key) %}
 {% set direct = board.selected if board.direct else none %}
-{% from 'matchup_board.html' import assets as fight_assets, panels, ballots, coverage_list, lineup_heading, row with context %}
+{% from 'matchup_board.html' import assets as fight_assets, event_heading, panels, ballots, coverage_list, lineup_heading, row with context %}
 {% macro match_title() %}{% if direct %}{{ direct.red }} vs. {{ direct.blue }} · {% endif %}{{ event.title }}{% endmacro %}
 {% block head %}
 {{ assets() }}
@@ -31,10 +31,7 @@
     <div class="regional-page-content event-page-content">
         <header class="event-banner" data-regional-section="event_details"{% if event.title|length > 14 %} data-long-title{% endif %}>
             <div class="story-hero">
-                {% if event.promotion and event.promotion|lower != event.title|lower %}
-                <div class="event-promotion">{{ event.promotion }}</div>
-                {% endif %}
-                <h1>{{ event.title }}</h1>
+                {{ event_heading(event.title, event.promotion) }}
             </div>
             <div class="story-tools story-dateline">
                 <div class="event-when-where">
@@ -61,7 +58,7 @@
         <div class="amateur-coverage-grid fight-browser">
             <div class="fight-main">
                 {% if board.bouts or board.missing %}{{ panels(board, matchups) }}{% endif %}
-                {{ coverage_list(board, event.title) }}
+                {{ coverage_list(board) }}
             </div>
             <div class="fight-side">
                 <section class="fight-rail" aria-labelledby="bout-card-heading" data-regional-section="lineup">

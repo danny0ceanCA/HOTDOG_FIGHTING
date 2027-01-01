@@ -74,8 +74,8 @@
         });
         more.hidden = filtering || !extra;
         more.setAttribute('aria-expanded', String(open));
-        more.textContent = open ? 'Show fewer stories' :
-            'Show ' + extra + ' more ' + (extra === 1 ? 'story' : 'stories');
+        more.textContent = open ? 'Show fewer articles' :
+            'Show ' + extra + ' more ' + (extra === 1 ? 'article' : 'articles');
     }
 
     function filterInterviews(on) {
@@ -146,7 +146,7 @@
         rows.forEach(row => {
             if (row.dataset.selectFight === key) {
                 row.setAttribute('aria-current','true');
-                row.setAttribute('aria-description','Select again to return to all event stories');
+                row.setAttribute('aria-description','Select again to return to all event articles');
             } else {
                 row.removeAttribute('aria-current');
                 row.removeAttribute('aria-description');

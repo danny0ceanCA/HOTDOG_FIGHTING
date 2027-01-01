@@ -55,9 +55,6 @@
         <img class="regional-heading-banner" src="{{ url_for('static', filename='regional-map/california-ringside.webp') }}" width="1200" height="400" alt="">
         {% endif %}
     </header>
-    <div class="regional-sports" data-regional-section="navigation">
-        <a class="fight-map-return" href="{{ url_for('amateur') }}" data-regional-action="site_navigation" data-destination="regional"><span aria-hidden="true">←</span> Return to Fight Map</a>
-    </div>
     <nav class="regional-sports" aria-label="Choose a Regional sport">
         {% for key, label in [('mma', 'MMA'), ('boxing', 'Boxing')] %}
         <a href="{{ url_for('amateur', sport=key, state=state_query) }}" data-calendar-sport="{{ key }}"

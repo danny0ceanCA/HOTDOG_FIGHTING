@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from 'matchup_board.html' import assets, panels, row, coverage_list, lineup_heading with context %}
+{% from 'matchup_board.html' import assets, event_heading, panels, row, coverage_list, lineup_heading with context %}
 {% block title %}{% if board.direct and board.selected %}{{ board.selected.red }} vs. {{ board.selected.blue }} · {% endif %}{{ event_label }} coverage | HOTDOG FIGHTING{% endblock %}
 {% block head %}
 {{ assets() }}<script defer src="{{ url_for('static',filename='share_link.js') }}"></script>
@@ -13,8 +13,7 @@
 <main class="news-section event-coverage ufc-coverage">
     <header class="event-banner">
         <div class="story-hero">
-            <div class="event-promotion">Ultimate Fighting Championship</div>
-            <h1>{{ event_label }}</h1>
+            {{ event_heading(event_label, 'Ultimate Fighting Championship') }}
             {% if event.title not in event_label %}<p>{{ event.title }}</p>{% endif %}
         </div>
         <a class="official-card-link" href="{{ event.url }}">Official fight card <span aria-hidden="true">↗</span></a>
@@ -22,7 +21,7 @@
     <div class="fight-browser">
         <div class="fight-main">
             {% if board.bouts or board.missing %}{{ panels(board) }}{% endif %}
-            {{ coverage_list(board, event_label) }}
+            {{ coverage_list(board) }}
         </div>
         <section class="fight-rail" aria-labelledby="bout-card-heading">
             {{ lineup_heading('Fight card', board.count) }}

@@ -7,7 +7,7 @@
 {% endif %}
 {% set home_page = request.endpoint == 'home' %}
 {% set regional_landing = request.endpoint == 'amateur' and not calendars and not navigation_error %}
-{% set state_landing = request.endpoint == 'regional_state' and not navigation_error %}
+{% set state_landing = request.endpoint in ('regional_state', 'amateur') and not regional_landing and not navigation_error %}
 {% set back = home %}
 {% if article and not event and article.sport %}
     {% set back = state_coverage or regional %}
@@ -18,8 +18,6 @@
 {% elif request.endpoint == 'monday_archive' %}
     {% set back = url_for('current_finish') %}
 {% elif request.endpoint in ('friday_fight_sheet', 'monday_finish', 'submit_monday_comment') %}
-    {% set back = regional %}
-{% elif request.endpoint == 'amateur' and calendars %}
     {% set back = regional %}
 {% elif request.endpoint == 'event_page' %}
     {% set back = url_for('home', _anchor='mma-news') %}
@@ -44,7 +42,7 @@
     {% endif %}
     {% if not on_regional %}
     <a data-regional-home href="{{ regional }}">Regional</a>
-    {% elif not regional_landing and not state_landing %}
+    {% elif not regional_landing %}
         {% if state_coverage %}
         <a href="{{ state_coverage }}"{{ nav_tracking('regional') }} aria-current="location">Regional</a>
         {% endif %}

@@ -34,7 +34,8 @@ class RegionalStateTests(TestCase):
                     html = BeautifulSoup(calendar.data, 'html.parser')
                     self.assertEqual(html.h1.get_text(strip=True), name + ' Regional Fights')
                     self.assertEqual(html.main['data-regional-state'], state)
-                    self.assertEqual(html.select_one('.fight-map-return')['href'], '/regional')
+                    self.assertEqual(html.select_one('.site-nav [data-destination="fight_map"]')['href'], '/regional')
+                    self.assertIsNone(html.select_one('.regional-sports a[href="/regional"]'))
                     self.assertIn('state=' + state, html.select_one('[data-calendar-sport="boxing"]')['href'])
                 slugs = [slug for slug in catalog if slug.startswith(state + '-')]
                 self.assertTrue(slugs)

@@ -52,6 +52,7 @@ class EventMatchups(TestCase):
     def test_event_lands_on_all_stories_even_with_videos(self):
         page = self.page()
         header = page.select_one('header.event-banner')
+        self.assertEqual(header.select_one('.event-page-label').text, 'EVENT PAGE')
         self.assertEqual(header.h1.text, 'UNF 37')
         self.assertEqual(header.select_one('.event-promotion').text, 'Up Next Fighting')
         self.assertIn('Burbank Marriott', header.text)
@@ -59,6 +60,7 @@ class EventMatchups(TestCase):
         self.assertEqual(header.select_one('[data-share-path]')['data-share-path'], self.path)
         self.assertFalse(page.select('.fight-panel:not([hidden]), .fight-ballot:not([hidden]), .fight-row[aria-current]'))
         self.assertIn('Interviews (4)', page.select_one('.interview-switch').text)
+        self.assertEqual(page.select_one('.event-stories-title h3').text, 'Articles')
         self.assertEqual(page.select_one('.story-filters [aria-pressed=true]').text,
                          f"All ({len(page.select('#event-stories li'))})")
         self.assertEqual(len(page.select('#event-stories [data-interview]')), 4)
@@ -104,7 +106,8 @@ class EventMatchups(TestCase):
         self.assertNotIn('Brayan Ramirez', active.text)
         self.assertEqual(linked.select_one('#bout-8 .fight-row')['href'],link)
         self.assertFalse(linked.select('.guest-entry, #interviews, .fight-kicker, .fight-filter, .story-excerpt'))
-        self.assertEqual(linked.select_one('.fight-others h3').text, 'UNF 37 stories')
+        self.assertEqual(linked.select_one('.fight-others h3').text, 'Articles')
+        self.assertEqual(linked.select_one('.fight-related h3').text, 'Related articles')
         self.assertEqual(len(linked.select('.fight-reads [data-regional-action="open_interview"]')),4)
         self.assertFalse(linked.select('.fight-story .interview-mic'))
         titles = [link['href'] for link in linked.select('.fight-story')]
@@ -232,11 +235,14 @@ class EventMatchups(TestCase):
                      event_tags=[])
         with patch('app.event_article_feed', return_value=(card, [])):
             page = self.page('/events/fight-night')
+            self.assertEqual(page.select_one('.event-banner .event-page-label').text, 'EVENT PAGE')
+            self.assertEqual(page.select_one('.event-banner h1').text, 'Fight Night')
             self.assertIn('No public bout lineup', page.select_one('.fight-rail').text)
             self.assertIn('No interviews or articles', page.select_one('.fight-reads').text)
             self.assertFalse(page.select('.fight-detail, .fight-row, .fight-scroll, .fight-clips'))
         with patch('app.event_article_feed', return_value=(card, [story])):
             page = self.page('/events/fight-night')
+            self.assertEqual(page.select_one('.event-stories-title h3').text, 'Articles')
             self.assertEqual(page.select_one('#event-stories .story-title')['href'], story['link'])
             self.assertIn(story['publisher'], page.select_one('.fight-credit').text)
             missing = self.page('/events/fight-night?matchup=withdrawn')

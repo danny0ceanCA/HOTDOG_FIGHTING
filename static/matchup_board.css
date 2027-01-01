@@ -21,16 +21,35 @@
 }
 .event-banner .story-hero {min-width:0;overflow-wrap:anywhere}
 .event-page-content .event-banner .story-hero {max-width:42%}
+.event-page-label {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    color:var(--hf-mustard);
+    font:900 19px/1.1 Arial,sans-serif;
+    letter-spacing:.105em;
+    margin-bottom:8px;
+    white-space:nowrap;
+}
+.event-page-label::before {
+    content:"";
+    flex:none;
+    width:1.45em;
+    height:.83em;
+    background:repeating-linear-gradient(90deg,currentColor 0 .35em,transparent .35em .55em);
+    transform:skewX(-18deg);
+    margin-left:3px;
+}
 .event-banner .event-promotion {
     color:var(--hf-mustard);
     font:800 12px/1.3 Arial,sans-serif;
     text-transform:uppercase;
     letter-spacing:.09em;
-    margin-bottom:5px;
+    margin-top:6px;
 }
 .event-page-content .story-hero h1,.public-site .ufc-coverage .event-banner h1 {font:900 clamp(26px,3.2vw,40px)/1.06 Arial,sans-serif;letter-spacing:-.045em;margin:0}
 .event-banner .story-hero p {margin:6px 0 0}
-.public-site .ufc-coverage .event-banner .official-card-link {margin-top:0;flex-shrink:0;color:var(--hf-mustard)}
+.public-site .ufc-coverage .event-banner .official-card-link {margin-top:0;flex-shrink:0;color:var(--hf-ink)}
 .event-page-content .story-dateline {flex:1;min-width:0;margin:0;padding:0 0 0 clamp(16px,2.5vw,32px);border:0;border-left:1px solid #ffffff4d;color:#e0eaf2}
 .event-banner .story-hero h1,.event-banner .share-link [role=status] {color:var(--hf-paper)}
 .event-banner .share-link {max-width:100%;min-width:0}
@@ -147,8 +166,9 @@
 .fight-detail:not([hidden])+.fight-reads {margin-top:20px}
 .fight-reads h3 {margin:0}
 .fight-reads .event-stories-title {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}
-.fight-reads .event-stories-title h3 {font:inherit;letter-spacing:inherit;flex:1 1 125px}
-.fight-reads>div>h3,.fight-reads .event-stories-title {font:bold 19px/1.25 Arial,sans-serif;letter-spacing:-.02em;padding-bottom:9px;border-bottom:1px solid var(--hf-line);position:relative}
+.fight-reads .event-stories-title h3 {flex:1 1 auto;font:900 clamp(24px,2.6vw,32px)/1.12 Arial,sans-serif;letter-spacing:-.04em;color:var(--hf-navy)}
+.fight-reads>div>h3 {font:bold 19px/1.25 Arial,sans-serif;letter-spacing:-.02em}
+.fight-reads>div>h3,.fight-reads .event-stories-title {padding-bottom:9px;border-bottom:1px solid var(--hf-line);position:relative}
 .fight-reads>div>h3::after,.fight-reads .event-stories-title::after {content:"";position:absolute;left:0;bottom:-1px;width:32px;height:3px;background:var(--hf-mustard)}
 .story-filters {display:inline-flex;gap:2px;padding:2px;border:1px solid #cbc6b9;border-radius:6px;background:var(--hf-paper)}
 .story-filters button {display:inline-flex;gap:5px;align-items:center;justify-content:center;white-space:nowrap;min-height:32px;background:none;border:0;border-radius:4px;padding:5px 10px;font-size:13px;font-weight:bold}
@@ -258,6 +278,7 @@
  .fight-browser:not(:has(.fight-detail)) .fight-rail {order:-1}
 }
 @media(max-width:600px) {
+ .event-page-label {font-size:16px;gap:10px;margin-bottom:7px}
  .event-page-content .event-banner {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
  .event-page-content .event-banner .story-hero {max-width:none}
  .event-page-content .event-banner .story-dateline {display:contents}
@@ -268,6 +289,10 @@
  .event-page-content .event-banner .share-link:has(input:not([hidden])) {grid-column:1/-1;grid-row:3;justify-self:start}
  .public-site .ufc-coverage .event-banner {align-items:flex-start;flex-direction:column}
 }
+@media(max-width:420px) {
+ .event-page-content .event-banner .story-hero {grid-column:1/-1}
+ .event-page-content .event-banner .share-link {grid-column:1/-1;grid-row:3;justify-self:start}
+}
 @media(max-width:550px) {
  .public-site:has(.fight-browser) .home-masthead {min-height:60px;grid-template-columns:1fr 6fr 1fr}
  .public-site:has(.fight-browser) .home-masthead .home-brand {font-size:clamp(22px,6vw,30px);white-space:nowrap}
@@ -277,11 +302,10 @@
  .event-page-content .event-when-where {font-size:12px;flex-basis:166px}
  .fight-reads li a.fight-story.story-title,.fight-reads .event-clip {font-size:15px}
  .story-filters button {font-size:12px;gap:3px;padding:5px 7px;min-height:35px}
- .fight-reads .event-stories-title h3 {flex-basis:auto}
  .fight-reads .event-stories-title {gap:6px}
  .fight-reads {padding:17px 12px 6px}
  .fight-reads .headline-copy {width:28px}
  .fight-related:not([hidden])+.fight-others {margin-top:13px}
- .fight-reads>div>h3,.fight-reads .event-stories-title {font-size:18px}
+ .fight-reads>div>h3 {font-size:18px}
  .fight-reads .regional-story-card {gap:4px}
 }

@@ -1,7 +1,15 @@
 {% macro assets() -%}
-<link rel="stylesheet" href="{{ url_for('static', filename='matchup_board.css', v=2) }}">
-<script defer src="{{ url_for('static', filename='matchup_board.js') }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='matchup_board.css', v=4) }}">
+<script defer src="{{ url_for('static', filename='matchup_board.js', v=2) }}"></script>
 {% endmacro %}
+
+{% macro event_heading(title, promotion=none) -%}
+<div class="event-page-label">EVENT PAGE</div>
+<h1>{{ title }}</h1>
+{% if promotion and promotion|lower != title|lower %}
+<div class="event-promotion">{{ promotion }}</div>
+{% endif %}
+{%- endmacro %}
 
 {% macro lineup_heading(label, count) %}
 <div class="lineup-heading">
@@ -126,19 +134,19 @@
 {% endfor %}
 {% endmacro %}
 
-{% macro coverage_list(board, name) %}
+{% macro coverage_list(board) %}
 <section class="fight-reads" aria-labelledby="coverage-heading" data-regional-section="coverage">
-    <h2 class="fight-sr" id="coverage-heading" tabindex="-1">Stories</h2>
+    <h2 class="fight-sr" id="coverage-heading" tabindex="-1">Event coverage</h2>
     <div class="fight-related"{% if not board.related %} hidden{% endif %}>
-        <h3>Related stories</h3>
+        <h3>Related articles</h3>
         <ul>{{ headlines(board.related) }}</ul>
     </div>
     <div class="fight-others"{% if not board.other and (board.selected or not board.clips) %} hidden{% endif %}>
         <div class="event-stories-title">
-            <h3>{{ name }} stories</h3>
+            <h3>Articles</h3>
             {% set total = board.other|length + board.related|length + board.clips|length %}
             {% if 0 < board.interview_count < total %}
-            <div class="story-filters" role="group" aria-label="Filter event stories" hidden>
+            <div class="story-filters" role="group" aria-label="Filter event articles" hidden>
                 <button type="button" aria-pressed="true" aria-controls="event-stories">All ({{ total }})</button>
                 <button class="interview-switch" type="button" aria-pressed="false" aria-controls="event-stories">
                     {{ mic() }} Interviews ({{ board.interview_count }})
@@ -154,7 +162,7 @@
         </ul>
         {% endif %}
         <ul id="event-stories">{{ headlines(board.other) }}</ul>
-        <button type="button" class="fight-more" aria-controls="event-stories" aria-expanded="false" hidden>Show more stories</button>
+        <button type="button" class="fight-more" aria-controls="event-stories" aria-expanded="false" hidden>Show more articles</button>
     </div>
     {% if not board.related and not board.other and not board.clips %}
         <p>No interviews or articles have been published for this card yet.</p>

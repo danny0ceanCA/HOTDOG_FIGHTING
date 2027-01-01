@@ -214,6 +214,9 @@ class AmateurCalendarTests(unittest.TestCase):
                     index_path = f'/regional/{sport}'
                     index = BeautifulSoup(client.get(index_path).data, 'html.parser')
                     event = BeautifulSoup(client.get(event_path).data, 'html.parser')
+                    self.assertEqual(event.select_one('.event-page-label').text, 'EVENT PAGE')
+                    self.assertEqual(event.select_one('.event-page-label + h1').text, name)
+                    self.assertEqual(event.select_one('.event-stories-title h3').text, 'Articles')
                     for panel in (index.find(id=f'amateur-{sport}'), event.select_one('[aria-labelledby="coverage-heading"]')):
                         heading_link = panel.find('a', href=story_path)
                         self.assertIsNotNone(heading_link)
@@ -221,6 +224,7 @@ class AmateurCalendarTests(unittest.TestCase):
                         self.assertIsNotNone(card.find('time', datetime='2026-12-03'))
                         self.assertEqual(card.select_one('[data-share-path]')['data-share-path'], story_path)
                     story = BeautifulSoup(client.get(story_path).data, 'html.parser')
+                    self.assertIsNone(story.select_one('.event-page-label'))
                     self.assertIsNotNone(story.find('link', href='/static/regional-articles.css'))
                     self.assertEqual(story.select_one('.story-hero h1').get_text(strip=True), f'Inside {name}')
                     self.assertIsNotNone(story.select_one('.regional-breadcrumbs').find(
