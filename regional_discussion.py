@@ -15,7 +15,7 @@ from amateur_events import PACIFIC, cached_amateur_lineup, regional_event
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_corners import lineup_corners
 from regional_discussion_store import DiscussionStore
-from regional_editorial import publication_time
+from regional_editorial import publication_time, without_sources
 from regional_poll_routes import event_poll_views
 
 
@@ -67,6 +67,7 @@ def register_event_discussions(app, database_url):
     db_file = app.config['DB_FILE']
     app.extensions['regional_discussions'] = DiscussionStore(db_file, database_url)
     app.add_template_filter(lineup_corners, 'lineup_corners')
+    app.add_template_filter(without_sources, 'without_sources')
 
     @app.template_filter('newest_event_coverage')
     def newest_event_coverage(articles, interviews):
@@ -97,6 +98,9 @@ def register_event_discussions(app, database_url):
 
 def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', article=None, lineup=None):
     slug = request.view_args['slug']
+    if article is not None:
+        article = dict(article, summary=without_sources(article.get('summary')),
+                       body=without_sources(article.get('body')))
 
     def render(**discussion):
         return render_template(

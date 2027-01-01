@@ -3,6 +3,7 @@ from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+from secrets import choice
 import sqlite3
 from zoneinfo import ZoneInfo
 
@@ -33,9 +34,12 @@ STAFF_PEN_NAMES = ('Jorge Ramos', 'Tim Smith', 'Mike Thompson')
 NEW_BYLINES_FROM = datetime.fromisoformat('2026-12-24T18:09:00+00:00')
 
 
+def new_staff_byline():
+    """Choose once at first publication. Store the result with the story."""
+    return choice(STAFF_PEN_NAMES)
+
+
 def worker_article(event_slug, story_slug, raw_story):
-    # Use the story's identity so the pen name survives edits and redeploys.
-    identity = f'worker-byline:{event_slug}/{story_slug}'.encode('utf-8')
     article = json.loads(raw_story)
     # The launch guide is already stored in production. Preserve later editorial edits.
     if (event_slug == 'oh-event-ff18308814a623d307' and story_slug == 'event-guide'
@@ -43,6 +47,10 @@ def worker_article(event_slug, story_slug, raw_story):
         from event_guides import reporting
         if revised := reporting().get(event_slug):
             article.update({field: revised[field] for field in ('title', 'summary', 'body')})
+    if article.get('staff_pen_name'):
+        return article
+    # Older releases calculated the byline on read. Keep their original credit.
+    identity = f'worker-byline:{event_slug}/{story_slug}'.encode('utf-8')
     published = datetime.fromisoformat(article['published_at']) if article.get('published_at') else None
     if published and published.tzinfo is None:
         published = published.replace(tzinfo=timezone.utc)

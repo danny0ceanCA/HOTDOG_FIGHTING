@@ -14,7 +14,7 @@ from boxing_guide import boxing_evidence
 from editorial_style import HOUSE_STYLE, article_needs_edit
 from mma_discovery import allowed_url, candidate_url, comparable, fetch_source, local_day
 from mma_gap_sources import DATE
-from nationwide_store import verified_lineup
+from nationwide_store import new_staff_byline, verified_lineup
 from regional_event_aliases import ALIASES_BY_EVENT, REGIONAL_EVENT_ALIASES
 
 
@@ -224,7 +224,10 @@ def matches_listing(prepared, card):
 
 
 def reported_fields(prepared):
-    return {key: prepared[key] for key in ('title', 'summary', 'body', 'sources')}
+    fields = {key: prepared[key] for key in ('title', 'summary', 'body', 'sources')}
+    if prepared.get('staff_pen_name'):
+        fields['staff_pen_name'] = prepared['staff_pen_name']
+    return fields
 
 
 def recent_check(item, instant, today):
@@ -263,6 +266,8 @@ def publish_recent_checks(store, instant, today, *, pending=None):
                 continue
             article = dict(reported_fields(item), type='Event guide', published_at=instant.isoformat(),
                            published_on=today.isoformat())
+            if not article.get('staff_pen_name'):
+                article['staff_pen_name'] = new_staff_byline()
             published += db("""INSERT INTO nationwide_features(event_slug,story_slug,story,pairing)
                                VALUES (?,?,?,'') ON CONFLICT(event_slug,story_slug) DO NOTHING""",
                             (slug, GUIDE_KEY, json.dumps(article))).rowcount

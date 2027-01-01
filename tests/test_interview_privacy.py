@@ -136,7 +136,7 @@ class InterviewPrivacyTests(unittest.TestCase):
         self.assertEqual(article.h1.get_text(strip=True), 'Fight night')
         self.assertIsNotNone(article.find('time', datetime='2026-12-03'))
         self.assertEqual(article.select_one('[data-share-path]')['data-share-path'], urlsplit(response.location).path)
-        self.assertIsNotNone(article.find('a', href=f'/regional/events/{slug}#bout-1'))
+        self.assertEqual(article.select_one('.story-event-button')['href'], f'/regional/events/{slug}')
         # Rows written before publication tracking have no publication field in details.
         self.assertIsNone(Interview(*bout, status='Published').published_on)
 
@@ -172,7 +172,7 @@ class InterviewPrivacyTests(unittest.TestCase):
                 self.assertEqual(page.select_one('.story-event-name').get_text(strip=True), 'War in the Bay 2')
                 sport = page.select_one('.regional-breadcrumbs a[href="/regional/states/ca?sport=boxing"]')
                 self.assertIsNotNone(sport)
-                self.assertEqual(sport.get_text(strip=True), 'Boxing')
+                self.assertEqual(sport.get_text(strip=True), 'California Boxing')
                 self.assertEqual(page.select_one('.story-prose blockquote').get_text(strip=True), '“A quote.”')
                 self.assertEqual(page.select_one('.story-dateline time')['datetime'], '2026-12-03')
                 self.assertEqual(page.select_one('[data-share-path]')['data-share-path'], path)

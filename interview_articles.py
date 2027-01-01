@@ -398,9 +398,8 @@ def process_articles(store, key, model, event_lookup, log, *, clock=lambda: date
                         # Rebuild older scheduled drafts under the current rules before release.
                         item.article_state = 'queued' if item.article_attempts < MAX_ATTEMPTS else 'review'
                         continue
-                    item.status = 'Published'
+                    item.publish(timestamp(now))
                     item.article_state = 'published'
-                    item.published_at = timestamp(now)
                 continue
             if item.article_state != 'queued' or not key:
                 continue

@@ -57,9 +57,8 @@
       <h1>{{ issue.headline }}</h1>
       {% if issue.deck %}<p class="mf-deck">{{ issue.deck }}</p>{% endif %}
       <div class="mf-credit">
-        <span>{% if issue.staff_pen_name %}<span class="article-byline">Written by {{ issue.staff_pen_name }} · Hotdog Fighting <small>(staff pen name)</small></span>{% else %}Hotdog Fighting{% endif %} · <time datetime="{{ issue.published_at }}">{{ published.strftime('%b') }} {{ published.day }}, {{ published.year }}</time>
+        <span>{% if issue.staff_pen_name %}<span class="article-byline">Written by {{ issue.staff_pen_name }} · Hotdog Fighting</span>{% else %}Hotdog Fighting{% endif %} · <time datetime="{{ issue.published_at }}">{{ published.strftime('%b') }} {{ published.day }}, {{ published.year }}</time>
           {% if issue.updated_at and issue.updated_at != issue.published_at %} · Updated {{ updated.strftime('%b') }} {{ updated.day }}, {{ updated.hour % 12 or 12 }}{{ updated.strftime(':%M %p') }} PT{% endif %}</span>
-        <a class="discussion-jump" href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Join the discussion <span aria-hidden="true">↓</span></a>
         {% with share_label='Copy article link' %}{% include 'share_link.html' %}{% endwith %}
       </div>
     </header>
@@ -139,7 +138,7 @@
           <h2 id="title-{{ row.code }}"><span>{{ '%02d'|format(row.rank) }}</span> {{ row.name }}</h2>
           <div class="mf-stat">{{ '%.2f'|format(row.score) }} points · {{ row.total }} fights · {{ row.cards|length }} card{{ 's' if row.cards|length != 1 }}</div>
           <h3>{{ row.heading }}</h3>
-          {% for paragraph in row.body.split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}
+          {% for paragraph in (row.body|without_sources).split('\n\n') if paragraph.strip() %}<p>{{ paragraph }}</p>{% endfor %}
           {{ lineups(row, issue.end) }}
           <a class="mf-return" href="#rankings">Back to rankings ↑</a>
         </section>

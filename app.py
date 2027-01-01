@@ -22,7 +22,7 @@ from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, has_final_lineup, supp
 from regional_map import STATE_SHAPES, state_edition, state_highlights
 from regional_spotlight import Spotlight
 from weekly_pages import register_weekly_pages, weekly_spotlight
-from regional_editorial import public_articles, publication_time, published_catalog
+from regional_editorial import public_articles, publication_time, published_catalog, without_sources
 from regional_features import STATE_FEATURES, state_feature_stories
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from nationwide_store import NationwideStore, STATES
@@ -269,6 +269,8 @@ def create_app(db_file=None, discussion_database_url=None):
                 category, title, venue = events[slug]
                 calendars[category]['coverage'].append(dict(story, event_title=title, venue=venue))
         for calendar in calendars.values():
+            for story in calendar['coverage']:
+                story['summary'] = without_sources(story.get('summary'))
             calendar['coverage'].sort(
                 key=lambda story: (publication_time(story).astimezone(timezone.utc), story['path']), reverse=True)
         if state_page:

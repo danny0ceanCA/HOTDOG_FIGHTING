@@ -1,9 +1,9 @@
 {% extends 'base.html' %}
 {% block title %}{{ state_name }} Regional Fights | HOTDOG FIGHTING{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/state.css', v=3) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/state.css', v=4) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='regional-map/story-actions.css') }}">
-<script defer src="{{ url_for('static', filename='regional-map/state.js', v=3) }}"></script>
+<script defer src="{{ url_for('static', filename='regional-map/state.js', v=4) }}"></script>
 {% endblock %}
 {% block content %}
 <main id="regional-state" data-regional-page="state" data-sport="{{ sport }}" data-regional-state="{{ regional_state }}">
@@ -13,11 +13,7 @@
 <button class="paper" data-filter="mma" aria-pressed="{{ 'true' if sport == 'mma' else 'false' }}">MMA</button>
 <button class="paper" data-filter="boxing" aria-pressed="{{ 'true' if sport == 'boxing' else 'false' }}">Boxing</button>
 </div>
-<div class="jump-links">
-  <button class="paper" id="storiesJump"><span>Stories<b> &amp; events</b></span> <span aria-hidden="true">↓</span></button>
-  <button class="paper" id="eventsJump">Events <span aria-hidden="true">↓</span></button>
-  <button class="paper" id="pastJump" aria-label="Past events" aria-controls="events"><span>Past<b> events</b></span> <span aria-hidden="true">↓</span></button>
-</div>
+<button type="button" class="paper" id="eventsJump" aria-controls="events">Events <span aria-hidden="true">↓</span></button>
 </nav>
 {% if regional_state == 'ca' %}
 <img class="state-identity-banner"
@@ -51,9 +47,6 @@
 </nav>
 </section>
 <noscript><p><a href="{{ url_for('amateur', sport=sport, state=regional_state) }}">Browse {{ state_name }} stories and events</a></p></noscript>
-{% if regional_state == 'ca' %}
-<a class="state-fight-sheet" href="{{ url_for('latest_fight_sheet') }}" data-regional-action="open_fight_sheet">Hotdog’s Friday Fight Sheet <span aria-hidden="true">→</span></a>
-{% endif %}
 <div id="below">
   <section class="digest" id="stories" data-regional-section="coverage" aria-labelledby="storiesTitle">
     <div class="block-heading">

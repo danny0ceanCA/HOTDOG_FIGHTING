@@ -97,14 +97,15 @@ class LocalInterviewStore(InterviewStore):
                          json_extract(details,'$.published_at'), coalesce(json_extract(details,'$.interview_kind'),'fighter'),
                          {turns_column}, coalesce(json_extract(details,'$.coach_name'),''),
                          coalesce(json_extract(details,'$.guest_id'),''), coalesce(json_extract(details,'$.guest_role'),''),
-                         coalesce(json_extract(details,'$.sport'),'') FROM interviews WHERE json_extract(details,'$.status')='Published'"""
+                         coalesce(json_extract(details,'$.sport'),''), coalesce(json_extract(details,'$.staff_pen_name'),'')
+                  FROM interviews WHERE json_extract(details,'$.status')='Published'"""
         with self.transaction() as conn:
             rows = conn.execute(sql + (' AND event=?' if slug is not None else '') +
                                 " ORDER BY coalesce(json_extract(details,'$.published_at'),'') DESC, event DESC, fighter DESC",
                                 (slug,) if slug is not None else ())
             return [(event, PublishedInterview.from_publication(*fields, json.loads(turns) if turns else None,
-                                                               coach, guest_id, role, sport))
-                    for event, *fields, turns, coach, guest_id, role, sport in rows]
+                                                               coach, guest_id, role, sport, byline))
+                    for event, *fields, turns, coach, guest_id, role, sport, byline in rows]
 
     def stored_briefs(self, slug):
         with self.transaction() as conn:

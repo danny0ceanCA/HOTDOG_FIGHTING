@@ -10,6 +10,7 @@ from finish_feeds import feed_sheets
 from competition import rate_week
 from finish_evidence import enrich_sheets
 from monday_finish import PUBLIC_SPORT, competition_edition, is_bare_knuckle, results_for_week
+from nationwide_store import new_staff_byline
 from rating_research import apply_records, enroll_profiles, profile_updates, refresh_one, research_one
 from rating_store import prior_history, save_changes
 
@@ -150,7 +151,7 @@ def publish_week(store, instant):
     key = end.isoformat()
     now = int(instant.timestamp())
     with store.transaction() as db:
-        previous = db('SELECT checked,summary FROM nationwide_weekly WHERE week_end=?', (key,)).fetchone()
+        previous = db('SELECT checked FROM nationwide_weekly WHERE week_end=?', (key,)).fetchone()
         if previous and previous[0] >= now:
             return False
         revision = db('SELECT checked,digest FROM nationwide_rating_weeks WHERE week_end=?', (key,)).fetchone()
@@ -172,33 +173,37 @@ def publish_week(store, instant):
         history = prior_history(db, key)
     rated, changes = rate_week(cards, history, updates)
     issue = competition_edition(rated, end, copy)
-    last = json.loads(previous[1]) if previous else {}
     if issue:
         # Boxing corrections should update private histories without touching
         # the article timestamp or making the Spotlight look newly published.
         article_digest = sha256(json.dumps(issue, sort_keys=True).encode()).hexdigest()
-        issue['published_at'] = last.get('published_at', instant.isoformat())
-        issue['updated_at'] = instant.isoformat()
-        summary = {k: issue[k] for k in ('sport', 'start', 'end', 'headline', 'total', 'finishes', 'states', 'published_at')}
-        summary.update(digest=article_digest, provisional=issue.get('provisional', False),
-                       rows=[dict(code=r['code'], rank=r['rank']) for r in issue['rows']])
     with store.transaction(write=True) as db:
         # Two worker processes can overlap during a deployment. Do not let
         # the older calculation overwrite a correction or add its fights twice.
         if not save_changes(db, key, now, digest, changes):
             return False
         enroll_profiles(db, changes['fighters'], now)
+        # Read the original publication credit after acquiring this week's write lock.
+        existing = db('SELECT summary FROM nationwide_weekly WHERE week_end=?', (key,)).fetchone()
+        last = json.loads(existing[0]) if existing else {}
         if issue and last.get('digest') == article_digest:
             return False
         if not issue:
             if not last.get('rows'):
                 # Even a one-bout card is part of the fighter's career.
                 return False
-            hidden = dict(published_at=last['published_at'], rows=[], digest=digest)
+            hidden = dict(published_at=last['published_at'], staff_pen_name=last.get('staff_pen_name'), rows=[], digest=digest)
             db("""UPDATE nationwide_weekly SET checked=?,summary=?,edition=''
                   WHERE week_end=?""", (now, json.dumps(hidden), key))
             log.info('Withdrew The Monday Finish for %s after results changed', key)
             return True
+        issue['published_at'] = last.get('published_at', instant.isoformat())
+        issue['updated_at'] = instant.isoformat()
+        issue['staff_pen_name'] = last.get('staff_pen_name') or issue.get('staff_pen_name') or new_staff_byline()
+        summary = {k: issue[k] for k in ('sport', 'start', 'end', 'headline', 'total', 'finishes', 'states',
+                                         'published_at', 'staff_pen_name')}
+        summary.update(digest=article_digest, provisional=issue.get('provisional', False),
+                       rows=[dict(code=r['code'], rank=r['rank']) for r in issue['rows']])
         db("""INSERT INTO nationwide_weekly(week_end,checked,summary,edition) VALUES (?,?,?,?)
               ON CONFLICT(week_end) DO UPDATE SET checked=excluded.checked,summary=excluded.summary,
               edition=excluded.edition""", (key, now, json.dumps(summary), json.dumps(issue)))

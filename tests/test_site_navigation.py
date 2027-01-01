@@ -26,9 +26,12 @@ class SiteNavigationTests(unittest.TestCase):
                 response = self.client.get(path, headers={'Referer': 'https://outside.example/'})
                 self.assertEqual(response.status_code, 200)
                 nav = BeautifulSoup(response.data, 'html.parser').select_one('nav.site-nav')
-                self.assertEqual([a['href'] for a in nav.select('a')], [
-                    parent, '/#fight-news', '/regional',
-                ])
+                self.assertEqual(nav.select_one('[data-back]')['href'], parent)
+                self.assertEqual(nav.select_one('[data-regional-home]')['href'], '/regional')
+                self.assertEqual(nav.select_one('[data-regional-home]').get_text(strip=True), 'National Fight Map')
+                if '/events/' in path:
+                    state = '/regional/states/ca?sport=' + ('boxing' if 'boxing' in path else 'mma')
+                    self.assertEqual(nav.find('a', string='Regional')['href'], state)
                 self.assertEqual(nav.find('a', href='/#fight-news').get_text(strip=True), 'Fight News')
 
         page = BeautifulSoup(self.client.get('/').data, 'html.parser')
@@ -96,6 +99,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertEqual([(a.get_text(strip=True), a['href']) for a in page.select('.site-nav a')],
                          [('Fight News', '/#fight-news')])
         self.assertIsNone(page.select_one('.atlas-directory, .atlas-intro, .atlas-mobile-picker'))
+        self.assertEqual(page.select_one('.atlas-map-head').get_text(strip=True), 'United States')
         self.assertEqual(len(page.select('svg defs path[id^="shape-"]')), 50)
         self.assertEqual(len(page.select('[data-panel]:not([inert])')), 1)
         states = {a['data-pick']: a['href'] for a in page.select('.atlas-hit')}
@@ -141,6 +145,8 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         card = BeautifulSoup(response.data, 'html.parser')
         self.assertEqual(card.select_one('[data-back]')['href'], '/regional/states/nv?sport=mma')
+        self.assertEqual(card.select_one('.site-nav [aria-current]')['href'], '/regional/states/nv?sport=mma')
+        self.assertEqual(card.select_one('.site-nav [data-regional-home]')['href'], '/regional')
         self.assertIsNotNone(card.select_one('.regional-breadcrumbs a[href="/regional/states/nv?sport=mma"]'))
         self.assertEqual(len(card.select('.promoter-bout-list li')), 12)
         self.assertFalse(card.select('.promoter-bout-list a[href=""]'))

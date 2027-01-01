@@ -322,10 +322,6 @@
         }
       });
     }
-    get(type+'Jump').addEventListener('click',()=>{
-      if(type==='events') selectPeriod('upcoming');
-      jumpTo(type);
-    });
   }
   function selectPeriod(next){
     if(next===period)return;
@@ -335,10 +331,7 @@
   for(const button of periods){
     button.addEventListener('click',()=>selectPeriod(button.dataset.period));
   }
-  get('pastJump').addEventListener('click',()=>{
-    selectPeriod('past');
-    jumpTo('events');
-  });
+  get('eventsJump').addEventListener('click',()=>jumpTo('events'));
   function setSport(kind) {
     if(kind===filter)return;
     const top = get('toolbar').getBoundingClientRect().bottom;

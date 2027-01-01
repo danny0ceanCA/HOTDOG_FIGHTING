@@ -50,16 +50,16 @@ class RegionalBreadcrumbTests(unittest.TestCase):
             for sport, slug, title in [('mma', self.slug, self.event_title),
                                        ('boxing', 'boxing-692278', 'War in the Bay 2')]:
                 with self.subTest(root=root, sport=sport):
-                    self.assert_trail(f'{root}/events/{slug}', parents=['/', '/regional', '/regional/states/ca', '/regional/states/ca?sport=' + sport],
+                    self.assert_trail(f'{root}/events/{slug}', parents=['/', '/regional', '/regional/states/ca?sport=' + sport],
                                       current=title)
             self.assert_trail(f'{root}/events/{self.slug}/stories/first-time-fan',
-                              parents=['/', '/regional', '/regional/states/ca', '/regional/states/ca?sport=mma', self.event_path],
-                              current='A First-Time Fan')
+                              parents=['/', '/regional', '/regional/states/ca?sport=mma', self.event_path],
+                              current='Article')
 
     def test_poll_and_removed_matchup_keep_link_to_event(self):
         key = matchup_for('John Parreira', 'Daniel Stonefield').key
         path = self.event_path + '/picks/' + key
-        parents = ['/', '/regional', '/regional/states/ca', '/regional/states/ca?sport=mma', self.event_path]
+        parents = ['/', '/regional', '/regional/states/ca?sport=mma', self.event_path]
         self.assert_trail(path, parents=parents, current='John Parreira')
         with patch('regional_poll_routes.cached_amateur_lineup', return_value=[]):
             # Losing the current feed must not erase a matchup with archived results.
@@ -73,7 +73,7 @@ class RegionalBreadcrumbTests(unittest.TestCase):
         boxing_key = matchup_for(boxing_bout['red'], boxing_bout['blue']).key
         with patch('regional_poll_routes.cached_amateur_lineup', return_value=[boxing_bout]):
             self.assert_trail(boxing_path + '/picks/' + boxing_key,
-                              parents=['/', '/regional', '/regional/states/ca', '/regional/states/ca?sport=boxing', boxing_path], current='Kai Jones')
+                              parents=['/', '/regional', '/regional/states/ca?sport=boxing', boxing_path], current='Kai Jones')
 
     def test_published_fighter_and_promoter_interviews_use_their_event(self):
         store = InterviewStore('', COVERAGE)
@@ -89,4 +89,4 @@ class RegionalBreadcrumbTests(unittest.TestCase):
         for item in (fighter, promoter):
             with self.subTest(kind=item.interview_kind):
                 self.assert_trail(self.event_path + '/interviews/' + interview_article_key(item),
-                                  parents=['/', '/regional', '/regional/states/ca', '/regional/states/ca?sport=mma', self.event_path], current=item.title)
+                                  parents=['/', '/regional', '/regional/states/ca?sport=mma', self.event_path], current='Interview')

@@ -9,7 +9,7 @@ from psycopg import Error as PostgresError
 
 from amateur_events import regional_event
 from nationwide_store import NationwideStore
-from regional_editorial import publication_time, published_catalog
+from regional_editorial import publication_time, published_catalog, without_sources
 from regional_features import state_feature_stories
 
 
@@ -92,7 +92,8 @@ class Spotlight:
         except (sqlite3.Error, PostgresError) as error:
             self.app.logger.warning('National Spotlight temporarily unavailable (%s)', type(error).__name__)
             return []
-        return [stories[path] for path in selected if path in stories]
+        return [dict(stories[path], summary=without_sources(stories[path].get('summary')))
+                for path in selected if path in stories]
 
 
 def register_spotlight_desk(app, owner_signed_in):

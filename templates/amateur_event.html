@@ -27,7 +27,7 @@
 {% block title %}{{ match_title() }} | HOTDOG FIGHTING{% endblock %}
 {% block content %}
 <main class="regional-story" data-regional-page="event" data-sport="{{ event.category }}" data-event-slug="{{ event_slug }}" data-regional-state="{{ event.state }}">
-    {{ breadcrumbs(event.title, sport=event.category, state=event.state, event_index=true) }}
+    {{ breadcrumbs(event.title, sport=event.category, state=event.state) }}
     <div class="regional-page-content event-page-content">
         <header class="event-banner" data-regional-section="event_details"{% if event.title|length > 14 %} data-long-title{% endif %}>
             <div class="story-hero">

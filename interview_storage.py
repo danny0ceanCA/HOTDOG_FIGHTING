@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 import psycopg
 from psycopg.types.json import Jsonb
 from brief_assignments import BriefAssignments, initialize_assignments
+from nationwide_store import new_staff_byline
 from regional_corners import verified_corner
 
 STANDALONE_SLUG = 'standalone'
@@ -88,13 +89,14 @@ class PublishedInterview(InterviewIdentity):
     guest_id: str = ''
     guest_role: str = ''
     sport: str = ''
+    staff_pen_name: str = ''
 
     @classmethod
     def from_publication(cls, fighter, opponent, title, body, published_at, kind, transcript=None,
-                         coach_name='', guest_id='', guest_role='', sport=''):
+                         coach_name='', guest_id='', guest_role='', sport='', staff_pen_name=''):
         quote, answered = verified_corner(body, transcript) if kind == 'fighter' and transcript else ('', False)
         return cls(fighter, opponent, title, body, published_at, kind, quote, answered, coach_name,
-                   guest_id, guest_role, sport)
+                   guest_id, guest_role, sport, staff_pen_name)
 
     @property
     def published_on(self):
@@ -143,6 +145,12 @@ class Interview(InterviewIdentity):
     submission_fingerprint: str = ''
     source_summary: str = ''
     source_transcript: str = ''
+    staff_pen_name: str = ''
+
+    def publish(self, timestamp):
+        self.status = 'Published'
+        self.published_at = self.published_at or timestamp
+        self.staff_pen_name = self.staff_pen_name or new_staff_byline()
 
     @classmethod
     def from_storage(cls, fighter, opponent, expires, details):
@@ -151,6 +159,8 @@ class Interview(InterviewIdentity):
     def storage_details(self):
         details = asdict(self)
         del details['expires']
+        if not self.staff_pen_name:
+            del details['staff_pen_name']
         if not self.submitted_by:
             for field_name in ('submitted_by', 'submission_fingerprint', 'source_summary', 'source_transcript'):
                 del details[field_name]
@@ -267,7 +277,8 @@ class InterviewStore:
             query = f"""SELECT event_slug, COALESCE(details->>'fighter', fighter), COALESCE(details->>'opponent', opponent),
                                details->>'title', details->>'body', details->>'published_at',
                                COALESCE(details->>'interview_kind','fighter'), {turns_column}, COALESCE(details->>'coach_name',''),
-                               COALESCE(details->>'guest_id',''), COALESCE(details->>'guest_role',''), COALESCE(details->>'sport','')
+                               COALESCE(details->>'guest_id',''), COALESCE(details->>'guest_role',''), COALESCE(details->>'sport',''),
+                               COALESCE(details->>'staff_pen_name','')
                         FROM amateur_interviews WHERE details->>'status' = 'Published'"""
             with self._connect() as conn:
                 rows = conn.execute(query + (' AND event_slug = %s' if slug else ''),
@@ -277,7 +288,7 @@ class InterviewStore:
             with self._lock:
                 items = [(event_slug, PublishedInterview.from_publication(item.fighter, item.opponent, item.title, item.body,
                           item.published_at, item.interview_kind, item.transcript if slug and with_corners else None,
-                          item.coach_name, item.guest_id, item.guest_role, item.sport))
+                          item.coach_name, item.guest_id, item.guest_role, item.sport, item.staff_pen_name))
                          for event_slug, entries in self._previews.items() if slug is None or event_slug == slug
                          for item in entries.values() if item.status == 'Published']
         return sorted(items, key=lambda row: (row[1].published_at or '', row[0], row[1].fighter), reverse=True)

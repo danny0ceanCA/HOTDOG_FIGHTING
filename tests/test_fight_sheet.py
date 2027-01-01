@@ -18,12 +18,12 @@ class FightSheetRoutes(TestCase):
         db = Path(self.enterContext(TemporaryDirectory())) / 'public.db'
         self.client = create_app(db, discussion_database_url='').test_client()
 
-    def test_first_issue_is_public_and_linked_from_both_sports(self):
+    def test_first_issue_is_public_without_state_page_shortcuts(self):
         path = '/regional/friday/2026-12-11'
+        self.assertEqual(self.client.get('/regional/friday').location, path)
         for sport in ('mma', 'boxing'):
             landing = BeautifulSoup(self.client.get('/regional/' + sport).data, 'html.parser')
-            response = self.client.get(landing.select_one('.fight-sheet-strip')['href'])
-            self.assertEqual(response.location, path)
+            self.assertIsNone(landing.select_one('a[href="/regional/friday"]'))
         page = BeautifulSoup(self.client.get(path).data, 'html.parser')
         self.assertEqual(len(page.select('.sheet-stop')), 5)
         self.assertEqual([day.h2.text for day in page.select('.sheet-day')], [

@@ -107,6 +107,8 @@ class RegionalStateTests(TestCase):
                                  ['mma', 'boxing'])
                 self.assertEqual(page.select_one('[data-filter][aria-pressed="true"]')['data-filter'], sport)
                 self.assertEqual(page.main['data-sport'], sport)
+                self.assertIsNone(page.select_one('#storiesJump, #pastJump, a[href="/regional/friday"]'))
+                self.assertIsNotNone(page.select_one('#eventsJump[aria-controls="events"]'))
 
     def test_state_map_uses_upcoming_calendar_locations(self):
         calendars = {
@@ -159,7 +161,8 @@ class RegionalStateTests(TestCase):
         with patch('app.datetime') as clock:
             clock.now.return_value = datetime(2026, 12, 16)
             page = BeautifulSoup(self.client.get('/regional/states/or?sport=boxing&events=past').data, 'html.parser')
-        self.assertIsNotNone(page.select_one('#pastJump[aria-controls="events"]'))
+        self.assertIsNone(page.select_one('#storiesJump, #pastJump'))
+        self.assertIsNotNone(page.select_one('#events [data-period="past"][aria-controls="eventList"] span'))
         self.assertEqual(page.select_one('#eventsTitle').get_text(strip=True), 'Past events')
         self.assertEqual(page.select_one('[data-period][aria-pressed="true"]')['data-period'], 'past')
         edition = json.loads(page.select_one('#regional-state-data').string)

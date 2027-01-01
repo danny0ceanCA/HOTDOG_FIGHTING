@@ -22,7 +22,6 @@
 #finish .mf-issue {text-align:center;background:var(--gold);padding:7px}
 #finish h1 {max-width:850px;margin:32px auto 14px;text-align:center;font:italic 800 clamp(2.2rem,5.5vw,4.15rem)/1.03 Georgia,serif;letter-spacing:-.04em}
 #finish .mf-credit {justify-content:center;font-size:.86rem;color:#545960;gap:16px}
-#finish .discussion-jump {color:var(--ink);font-weight:700}
 #finish .event-discussion {margin:12px auto 36px}
 #finish .event-discussion h2 {margin-bottom:20px}
 #finish .event-discussion h3 {font-size:1.25rem;margin-bottom:14px}

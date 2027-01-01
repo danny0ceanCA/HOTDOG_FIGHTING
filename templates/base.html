@@ -79,17 +79,27 @@
             color: var(--hf-muted);
             font: 600 .84rem/1.45 Arial, sans-serif;
         }
-        .regional-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; list-style: none; margin: 0; padding: 0; }
-        .regional-breadcrumbs li { display: flex; align-items: baseline; gap: .6rem; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+        .regional-breadcrumbs ol { display: flex; align-items: center; gap: .6rem; list-style: none; margin: 0; padding: 0; }
+        .regional-breadcrumbs li { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
+        .regional-breadcrumbs li:not(.crumb-event):not(:last-child),
+        .regional-story:is([data-regional-page="article"], [data-regional-page="interview"]) .regional-breadcrumbs li:last-child { flex-shrink: 0; }
         .regional-breadcrumbs li + li::before { content: ''; flex: none; width: .33em; height: .33em; border-top: 1.5px solid var(--hf-red); border-right: 1.5px solid var(--hf-red); transform: translateY(-.14em) rotate(45deg); }
-        .regional-breadcrumbs a, .regional-breadcrumbs [aria-current] { padding-block: .25rem; }
-        .regional-breadcrumbs a { color: var(--hf-ink); text-decoration: underline; text-underline-offset: 3px; }
-        .regional-breadcrumbs a:hover { color: var(--hf-red); }
+        .regional-breadcrumbs a, .regional-breadcrumbs [aria-current] { padding-block: .35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .regional-breadcrumbs a { color: var(--hf-ink); text-decoration: none; text-underline-offset: 3px; }
+        .regional-breadcrumbs a:hover { color: var(--hf-red); text-decoration: underline; }
         .regional-breadcrumbs a:focus-visible { outline: 2px solid var(--hf-focus); outline-offset: 2px; }
         @media (max-width: 640px) {
+            .regional-breadcrumbs { font-size: .8rem; }
+            .regional-breadcrumbs :is(ol, li) { gap: .45rem; }
+            .regional-breadcrumbs li:nth-last-child(n+4),
+            .regional-breadcrumbs li:nth-last-child(3)::before { display: none; }
             h1 { font-size: 2rem; }
             .site-nav { gap: 2px; }
             .site-nav a { padding: 5px 7px; font-size: .85rem; }
+        }
+        @media (max-width: 420px) {
+            .regional-breadcrumbs li:nth-last-child(3),
+            .regional-breadcrumbs li:nth-last-child(2)::before { display: none; }
         }
     </style>
 </head>

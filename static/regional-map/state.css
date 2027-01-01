@@ -40,7 +40,6 @@
 #regional-state .station:not(:has(svg)) {color:var(--hf-muted)}
 #cityReader .row-link {color:inherit}
 .state-title-context {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.state-fight-sheet {display:inline-block;margin-top:24px;color:var(--hf-ink);font-weight:bold}
 #toolbar{display:grid;align-items:center;grid-template-columns:1fr auto 1fr;gap:16px;margin-bottom:19px}
 #toolbar>:first-child{justify-self:start}
 #toolbar>:last-child{justify-self:end;grid-column:3}
@@ -132,7 +131,6 @@
 }
 @media(max-width:800px){
  #national,#region{margin-top:15px}
- #toolbar{display:flex;flex-wrap:wrap;gap:14px 7px;margin-bottom:14px;justify-content:space-between}
  #toolbar .paper{min-height:36px;font-size:13px;padding:8px 10px;gap:6px}
  .filters{gap:7px}
  .filters button{min-width:65px}
@@ -179,10 +177,6 @@
  .road{stroke-width:1.4}
  .road-shadow{stroke-width:3}
 }
-@media(max-width:565px){
- #toolbar .filters{order:3;flex:1 0 100%;justify-content:center}
- #toolbar .filters button{flex:1;max-width:150px}
-}
 /* State stories and calendar */
 #toolbar {
   position: sticky;
@@ -192,21 +186,15 @@
   margin: -10px -3px 5px;
   padding: 11px 3px 15px;
 }
-#toolbar .jump-links, .pager, .block-heading, .story-meta, .event-meta {
+.pager, .block-heading, .story-meta, .event-meta {
   display: flex;
   align-items: center;
 }
-.jump-links { gap: 9px; }
-#toolbar .jump-links button { padding-inline: 13px; }
-.jump-links span[aria-hidden] { font-size: 16px; line-height: 1; color: #a63128; }
+#eventsJump span { line-height: 1; color: var(--hf-red); }
 @media(min-width:711px){
   #toolbar #eventsJump{display:none}
 }
-@media(max-width:710px){
-  #storiesJump b, #pastJump b{display:none}
-}
 #toolbar .filters { margin-inline: auto; }
-#toolbar, .jump-links { flex-wrap: nowrap; }
 #toolbar .filters button { white-space: nowrap; }
 #below {
   --pad: clamp(15px, 1.85vw, 24px);
@@ -272,9 +260,14 @@
 }
 .event-period button+button {border-left:1px solid var(--hf-ink)}
 .event-period button[aria-pressed=true] {background:var(--hf-mustard)}
-.event-period button:hover {box-shadow:inset 0 -3px var(--hf-ink)}
-.event-period button:focus-visible {outline:3px solid var(--hf-ink);outline-offset:-4px}
-.event-period span {font:700 12px/1.2 Arial,sans-serif;margin-left:3px;border-radius:3px;background:#142e4b14;padding:2px 5px}
+.event-period button[data-period=past][aria-pressed=false] {background:var(--hf-ink);color:var(--hf-paper)}
+.event-period button:hover {box-shadow:inset 0 -3px currentColor}
+.event-period button:focus-visible {outline:3px solid currentColor;outline-offset:-4px}
+.event-period span {
+  display:inline-block;min-width:22px;padding:3px 6px;margin-left:3px;border-radius:12px;
+  background:var(--hf-ink);color:var(--hf-paper);font:700 12px/1.2 Arial,sans-serif;
+}
+.event-period [data-period=past][aria-pressed=false] span {background:var(--hf-mustard);color:var(--hf-ink)}
 .search-row {background:#f3ecda; border-bottom:1px solid #d3c9b1; padding:12px var(--pad)}
 .search-row input {
   display:block;
@@ -350,7 +343,6 @@
   .story-meta,.event-meta {font-size:10px;gap:5px 7px;}
   .block-heading{padding-right:6px;gap:4px}
   .block-heading::after{display:none}
-  #toolbar .jump-links button {padding-inline:8px}
 }
 @media(max-width:710px){
   #below {grid-template-columns:1fr;gap:22px;--pad:clamp(14px,4vw,21px)}
@@ -361,22 +353,18 @@
   .story-item svg{display:block;width:18px}
   .event-item {grid-template-columns:48px minmax(0,1fr) 16px;gap:13px}
   .event-item h3 {font-size:17px}
-  #toolbar .paper{font-size:12px;min-height:35px}
-  .jump-links{gap:6px}
-  .jump-links span[aria-hidden] {font-size:13px}
+  #toolbar .paper{font-size:12px;min-height:40px;white-space:nowrap}
   #toolbar .filters button {min-width:54px}
-  #toolbar{margin-bottom:1px}
+  #toolbar{display:flex;justify-content:space-between;gap:7px;margin-bottom:1px}
 }
-@media(max-width:585px){
+@media(max-width:349px){
   #toolbar{flex-wrap:wrap;gap:10px;margin-top:-10px;padding-top:9px}
   #toolbar .filters{order:3;flex:1 0 100%;justify-content:center}
   #toolbar .filters button{flex:1;max-width:190px;font-size:13px}
-  #toolbar .jump-links button{padding-inline:11px}
-  #below,.digest {scroll-margin-top:110px}
+  #below,.digest {scroll-margin-top:120px}
 }
 @media(max-width:374px){
-  #toolbar .jump-links span[aria-hidden]{display:none}
-  #toolbar .jump-links button, #toolbar .paper{padding-inline:6px;gap:4px}
+  #toolbar .paper{padding-inline:6px;gap:4px}
 }
 @media(max-width:355px){
   .story-meta time{margin-left:0}

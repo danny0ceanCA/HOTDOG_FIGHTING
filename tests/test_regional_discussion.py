@@ -60,7 +60,8 @@ class RegionalDiscussionTests(unittest.TestCase):
         self.assertNotIn(b'Good luck!', reader.get(self.boxing).data)
         story = reader.get(self.card + '/stories/first-time-fan')
         self.assertNotIn(b'Good luck!', story.data)
-        self.assertIn((self.card + '#discussion').encode(), story.data)
+        self.assertNotIn((self.card + '#discussion').encode(), story.data)
+        self.assertIsNotNone(BeautifulSoup(story.data, 'html.parser').select_one('#discussion form'))
 
     def test_story_comment_is_immediate_and_bound_to_the_published_story(self):
         path = self.card + '/stories/first-time-fan'
@@ -137,7 +138,7 @@ class RegionalDiscussionTests(unittest.TestCase):
         with patch.dict(COVERAGE[self.slug], {'bouts': bouts[1:]}):
             page = reader.get(path)
             self.assertIn(text.encode(), page.data)
-            self.assertIn((self.card + '#bout-card-heading').encode(), page.data)
+            self.assertEqual(BeautifulSoup(page.data, 'html.parser').select_one('.story-event-button')['href'], self.card)
             self.assertIn(path.encode(), reader.get(self.card).data)
             self.assertIn(path.encode(), reader.get('/regional/mma').data)
             self.assertEqual(reader.get(base + '0').location, path)

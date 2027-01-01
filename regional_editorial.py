@@ -2,7 +2,6 @@
 
 from contextlib import closing
 from datetime import datetime, timezone
-from hashlib import sha256
 import json
 import re
 import sqlite3
@@ -12,13 +11,50 @@ from zoneinfo import ZoneInfo
 from flask import abort, current_app, flash, g, has_app_context, redirect, render_template, request, url_for
 
 from amateur_coverage import ARTICLES_BY_EVENT
-from nationwide_store import STAFF_PEN_NAMES
+from nationwide_store import new_staff_byline
 from regional_event_aliases import ALIASES_BY_EVENT, REGIONAL_EVENT_ALIASES
 
 
 STORY_TYPES = ('Card preview', 'Report', 'Feature', 'Q&A', 'Results')
 PUBLIC_FIELDS = ('title', 'type', 'summary', 'body')
 PACIFIC = ZoneInfo('America/Los_Angeles')
+
+# Older articles sometimes include a bibliography in the prose as well as in
+# the private sources field. Only recognize standalone labels, never sentences
+# like "Sources confirmed the rematch" or headings like "Sources of strength".
+_SOURCE_LABEL = re.compile(
+    r'[*_]{0,2}(?:(?:reporting|article|official|primary)\s+)?'
+    r'(?:sources?|references?|citations?|bibliography)'
+    r'(?:\s+(?:used|consulted|cited|notes|for this (?:story|article)|(?:and|&) (?:links|notes|references)))?'
+    r'[*_]{0,2}\s*(?::.*|[–—-]\s+.*|\.)?', re.IGNORECASE)
+_HEADING = re.compile(r'(#{1,6})\s+')
+
+
+def without_sources(text):
+    """Exclude source sections from reader copy without rewriting saved stories."""
+    if not text:
+        return text
+    lines = []
+    hidden_level = 0
+    for line in text.splitlines():
+        label = line.strip()
+        heading = _HEADING.match(label)
+        level = len(heading[1]) if heading else 0
+        if hidden_level:
+            if not level or level > hidden_level:
+                continue
+            hidden_level = 0
+        if heading:
+            label = label[heading.end():].rstrip('#').rstrip()
+        if _SOURCE_LABEL.fullmatch(label):
+            hidden_level = level or 6
+            while lines and lines[-1].strip() in ('', '---', '***', '___'):
+                lines.pop()
+            if lines:
+                lines.append('')
+            continue
+        lines.append(line)
+    return '\n'.join(lines).rstrip()
 
 
 def publication_time(story):
@@ -122,8 +158,7 @@ class LocalArticles:
                     day = now.astimezone(PACIFIC).date().isoformat()
                     draft['published_at'] = now.isoformat()
                     if not draft.get('staff_pen_name'):
-                        digest = sha256(f'{slug}/{key}'.encode()).digest()
-                        draft['staff_pen_name'] = STAFF_PEN_NAMES[digest[0] % len(STAFF_PEN_NAMES)]
+                        draft['staff_pen_name'] = new_staff_byline()
                 draft['published_on'] = day
                 live = draft
             elif action == 'withdraw':

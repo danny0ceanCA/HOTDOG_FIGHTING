@@ -48,7 +48,7 @@ from brief_assignments import outreach_events
 from fighter_brief_api import confirmed_opponents, register_fighter_brief_api
 from nationwide_store import DISCOVERY_DAYS, EDITORIAL_DAYS, OUTREACH_LEAD_DAYS, verified_lineup
 from fighter_outreach_store import FighterOutreachStore
-from regional_editorial import public_articles, register_local_editorial
+from regional_editorial import public_articles, register_local_editorial, without_sources
 from regional_features import STATE_FEATURES
 from regional_spotlight import register_spotlight_desk
 from regional_share_kit import share_kit_copy
@@ -366,7 +366,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
     def regional_interview_feed():
         for slug, item in publications():
             key = interview_article_key(item)
-            lead = next((p for p in (item.body or '').splitlines() if p.strip() and not p.startswith('## ')), '')
+            body = without_sources(item.body or '')
+            lead = next((p for p in body.splitlines() if p.strip() and not p.startswith('## ')), '')
             yield dict(event_slug=slug, story_slug=key.rsplit('-', 1)[-1], title=item.title,
                        kind=item.article_kind, interview=True,
                        coverage_sport=item.sport if slug == STANDALONE_SLUG else None,
@@ -1403,8 +1404,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 if item.article_state:
                     item.article_state = 'manual'
                 if action == 'publish':
-                    item.status = 'Published'
-                    item.published_at = item.published_at or datetime.now(timezone.utc).isoformat()
+                    item.publish(datetime.now(timezone.utc).isoformat())
                     return redirect(url_for('preview_interview_article', slug=slug, key=interview_article_key(item)))
                 if action == 'withdraw':
                     item.status = 'Draft ready'
@@ -1451,8 +1451,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                         # A production writer may be processing this same record in PostgreSQL.
                         item.article_state = 'manual'
                     if action == 'publish':
-                        item.status = 'Published'
-                        item.published_at = item.published_at or datetime.now(timezone.utc).isoformat()
+                        item.publish(datetime.now(timezone.utc).isoformat())
                         return redirect(url_for('preview_interview_article', slug=slug, key=key))
                     if action == 'withdraw':
                         item.status = 'Draft ready'
@@ -1546,7 +1545,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             if item is None:
                 abort(404)
             article = dict(title=item.title, type=item.article_kind, body=item.body, published_on=item.published_on,
-                           guest=item.participant_name, role=item.guest_role, sport=item.sport)
+                           guest=item.participant_name, role=item.guest_role, sport=item.sport,
+                           staff_pen_name=item.staff_pen_name)
             return discussion_page(None, 'preview_interview_article', 'submit_interview_comment',
                                    thread_key=interview_thread_key(item), article=article)
         event = regional_event(app.config['DB_FILE'], slug)
@@ -1560,7 +1560,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                        if {bout['red'], bout['blue']} == {item.fighter, item.opponent}), None)
         has_matchup = item.interview_kind in ('fighter', 'coach')
         article = dict(title=item.title, type=item.article_kind,
-                       body=item.body, published_on=item.published_on,
+                       body=item.body, published_on=item.published_on, staff_pen_name=item.staff_pen_name,
                        matchup=f'{item.fighter} vs. {item.opponent}' if has_matchup else '', bout_anchor=anchor)
         return discussion_page(event, 'preview_interview_article', 'submit_interview_comment',
                                thread_key=interview_thread_key(item), article=article)

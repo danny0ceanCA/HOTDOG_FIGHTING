@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}The Fight Map · Hotdog Fighting Regional{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/map.css', v=2) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/map.css', v=3) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='regional-map/story-actions.css') }}">
 <script defer src="{{ url_for('static', filename='regional-map/anime.umd.min.js') }}"></script>
 <script defer src="{{ url_for('static', filename='regional-map/map.js') }}"></script>
@@ -17,7 +17,7 @@
     </header>
     <div class="atlas-spread">
       <div class="atlas-board">
-        <div class="atlas-map-head"><strong>United States</strong><span class="atlas-legend"><i aria-hidden="true"></i> Live coverage</span></div>
+        <div class="atlas-map-head"><strong>United States</strong></div>
         <svg class="atlas-map" viewBox="0 0 975 610" role="group" aria-label="Choose a state for regional MMA and boxing">
           <defs>
             <pattern id="hf-atlas-dots" width="5.5" height="5.5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".6" fill="#142e4b" opacity=".35"/></pattern>
@@ -89,10 +89,7 @@
           <strong>The Monday Finish</strong>
           <time datetime="{{ weekly.end }}">{{ weekly.special or weekly.dates }}</time>
         </div>
-        <div>
-          <h3><a href="{{ url_for('monday_finish', week=week_key) }}" data-regional-action="open_article">{{ weekly.headline }}</a></h3>
-          <p>{{ weekly.total }} MMA fights · {{ weekly.finishes }} finish{{ 'es' if weekly.finishes != 1 }} · {{ weekly.states }} {% if weekly.special %}ranked {% endif %}state{{ 's' if weekly.states != 1 }}</p>
-        </div>
+        <h3><a href="{{ url_for('monday_finish', week=week_key) }}" data-regional-action="open_article">{{ weekly.headline }}</a></h3>
         <a class="atlas-week-link" href="{{ url_for('monday_finish', week=week_key, _anchor='rankings') }}">State rankings →</a>
       </article>
       {% endif %}

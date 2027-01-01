@@ -58,11 +58,6 @@
     <div class="regional-sports" data-regional-section="navigation">
         <a class="fight-map-return" href="{{ url_for('amateur') }}" data-regional-action="site_navigation" data-destination="regional"><span aria-hidden="true">←</span> Return to Fight Map</a>
     </div>
-    {% if regional_state == 'ca' %}
-    <a class="fight-sheet-strip" href="{{ url_for('latest_fight_sheet') }}" data-regional-action="open_fight_sheet" data-regional-section="coverage">
-        <strong>Hotdog’s Friday Fight Sheet</strong><span>California weekend guide <span aria-hidden="true">→</span></span>
-    </a>
-    {% endif %}
     <nav class="regional-sports" aria-label="Choose a Regional sport">
         {% for key, label in [('mma', 'MMA'), ('boxing', 'Boxing')] %}
         <a href="{{ url_for('amateur', sport=key, state=state_query) }}" data-calendar-sport="{{ key }}"

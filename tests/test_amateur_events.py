@@ -154,7 +154,7 @@ class AmateurCalendarTests(unittest.TestCase):
             self.assertEqual((response.status_code, response.location), (301, article))
             self.assertIn(b'Registry-only article', client.get(article).data)
 
-    def test_shared_event_and_story_pick_up_an_official_venue_change(self):
+    def test_shared_story_links_to_the_event_with_the_current_venue(self):
         with tempfile.TemporaryDirectory() as directory:
             db_file = Path(directory) / 'test.db'
             client = create_app(db_file).test_client()
@@ -173,7 +173,13 @@ class AmateurCalendarTests(unittest.TestCase):
                 refresh_amateur_events(db_file)
 
             visitor = create_app(db_file).test_client()
-            for path in [event_path, story_path, event_path.replace('/regional/', '/amateur/')]:
+            story = BeautifulSoup(visitor.get(story_path).data, 'html.parser')
+            sidebar = story.select_one('.story-event')
+            self.assertNotIn(old_venue, sidebar.get_text())
+            self.assertNotIn(moved_venue, sidebar.get_text())
+            linked_event = sidebar.select_one('.story-event-button')['href']
+            self.assertEqual(linked_event, event_path)
+            for path in [linked_event, event_path.replace('/regional/', '/amateur/')]:
                 with self.subTest(path=path):
                     response = visitor.get(path)
                     self.assertEqual(response.status_code, 200)
@@ -222,9 +228,11 @@ class AmateurCalendarTests(unittest.TestCase):
                     self.assertIsNotNone(story.select_one('.story-dateline').find('time', datetime='2026-12-03'))
                     self.assertEqual(story.select_one('[data-share-path]')['data-share-path'], story_path)
                     self.assertEqual(story.select_one('.story-event-name').get_text(strip=True), name)
-                    if sport == 'boxing':
-                        self.assertIsNotNone(story.select_one('.story-event time[datetime="2099-12-13"]'))
-                    self.assertIsNotNone(story.find('a', href=event_path + '#bout-card-heading'))
+                    self.assertIsNone(story.select_one('.story-event time, .story-dateline a[href="#discussion"]'))
+                    [event_link] = story.select('.story-event a')
+                    self.assertEqual(event_link.get_text(strip=True), 'View event page')
+                    self.assertEqual(event_link['href'], event_path)
+                    self.assertIsNotNone(story.select_one('#discussion form'))
 
     def test_parsers_keep_california_events_and_pro_am_label(self):
         mma = parse_camo(CAMO + CAMO.replace('Wheatland, CA', 'Reno, NV'))

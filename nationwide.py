@@ -33,7 +33,8 @@ from event_guides import (GUIDE_DAYS, GUIDE_KEY, eligible_event, guide_copy, has
                           publish_recent_checks, recent_check, reporting, wake_guides)
 from boxing_lineups import SHEET_CACHE, published_sheets, read_sheet, sheet_matches, sheet_url
 from nationwide_store import (DISCOVERY_DAYS, EDITORIAL_DAYS, MMA_LINEUP_EVIDENCE_VERSION,
-                              OUTREACH_LEAD_DAYS, NationwideStore, STATES, verified_lineup)
+                              OUTREACH_LEAD_DAYS, NationwideStore, STATES, new_staff_byline,
+                              verified_lineup, worker_article)
 from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from promoter_lineups import COMBAT_ZONE_95, FIGHT_CARDS, preview_opening, promoter_lineup
@@ -1698,7 +1699,7 @@ def process_one(store, *, now=None, briefs=None):
             researched = [] if slug == COMBAT_ZONE_95 else research_briefs(
                 store, card, bouts, submitted, now, search_missing=search_missing)
             saved_briefs = sorted(submitted)
-            previous = json.loads(old_story) if old_story else {}
+            previous = worker_article(slug, 'regional-card-preview', old_story) if old_story else {}
             if not old_story:
                 response = editorial_request(store, SOL,
                     'Select the zero-based index of a confirmed matchup to feature in a short sports article. '
@@ -1727,7 +1728,13 @@ def process_one(store, *, now=None, briefs=None):
                 current_body = previous['body'].split('\n\nUpdated ', 1)[0]
                 article = previous if current_body == article['body'] else article_for(
                     card, bouts, first_published or instant.isoformat(), corrected=True, lead=lead, research=research)
-            result, status = json.dumps(article), 'published'
+            if article_needs_edit(article):
+                log.warning('Holding regional preview for editing: %s', slug)
+                status = 'ready'
+            else:
+                if not article.get('staff_pen_name'):
+                    article['staff_pen_name'] = previous.get('staff_pen_name') or new_staff_byline()
+                result, status = json.dumps(article), 'published'
             if old_story:
                 with store.transaction() as db:
                     existing = {key: json.loads(raw_story)['published_at'] for key, raw_story in db(
@@ -1752,9 +1759,6 @@ def process_one(store, *, now=None, briefs=None):
         serialized_lineup = None
         result = feature = None
     # A failed prose check must not discard a verified lineup or results sheet.
-    if status == 'published' and result and article_needs_edit(json.loads(result)):
-        log.warning('Holding regional preview for editing: %s', slug)
-        result, status = None, 'ready'
     if feature and article_needs_edit(feature[2]):
         log.warning('Holding regional %s for editing: %s', feature[0], slug)
         feature = None
@@ -1799,6 +1803,13 @@ def process_one(store, *, now=None, briefs=None):
                     db('UPDATE nationwide_features SET visible=0 WHERE event_slug=? AND story_slug=?', (slug, key))
         if written.rowcount and feature:
             key, pairing, article = feature
+            # Recaps can be corrected, and an earlier feature might be temporarily hidden.
+            prior = db('SELECT story FROM nationwide_features WHERE event_slug=? AND story_slug=?',
+                       (slug, key)).fetchone()
+            if prior:
+                article['staff_pen_name'] = worker_article(slug, key, prior[0])['staff_pen_name']
+            elif not article.get('staff_pen_name'):
+                article['staff_pen_name'] = new_staff_byline()
             db('''INSERT INTO nationwide_features(event_slug,story_slug,story,pairing) VALUES (?,?,?,?)
                 ON CONFLICT(event_slug,story_slug) DO UPDATE SET story=excluded.story,
                 pairing=excluded.pairing,visible=1

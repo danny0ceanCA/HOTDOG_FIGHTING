@@ -32,10 +32,6 @@
     width: 100%;
     height: auto;
 }
-.fight-sheet-strip { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; padding: 12px clamp(16px, 4vw, 48px); color: var(--hf-ink); background: var(--hf-ticket); border-bottom: 1px solid var(--hf-navy); text-decoration: none; }
-.fight-sheet-strip:hover { background: var(--hf-hover); }
-.fight-sheet-strip strong { font: italic 800 1.15rem/1.3 Arial, sans-serif; }
-.fight-sheet-strip > span { font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; }
 .regional-heading h1, .regional-spread h2, .date-block strong { font-synthesis: none; }
 .regional-sports { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; padding: 10px clamp(12px, 3vw, 36px); background: var(--hf-surface); border-bottom: 1px solid var(--hf-line); }
 .regional-sports a { min-width: 60px; padding: 10px 12px; text-align: center; font-weight: 800; color: var(--hf-ink); text-decoration: none; }

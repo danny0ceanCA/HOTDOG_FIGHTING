@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "coverage_layout.html" import assets, publication_date, event_dates, hero, breadcrumbs %}
+{% from "coverage_layout.html" import assets, publication_date, hero, breadcrumbs %}
 {% block title %}{{ article.title }} | HOTDOG FIGHTING{% endblock %}
 {% block head %}
 {{ assets() }}
@@ -21,7 +21,7 @@
 <main class="regional-story" data-regional-page="{{ 'interview' if interview_key else 'article' }}"
       data-sport="{{ category }}" data-event-slug="{{ event_slug if not article.state or event else '' }}" data-regional-state="{{ event.state if event else article.state|default('ca') }}"
       data-story-slug="{{ interview_key.rsplit('-', 1)[-1] if interview_key else ids.get('story_slug', ids.get('slug', '') if article.state else '') }}">
-    {% if not draft_editor %}{{ breadcrumbs(article.title, sport=category, event=event, slug=event_slug, state=article.state|default('ca'), event_index=article.state and not event) }}{% endif %}
+    {% if not draft_editor %}{{ breadcrumbs('Interview' if interview_key else 'Article', sport=category, event=event, slug=event_slug, state=article.state|default('ca')) }}{% endif %}
     <article class="regional-page-content">
         {{ hero(event, article.type, article.title, sport_label='MMA' if category == 'mma' else 'Boxing') }}
         <div class="story-tools story-dateline article-dateline">
@@ -29,11 +29,12 @@
             <strong>Private draft preview</strong>
             <a href="{{ draft_editor }}">Return to article editor</a>
             {% else %}
-            <span>{{ publication_date(article.published_on) }}</span>
-            {% if article.staff_pen_name %}
-            <span class="article-byline">Written by {{ article.staff_pen_name }} · Hotdog Fighting <small>(staff pen name)</small></span>
-            {% endif %}
-            <a class="discussion-jump" href="#discussion" data-regional-action="jump_section" data-regional-section="discussion">Article discussion <span aria-hidden="true">&darr;</span></a>
+            <div class="article-credit">
+                {% if article.staff_pen_name %}
+                <span class="article-byline">Written by {{ article.staff_pen_name }} · Hotdog Fighting</span>
+                {% endif %}
+                <span>{{ publication_date(article.published_on) }}</span>
+            </div>
             {% with share_label = 'Copy article link' %}{% include 'share_link.html' %}{% endwith %}
             {% endif %}
         </div>
@@ -66,15 +67,8 @@
             </div>
             {% if event %}
             <aside class="story-event" aria-label="Event details" data-regional-section="event_details">
-                <h2>On the card</h2>
-                <a class="story-event-name" href="{{ url_for('amateur_event_page', slug=event_slug) }}" data-regional-action="open_event">{{ event.title }}</a>
-                <p>{{ event_dates(event) }}<br>{{ event.venue }}</p>
-                {% if article.bout_anchor %}
-                <a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor=article.bout_anchor) }}" data-regional-action="open_event" data-regional-section="lineup">View {{ article.matchup }} on the bout card &rarr;</a>
-                {% else %}
-                <a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor='bout-card-heading') }}" data-regional-action="open_event" data-regional-section="lineup">{{ 'View official results' if event.lineup_final else 'View bout lineup' }} &rarr;</a>
-                {% endif %}
-                <p><a class="story-card-return" href="{{ url_for('amateur_event_page', slug=event_slug, _anchor='discussion') }}" data-regional-action="open_event" data-regional-section="discussion">Join the event discussion &rarr;</a></p>
+                <h2 class="story-event-name">{{ event.title }}</h2>
+                <a class="story-event-button" href="{{ url_for('amateur_event_page', slug=event_slug) }}" data-regional-action="open_event">View event page</a>
             </aside>
             {% elif article.state %}
             <aside class="story-event" aria-label="Regional coverage">

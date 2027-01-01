@@ -1,16 +1,20 @@
 {% set home = url_for('home') %}
-{% set nav_state = regional_state|default(event.state if event else 'ca') %}
 {% set regional = url_for('amateur') %}
+{% set nav_state = event.state if event else (article or {}).get('state', 'ca') %}
+{% set nav_sport = event.category if event else (article or {}).get('sport') %}
+{% if nav_state in regional_state_names and nav_sport in ('mma', 'boxing') %}
+    {% set state_coverage = url_for('regional_state', state=nav_state, sport=nav_sport) %}
+{% endif %}
 {% set home_page = request.endpoint == 'home' %}
 {% set regional_landing = request.endpoint == 'amateur' and not calendars and not navigation_error %}
 {% set state_landing = request.endpoint == 'regional_state' and not navigation_error %}
 {% set back = home %}
 {% if article and not event and article.sport %}
-    {% set back = url_for('regional_state', state='ca', sport=article.sport) %}
+    {% set back = state_coverage or regional %}
 {% elif event_slug and (article or request.endpoint in ('regional_poll', 'submit_regional_pick')) %}
     {% set back = url_for('amateur_event_page', slug=event_slug) %}
 {% elif event_slug and event.category %}
-    {% set back = url_for('regional_state', state=nav_state, sport=event.category) if nav_state in regional_state_names else regional %}
+    {% set back = state_coverage or regional %}
 {% elif request.endpoint == 'monday_archive' %}
     {% set back = url_for('current_finish') %}
 {% elif request.endpoint in ('friday_fight_sheet', 'monday_finish', 'submit_monday_comment') %}
@@ -38,7 +42,12 @@
     <a{% if home_page %} class="home-sport-tab" aria-controls="mma-news"{% endif %} href="{{ url_for('home', _anchor='mma-news') }}"{{ nav_tracking('mma') }}>MMA</a>
     <a{% if home_page %} class="home-sport-tab" aria-controls="boxing-news"{% endif %} href="{{ url_for('home', _anchor='boxing-news') }}"{{ nav_tracking('boxing') }}>Boxing</a>
     {% endif %}
-    {% if not regional_landing and not state_landing %}
-    <a data-regional-home href="{{ regional }}"{{ nav_tracking('regional') }}{% if on_regional %} aria-current="location"{% endif %}>Regional</a>
+    {% if not on_regional %}
+    <a data-regional-home href="{{ regional }}">Regional</a>
+    {% elif not regional_landing and not state_landing %}
+        {% if state_coverage %}
+        <a href="{{ state_coverage }}"{{ nav_tracking('regional') }} aria-current="location">Regional</a>
+        {% endif %}
+        <a data-regional-home href="{{ regional }}"{{ nav_tracking('fight_map') }}>National Fight Map</a>
     {% endif %}
 </nav>

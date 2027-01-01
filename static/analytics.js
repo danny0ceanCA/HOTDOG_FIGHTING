@@ -242,7 +242,7 @@
       const section = link.closest('[data-regional-section]')?.dataset.regionalSection;
       if (sections.includes(section)) fields.regional_section = section;
       if (['newer', 'older'].includes(link.dataset.direction)) fields.direction = link.dataset.direction;
-      if (['home', 'fight_news', 'mma', 'boxing', 'regional', 'back'].includes(link.dataset.destination)) {
+      if (['home', 'fight_news', 'fight_map', 'mma', 'boxing', 'regional', 'back'].includes(link.dataset.destination)) {
         fields.destination = link.dataset.destination;
       }
       send('regional_' + action, fields);
