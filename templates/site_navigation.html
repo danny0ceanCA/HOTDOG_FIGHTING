@@ -44,7 +44,7 @@
     <a data-regional-home href="{{ regional }}">Regional</a>
     {% elif not regional_landing %}
         {% if state_coverage %}
-        <a href="{{ state_coverage }}"{{ nav_tracking('regional') }} aria-current="location">Regional</a>
+        <a href="{{ state_coverage }}"{{ nav_tracking('regional') }} aria-current="location">{{ regional_state_names[nav_state] }} {{ 'MMA' if nav_sport == 'mma' else 'Boxing' }}</a>
         {% endif %}
         <a data-regional-home href="{{ regional }}"{{ nav_tracking('fight_map') }}>National Fight Map</a>
     {% endif %}

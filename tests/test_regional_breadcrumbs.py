@@ -31,6 +31,11 @@ class RegionalBreadcrumbTests(unittest.TestCase):
         trail = trails[0]
         items = trail.select('ol > li')
         self.assertEqual([a['href'] for a in trail.select('a[href]')], parents)
+        state_link = trail.select_one('a[href^="/regional/states/"]')
+        if state_link:
+            nav_link = page.select_one('.site-nav a[aria-current="location"]')
+            self.assertEqual(nav_link['href'], state_link['href'])
+            self.assertEqual(nav_link.get_text(strip=True), state_link.get_text(strip=True))
         self.assertEqual(len(items), len(parents) + 1)
         markers = trail.select('[aria-current="page"]')
         self.assertEqual(len(markers), 1)

@@ -30,8 +30,10 @@ class SiteNavigationTests(unittest.TestCase):
                 self.assertEqual(nav.select_one('[data-regional-home]')['href'], '/regional')
                 self.assertEqual(nav.select_one('[data-regional-home]').get_text(strip=True), 'National Fight Map')
                 if '/events/' in path:
-                    state = '/regional/states/ca?sport=' + ('boxing' if 'boxing' in path else 'mma')
-                    self.assertEqual(nav.find('a', string='Regional')['href'], state)
+                    sport = 'Boxing' if 'boxing' in path else 'MMA'
+                    state_link = nav.select_one('a[aria-current="location"]')
+                    self.assertEqual(state_link.get_text(strip=True), 'California ' + sport)
+                    self.assertEqual(state_link['href'], '/regional/states/ca?sport=' + sport.lower())
                 self.assertEqual(nav.find('a', href='/#fight-news').get_text(strip=True), 'Fight News')
 
         page = BeautifulSoup(self.client.get('/').data, 'html.parser')
@@ -148,6 +150,7 @@ class SiteNavigationTests(unittest.TestCase):
         card = BeautifulSoup(response.data, 'html.parser')
         self.assertEqual(card.select_one('[data-back]')['href'], '/regional/states/nv?sport=mma')
         self.assertEqual(card.select_one('.site-nav [aria-current]')['href'], '/regional/states/nv?sport=mma')
+        self.assertEqual(card.select_one('.site-nav [aria-current]').get_text(strip=True), 'Nevada MMA')
         self.assertEqual(card.select_one('.site-nav [data-regional-home]')['href'], '/regional')
         self.assertIsNotNone(card.select_one('.regional-breadcrumbs a[href="/regional/states/nv?sport=mma"]'))
         self.assertEqual(len(card.select('.promoter-bout-list li')), 12)

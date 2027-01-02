@@ -148,10 +148,12 @@ body.public-site {
     .public-site > .site-nav { gap: 6px; padding: 9px 5px 12px; }
     .public-site > .site-nav a { min-height: 40px; padding: 5px 7px; font-size: .85rem; }
 }
-@media (max-width: 455px) {
+@media (max-width: 540px) {
     .public-site > .site-nav-regional:has([aria-current]) {
         display: grid;
-        grid-template-columns: 2fr 3fr;
+        grid-template-columns: 1fr 1fr;
+        align-items: stretch;
+        text-align: center;
         gap: 7px;
         padding-inline: 8px;
     }
