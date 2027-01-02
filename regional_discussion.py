@@ -99,7 +99,7 @@ def register_event_discussions(app, database_url):
         return discussion_page(event, 'amateur_event_page', 'submit_event_comment', lineup=lineup)
 
 
-def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', article=None, lineup=None):
+def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', thread_slug=None, article=None, lineup=None):
     slug = request.view_args['slug']
     if article is not None:
         article = dict(article, summary=without_sources(article.get('summary')),
@@ -111,7 +111,9 @@ def discussion_page(event, page_endpoint, comment_endpoint, *, thread_key='', ar
             event=event, event_slug=slug, lineup=lineup, article=article,
             polls=event_poll_views(event, slug, lineup) if lineup else {}, **discussion)
 
-    return discussion_response(page_endpoint, comment_endpoint, slug=slug, thread_key=thread_key,
+    # A moved story's public links use the primary event. Its existing comments
+    # and signed forms still belong to the original event and article.
+    return discussion_response(page_endpoint, comment_endpoint, slug=thread_slug or slug, thread_key=thread_key,
                                thread_title=article['title'] if article is not None else None, render=render)
 
 

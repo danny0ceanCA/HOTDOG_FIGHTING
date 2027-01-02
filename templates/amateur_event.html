@@ -69,7 +69,9 @@
                     {% endif %}
                     {% if board.bouts %}<div id="bout-list" class="fight-scroll" tabindex="0" role="region" aria-label="Fight card">{% endif %}
                     {% if event.ticket_url and event.calendar_visible %}
-                    <a class="lineup-source" href="{{ event.ticket_url }}" data-regional-action="ticket_click">Tickets &rarr;</a>
+                    {% for ticket in event.ticket_urls|default([event.ticket_url]) %}
+                    <a class="lineup-source" href="{{ ticket }}" data-regional-action="ticket_click">{{ 'Tickets' if loop.first else 'Additional tickets' }} &rarr;</a>
+                    {% endfor %}
                     {% endif %}
                     {% if event.lineup_note %}<p class="story-meta">{{ event.lineup_note }}</p>{% endif %}
                     {% if event.promoter_bouts %}

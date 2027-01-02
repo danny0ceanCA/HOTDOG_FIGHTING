@@ -18,7 +18,8 @@ from amateur_coverage import (
 )
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from promoter_lineups import FIGHT_CARDS
-from regional_event_aliases import REGIONAL_EVENT_ALIASES
+from regional_event_aliases import ALIASES_BY_EVENT, REGIONAL_EVENT_ALIASES
+from regional_consolidation import FURY_128, FURY_SECTIONS, PROMOTER_PAGES, corrected_listing, public_links
 from regional_sources import REGIONAL_SOURCES, REGIONAL_STATES
 from regional_editorial import public_articles
 from ufc_events import fetch_html
@@ -363,6 +364,9 @@ def _public_promotion(card, curated, state):
 
 def registry_sections(slug, card):
     """Only combine divisions explicitly linked to one reviewed promoter event."""
+    if (slug == FURY_128 and card['date'] == '2027-01-24' and card.get('state') == 'tx'
+            and card.get('category') == 'mma' and card.get('calendar_visible', True)):
+        return FURY_SECTIONS
     seed = COVERAGE.get(slug, {})
     if (not seed or seed.get('state') != card.get('state') or seed.get('category') != card.get('category')
             or seed['date'] != card['date'] or not card.get('calendar_visible', True)):
@@ -399,8 +403,10 @@ def regional_event(db_file, slug):
     if saved is None:
         return None
     sport, card = saved
+    if saved is shared:
+        card = corrected_listing(slug, card)
     # Older scans stored the last division as the headline for the entire show.
-    if saved is shared and registry_sections(slug, card):
+    if saved is shared and curated and registry_sections(slug, card):
         card = dict(card, name=curated['title'], venue=curated['venue'], url=curated['official_url'],
                     source=curated['source'], sport_label=curated['sport'])
     day = date.fromisoformat(str(card['date']))
@@ -409,8 +415,19 @@ def regional_event(db_file, slug):
     starts_at = next((source['starts_at'] for source in sources if 'starts_at' in source), None)
     state = card.get('state', curated.get('state', 'ca'))
     lineup_sources = list(curated.get('lineup_sources', ()))
+    if slug in PROMOTER_PAGES:
+        lineup_sources.append((curated['source'], curated['official_url']))
+    if slug == FURY_128:
+        lineup_sources.extend(zip(('Professional bout card', 'Amateur bout card'), FURY_SECTIONS))
+    alternates = []
+    if has_app_context() and (nationwide := current_app.extensions.get('nationwide')):
+        for alternate in ALIASES_BY_EVENT.get(slug, ()):
+            entry = (g.nationwide_cards.get(alternate) if 'nationwide_cards' in g else nationwide.card(alternate))
+            if entry and entry[0] == sport and entry[1].get('state') == state:
+                alternates.append(entry[1])
     if slug in FIGHT_CARDS and FIGHT_CARDS[slug] not in lineup_sources:
         lineup_sources.insert(0, FIGHT_CARDS[slug])
+    tickets, lineup_sources = public_links(slug, card, alternates, lineup_sources)
     return dict(
         curated, category=sport, sport=card.get('sport_label', curated.get('sport', AMATEUR_SPORTS[sport])),
         state=state,
@@ -419,7 +436,7 @@ def regional_event(db_file, slug):
         starts_at=_start_on_date(starts_at, day, state),
         end_date=end.isoformat(), end_date_label=end.strftime('%B %d, %Y'),
         venue=card['venue'], official_url=card['url'],
-        ticket_url=card.get('ticket_url'), lineup_sources=lineup_sources,
+        ticket_url=tickets[0] if tickets else None, ticket_urls=tickets, lineup_sources=lineup_sources,
         source=card['source'], details=card.get('details'),
         calendar_visible=card.get('calendar_visible', True) and not card.get('duplicate_of'),
         articles=public_articles(slug), promoter_bouts=supplemental_bouts(curated),

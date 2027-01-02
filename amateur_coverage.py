@@ -4,6 +4,7 @@ from amateur_interview_briefs import BATTLE_AT_THE_HIVE_5_BRIEFS
 from arizona_cards import CARDS as ARIZONA_CARDS
 from mountain_cards import CARDS as MOUNTAIN_CARDS
 from northwest_cards import CARDS as NORTHWEST_CARDS
+from regional_consolidation import PROMOTER_PAGES
 from regional_pilot_cards import CARDS as PILOT_CARDS
 from regional_winter_coverage import STORIES as WINTER_COVERAGE
 
@@ -333,6 +334,11 @@ COVERAGE = {
         ],
     },
 }
+
+# These reviewed promoter pages and the corresponding commission roster
+# represent the same show. Keep the promoter metadata even without a DB row.
+for primary, alternate in PROMOTER_PAGES.items():
+    COVERAGE[primary] = dict(COVERAGE.pop(alternate), lineup_note='')
 
 COVERAGE_BY_CARD_URL = {event['official_url']: slug for slug, event in COVERAGE.items()}
 

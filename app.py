@@ -22,7 +22,8 @@ from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, has_final_lineup, supp
 from regional_map import STATE_SHAPES, state_edition, state_highlights
 from regional_spotlight import Spotlight
 from weekly_pages import register_weekly_pages, weekly_spotlight
-from regional_editorial import public_articles, publication_time, published_catalog, without_sources
+from regional_editorial import (alias_story_key, public_articles, publication_time, published_catalog,
+                                story_origin, without_sources)
 from regional_features import STATE_FEATURES, state_feature_stories
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from nationwide_store import NationwideStore, STATES
@@ -289,15 +290,21 @@ def create_app(db_file=None, discussion_database_url=None):
     @app.get('/regional/events/<slug>/stories/<story_slug>')
     @app.post('/regional/events/<slug>/stories/<story_slug>/comments', endpoint='submit_story_comment')
     def amateur_story(slug, story_slug):
-        if request.method in ('GET', 'HEAD') and (canonical := REGIONAL_EVENT_ALIASES.get(slug)):
-            if story_slug not in public_articles(canonical):
+        if canonical := REGIONAL_EVENT_ALIASES.get(slug):
+            target = alias_story_key(slug, story_slug)
+            if not target:
                 abort(404)
-            return redirect(url_for('amateur_story', slug=canonical, story_slug=story_slug), code=301)
+            if request.method == 'POST':
+                return redirect(url_for('submit_story_comment', slug=canonical, story_slug=target), code=307)
+            paging = {key: request.args[key] for key in ('comments_before', 'comments_after', 'comments_page')
+                      if key in request.args}
+            return redirect(url_for('amateur_story', slug=canonical, story_slug=target, **paging), code=301)
         event = regional_event(app.config['DB_FILE'], slug)
         if event is None or story_slug not in event['articles']:
             abort(404)
+        owner, original = story_origin(slug, story_slug)
         return discussion_page(event, 'amateur_story', 'submit_story_comment',
-                               thread_key=f'story:{story_slug}', article=event['articles'][story_slug])
+                               thread_slug=owner, thread_key=f'story:{original}', article=event['articles'][story_slug])
 
     @app.get('/regional/features/<slug>')
     @app.post('/regional/features/<slug>/comments', endpoint='submit_feature_comment')

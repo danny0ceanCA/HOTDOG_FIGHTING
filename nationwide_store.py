@@ -9,6 +9,8 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 
+from regional_consolidation import FURY_128, FURY_128_AMATEUR
+
 
 STATES = dict(zip(
     'al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy'.split(),
@@ -28,6 +30,23 @@ def verified_lineup(lineup, state, sport):
     if state in GAP_STATES and sport == 'mma':
         return [bout for bout in bouts if bout.get('evidence_version') == MMA_LINEUP_EVIDENCE_VERSION]
     return bouts
+
+
+def _join_saved_divisions(lineups):
+    """Keep both last-good rosters available until the first combined read."""
+    main = lineups.get(FURY_128, [])
+    amateur = lineups.get(FURY_128_AMATEUR, [])
+    if not main or not amateur or any(row.get('combined_registry') for row in main):
+        return lineups
+    merged, fighters = [], set()
+    for row in (*main, *amateur):
+        pair = {row[k].casefold().strip() for k in ('red', 'blue') if row.get(k)}
+        if len(pair) == 2 and fighters.isdisjoint(pair):
+            merged.append(dict(row, number=len(merged) + 1))
+            fighters.update(pair)
+    if merged:
+        lineups[FURY_128] = merged
+    return lineups
 
 
 STAFF_PEN_NAMES = ('Jorge Ramos', 'Tim Smith', 'Mike Thompson')
@@ -372,16 +391,28 @@ class NationwideStore:
 
     def lineup(self, slug):
         with self.transaction() as db:
+            if slug == FURY_128:
+                rows = db('''SELECT slug,lineup,state,sport FROM nationwide_lineups JOIN nationwide_cards USING (slug)
+                    WHERE slug IN (?,?) AND state='tx' AND sport='mma' AND day='2027-01-24'
+                    AND nationwide_lineups.fingerprint=nationwide_cards.fingerprint''',
+                          (slug, FURY_128_AMATEUR)).fetchall()
+                if len(rows) == 2:
+                    return _join_saved_divisions({k: verified_lineup(raw, st, sport)
+                                                  for k, raw, st, sport in rows}).get(slug)
             row = db('''SELECT lineup,state,sport FROM nationwide_lineups JOIN nationwide_cards USING (slug)
                 WHERE slug=? AND nationwide_lineups.fingerprint=nationwide_cards.fingerprint''', (slug,)).fetchone()
         return verified_lineup(*row) if row else None
 
     def lineups(self):
         with self.transaction() as db:
-            rows = db('''SELECT slug,lineup,state,sport
+            rows = db('''SELECT slug,lineup,state,sport,day
                 FROM nationwide_lineups JOIN nationwide_cards USING (slug)
                 WHERE nationwide_lineups.fingerprint=nationwide_cards.fingerprint''').fetchall()
-        return {slug: verified_lineup(lineup, state, sport) for slug, lineup, state, sport in rows}
+            result = {slug: verified_lineup(lineup, state, sport) for slug, lineup, state, sport, day in rows}
+            if sum(1 for slug, _, state, sport, day in rows if slug in (FURY_128, FURY_128_AMATEUR)
+                   and (state, sport, day) == ('tx', 'mma', '2027-01-24')) == 2:
+                _join_saved_divisions(result)
+            return result
 
     def scans(self):
         with self.transaction() as db:

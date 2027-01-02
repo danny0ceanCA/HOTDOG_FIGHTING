@@ -40,7 +40,9 @@ from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from promoter_lineups import COMBAT_ZONE_95, FIGHT_CARDS, preview_opening, promoter_lineup
 from regional_sources import REGIONAL_SOURCES
-from regional_event_aliases import REGIONAL_EVENT_ALIASES
+from regional_event_aliases import REGIONAL_EVENT_ALIASES, REVIEWED_2027_01_01
+from regional_consolidation import (CHOSEN_FEW, EMPTY_CHOSEN_FEW, FIERCE_56, FURY_128, PROMOTER_PAGES,
+                                    corrected_listing, matching_show)
 from regional_polls import matchup_for
 from finish_evidence import camo_snapshot
 from finish_feeds import refresh_feeds
@@ -390,8 +392,15 @@ def existing_slug(card, cards):
     if card.get('slug'):
         return card['slug']
     identity = registry_id(card['url'])
+    registry_slug = 'registry-' + identity
+    # Registry can publish two IDs with the same title, day and location.
+    # Resolve reviewed IDs before applying any title or URL comparisons.
+    if registry_slug in REVIEWED_2027_01_01 or registry_slug in REVIEWED_2027_01_01.values():
+        return registry_slug
     title = normalize(card['name'])
     for slug, (_, candidate) in cards.items():
+        if slug in REGIONAL_EVENT_ALIASES and REGIONAL_EVENT_ALIASES[slug] in cards:
+            continue
         if candidate['state'] != card['state'] or candidate['category'] != card['category']:
             continue
         if identity and any(registry_id(url) == identity for _, url in candidate.get('lineup_sources', ())):
@@ -409,6 +418,8 @@ def matching_mma_card(card, cards):
     numbering = re.compile(r'^(?:lfa|wfc|coga|cffc|ffc|fierce fc|rdc|ignite fights|sparta)\s+\d+\b')
     series = numbering.match(name)
     for slug, (sport, previous) in cards.items():
+        if slug in REGIONAL_EVENT_ALIASES and REGIONAL_EVENT_ALIASES[slug] in cards:
+            continue
         if sport != 'mma' or previous['state'] != card['state'] or previous['date'] != card['date']:
             continue
         other = normalize(unescape(previous['name']))
@@ -419,6 +430,10 @@ def matching_mma_card(card, cards):
 
 def curated_cards(today):
     for slug, event in COVERAGE.items():
+        # These records are display fallbacks. Re-seeding the promoter's
+        # address every day would disconnect the verified Registry roster.
+        if slug in PROMOTER_PAGES or slug in REGIONAL_EVENT_ALIASES:
+            continue
         state = event.get('state', 'ca')
         sport = event.get('category') or event['sport'].casefold().removeprefix('amateur ')
         if sport not in ('mma', 'boxing') or not today.isoformat() <= str(event['date']) <= (
@@ -763,6 +778,8 @@ def discover_gaps(store, today, horizon, started, known, *, search_state=None):
         for state, cards, status in results:
             fresh = {}
             for card in cards:
+                if card.get('slug') in REGIONAL_EVENT_ALIASES or matching_show(card, known):
+                    continue
                 matched = matching_mma_card(card, known)
                 if matched and not matched[1].get('discovery_domains'):
                     continue
@@ -842,10 +859,26 @@ def scan(store, *, today=None, only_source=None):
             for card in fetch():
                 if not today.isoformat() <= card['date'] <= horizon:
                     continue
+                if registry_id(card['url']) == EMPTY_CHOSEN_FEW[9:]:
+                    # Same show, but the other listing carries the full roster.
+                    continue
                 slug = existing_slug(card, known)
                 primary = REGIONAL_EVENT_ALIASES.get(slug)
-                if primary and (primary in known or primary in cards):
+                if primary:
+                    if primary in known or primary in cards or primary in seeded:
+                        continue
+                    # A commission or ticket feed can be first on an empty
+                    # installation. Its real listing must still be reachable.
+                    slug = primary
+                    card = dict(card, slug=primary)
+                elif (slug not in known and slug not in REVIEWED_2027_01_01.values()
+                      and (matching_show(card, known) or matching_show(card, {
+                          k: (c['category'], c) for k, c in cards.items()}))):
                     continue
+                # Preserve the registry evidence that authenticates the saved
+                # Utah roster. Apply the venue correction at display and writing time.
+                if slug != FIERCE_56:
+                    card = corrected_listing(slug, card)
                 if key == 'combat-registry' and slug in known:
                     # Preserve official lineup links for the same event, including
                     # on subsequent scans when Registry is already the main URL.
@@ -872,7 +905,7 @@ def scan(store, *, today=None, only_source=None):
                                       if urlsplit(url).hostname not in REGISTRY_HOSTS]
                         if alternates:
                             card = dict(card, lineup_sources=list(dict.fromkeys(alternates)))
-                if match_mma and (matched := matching_mma_card(card, known)):
+                if match_mma and not primary and (matched := matching_mma_card(card, known)):
                     slug, previous = matched
                     if card.get('listing_only') and not previous.get('listing_only'):
                         continue
@@ -1129,12 +1162,16 @@ def claim(store, now, today):
         earliest = min(earliest, results_start(datetime.fromtimestamp(now, PACIFIC)))
     with store.transaction(write=True) as db:
         lock = '' if store.sqlite else ' FOR UPDATE SKIP LOCKED'
-        row = db('''SELECT slug,payload,fingerprint,published_at,story FROM nationwide_cards
+        # Keep historical records intact for old story URLs, without letting
+        # the worker queue new previews or outreach for a retired listing.
+        excluded = ','.join('?' for _ in REGIONAL_EVENT_ALIASES)
+        row = db(f'''SELECT slug,payload,fingerprint,published_at,story FROM nationwide_cards
             WHERE day>=? AND day<=? AND next_check<=? AND (lease_until IS NULL OR lease_until<=?)
+            AND slug NOT IN ({excluded})
             ORDER BY CASE WHEN day BETWEEN ? AND ? THEN 0 WHEN day>? THEN 1 ELSE 2 END,
                      next_check,day,slug LIMIT 1''' + lock,
                  (earliest.isoformat(), (today + timedelta(days=DISCOVERY_DAYS)).isoformat(),
-                  now, now, (today + timedelta(days=OUTREACH_LEAD_DAYS)).isoformat(),
+                  now, now, *REGIONAL_EVENT_ALIASES, (today + timedelta(days=OUTREACH_LEAD_DAYS)).isoformat(),
                   (today + timedelta(days=EDITORIAL_DAYS)).isoformat(), today.isoformat())).fetchone()
         if row:
             lease = uuid4().hex
@@ -1160,6 +1197,10 @@ def wake_promoter_cards(store, now, today):
                 AND status IN ('waiting-lineup','queued','retry') AND story IS NULL
                 AND next_check>? AND (lease_until IS NULL OR lease_until<=?)""",
                   (now, *FIGHT_CARDS, today.isoformat(), now, now)).rowcount
+        count += db("""UPDATE nationwide_cards SET next_check=?
+            WHERE slug IN (?,?) AND day>=? AND next_check>? AND (lease_until IS NULL OR lease_until<=?)
+            AND status NOT IN ('cancelled','retry')""",
+                    (now, FURY_128, CHOSEN_FEW, today.isoformat(), now, now)).rowcount
         for seed in curated_cards(today):
             if registry_sections(seed['slug'], seed):
                 count += db("""UPDATE nationwide_cards SET next_check=?
@@ -1749,7 +1790,7 @@ def process_one(store, *, now=None, briefs=None):
     if not job:
         return False
     (slug, raw, fingerprint, first_published, old_story), token = job
-    card = json.loads(raw)
+    card = corrected_listing(slug, json.loads(raw))
     result = None
     feature = None
     bouts = None
@@ -1809,11 +1850,18 @@ def process_one(store, *, now=None, briefs=None):
                 lineup_status = 'awaiting'
         already_covered = any(article.get('type') == 'Card preview'
                               for article in ARTICLES_BY_EVENT.get(slug, {}).values())
+        # A combined bout sheet does not supersede either division's independently
+        # published preview. Keep both articles and their original bylines.
+        if slug == FURY_128 and old_story:
+            already_covered = True
         status = 'covered' if already_covered else 'waiting-lineup'
         next_check = next_card_check(card, now)
         if bouts is not None:
             lineup = [dict(number=index, red=red, blue=blue, details=details)
                       for index, (red, blue, details) in enumerate(bouts, 1)]
+            if slug == FURY_128 and registry_sections(slug, card):
+                for bout in lineup:
+                    bout['combined_registry'] = True
             if card.get('state') in GAP_STATES and card.get('category') == 'mma':
                 for bout in lineup:
                     bout['evidence_version'] = MMA_LINEUP_EVIDENCE_VERSION

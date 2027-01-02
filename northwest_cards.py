@@ -156,7 +156,7 @@ CARDS = {
     },
     'wa-coga-96': {
         'state': 'wa', 'category': 'mma', 'sport': 'Pro-am MMA',
-        'title': 'COGA 96', 'date': '2027-02-22',
+        'title': 'COGA 96', 'date': '2027-02-27',
         'venue': 'Suquamish Clearwater Casino Resort, Suquamish, WA',
         'official_url': 'https://www.coga.tv/events/coga-95-l5rbm',
         'source': 'Combat Games', 'bouts': [],

@@ -2,6 +2,7 @@
 
 from contextlib import closing
 from datetime import datetime, timezone
+from hashlib import sha256
 import json
 import re
 import sqlite3
@@ -176,6 +177,49 @@ def seeded_catalog():
     return {slug: released_stories(stories) for slug, stories in ARTICLES_BY_EVENT.items()}
 
 
+def _event_stories(slug, read):
+    """Use the same story keys for the feed, event page and old article links."""
+    stories = dict(read(slug))
+    destinations, origins = {}, {}
+    inherited = [(alias, key, article) for alias in ALIASES_BY_EVENT.get(slug, ())
+                 for key, article in read(alias).items()]
+    # Never let a generated suffix take another article's original path.
+    reserved = set(stories) | {key for _, key, _ in inherited}
+    for alias, key, article in inherited:
+        target = key
+        if key in stories:
+            if stories[key] == article:
+                destinations[alias, key] = key
+                continue
+            # Independent cards often both publish "regional-card-preview".
+            # The old event and story IDs stay stable when a headline is edited.
+            suffix = sha256(f'{alias}/{key}'.encode()).hexdigest()[:12]
+            base = f"{key[:78].rstrip('-')}-{suffix}"
+            target = base
+            counter = 2
+            while target in reserved:
+                target = f'{base}-{counter}'
+                counter += 1
+            reserved.add(target)
+        destinations[alias, key] = target
+        origins[target] = (alias, key)
+        stories[target] = article
+    return stories, destinations, origins
+
+
+def alias_story_key(alias, key):
+    primary = REGIONAL_EVENT_ALIASES[alias]
+    stories, destinations, _ = _event_stories(primary, _public_articles)
+    return destinations.get((alias, key), key if key in stories else None)
+
+
+def story_origin(slug, key):
+    if slug not in ALIASES_BY_EVENT:
+        return slug, key
+    _, _, origins = _event_stories(slug, _public_articles)
+    return origins.get(key, (slug, key))
+
+
 def published_catalog():
     store = current_app.extensions.get('local_articles') if has_app_context() else None
     catalog = store.public() if store else seeded_catalog()
@@ -187,17 +231,13 @@ def published_catalog():
         g.regional_articles = catalog
     primary_catalog = {slug: stories for slug, stories in catalog.items() if slug not in REGIONAL_EVENT_ALIASES}
     for canonical, aliases in ALIASES_BY_EVENT.items():
-        inherited = {key: story for alias in aliases for key, story in catalog.get(alias, {}).items()}
-        if inherited:
-            # Keep the primary page's version when both feeds published the same story key.
-            primary_catalog[canonical] = {**inherited, **catalog.get(canonical, {})}
+        if any(catalog.get(alias) for alias in aliases):
+            primary_catalog[canonical] = _event_stories(canonical, lambda slug: catalog.get(slug, {}))[0]
     return primary_catalog
 
 
 def public_articles(slug):
-    aliases = ALIASES_BY_EVENT.get(slug, ())
-    inherited = {key: story for alias in aliases for key, story in _public_articles(alias).items()}
-    return {**inherited, **_public_articles(slug)}
+    return _event_stories(slug, _public_articles)[0]
 
 
 def _public_articles(slug):
