@@ -5,9 +5,9 @@
   const scene = get('canvas');
   const art = get('stateShape');
   const views = get('fight-views').querySelectorAll('[data-view-option]');
-  const cityBill = get('cityBill'), poster = get('statePoster');
+  const cityBill = get('cityBill');
   let view = scene.dataset.view || 'map';
-  let upcoming = [], cities = [], cityIndex = 0, posterIndex = 0;
+  let upcoming = [], cities = [], cityIndex = 0;
   const phone = matchMedia('(max-width:519px)');
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   const mapDateFormat = new Intl.DateTimeFormat('en-CA', {
@@ -128,17 +128,15 @@
     const transform=art.getScreenCTM();
     if(!transform?.a)return;
     get('press').setAttribute('patternTransform','scale('+(1/transform.a)+')');
-    if(view!=='map'){
-      const events=view==='city'?cities[cityIndex]:[upcoming[posterIndex]];
+    if(view==='city'){
+      const events=cities[cityIndex];
       const event=events[0];
-      if(!hasLocation(event) || (view==='poster' && region.dataset.regionalState==='ca'))return;
+      if(!hasLocation(event))return;
       const point=new DOMPoint(event.x,event.y).matrixTransform(transform);
       const x=point.x-frame.left, y=point.y-frame.top;
-      if(view==='city'){
-        const edge=cityBill.getBoundingClientRect();
-        if(phone.matches) makeWire(0,x,y,x,edge.top-frame.top);
-        else makeWire(0,x,y,edge.left-frame.left,edge.top-frame.top+edge.height/2);
-      }
+      const edge=cityBill.getBoundingClientRect();
+      if(phone.matches) makeWire(0,x,y,x,edge.top-frame.top);
+      else makeWire(0,x,y,edge.left-frame.left,edge.top-frame.top+edge.height/2);
       const dot=textNode('span',events.length>1?events.length:'','dot view-dot'+(events.length>1?' bundle':''));
       dot.setAttribute('aria-hidden','true');
       dot.style.left=x+'px';
@@ -618,47 +616,6 @@
     get('cityPager').hidden=cities.length<2;
     get('cityProgress').textContent=(cityIndex+1)+' of '+cities.length;
   }
-  function renderPoster(){
-    const card=upcoming[posterIndex], date=asDate(card.day);
-    const lead=poster.querySelector('.poster-lead');
-    const title=lead.querySelector('h2');
-    const when=lead.querySelector('time');
-    const order=posterIndex===0 ? 'Up next' : posterIndex===1 ? 'On deck' : 'Coming up';
-    lead.querySelector('.poster-kicker').textContent=order+' / '+edition.name+' '+sportName(filter);
-    title.textContent=card.title;
-    title.dataset.size=card.title.length>44?'small':card.title.length>25?'medium':card.title.length>14?'large':'display';
-    when.dateTime=card.day;
-    when.textContent=card.end && card.day!==card.end ? dayLabel(card) :
-      date.toLocaleString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
-    lead.querySelector('p').textContent=card.venue || card.city || edition.name;
-    eventLink(lead.querySelector('a'),card.link);
-    get('posterPrev').hidden=get('posterNext').hidden=upcoming.length<=2;
-    const start=posterIndex-posterIndex%2;
-    const choices=get('posterChoices');
-    // Keep focus on the date button when changing the featured event.
-    if(choices.dataset.start!==String(start)){
-      choices.dataset.start=start;
-      choices.replaceChildren(...upcoming.slice(start,start+2).map((event,i)=>{
-        const button=textNode('button','');
-        button.type='button';
-        const stamp=textNode('time',asDate(event.day).toLocaleString('en-US',{month:'short',day:'2-digit'}));
-        stamp.dateTime=event.day;
-        const duplicate=upcoming.some(other=>other!==event && other.city===event.city && other.day===event.day);
-        button.append(stamp,textNode('span',duplicate ? event.title : event.city || event.title));
-        button.setAttribute('aria-label',dayLabel(event)+' · '+event.title+' · '+(event.city || edition.name));
-        button.onclick=()=>choosePoster(start+i);
-        return button;
-      }));
-    }
-    [...choices.children].forEach((button,i)=>button.setAttribute('aria-pressed',String(posterIndex===start+i)));
-  }
-  function choosePoster(index){
-    if(refreshMapDate() || posterIndex===index)return;
-    posterIndex=(index+upcoming.length)%upcoming.length;
-    renderPoster();
-    layoutPins();
-    rememberMap();
-  }
   function changeCity(step){
     if(refreshMapDate())return;
     cityIndex=(cityIndex+step+cities.length)%cities.length;
@@ -668,8 +625,6 @@
   }
   get('cityPrev').onclick=()=>changeCity(-1);
   get('cityNext').onclick=()=>changeCity(1);
-  get('posterPrev').onclick=()=>choosePoster(posterIndex-1);
-  get('posterNext').onclick=()=>choosePoster(posterIndex+1);
   for(const button of views) button.onclick=()=>{
     view=button.dataset.viewOption;
     if(!refreshMapDate())renderPins();
@@ -682,8 +637,7 @@
     filter=kind;
     selected=0;
     spreadIndex=0;
-    cityIndex=posterIndex=0;
-    delete get('posterChoices').dataset.start;
+    cityIndex=0;
     upcoming=upcomingMapEvents();
     cities=groupCities(upcoming);
     spreads=stateSpreads();
@@ -710,16 +664,14 @@
     get('mapEmpty').hidden=!empty;
     get('mapPager').hidden=true;
     get('citySchedule').hidden=empty || view!=='city';
-    poster.hidden=empty || view!=='poster';
     if(empty){
       get('mapEmpty').textContent=upcoming.length
         ? 'See Upcoming Events below for cards without a mapped city.'
         : 'No upcoming '+sportName(filter)+' events listed in '+edition.name+'.';
       return;
     }
-    if(view!=='map'){
-      if(view==='city')renderCity();
-      else renderPoster();
+    if(view==='city'){
+      renderCity();
       layoutPins(reveal);
       return;
     }
@@ -772,13 +724,12 @@
       url.searchParams.delete('events');
       if(url.hash==='#events')url.hash='';
     }
-    const mapView={mode:'events',filter,spreadIndex,selected,cityIndex,posterIndex,lists,storyViews,top:scrollY};
+    const mapView={mode:'events',filter,spreadIndex,selected,cityIndex,lists,storyViews,top:scrollY};
     try{history.replaceState({...history.state,mapView},'',url)}catch{}
   }
   function restoreMap(saved){
     if(saved.mode==='events'){
       cityIndex=Math.min(saved.cityIndex||0,Math.max(0,cities.length-1));
-      posterIndex=Math.min(saved.posterIndex||0,Math.max(0,upcoming.length-1));
       spreadIndex=Math.min(saved.spreadIndex,Math.max(0,spreads.length-1));
       visible=spreads[spreadIndex]||[];
       selected=Math.min(saved.selected,Math.max(0,visible.length-1));

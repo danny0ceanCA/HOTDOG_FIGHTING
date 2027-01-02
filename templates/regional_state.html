@@ -3,9 +3,9 @@
 {% block title %}{{ state_name }} Regional Fights | HOTDOG FIGHTING{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='regional-map/state.css', v=9) }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/state-views.css', v=1) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/state-views.css', v=2) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='regional-map/story-actions.css') }}">
-<script defer src="{{ url_for('static', filename='regional-map/state.js', v=8) }}"></script>
+<script defer src="{{ url_for('static', filename='regional-map/state.js', v=9) }}"></script>
 {% endblock %}
 {% block content %}
 <main id="regional-state" data-regional-page="state" data-sport="{{ sport }}" data-regional-state="{{ regional_state }}">
@@ -21,12 +21,11 @@
      src="{{ url_for('static', filename='regional-map/california-ringside.webp') }}"
      width="1200" height="400" alt="">
 {% endif %}
-{% set view = request.args.get('view') if request.args.get('view') in ('city', 'poster') else 'map' %}
+{% set view = 'city' if request.args.get('view') == 'city' else 'map' %}
 <div id="fight-views" role="group" aria-label="Upcoming event view">
   {% for key, label, path in [
-      ('map', 'Floating map', 'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17 M15 5v17'),
-      ('city', 'City schedule', 'M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 15h2 M14 15h2'),
-      ('poster', 'Fight poster', 'M4 2h16v20H4z M8 17h8 M8 13l3-5 2 3 1-2 2 4z')
+      ('map', 'National map', 'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17 M15 5v17'),
+      ('city', 'City schedule', 'M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 15h2 M14 15h2')
   ] %}
   <button type="button" data-view-option="{{ key }}" aria-controls="canvas" aria-pressed="{{ 'true' if view == key else 'false' }}">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="{{ path }}"/></svg>
@@ -59,21 +58,6 @@
     <button type="button" id="cityPrev" aria-label="Previous city">←</button>
     <span id="cityProgress" role="status"></span>
     <button type="button" id="cityNext" aria-label="Next city">→</button>
-  </nav>
-</section>
-<section id="statePoster" aria-label="Fight poster" hidden>
-  <div class="poster-lead" aria-live="polite">
-    <div class="poster-kicker"></div>
-    <h2></h2>
-    <time></time>
-    <p></p>
-    <a class="paper">View event page <span aria-hidden="true">→</span></a>
-  </div>
-  <nav class="poster-dates" aria-label="Select a fight date">
-    <strong>Fight dates</strong>
-    <button type="button" id="posterPrev" aria-label="Previous fight date">←</button>
-    <div id="posterChoices"></div>
-    <button type="button" id="posterNext" aria-label="Next fight date">→</button>
   </nav>
 </section>
 <p id="mapEmpty" role="status" hidden></p>

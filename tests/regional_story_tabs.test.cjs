@@ -48,7 +48,7 @@ function visit(active = 'articles', events = [], phone = false) {
         })},
         events: element({regionalSection: 'upcoming'}), stories: storiesBlock
     };
-    const views = ['map','city','poster'].map(viewOption => element({viewOption}));
+    const views = ['map','city'].map(viewOption => element({viewOption}));
     ids['fight-views'] = element();
     ids['fight-views'].querySelectorAll = () => views;
     const sports = ['mma', 'boxing'].map(filter => element({filter}));
@@ -72,14 +72,14 @@ function visit(active = 'articles', events = [], phone = false) {
     };
 }
 
-test('date tickets, schedules and posters distinguish repeat cards and exclude past events', () => {
+test('date tickets and schedules distinguish repeat cards and exclude past events', () => {
     const card = {sport:'mma', title:'Fight Club OC', city:'Costa Mesa', venue:'Hangar', x:12, y:19, bouts:''};
     const records = ['2098-12-28','2099-01-01','2099-02-11'].map(day => ({
         ...card, day, end:day, link:'/events/'+day
     }));
     records.push({...card, day:'2099-02-12', end:'2099-02-13', sport:'boxing', link:'/boxing'});
     const {ids, views, sports} = visit('articles', records, true);
-    const [map, city, poster] = views;
+    const [map, city] = views;
     const tickets = ids.phoneEvent.children;
     assert.equal(tickets.length, 2);
     assert.ok(tickets.every(ticket => !ticket.hidden));
@@ -88,26 +88,21 @@ test('date tickets, schedules and posters distinguish repeat cards and exclude p
     city.onclick();
     assert.deepEqual(ids.cityBill.children.at(-1).children.map(row => row.href),
         ['/events/2099-01-01','/events/2099-02-11']);
-    poster.onclick();
-    const lead = ids.statePoster.querySelector('.poster-lead');
-    ids.posterChoices.children[1].onclick();
-    assert.equal(lead.querySelector('a').href, '/events/2099-02-11');
     sports[1].onclick();
-    assert.equal(lead.querySelector('a').href, '/boxing');
-    assert.equal(ids.posterChoices.children.length, 1);
+    assert.deepEqual(ids.cityBill.children.at(-1).children.map(row => row.href), ['/boxing']);
     map.onclick();
     assert.match(ids.phoneEvent.children[0].querySelector('time').textContent, /12.*13/);
 });
 
-test('unmapped events remain available in city and poster views without fake pins', () => {
+test('unmapped events remain available in the city schedule without fake pins', () => {
     const {ids, views} = visit('articles', [{
         day:'2099-01-11', end:'2099-01-11', link:'/card', sport:'mma', bouts:'', title:'Venue pending'
     }]);
     assert.equal(ids.mapEmpty.hidden, false);
     views[1].onclick();
     assert.equal(ids.cityBill.children.at(-1).children[0].href, '/card');
-    views[2].onclick();
-    assert.equal(ids.statePoster.querySelector('.poster-lead').querySelector('a').href, '/card');
+    views[0].onclick();
+    assert.equal(ids.mapEmpty.hidden, false);
     assert.equal(ids.points.children.length, 0);
 });
 

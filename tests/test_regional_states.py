@@ -127,6 +127,17 @@ class RegionalStateTests(TestCase):
                 self.assertIsNone(page.select_one('#storiesJump, #pastJump, a[href="/regional/friday"]'))
                 self.assertIsNotNone(page.select_one('#eventsJump[aria-controls="events"]'))
 
+    def test_state_page_limits_views_and_falls_back_to_map_for_old_links(self):
+        for view, expected in [('poster', 'map'), ('city', 'city')]:
+            with self.subTest(view=view):
+                response = self.client.get('/regional/states/ca?view=' + view)
+                page = BeautifulSoup(response.data, 'html.parser')
+                self.assertEqual([button.get_text(strip=True) for button in page.select('#fight-views button')],
+                                 ['National map', 'City schedule'])
+                self.assertEqual(page.select_one('#canvas')['data-view'], expected)
+                self.assertEqual(page.select_one('#fight-views [aria-pressed=true]')['data-view-option'], expected)
+                self.assertIsNone(page.select_one('#statePoster'))
+
     def test_state_map_uses_upcoming_calendar_locations(self):
         calendars = {
             'mma': [dict(name='Burbank card', date='2026-12-19', venue='Burbank Marriott · Burbank, CA',
