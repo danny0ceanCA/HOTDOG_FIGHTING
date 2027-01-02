@@ -2,6 +2,7 @@
 from datetime import datetime
 from hashlib import sha256
 from io import BytesIO
+import json
 import logging
 import re
 import ssl
@@ -23,7 +24,8 @@ URLS = {
     'Made Men Promotions': 'https://www.mademenpromotions.com/tickets',
     'Sparta Sports and Entertainment': 'https://nationalwesterncenter.com/venue/livestock-center-cobank-arena/',
 }
-MVP_URL = 'https://www.mostvaluablepromotions.com/events/'
+MVP_URL = 'https://mostvaluablepromotions.com/events'
+SPARTA_FEED = 'https://nationalwesterncenter.com/wp-json/tribe/events/v1/events/?venue=13548'
 MISSOURI_SCHEDULE = 'https://pr.mo.gov/boards/athletics/Calendar.pdf'
 MADE_MEN_BACKUP = 'https://www.sherdog.com/organizations/Made-Men-Promotions-13823'
 
@@ -119,6 +121,32 @@ def _sparta_date(page, selector, attribute, visible):
     if day_from_text(visible + f', {day.year}') != day.date().isoformat():
         raise ValueError('Inconsistent Sparta date')
     return day.date().isoformat()
+
+
+def sparta_feed(payload):
+    """The venue publishes this feed alongside the calendar HTML."""
+    feed = json.loads(payload)
+    events = feed['events']
+    if (not isinstance(events, list) or len(events) != feed['total']
+            or feed['total_pages'] not in (0, 1)):
+        raise ValueError('Incomplete Denver venue feed')
+    for row in events:
+        title = row['title'].strip()
+        number = re.fullmatch(r'Sparta (\d+)', title)
+        if not number or row['status'] != 'publish' or row['hide_from_listings']:
+            continue
+        venue = row['venue']
+        start = datetime.fromisoformat(row['start_date'])
+        if (row['url'] != f'https://nationalwesterncenter.com/event/sparta-{number[1]}/'
+                or row['website'] != 'https://www.spartase.com/' or row['is_virtual']
+                or row.get('event_status') in ('canceled', 'cancelled', 'postponed')
+                or start.date() != datetime.fromisoformat(row['end_date']).date()
+                or row['timezone'] != 'America/Denver' or venue['id'] != 13548
+                or venue['venue'] != 'Livestock Center CoBank Arena'
+                or venue['city'] != 'Denver' or venue['state'] != 'CO'):
+            raise ValueError('Unverified Sparta venue feed')
+        yield as_card('co', 'National Western Center', row['url'], title, start.strftime('%B %d, %Y'),
+                      'Livestock Center CoBank Arena, Denver, CO')
 
 
 def sparta(state, label, url, html):
@@ -225,7 +253,48 @@ def fighting_alliance(state, label, url, html):
 
 def mvp_cards():
     _, html = fetch_source(MVP_URL, (urlsplit(MVP_URL).hostname,))
-    for row in rows(html, '.event-card.event-upcoming.event-boxing'):
+    for row in rows(html, '.event-card.event-upcoming.event-boxing, main article[data-series][data-reveal]'):
+        if row.name == 'article':
+            # The current site repeats each event for desktop and mobile. Only the
+            # compact card has both the sport and a single venue · city, state line.
+            if row['data-series'] not in ('mvpw', 'mvp') or 'Boxing' not in row.stripped_strings:
+                continue
+            target = link(row, 'a[aria-label][href]', MVP_URL)
+            event = re.fullmatch(r'https://mostvaluablepromotions\.com/events/'
+                                 r'((mvpw?)-(\d+)-[a-z0-9-]+?)(?:-(\d{4}-\d{2}-\d{2}))?', target)
+            if not event or event[2] != row['data-series']:
+                raise ValueError('Unrecognized MVP event link')
+            when = text(row, 'p span')
+            if event[4]:
+                day = datetime.fromisoformat(event[4])
+            else:
+                # Undated permalinks use the full date from the corresponding
+                # desktop card. Never assume the current year at rollover.
+                desktop = row.find_parent('main').select_one(
+                    f'article:not([data-series]):has(a[href="{target}"])')
+                if not desktop:
+                    raise ValueError('Missing MVP year')
+                day = datetime.strptime(text(desktop, 'p'), '%b %d %a · %Y')
+            if when.upper() != f'{day:%b} {day.day}'.upper():
+                raise ValueError('Inconsistent MVP date')
+            location = next((p.get_text(' ', strip=True) for p in row.select('p') if ' · ' in p.text), '')
+            venue, _, region = location.rpartition(', ')
+            if ' · ' not in venue or not region:
+                raise ValueError('Missing MVP venue')
+            state = next((key for key, name in STATES.items() if region in (key.upper(), name)), '')
+            if not state:
+                continue
+            title = row.select_one('a[aria-label]')['aria-label'].strip()
+            if not title or title not in row.stripped_strings:
+                raise ValueError('Inconsistent MVP title')
+            name = f'{event[2].upper()} {event[3]} - {title}'
+            # Keep the historical slug across MVP's domain and permalink migration.
+            identity = f'https://www.mostvaluablepromotions.com/event/{event[1]}/'
+            card = as_card(state, 'Most Valuable Promotions', identity, name, day.strftime('%B %d, %Y'),
+                           venue.replace(' · ', ', ') + ', ' + state.upper())
+            if card:
+                yield dict(card, url=target, category='boxing', sport_label='Boxing')
+            continue
         name = text(row, 'p')
         when = text(row, 'h2')
         target = link(row, 'a[href^="https://www.mostvaluablepromotions.com/event/"]', MVP_URL)

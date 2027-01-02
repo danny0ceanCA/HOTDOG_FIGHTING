@@ -15,7 +15,7 @@ import signal
 from threading import Event
 from time import time
 from urllib.parse import unquote, urljoin, urlsplit
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from uuid import uuid4
 from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
@@ -59,8 +59,9 @@ from mma_gap_sources import (COMMISSION_FEEDS, EMPTY_SCHEDULE_SOURCES, GAP_STRUC
 from mma_discovery import (GAP_STATES, TICKET_HOSTS, TKOTIX_MMA, allowed_url, candidate_url, event_page,
                            explicitly_empty, fallback_cards, fetch_source, linked_sources, matching_title,
                            matchup_rows, source_owner, tkotix_leads)
-from regional_mma_sources import (COMMISSION_TABLES, MMA_DETAIL_INDEXES, MMA_STRUCTURED_SOURCES, RDC_URL,
-                                  commission_cards, event_detail_urls, fightertix_cards, fightertix_lineup, rdc_cards)
+from regional_mma_sources import (COMMISSION_TABLES, LSAC_FEED, MMA_DETAIL_INDEXES, MMA_STRUCTURED_SOURCES, RDC_URL,
+                                  commission_cards, event_detail_urls, fightertix_cards, fightertix_lineup,
+                                  louisiana_calendar, rdc_cards)
 from ufc_events import fetch_html
 
 
@@ -911,6 +912,23 @@ def scan(store, *, today=None, only_source=None):
             raise ValueError('Combat Registry event details unavailable')
         return [card for card, _ in results if card is not None]
 
+    def ingest_with_backup(key, primary, alternative, provider, *, match_mma=False):
+        status = None
+
+        def read():
+            nonlocal status
+            try:
+                # Materialize before ingest so a partial response never shares
+                # a scan with an alternative snapshot of the same calendar.
+                return list(primary())
+            except (ValueError, TimeoutError, URLError, HTTPException) as error:
+                log.warning('%s primary unavailable (%s), checking %s', key, type(error).__name__, provider)
+                cards = list(alternative())
+                status = 'fallback: ' + provider
+                return cards
+
+        ingest(key, read, match_mma=match_mma, status=lambda: status)
+
     ingest('combat-registry', registry)
     ingest('ar: Real Deal Championship', lambda: rdc_cards(fetch_html(RDC_URL)), match_mma=True)
     ingest('fightertix', lambda: fightertix_cards(fetch_html), match_mma=True)
@@ -921,8 +939,15 @@ def scan(store, *, today=None, only_source=None):
                 ingest(f'{state}: {label} {year}', lambda: commission_cards(
                     state, label, annual_url, columns, fmt, fetch_html(annual_url)), match_mma=True)
             continue
-        ingest(f'{state}: {label}', lambda: commission_cards(state, label, url, columns, fmt, fetch_html(url)),
-               match_mma=True)
+        if state == 'la':
+            ingest_with_backup(f'{state}: {label}',
+                               lambda: commission_cards(state, label, url, columns, fmt, fetch_html(url)),
+                               lambda: commission_cards(state, label, url, columns, fmt,
+                                                        louisiana_calendar(fetch_html(LSAC_FEED), url)),
+                               'LSAC events feed', match_mma=True)
+        else:
+            ingest(f'{state}: {label}', lambda: commission_cards(state, label, url, columns, fmt, fetch_html(url)),
+                   match_mma=True)
     def supplemental(cards):
         # A Registry card can reuse the original promoter slug. Replaying the
         # promoter feed must not oscillate its URL or invalidate the lineup.
@@ -1032,6 +1057,13 @@ def scan(store, *, today=None, only_source=None):
             if label == 'Shamrock Fighting Championships':
                 # The promoter publishes an image. The commission provides dated text for all Missouri cards.
                 ingest(f'{state}: {label}', lambda: supplemental(eastern_calendars.missouri_cards()))
+            elif label == 'Sparta Sports and Entertainment':
+                url = CALENDAR_URLS[label]
+                ingest_with_backup(f'{state}: {label}',
+                                   lambda: supplemental(eastern_calendars.sparta(state, label, url, fetch_html(url))),
+                                   lambda: supplemental(eastern_calendars.sparta_feed(
+                                       fetch_html(eastern_calendars.SPARTA_FEED))),
+                                   'National Western Center feed')
             elif label == 'Made Men Promotions':
                 backup = []
                 ingest(f'{state}: {label}', lambda: supplemental(

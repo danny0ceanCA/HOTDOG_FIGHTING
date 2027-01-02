@@ -1,6 +1,7 @@
 """Verified organizer formats from the nationwide MMA source research."""
 from datetime import datetime
 from hashlib import sha256
+import json
 import re
 from urllib.parse import urljoin, urlsplit
 
@@ -10,6 +11,7 @@ from nationwide_store import STATES
 
 
 RDC_URL = 'https://realdealchampionship.com/'
+LSAC_FEED = 'https://lsacomm.com/wp-json/wp/v2/new-result/591'
 FIGHTERTIX_HOST = 'www.fightertix.com'
 FIGHTERTIX_URL = 'https://' + FIGHTERTIX_HOST + '/'
 COMMISSION_TABLES = (
@@ -108,6 +110,17 @@ def fightertix_cards(fetch):
                    url=detail_url, source='FighterTix', ticket_url=detail_url, lineup_adapter='fightertix')
     if not readable:
         raise ValueError('No readable FighterTix event pages')
+
+
+def louisiana_calendar(payload, url):
+    """Use only the published API representation of the same commission page."""
+    entry = json.loads(payload)
+    if entry['id'] != 591 or entry['link'] != url or entry['status'] != 'publish':
+        raise ValueError('Unexpected Louisiana calendar')
+    html = entry['content']['rendered']
+    if not isinstance(html, str) or not html.strip():
+        raise ValueError('Missing Louisiana calendar')
+    return html
 
 
 def commission_cards(state, label, url, columns, date_format, html):
