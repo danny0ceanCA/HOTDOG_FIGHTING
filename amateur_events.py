@@ -361,6 +361,19 @@ def _public_promotion(card, curated, state):
     return ''
 
 
+def registry_sections(slug, card):
+    """Only combine divisions explicitly linked to one reviewed promoter event."""
+    seed = COVERAGE.get(slug, {})
+    if (not seed or seed.get('state') != card.get('state') or seed.get('category') != card.get('category')
+            or seed['date'] != card['date'] or not card.get('calendar_visible', True)):
+        return ()
+    urls = tuple(dict.fromkeys(url for _, url in seed.get('lineup_sources', ())
+                               if url.startswith('https://combatreg.com/events/')))
+    if len(urls) > 1 and (card.get('url') in urls or card.get('url') == seed.get('official_url')):
+        return urls
+    return ()
+
+
 def regional_event(db_file, slug):
     if slug in REGIONAL_EVENT_ALIASES:
         return None
@@ -386,6 +399,10 @@ def regional_event(db_file, slug):
     if saved is None:
         return None
     sport, card = saved
+    # Older scans stored the last division as the headline for the entire show.
+    if saved is shared and registry_sections(slug, card):
+        card = dict(card, name=curated['title'], venue=curated['venue'], url=curated['official_url'],
+                    source=curated['source'], sport_label=curated['sport'])
     day = date.fromisoformat(str(card['date']))
     end = max(day, date.fromisoformat(str(card.get('end_date') or card['date'])))
     sources = [card, cached[1] if cached else {}, starter[1] if starter else {}, curated]

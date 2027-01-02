@@ -26,7 +26,7 @@ from ai_grouping import request_json
 
 from amateur_events import (
     BOXING_URL, PACIFIC, card_slug, fetch_camo_calendar, fetch_camo_lineup,
-    fetch_state_boxing, research_bouts,
+    fetch_state_boxing, registry_sections, research_bouts,
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE
 from editorial_style import article_needs_edit, needs_edit
@@ -57,7 +57,7 @@ import western_calendars
 from mma_gap_sources import (COMMISSION_FEEDS, EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES,
                              HTML_SCHEDULE_SOURCES, html_schedule_cards, registry_commission_cards)
 from mma_discovery import (GAP_STATES, TICKET_HOSTS, TKOTIX_MMA, allowed_url, candidate_url, event_page,
-                           explicitly_empty, fallback_cards, fetch_source, linked_sources, matching_title,
+                           explicitly_empty, fallback_cards, fetch_source, linked_sources, local_day, matching_title,
                            matchup_rows, source_owner, tkotix_leads)
 from regional_mma_sources import (COMMISSION_TABLES, LSAC_FEED, MMA_DETAIL_INDEXES, MMA_STRUCTURED_SOURCES, RDC_URL,
                                   commission_cards, event_detail_urls, fightertix_cards, fightertix_lineup,
@@ -508,6 +508,14 @@ def save_scan(store, key, cards, started, *, status=None, retryable=False):
                  evidence_key(card), started, started))
             if not accepted_card.rowcount:
                 continue
+            # Relabel a legacy division without losing its known pairings
+            # while the worker verifies the complete show.
+            if (key == 'existing-cards' and (sections := registry_sections(slug, card))
+                    and previous.get('url') in sections and registry_sections(slug, previous) == sections
+                    and set(sections).issubset(card_urls(previous))):
+                fingerprints = (evidence_key(card), slug, evidence_key(previous))
+                db('UPDATE nationwide_lineups SET fingerprint=? WHERE slug=? AND fingerprint=?', fingerprints)
+                db('UPDATE nationwide_lineup_checks SET fingerprint=? WHERE slug=? AND fingerprint=?', fingerprints)
             if not prior and not cancelled:
                 db('''INSERT INTO nationwide_discovered(slug,first_seen) VALUES (?,?)
                       ON CONFLICT(slug) DO NOTHING''', (slug, started))
@@ -845,6 +853,10 @@ def scan(store, *, today=None, only_source=None):
                     # A curated Registry UUID can match even with a subtitle.
                     # Its empty Location page must not replace the official card.
                     seed = seeded.get(slug)
+                    if seed and registry_sections(slug, card):
+                        # Pro and amateur rows belong to one reviewed show. Neither
+                        # division owns its venue, name or complete lineup.
+                        continue
                     if (seed and seed['date'] == card['date'] == previous['date']
                             and previous['url'] == seed['url']
                             and is_camo_card(seed)
@@ -923,7 +935,17 @@ def scan(store, *, today=None, only_source=None):
                 return list(primary())
             except (ValueError, TimeoutError, URLError, HTTPException) as error:
                 log.warning('%s primary unavailable (%s), checking %s', key, type(error).__name__, provider)
-                cards = list(alternative())
+                try:
+                    cards = list(alternative())
+                except SOURCE_ERRORS as secondary:
+                    # Report the failed validation without logging page contents.
+                    detail = str(secondary)
+                    if detail not in ('No readable commission schedule', 'Incomplete Louisiana commission listing',
+                                      'Unexpected Louisiana calendar', 'Missing Louisiana calendar',
+                                      'Incomplete Denver venue feed', 'Unverified Sparta venue feed'):
+                        detail = type(secondary).__name__
+                    log.warning('%s alternative unavailable (%s)', provider, detail)
+                    raise
                 status = 'fallback: ' + provider
                 return cards
 
@@ -1133,11 +1155,18 @@ def wake_ready_articles(store, now, today):
 def wake_promoter_cards(store, now, today):
     """Revisit previously empty listings when a dedicated reader becomes available."""
     with store.transaction(write=True) as db:
-        return db(f"""UPDATE nationwide_cards SET next_check=?
+        count = db(f"""UPDATE nationwide_cards SET next_check=?
             WHERE slug IN ({','.join('?' for _ in FIGHT_CARDS)}) AND sport IN ('mma','boxing') AND day>=?
                 AND status IN ('waiting-lineup','queued','retry') AND story IS NULL
                 AND next_check>? AND (lease_until IS NULL OR lease_until<=?)""",
                   (now, *FIGHT_CARDS, today.isoformat(), now, now)).rowcount
+        for seed in curated_cards(today):
+            if registry_sections(seed['slug'], seed):
+                count += db("""UPDATE nationwide_cards SET next_check=?
+                    WHERE slug=? AND day=? AND next_check>? AND (lease_until IS NULL OR lease_until<=?)
+                    AND status NOT IN ('cancelled','retry')""",
+                            (now, seed['slug'], seed['date'], now, now)).rowcount
+        return count
 
 
 def registry_bouts(soup, *, mma_only=False):
@@ -1167,11 +1196,36 @@ def card_urls(card):
     return list(dict.fromkeys([card['url'], *(url for _, url in card.get('lineup_sources', ()))]))
 
 
+def combined_registry_lineup(card, urls):
+    """Accept a single snapshot only when all linked divisions can be verified."""
+    pairs, opponents = {}, {}
+    for url in urls:
+        soup = BeautifulSoup(fetch_html(url), 'html.parser')
+        fields = {th.get_text(strip=True): td.get_text(' ', strip=True)
+                  for th in soup.select('th') if (td := th.find_next_sibling('td'))}
+        location = registry_location(fields.get('Location:', ''))
+        rows = list(registry_bouts(soup))
+        # Registry boards can include unpaired fighters awaiting an opponent.
+        # Accept only complete matchups and require evidence from each division.
+        if (not location or location[0] != card['state'] or local_day(fields.get('Date/Time:', '')) != card['date']
+                or not rows):
+            raise ValueError('Incomplete registry division')
+        for red, blue, details, outcome in rows:
+            a, b = normalize(red), normalize(blue)
+            if (outcome or not a or not b or a == b or opponents.get(a, b) != b or opponents.get(b, a) != a):
+                raise ValueError('Conflicting registry divisions')
+            opponents[a], opponents[b] = b, a
+            pairs.setdefault(frozenset((a, b)), (red, blue, details))
+    return list(pairs.values())
+
+
 def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None, check=None):
     if check is None:
         check = {}
     if slug in FIGHT_CARDS:
         return promoter_lineup(slug, card, fetch_source)
+    if sections := registry_sections(slug, card):
+        return combined_registry_lineup(card, sections)
     if card.get('listing_only') and card.get('category') != 'boxing':
         check['skipped'] = True
         return None
@@ -1734,7 +1788,8 @@ def process_one(store, *, now=None, briefs=None):
                     observed = int(time()) if use_wall_clock else now
             except (OSError, ValueError):
                 lineup_check['failed'] = True
-                if slug in FIGHT_CARDS or card.get('state') not in GAP_STATES or card.get('category') != 'mma':
+                if (slug in FIGHT_CARDS or registry_sections(slug, card)
+                        or card.get('state') not in GAP_STATES or card.get('category') != 'mma'):
                     raise
             if (publishing and not bouts and not old_story and 0 < days_left <= GUIDE_DAYS
                     and eligible_event(slug, card)):

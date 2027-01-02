@@ -88,6 +88,42 @@ class CalendarRepairs(TestCase):
                 self.assertEqual(self.store.cards(), {slug: ('mma', original)})
                 self.assertEqual(self.store.lineup(slug)[0]['red'], 'Alice Red')
 
+    def test_two_divisions_keep_the_promoter_event_and_require_both_lineups(self):
+        from nationwide import curated_cards, public_lineup
+        slug = 'tx-peak-fighting-56'
+        seed = next(c for c in curated_cards(self.today) if c['slug'] == slug)
+        division = dict(seed, name='PFC 56 Amateur Series', venue='Comerica Center',
+                        url=seed['lineup_sources'][-1][1], source='Combat Registry')
+        save_scan(self.store, 'combat-registry', {slug: division}, self.now)
+        app = create_app(self.folder / 'news.db', discussion_database_url='')
+        app.extensions['nationwide'] = self.store
+        page = BeautifulSoup(app.test_client().get('/regional/events/' + slug).data, 'html.parser')
+        self.assertEqual(page.find('h1').get_text(strip=True), seed['name'])
+        self.assertIn('Fifth Third Arena', page.select_one('.event-when-where').get_text())
+        header = '''<table><tr><th>Location:</th><td>Frisco, Texas United States</td></tr>
+            <tr><th>Date/Time:</th><td>January 23, 2027 5:00 PM +00:00</td></tr></table>'''
+        pair = '''<div class="event--basic-fight"><a href="/fighters/a">Alice Red</a>
+            <a href="/fighters/b">Bea Blue</a></div>'''
+        first = header + pair + '<div class="event--basic-fight"><a href="/fighters/e">No Opponent</a></div>'
+        second = header + pair + pair.replace('Alice Red', 'Carla Red').replace('Bea Blue', 'Dana Blue')
+        with patch('nationwide.fetch_html', side_effect=[first, second, first, TimeoutError()]):
+            process_one(self.store, now=self.now)
+            self.assertEqual(len(self.store.lineup(slug)), 2)
+            process_one(self.store, now=self.now + DAY)
+            self.assertEqual(len(self.store.lineup(slug)), 2)
+            self.assertEqual(self.store.lineup_checks(slug=slug)[slug]['status'], 'failed')
+        for bad in (header, second.replace('January 23', 'January 22'), second.replace('Dana Blue', 'Bea Blue')):
+            with patch('nationwide.fetch_html', side_effect=[first, bad]), self.assertRaises(ValueError):
+                public_lineup(slug, seed)
+        save_scan(self.store, 'existing-cards', {slug: seed}, self.now + 2 * DAY)
+        self.assertEqual(len(self.store.lineup(slug)), 2)
+        row = {k: v for k, v in division.items() if k != 'slug'}
+        with patch('nationwide.time', return_value=self.now + 3 * DAY), patch('nationwide.fetch_html', return_value=''), \
+                patch('nationwide.registry_links', return_value={'x': ()}), \
+                patch('nationwide.registry_card', return_value=row):
+            scan(self.store, today=self.today, only_source='combat-registry')
+        self.assertEqual(self.store.cards()[slug][1]['name'], seed['name'])
+
     @patch('nationwide.fetch_html')
     def test_visit_detroit_reads_only_current_official_motorcity_details(self, fetch):
         index = 'https://visitdetroit.com/sitemaps-1-event-default-1-sitemap.xml'
