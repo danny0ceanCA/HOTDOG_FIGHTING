@@ -405,6 +405,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         return store().desk_interviews()
 
     register_records_desk(app, owner_signed_in, get_cards, get_interviews)
+    from email_activity import register_email_activity
+    register_email_activity(app, owner_signed_in)
     workspace_overview = register_outreach_desk(app, owner_signed_in, get_cards, get_interviews)
 
     def assignment_leads():

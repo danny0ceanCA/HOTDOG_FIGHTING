@@ -1,6 +1,7 @@
 <section class="desk-analytics" aria-labelledby="desk-analytics-title">
     <header class="ld-title-row">
         <h1 id="desk-analytics-title">Regional analytics</h1>
+        {% if config.NATIONWIDE_ENABLED and not session.get('desk_staff') %}<a class="ld-control-link" href="{{ url_for('email_activity') }}">Email activity</a>{% endif %}
         <a class="ld-control-link" href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener noreferrer">Audience analytics ↗</a>
     </header>
     <nav class="desk-analytics-filter" aria-label="Filter coverage by sport">

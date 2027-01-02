@@ -1,0 +1,49 @@
+<section class="desk-analytics">
+  <header class="ld-title-row">
+    <h1>Email activity</h1>
+    <a class="ld-control-link" href="{{ url_for('desk_analytics') }}">Back to analytics</a>
+  </header>
+  <p>Use one business label per message. Each batch creates new links. Preparing links sends no email.</p>
+  <details {% if not selected %}open{% endif %}>
+    <summary>Prepare a batch</summary>
+    <form method="post" action="{{ url_for('email_activity') }}">
+      {{ form_token() }}
+      <p><label>Batch name <input required name="title" maxlength="100" placeholder="Porterville · February"></label></p>
+      <p><label>Public event URL <input required type="url" size="38" name="event" placeholder="{{ origin }}/regional/events/…"></label></p>
+      <label>Business labels, one per line (up to 100). Leave out personal details.<br>
+        <textarea required rows="5" cols="32" name="labels" placeholder="Downtown Pizza&#10;Main Street Auto"></textarea>
+      </label>
+      <p><button class="work-button" type="submit">Prepare links</button></p>
+    </form>
+  </details>
+  <nav class="desk-analytics-filter" aria-label="Email batches">
+    {% for key,title,path,created in batches %}
+      <a href="{{ url_for('email_activity',batch=key) }}" {% if selected and key == selected[0] %}aria-current="page"{% endif %}>{{ title }} · {{ stamp(created) }}</a>
+    {% endfor %}
+  </nav>
+  {% if selected %}
+    <h2>{{ selected[1] }}</h2>
+    <a href="{{ origin }}{{ selected[2] }}">Preview event without recording a click</a>
+    <dl class="desk-analytics-totals">
+      <div><dt>Links prepared</dt><dd>{{ email_report|length }}</dd></div>
+      <div><dt>Possible opens</dt><dd>{{ email_report|rejectattr('loaded','equalto','—')|list|length }}</dd></div>
+      <div><dt>Event links requested</dt><dd>{{ email_report|rejectattr('clicked','equalto','—')|list|length }}</dd></div>
+    </dl>
+    <p>Refresh for first activity per message. A dash means no signal. Images can be blocked or preloaded. Scanners can follow links and forwarded messages keep their tags. Check Gmail for replies and bounces.</p>
+    <div class="desk-analytics-scroll">
+      <table class="desk-analytics-table">
+        <thead><tr><th>Business</th><th>Possible open</th><th>Event link requested</th><th>For sending</th></tr></thead>
+        <tbody>{% for row in email_report %}
+          <tr><th scope="row">{{ row.label }}</th><td>{{ row.loaded }}</td><td>{{ row.clicked }}</td>
+          <td><details><summary>Email HTML</summary>
+            <textarea readonly rows="5" aria-label="Email HTML for {{ row.label }}">&lt;a href="{{ row.link }}"&gt;View our event coverage&lt;/a&gt;&lt;img src="{{ row.pixel }}" alt="" width="1" height="1"&gt;</textarea>
+          </details></td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+    <details><summary>Batch links for sending individually</summary>
+      <p>Use each link and image together in the matching HTML email. Include a disclosure that image loads and event link clicks are tracked. Opening these URLs will record activity.</p>
+      <textarea aria-label="Batch link data" rows="6" cols="36" readonly>{{ email_report|tojson }}</textarea>
+    </details>
+  {% endif %}
+</section>

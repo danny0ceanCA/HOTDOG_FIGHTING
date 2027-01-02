@@ -253,6 +253,7 @@
         {% elif view in ('articles','article_edit') %}{% include 'desk_articles.html' %}
         {% elif view in ('research','brief') %}{% include 'desk_research.html' %}
         {% elif view == 'operations' %}{% include 'desk_operations.html' %}
+        {% elif view == 'analytics' and email_report is defined %}{% include 'desk_email_activity.html' %}
         {% elif view == 'analytics' %}{% include 'desk_analytics.html' %}
         {% elif view == 'spotlight' %}{% include 'desk_spotlight.html' %}
         {% elif view == 'records' %}{% include 'desk_records.html' %}
