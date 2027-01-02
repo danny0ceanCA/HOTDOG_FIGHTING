@@ -4,6 +4,10 @@
   const edition = JSON.parse(get('regional-state-data').textContent);
   const scene = get('canvas');
   const art = get('stateShape');
+  const views = get('fight-views').querySelectorAll('[data-view-option]');
+  const cityBill = get('cityBill'), poster = get('statePoster');
+  let view = scene.dataset.view || 'map';
+  let upcoming = [], cities = [], cityIndex = 0, posterIndex = 0;
   const phone = matchMedia('(max-width:519px)');
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   const mapDateFormat = new Intl.DateTimeFormat('en-CA', {
@@ -53,26 +57,45 @@
     node.addEventListener('focusin',()=>linkPin(index));
     node.addEventListener('focusout',()=>linkPin(-1));
   }
+  const ticketDate = new Intl.DateTimeFormat('en-US',{month:'short',day:'2-digit'});
+  const ticketWeekday = new Intl.DateTimeFormat('en-US',{weekday:'short'});
   function ticket(event,index) {
     const card=document.createElement('div');
     card.className='ticket';
     card.dataset.sport=event.sport;
-    card.innerHTML='<span class="ticket-top"><span class="station">'+pinSymbol+
+    card.innerHTML='<div class="ticket-date"><time></time></div>'+
+      '<span class="ticket-top"><span class="station">'+pinSymbol+
       '<span></span></span><span class="sport"></span></span><a class="headline"></a>'+
-      '<span class="ticket-bottom"><time></time><span class="ticket-bouts"></span>'+arrow+'</span>';
+      '<span class="ticket-bottom"><span class="ticket-bouts"></span>'+arrow+'</span>';
     card.querySelector('.station span').textContent=event.city;
     card.querySelector('.sport').textContent=sportName(event.sport);
     const date=card.querySelector('time');
+    const label=dayLabel(event);
     date.dateTime=event.day;
-    date.textContent=dayLabel(event);
+    date.setAttribute('aria-label',label);
+    if(event.end && event.end!==event.day){
+      date.className='date-range';
+      date.textContent=label;
+    }else{
+      const start=asDate(event.day);
+      date.append(textNode('b',ticketDate.format(start)),
+                  textNode('small',ticketWeekday.format(start)+'\n'+start.getFullYear()));
+    }
+    // The cards are positioned by latitude, but their index is chronological.
+    if(spreadIndex===0 && index<2){
+      card.querySelector('.ticket-date').append(textNode('span',index?'On deck':'Next up'));
+    }
     const headline=eventLink(card.querySelector('.headline'),event.link);
     headline.textContent=event.title;
+    headline.setAttribute('aria-label',event.title+' · '+event.city+' · '+label);
     headline.classList.toggle('long',event.title.length>62);
-    card.querySelector('.ticket-bouts').textContent=event.bouts || (event.lineup?.failed ? 'Check failed' : 'Pending');
+    card.querySelector('.ticket-bouts').textContent=event.bouts || (event.lineup?.failed ? 'Check failed' : 'Lineup pending');
     attach(card,index);
     return card;
   }
-  function makeWire(index, x,y,endX,endY) {
+  function makeWire(index, x,y,endX,endY, vertical=false) {
+    // In the paired phone layout the tickets sit below the pins.
+    if(vertical)[x,y,endX,endY]=[y,x,endY,endX];
     const dir=Math.sign(endX-x);
     const bend=Math.min(Math.abs(endX-x)*.66,Math.abs(endY-y)*.8);
     const elbow=x+dir*bend;
@@ -80,7 +103,8 @@
     const length=Math.hypot(bend,endY-y);
     const inset=Math.min(9,length/3,Math.abs(endX-elbow)/2);
     const t=length ? inset/length : 0;
-    const path=`M${x} ${y} L${elbow-dir*bend*t} ${endY-(endY-y)*t} Q${elbow} ${endY} ${elbow+dir*inset} ${endY} H${endX}`;
+    const coords=(a,b)=>vertical ? b+' '+a : a+' '+b;
+    const path=`M${coords(x,y)} L${coords(elbow-dir*bend*t,endY-(endY-y)*t)} Q${coords(elbow,endY)} ${coords(elbow+dir*inset,endY)} L${coords(endX,endY)}`;
     const routes=get('routes');
     const delay=45+routes.childElementCount/2*28;
     for(const kind of ['road-shadow','road']){
@@ -94,7 +118,7 @@
     }
   }
   function layoutPins(reveal=false){
-    if(!pinsReady || !visible.length) return;
+    if(!pinsReady || !upcoming.length) return;
     const layer=get('points');
     const active=layer.contains(document.activeElement)?document.activeElement:null;
     layer.replaceChildren();
@@ -102,8 +126,26 @@
     get('routes').classList.toggle('drawing',reveal);
     const frame=layer.getBoundingClientRect();
     const transform=art.getScreenCTM();
-    if(!transform)return;
+    if(!transform?.a)return;
     get('press').setAttribute('patternTransform','scale('+(1/transform.a)+')');
+    if(view!=='map'){
+      const events=view==='city'?cities[cityIndex]:[upcoming[posterIndex]];
+      const event=events[0];
+      if(!hasLocation(event) || (view==='poster' && region.dataset.regionalState==='ca'))return;
+      const point=new DOMPoint(event.x,event.y).matrixTransform(transform);
+      const x=point.x-frame.left, y=point.y-frame.top;
+      if(view==='city'){
+        const edge=cityBill.getBoundingClientRect();
+        if(phone.matches) makeWire(0,x,y,x,edge.top-frame.top);
+        else makeWire(0,x,y,edge.left-frame.left,edge.top-frame.top+edge.height/2);
+      }
+      const dot=textNode('span',events.length>1?events.length:'','dot view-dot'+(events.length>1?' bundle':''));
+      dot.setAttribute('aria-hidden','true');
+      dot.style.left=x+'px';
+      dot.style.top=y+'px';
+      layer.append(dot);
+      return;
+    }
     const center=get('stateCenter').getBoundingClientRect();
     const groups=[], cityLabels=new Map();
     visible.forEach((event,index)=>{
@@ -113,7 +155,10 @@
       let group=groups.find(pt=>Math.hypot(pt.x-x,pt.y-y)<(phone.matches?22:pt.ids.length>1?21:14));
       if(!group){group={x,y,ids:[]};groups.push(group)}
       group.ids.push(index);
-      if(phone.matches){
+      if(phonePair()){
+        const edge=scene.querySelector('.ticket[data-link="'+index+'"]').getBoundingClientRect();
+        makeWire(index,group.x,group.y,edge.left-frame.left+edge.width/2,edge.top-frame.top,true);
+      }else if(phone.matches){
         if(!cityLabels.has(event.city)) cityLabels.set(event.city,{side:event.side,ids:[],group});
         cityLabels.get(event.city).ids.push(index);
       }else{
@@ -139,20 +184,21 @@
     }
     for(const {x,y,ids} of groups){
       const multi=ids.length>1, event=visible[ids[0]];
-      const dot=textNode(multi||phone.matches?'button':'a',multi?ids.length:'','dot'+(multi?' bundle':''));
+      const carousel=phone.matches && !phonePair();
+      const dot=textNode(multi||carousel?'button':'a',multi?ids.length:'','dot'+(multi?' bundle':''));
       dot.style.left=x+'px';dot.style.top=y+'px';
       const cities=[...new Set(ids.map(index=>visible[index].city))].join(', ');
       dot.setAttribute('aria-label',multi ? ids.length+' events · '+cities : event.city+' · '+event.title);
       if(multi)dot.onclick=()=>openCluster(ids);
-      else if(phone.matches)dot.onclick=()=>selectPhoneEvent(ids[0]);
+      else if(carousel)dot.onclick=()=>selectPhoneEvent(ids[0]);
       else eventLink(dot,event.link);
-      if(phone.matches)dot.tabIndex=-1;
+      if(carousel)dot.tabIndex=-1;
       attach(dot,ids.join(','));
       layer.append(dot);
     }
     // A ticket may already be hovered or focused when its line is first drawn.
     const linked=scene.querySelector('.ticket.linked');
-    if(phone.matches)linkPin(selected);
+    if(phone.matches && !phonePair())linkPin(selected);
     else if(linked)linkPin(linked.dataset.link);
     if(active){
       const first=active.dataset.link.split(',')[0];
@@ -291,6 +337,8 @@
     const list = block.querySelector('.digest-list');
     const batch = rows.slice(first,first+pageSize);
     list.replaceChildren(...batch.map((entry,i)=>listing(entry,type,i===0)));
+    list.hidden=!rows.length;
+    list.scrollTop=0;
     const empty = block.querySelector('.digest-empty');
     empty.hidden = rows.length>0;
     if(!rows.length){
@@ -300,9 +348,8 @@
         'No '+period+' '+sport+'events listed in '+edition.name+'.';
     }
     const pager=block.querySelector('.pager');
-    pager.hidden=rows.length<=pageSize;
     block.dataset.page=page;
-    pager.querySelector('span').textContent=rows.length ? (first+1)+'–'+(first+batch.length)+' of '+rows.length : '';
+    pager.querySelector('span').textContent=rows.length ? (first+1)+'–'+(first+batch.length)+' of '+rows.length : '0 results';
     pager.querySelector('[data-step="-1"]').disabled=page===0;
     pager.querySelector('[data-step="1"]').disabled=page===lastPage;
   }
@@ -390,7 +437,10 @@
   function setSport(kind) {
     if(kind===filter)return;
     const top = get('toolbar').getBoundingClientRect().bottom;
-    const inLists = get('below').getBoundingClientRect().top < Math.max(top+30,innerHeight*.48);
+    // An empty map is short enough to show the lists while the user is still
+    // at the view switcher. Only follow the lists after scrolling past it.
+    const inLists = scene.getBoundingClientRect().top < top-1 &&
+      get('below').getBoundingClientRect().top < Math.max(top+30,innerHeight*.48);
     const activeList = get('events').getBoundingClientRect().top < Math.max(top+30,innerHeight*.48) ? 'events' : 'stories';
     showSport(kind);
     if(inLists) get(activeList).scrollIntoView({block:'start'});
@@ -407,9 +457,9 @@
     const cutoff=mapDay>edition.mapFrom ? mapDay : edition.mapFrom;
     return edition.events.filter(event=>event.sport===filter && event.day>=cutoff);
   }
+  const hasLocation = event => Number.isFinite(event.x) && Number.isFinite(event.y);
   function stateSpreads(){
-    const events = upcomingMapEvents().filter(event =>
-      Number.isFinite(event.x) && Number.isFinite(event.y));
+    const events = upcoming.filter(hasLocation);
     const pages = [];
     for(let i=0; i<events.length; i+=spreadSize){
       const batch = events.slice(i,i+spreadSize);
@@ -422,13 +472,16 @@
     return pages;
   }
   const prevMap=get('mapPrev'), nextMap=get('mapNext');
+  function phonePair(){
+    return phone.matches && spreads.length===1 && visible.length===2;
+  }
   prevMap.innerHTML=arrow;
   function mapOffset(){
     return spreads.slice(0,spreadIndex).reduce((sum,group)=>sum+group.length,0);
   }
   function updateMapNav(){
     const total=spreads.reduce((sum,batch)=>sum+batch.length,0);
-    const single=phone.matches;
+    const single=phone.matches && !phonePair();
     get('mapPager').hidden=single ? total<=1 : spreads.length<2;
     const first=mapOffset()+(single?selected:0)+1;
     const end=single ? first : first+visible.length-1;
@@ -499,7 +552,7 @@
       const link=eventLink(textNode('a',entry.title,'row-link'),entry.link);
       link.addEventListener('click',event=>{
         if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-        if(phone.matches)selectPhoneEvent(index);
+        if(phone.matches && !phonePair())selectPhoneEvent(index);
         cityReader.close();
       });
       head.append(link);
@@ -515,6 +568,113 @@
     cityReader.scrollTop=0;
   }
 
+  // Group the same city's dates together, in order of its next card.
+  // Listings without a verified map point keep their original venue text.
+  function groupCities(events){
+    const groups=new Map();
+    for(const event of events){
+      const city=event.city || '';
+      if(!groups.has(city)) groups.set(city,[]);
+      groups.get(city).push(event);
+    }
+    return [...groups.values()];
+  }
+  function renderCity(){
+    const cards=cities[cityIndex], first=cards[0];
+    const location=first.city ? first.city+', '+region.dataset.regionalState.toUpperCase() : edition.name;
+    const sharedTitle=cards.every(card=>card.title===first.title);
+    const sharedVenue=first.venue && cards.every(card=>card.venue===first.venue);
+    const count=cards.length+' '+sportName(filter)+(cards.length===1?' event':' events');
+    const top=textNode('div','','city-kicker');
+    top.innerHTML=pinSymbol;
+    top.append(textNode('span',sharedTitle ? location : edition.name),textNode('strong',count));
+    cityBill.replaceChildren(top,textNode('h2',sharedTitle ? first.title : first.city || 'Other locations'));
+    if(sharedVenue && first.venue!==location)cityBill.append(textNode('p',first.venue));
+    const list=textNode('div','','city-dates');
+    for(const card of cards){
+      const date=asDate(card.day);
+      const link=eventLink(textNode('a','','city-date'),card.link);
+      const stamp=textNode('time',String(date.getDate()).padStart(2,'0'));
+      stamp.dateTime=card.day;
+      stamp.setAttribute('aria-label',dayLabel(card));
+      const info=textNode('span','','city-details');
+      const range=card.end && card.day!==card.end;
+      if(sharedTitle){
+        info.append(textNode('b',range ? dayLabel(card) : date.toLocaleString('en-US',{month:'long',year:'numeric'})));
+      }else{
+        stamp.prepend(textNode('small',date.toLocaleString('en-US',{month:'short'})));
+        info.append(textNode('b',card.title));
+      }
+      if(!sharedVenue && card.venue)info.append(textNode('span',card.venue));
+      const when=sharedTitle || !range ? date.toLocaleString('en-US',{weekday:'long'}) : dayLabel(card);
+      const status=card.bouts || card.lineup?.label || 'Lineup pending';
+      info.append(textNode('small',when+' · '+status));
+      link.append(stamp,info);
+      link.insertAdjacentHTML('beforeend',arrow);
+      list.append(link);
+    }
+    cityBill.append(list);
+    cityBill.scrollTop=0;
+    get('cityPager').hidden=cities.length<2;
+    get('cityProgress').textContent=(cityIndex+1)+' of '+cities.length;
+  }
+  function renderPoster(){
+    const card=upcoming[posterIndex], date=asDate(card.day);
+    const lead=poster.querySelector('.poster-lead');
+    const title=lead.querySelector('h2');
+    const when=lead.querySelector('time');
+    const order=posterIndex===0 ? 'Up next' : posterIndex===1 ? 'On deck' : 'Coming up';
+    lead.querySelector('.poster-kicker').textContent=order+' / '+edition.name+' '+sportName(filter);
+    title.textContent=card.title;
+    title.dataset.size=card.title.length>44?'small':card.title.length>25?'medium':card.title.length>14?'large':'display';
+    when.dateTime=card.day;
+    when.textContent=card.end && card.day!==card.end ? dayLabel(card) :
+      date.toLocaleString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+    lead.querySelector('p').textContent=card.venue || card.city || edition.name;
+    eventLink(lead.querySelector('a'),card.link);
+    get('posterPrev').hidden=get('posterNext').hidden=upcoming.length<=2;
+    const start=posterIndex-posterIndex%2;
+    const choices=get('posterChoices');
+    // Keep focus on the date button when changing the featured event.
+    if(choices.dataset.start!==String(start)){
+      choices.dataset.start=start;
+      choices.replaceChildren(...upcoming.slice(start,start+2).map((event,i)=>{
+        const button=textNode('button','');
+        button.type='button';
+        const stamp=textNode('time',asDate(event.day).toLocaleString('en-US',{month:'short',day:'2-digit'}));
+        stamp.dateTime=event.day;
+        const duplicate=upcoming.some(other=>other!==event && other.city===event.city && other.day===event.day);
+        button.append(stamp,textNode('span',duplicate ? event.title : event.city || event.title));
+        button.setAttribute('aria-label',dayLabel(event)+' · '+event.title+' · '+(event.city || edition.name));
+        button.onclick=()=>choosePoster(start+i);
+        return button;
+      }));
+    }
+    [...choices.children].forEach((button,i)=>button.setAttribute('aria-pressed',String(posterIndex===start+i)));
+  }
+  function choosePoster(index){
+    if(refreshMapDate() || posterIndex===index)return;
+    posterIndex=(index+upcoming.length)%upcoming.length;
+    renderPoster();
+    layoutPins();
+    rememberMap();
+  }
+  function changeCity(step){
+    if(refreshMapDate())return;
+    cityIndex=(cityIndex+step+cities.length)%cities.length;
+    renderCity();
+    layoutPins(true);
+    rememberMap();
+  }
+  get('cityPrev').onclick=()=>changeCity(-1);
+  get('cityNext').onclick=()=>changeCity(1);
+  get('posterPrev').onclick=()=>choosePoster(posterIndex-1);
+  get('posterNext').onclick=()=>choosePoster(posterIndex+1);
+  for(const button of views) button.onclick=()=>{
+    view=button.dataset.viewOption;
+    if(!refreshMapDate())renderPins();
+    rememberMap();
+  };
   function showSport(kind){
     const switching=kind!==filter;
     if(switching)storyViews[storyKey()]=listView('stories');
@@ -522,18 +682,14 @@
     filter=kind;
     selected=0;
     spreadIndex=0;
+    cityIndex=posterIndex=0;
+    delete get('posterChoices').dataset.start;
+    upcoming=upcomingMapEvents();
+    cities=groupCities(upcoming);
     spreads=stateSpreads();
     visible=spreads[0]||[];
     for(const button of document.querySelectorAll('[data-filter]')){
       button.setAttribute('aria-pressed',String(filter===button.dataset.filter));
-    }
-    const mapped=visible.length>0;
-    scene.classList.toggle('no-pins',!mapped);
-    get('mapEmpty').hidden=mapped;
-    if(!mapped){
-      get('mapEmpty').textContent=upcomingMapEvents().length
-        ? 'See Upcoming Events below for cards without a mapped city.'
-        : 'No upcoming '+sportName(filter)+' events listed in '+edition.name+'.';
     }
     if(switching)restoreList('stories',storyViews[storyKey()]);
     else renderBlock('stories',Number(storyBlock.dataset.page)||0);
@@ -546,12 +702,33 @@
     get('leftEvents').replaceChildren();
     get('rightEvents').replaceChildren();
     get('phoneEvent').replaceChildren();
+    scene.dataset.view=view;
+    scene.classList.toggle('paired',view==='map' && phonePair());
+    for(const button of views)button.setAttribute('aria-pressed',String(view===button.dataset.viewOption));
+    const empty=!(view==='map'?visible.length:upcoming.length);
+    scene.classList.toggle('no-pins',empty);
+    get('mapEmpty').hidden=!empty;
+    get('mapPager').hidden=true;
+    get('citySchedule').hidden=empty || view!=='city';
+    poster.hidden=empty || view!=='poster';
+    if(empty){
+      get('mapEmpty').textContent=upcoming.length
+        ? 'See Upcoming Events below for cards without a mapped city.'
+        : 'No upcoming '+sportName(filter)+' events listed in '+edition.name+'.';
+      return;
+    }
+    if(view!=='map'){
+      if(view==='city')renderCity();
+      else renderPoster();
+      layoutPins(reveal);
+      return;
+    }
     const tickets=visible.map((event,index)=>({event,index}));
     if(!phone.matches)tickets.sort((a,b)=>northToSouth(a.event,b.event));
     for(const {event,index} of tickets){
       const column=phone.matches ? 'phoneEvent' : event.side+'Events';
       const item=ticket(event,index);
-      item.hidden=phone.matches && index!==selected;
+      item.hidden=phone.matches && !phonePair() && index!==selected;
       get(column).append(item);
     }
     updateMapNav();
@@ -566,7 +743,7 @@
       const switched=wasPhone!==phone.matches;
       wasPhone=phone.matches;
         // Height-only changes (including a phone keyboard) must not replace focused links.
-      if(!switched){layoutPins();return;}
+      if(!switched || view!=='map'){layoutPins();return;}
       const active=document.activeElement;
       const card=active.closest('.ticket');
       const keep=card || active.closest('#points');
@@ -584,6 +761,8 @@
     for(const id of blocks)lists[id]=listView(id);
     const url=new URL(location.href);
     url.searchParams.set('sport',filter);
+    if(view==='map')url.searchParams.delete('view');
+    else url.searchParams.set('view',view);
     if(coverage==='interviews')url.searchParams.set('coverage','interviews');
     else url.searchParams.delete('coverage');
     if(period==='past'){
@@ -593,11 +772,13 @@
       url.searchParams.delete('events');
       if(url.hash==='#events')url.hash='';
     }
-    const mapView={mode:'events',filter,spreadIndex,selected,lists,storyViews,top:scrollY};
+    const mapView={mode:'events',filter,spreadIndex,selected,cityIndex,posterIndex,lists,storyViews,top:scrollY};
     try{history.replaceState({...history.state,mapView},'',url)}catch{}
   }
   function restoreMap(saved){
     if(saved.mode==='events'){
+      cityIndex=Math.min(saved.cityIndex||0,Math.max(0,cities.length-1));
+      posterIndex=Math.min(saved.posterIndex||0,Math.max(0,upcoming.length-1));
       spreadIndex=Math.min(saved.spreadIndex,Math.max(0,spreads.length-1));
       visible=spreads[spreadIndex]||[];
       selected=Math.min(saved.selected,Math.max(0,visible.length-1));
@@ -638,7 +819,7 @@
       source = JSON.parse(sessionStorage.getItem('hotdog-state-transition'));
       sessionStorage.removeItem('hotdog-state-transition');
     } catch { return; }
-    if (saved || reduced.matches || source?.path !== location.pathname || Date.now() - source.time > 5000) return;
+    if (view!=='map' || saved || reduced.matches || source?.path !== location.pathname || Date.now() - source.time > 5000) return;
     const target = get('goldState').getBoundingClientRect();
     if (!source.width || !target.width) return;
     const x = source.x - target.left - target.width / 2;
