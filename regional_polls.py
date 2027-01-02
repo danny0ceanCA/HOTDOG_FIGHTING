@@ -11,6 +11,8 @@ from unicodedata import normalize
 
 import psycopg
 
+from regional_consolidation import FURY_128, FURY_128_AMATEUR
+
 
 @dataclass(frozen=True)
 class Matchup:
@@ -87,6 +89,13 @@ class PollStore:
             raise ValueError('Choose a fighter on this matchup.')
         self._ensure_schema()
         with self._connect() as conn:
+            # A ballot's anonymous voter ID is scoped to its original event.
+            # Keep edits to an existing amateur pick on the original row.
+            if event_slug == FURY_128 and conn.execute(self._sql(
+                    '''SELECT 1 FROM regional_bout_votes
+                    WHERE event_slug=? AND matchup_key=? AND voter_key=?'''),
+                    (FURY_128_AMATEUR, matchup.key, _identity([FURY_128_AMATEUR, voter_key]))).fetchone():
+                event_slug = FURY_128_AMATEUR
             conn.execute(self._sql('''INSERT INTO regional_bout_votes (event_slug, matchup_key, voter_key, pick)
                     VALUES (?, ?, ?, ?) ON CONFLICT (event_slug, matchup_key, voter_key)
                     DO UPDATE SET pick = excluded.pick'''),
@@ -96,10 +105,13 @@ class PollStore:
         """Get the counts and this visitor's pick for every bout in one database snapshot."""
         self._ensure_schema()
         with self._connect() as conn:
-            rows = conn.execute(self._sql('''SELECT matchup_key, pick, COUNT(*),
-                        MAX(CASE WHEN voter_key = ? THEN 1 ELSE 0 END)
-                    FROM regional_bout_votes WHERE event_slug = ? GROUP BY matchup_key, pick'''),
-                (_identity([event_slug, voter_key]) if voter_key else '', event_slug)).fetchall()
+            owners = (FURY_128, FURY_128_AMATEUR) if event_slug == FURY_128 else (event_slug,)
+            ids = [_identity([owner, voter_key]) if voter_key else '' for owner in owners]
+            slots = ','.join('?' for _ in owners)
+            rows = conn.execute(self._sql(f'''SELECT matchup_key, pick, COUNT(*),
+                        MAX(CASE WHEN voter_key IN ({slots}) THEN 1 ELSE 0 END)
+                    FROM regional_bout_votes WHERE event_slug IN ({slots}) GROUP BY matchup_key, pick'''),
+                (*ids, *owners)).fetchall()
         result = {}
         for key, pick, votes, own_pick in rows:
             tally = result.setdefault(key, {'counts': {}, 'pick': None})

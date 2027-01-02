@@ -15,6 +15,7 @@ from psycopg import Error as PostgresError
 
 from amateur_coverage import event_bout_lineup, has_final_lineup
 from amateur_events import PACIFIC, cached_amateur_lineup, regional_event
+from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_polls import PollStore, matchup_for
 
 
@@ -126,6 +127,13 @@ def register_regional_polls(app, database_url):
     @app.get('/regional/events/<slug>/picks/<key>')
     @app.post('/regional/events/<slug>/picks/<key>', endpoint='submit_regional_pick')
     def regional_poll(slug, key):
+        # Shared poll URLs contain the original event ID. Resolve the current
+        # matchup on the combined roster, including for an already open form.
+        form_slug = slug
+        if primary := REGIONAL_EVENT_ALIASES.get(slug):
+            if request.method in ('GET', 'HEAD'):
+                return redirect(url_for('regional_poll', slug=primary, key=key), code=301)
+            slug = primary
         inline = request.method == 'POST' and request.accept_mimetypes.best_match(
             ('text/html', 'application/json')) == 'application/json'
         if request.method == 'POST':
@@ -161,7 +169,7 @@ def register_regional_polls(app, database_url):
             claim = signer().loads(request.form.get('csrf', ''), max_age=86400)
         except BadData:
             claim = None
-        if claim != [slug, key, voter]:
+        if claim != [form_slug, key, voter]:
             return render_poll('Your voting form expired. Allow cookies and pick again below.', 400)
         choice = request.form.get('choice', '')
         if choice not in (match.red_id, match.blue_id):

@@ -14,6 +14,7 @@ from regional_consolidation import (CHOSEN_FEW, CHOSEN_FEW_URL, EMPTY_CHOSEN_FEW
                                     FIERCE_56, FURY_128, FURY_128_AMATEUR, FURY_SECTIONS,
                                     PROMOTER_PAGES, TICKETS, matching_show)
 from regional_event_aliases import ALIASES_BY_EVENT, REGIONAL_EVENT_ALIASES
+from regional_polls import matchup_for
 
 
 class ConsolidationTests(TestCase):
@@ -91,6 +92,28 @@ class ConsolidationTests(TestCase):
             self.registry_scan(batch)
             self.assertEqual(set(self.store.cards()), {CHOSEN_FEW})
             self.assertEqual(self.store.card(CHOSEN_FEW)[1]['url'], CHOSEN_FEW_URL)
+
+    def test_shared_amateur_poll_and_previous_votes_survive_merger(self):
+        client = self.client()
+        old = matchup_for('C Reed', 'D Blue')
+        for slug, card, pair in [(FURY_128_AMATEUR, self.amateur, ('C Reed', 'D Blue')),
+                                 (FURY_128, self.card, ('A Reed', 'B Blue'))]:
+            save_scan(self.store, 'fixture', {slug: card}, self.now)
+            with self.store.transaction(write=True) as db:
+                db('INSERT INTO nationwide_lineups VALUES (?,?,?,?)', (slug, evidence_key(card),
+                   json.dumps([dict(red=pair[0], blue=pair[1], number=1, details='MMA')]), self.now))
+        polls = client.application.extensions['regional_polls']
+        polls.vote(FURY_128_AMATEUR, old, 'voter-one', old.red_id)
+        polls.vote(FURY_128, old, 'voter-two', old.blue_id)
+        polls.vote(FURY_128, old, 'voter-one', old.blue_id)
+        self.assertEqual(polls.tallies(FURY_128, 'voter-one')[old.key],
+                         {'counts': {old.blue_id: 2}, 'pick': old.blue_id})
+        path = '/regional/events/' + FURY_128_AMATEUR + '/picks/' + old.key
+        response = client.get(path, follow_redirects=True)
+        self.assertEqual(response.history[0].status_code, 301)
+        self.assertEqual(response.request.path, path.replace(FURY_128_AMATEUR, FURY_128))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'2 picks', response.data)
 
     def test_verified_promoter_fallback_and_stale_venue(self):
         client = self.client()
