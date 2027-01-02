@@ -11,7 +11,7 @@ from itsdangerous import BadData, SignatureExpired, URLSafeTimedSerializer
 from psycopg import Error as PostgresError
 
 from amateur_coverage import event_bout_lineup
-from amateur_events import PACIFIC, cached_amateur_lineup, regional_event
+from amateur_events import PACIFIC, cached_amateur_lineup, lineup_info, regional_event
 from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_corners import lineup_corners
 from regional_discussion_store import DiscussionStore
@@ -93,6 +93,9 @@ def register_event_discussions(app, database_url):
         if event is None:
             abort(404)
         lineup = event_bout_lineup(event, cached_amateur_lineup(db_file, slug))
+        nationwide = app.extensions.get('nationwide')
+        checks = nationwide.lineup_checks(slug=slug) if nationwide else {}
+        event['lineup_info'] = lineup_info(slug, lineup or event.get('promoter_bouts'), checks)
         return discussion_page(event, 'amateur_event_page', 'submit_event_comment', lineup=lineup)
 
 

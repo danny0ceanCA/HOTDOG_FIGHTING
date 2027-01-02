@@ -15,7 +15,7 @@ from werkzeug.exceptions import HTTPException
 from news import aggregate_news, init_db
 from amateur_events import (
     AMATEUR_EVENTS, NEVADA_CALENDAR_KEYS, PACIFIC, REGIONAL_STATES, cached_amateur_events,
-    calendar_bout_counts, calendar_horizon, card_slug, init_amateur_events, refresh_amateur_events,
+    calendar_bout_counts, calendar_horizon, card_slug, init_amateur_events, lineup_info, refresh_amateur_events,
     refresh_amateur_lineups, refresh_nevada_events, refresh_regional_boxing, regional_event, saved_past_events,
 )
 from amateur_coverage import ARTICLES_BY_EVENT, COVERAGE, has_final_lineup, supplemental_bouts
@@ -220,6 +220,7 @@ def create_app(db_file=None, discussion_database_url=None):
         calendars = {}
         events = {}
         cards_by_sport = regional_calendar_cards(db_file, imported, state, archive_before=today if state_page else None)
+        checks = nationwide.lineup_checks(state=state) if nationwide else {}
         for name, cards in cards_by_sport.items():
             counts = calendar_bout_counts(db_file, [card['slug'] for card in cards])
             for card in cards:
@@ -232,6 +233,8 @@ def create_app(db_file=None, discussion_database_url=None):
                     else:
                         card['bout_count'] = card['bout_count'] or archived_count
                     card['bout_count'] += len(supplemental_bouts(curated))
+                if (card.get('end_date') or card['date']) >= today:
+                    card['lineup_info'] = lineup_info(card['slug'], card['bout_count'], checks)
                 events[card['slug']] = (name, card['name'], card['venue'])
             cards.sort(key=lambda card: (card['date'], card['name']))
             calendars[name] = {

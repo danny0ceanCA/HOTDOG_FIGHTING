@@ -198,8 +198,10 @@ CARDS = {
          'https://dopl.idaho.gov/events/idaho-athletic-commission-sanctioned-event-3-844-685-169-283-445/'),
         status='Commission tentative',
         sources=(('Idaho Central Arena', 'https://idahocentralarena.com/front-street-fights/'),)),
-    'id-fierce-fc-2027-03-27': card(
-        'id', 'Fierce Fighting Championship', '2027-03-27', 'Mountain America Center, Idaho Falls, ID', FIERCE),
+    'id-fierce-fc-2027-03-27': dict(card(
+        'id', 'Fierce FC 58', '2027-03-27', 'Mountain America Center, Idaho Falls, ID',
+        ('Fierce Fighting Championship', 'https://www.fiercefightingchampionship.com/event-calendar/2027/3/27/fierce-fc-58')),
+        source_checked_on='2027-01-01'),
     'ut-fierce-fc-2027-03-13': card(
         'ut', 'Fierce Fighting Championship', '2027-03-13', 'Salt Lake Masonic Temple, Salt Lake City, UT', FIERCE),
     'tx-elevate-fight-night-23': card(

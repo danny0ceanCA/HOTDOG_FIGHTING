@@ -32,10 +32,22 @@
             <tr><td>{{ regional_state_names[state] }}</td><td>{{ sport|upper }}</td><td>{{ status|replace('-', ' ') }}</td><td>{{ count }}</td></tr>
         {% endfor %}</tbody>
     </table>
+    {% set failures = scans|selectattr('3', 'none')|list %}
+    {% if failures %}
+    <h2>Failed calendar checks ({{ failures|length }})</h2>
+    <p>Previously verified cards stay listed. A failed check cannot confirm an empty calendar.</p>
+    <table>
+        <thead><tr><th scope="col">Source</th><th scope="col">Last attempt (UTC)</th><th scope="col">Error</th></tr></thead>
+        <tbody>{% for source, checked, status, count in failures %}
+            <tr><td>{{ source }}</td><td>{{ checked.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ status }}</td></tr>
+        {% endfor %}</tbody>
+    </table>
+    {% endif %}
     <h2>Calendar checks</h2>
+    <p>Counts show cards accepted in the scan window. A zero can also mean all listings were already covered.</p>
     <table>
         <thead><tr><th scope="col">Source</th><th scope="col">Last checked (UTC)</th><th scope="col">Status</th><th scope="col">Cards</th></tr></thead>
-        <tbody>{% for source, checked, status, count in scans %}
+        <tbody>{% for source, checked, status, count in scans if count is not none %}
             <tr><td>{{ source }}</td><td>{{ checked.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ status }}</td><td>{{ count if count is not none else '—' }}</td></tr>
         {% endfor %}</tbody>
     </table>

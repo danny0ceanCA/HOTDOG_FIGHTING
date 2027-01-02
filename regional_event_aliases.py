@@ -1,6 +1,7 @@
 """Verified duplicate event slugs and their primary Regional pages."""
 
 REGIONAL_EVENT_ALIASES = {
+    'ak-event-9445515db0ec12ca16': 'registry-fd7c4405-29b0-43c2-b067-1dbb5bfdf23f',
     'registry-399dcc25-39ab-44ee-baba-4e1d02354e5e': 'mma-559-fights-130-mun6f9ok',
     'registry-af077c66-ec78-4459-92ba-0da34e128ab5': 'mma-ssp-mma-l1919',
     'registry-8e05d4c2-5d9c-4c73-bc4c-491da3a89fa2': 'battle-at-the-hive-5',
@@ -22,6 +23,8 @@ REGIONAL_EVENT_ALIASES = {
     'ut-event-5910a20286b3695376': 'ut-fierce-fc-56',
     'fl-commission-cf5df368d077570614': 'fl-probox-kissimmee-2026-12-12',
     'registry-384b1ebc-9849-4799-9ef9-81378759eb62': 'tx-texas-fight-league-7',
+    'nv-mma-a9889adf20793c75936e': 'nv-event-bf6380e36cfa3a3ba9',  # Tuff-N-Uff 160 at the Westgate
+    'id-event-cda32aa1d987170202': 'id-fierce-fc-2027-03-27',
 }
 
 ALIASES_BY_EVENT = {}

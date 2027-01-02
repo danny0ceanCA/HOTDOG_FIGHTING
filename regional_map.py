@@ -99,6 +99,8 @@ def state_edition(state, name, calendars, today):
             if end < today:
                 past.append(item)
                 continue
+            if card.get('lineup_info'):
+                item['lineup'] = card['lineup_info']
             # A multi-day event that already started may still be in the calendar.
             if day >= today and (location := event_location(state, name, card['venue'])):
                 item.update(zip(('city', 'x', 'y'), location))

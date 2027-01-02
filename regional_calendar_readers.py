@@ -218,4 +218,12 @@ def already_listed(card, known):
             continue
         if series(existing['name']) == series(card['name']):
             return True
+        # Made Men omits the edition on its ticket page. Sherdog adds it.
+        if (sport == 'mma' and card['state'] == 'oh'
+                and {existing.get('source'), card.get('source')} == {'Made Men Promotions', 'Sherdog'}
+                and all('youngstown' in entry.get('venue', '').casefold() for entry in (existing, card))):
+            plain = 'live mma at penguin city'
+            a, b = sorted((series(existing['name']), series(card['name'])))
+            if a == plain and re.fullmatch(plain + r' \d+', b):
+                return True
     return False

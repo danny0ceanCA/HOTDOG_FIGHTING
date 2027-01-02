@@ -104,6 +104,8 @@ REGIONAL_SOURCES = {
     ), (
         ('Made Men Promotions', 'https://www.mademenpromotions.com/'),
         ('Caged Thunder', 'https://cagedthundermma.com/upcoming-fights/'),
+        ('Legends Fight Series', 'https://legendsfightseries.com/'),
+        ('Ego Combat', 'https://www.tickettailor.com/events/egocombat'),
     ), 'Check the commission schedule, promoter and broadcast bout cards, and Tapology.'),
     'pa': StateSources('Pennsylvania', 'America/New_York', (
         ('Pennsylvania State Athletic Commission calendar',

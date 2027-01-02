@@ -1,5 +1,20 @@
 """Oregon and Washington cards announced by promoters, venues or the bout registry."""
 
+WFC_202 = 'wa-wfc-202-emerald-queen'
+EMERALD_QUEEN = ('Emerald Queen Casino fight card', 'https://www.emeraldqueen.com/tickets/mainevent')
+# Verified snapshot for the event page before the worker's first successful venue check.
+WFC_202_BOUTS = (
+    ('Marquice Weston', 'Keith Berry', 200, 'Pro boxing · 6 rounds'),
+    ('Josue Cadena', 'Sandro Singson', 138, 'Pro boxing · 6 rounds'),
+    ('Nathan Stolen', 'Jesus Velazquez', 165, 'Bare-knuckle boxing · 5 rounds'),
+    ('Ryan Bailey', 'Nick Mills', None, 'Heavyweight boxing · 4 rounds'),
+    ('Adrian Herrmann', 'Alonzo Sanchez', 170, 'Pro boxing · 4 rounds'),
+    ('Malik Woolery', 'Tyrell Pless', 154, 'Pro boxing · 4 rounds'),
+    ('Joel Hernandez', 'Jacob Pulido', 126, 'Pro boxing · 4 rounds'),
+    ('Erik Quiroz', 'Jaydeen Pulido', 115, 'Pro boxing · 4 rounds'),
+    ('Reth Duir', 'Jose Johnson', 140, 'Pro boxing · 4 rounds'),
+)
+
 CARDS = {
     'or-rumble-at-the-roseland-136': {
         'state': 'or', 'category': 'mma', 'sport': 'Pro-am MMA',
@@ -107,12 +122,16 @@ CARDS = {
         'official_url': 'https://vancouverelitemma.net/event/northwest-championship-32/',
         'source': 'Vancouver Elite MMA', 'bouts': [],
     },
-    'wa-wfc-202-emerald-queen': {
-        'state': 'wa', 'category': 'boxing', 'sport': 'Pro Boxing',
+    WFC_202: {
+        'state': 'wa', 'category': 'boxing', 'sport': 'Pro boxing and bare-knuckle boxing',
         'title': 'WFC 202: The Main Event', 'date': '2027-01-09',
         'venue': 'Emerald Queen Casino, Tacoma, WA',
         'official_url': 'https://www.wfcfights.com/events/wfc-202-emerald-queen-tacoma',
-        'source': 'World Fighting Championships', 'bouts': [],
+        'source': 'World Fighting Championships', 'lineup_checked_on': '2027-01-01',
+        'starts_at': '2027-01-09T19:00:00-08:00',
+        'lineup_sources': [EMERALD_QUEEN],
+        'bouts': [(red, blue, weight, None) for red, blue, weight, _ in WFC_202_BOUTS],
+        'bout_disciplines': {(red, blue): details for red, blue, _, details in WFC_202_BOUTS},
     },
     'wa-excitefight-muckleshoot-20270123': {
         'state': 'wa', 'category': 'mma', 'sport': 'MMA',

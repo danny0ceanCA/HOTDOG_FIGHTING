@@ -37,6 +37,7 @@ MMA_DETAIL_INDEXES = (
      r'/e/(?:fxc-presents-)?west-coast-fighting-[\w-]+-tickets-\d+', r'(?:FXC Presents )?West Coast Fighting\b'),
 )
 FIGHTERTIX_PATH = re.compile(r'/event/[^/]+-(\d+)')
+NO_UPCOMING = re.compile(r'No upcoming events(?: scheduled| found)?\.?', re.I)
 
 
 def event_detail_urls(url, path_pattern, html):
@@ -111,16 +112,39 @@ def fightertix_cards(fetch):
 
 def commission_cards(state, label, url, columns, date_format, html):
     found = False
-    for table in BeautifulSoup(html, 'html.parser').select('table'):
-        heading = table.find('tr')
-        if not heading or tuple(cell.get_text(' ', strip=True) for cell in heading.find_all(['td', 'th'])) != columns:
-            continue
+    soup = BeautifulSoup(html, 'html.parser')
+    if state == 'la' and any(NO_UPCOMING.fullmatch(p.get_text(' ', strip=True))
+                             for p in soup.select('.events-container > p')):
         found = True
-        preceding = table.find_previous(['h2', 'h3']) if state == 'mn' else None
+    for table in soup.select('table'):
+        heading = table.find('tr')
+        if not heading:
+            continue
+        fields = tuple(' '.join(cell.get_text(' ', strip=True).split()) for cell in heading.find_all(['td', 'th']))
+        preceding = table.find_previous(['h2', 'h3']) if state in ('mn', 'la') else None
+        if state == 'la':
+            # The archive on the same page uses nearly identical columns.
+            section = preceding.get_text(' ', strip=True).casefold() if preceding else ''
+            has_results = section == 'upcoming events' and fields == columns + ('Results',)
+            if 'past events' in section or (fields != columns and not has_results):
+                continue
+        elif fields != columns:
+            continue
+        if state != 'la':
+            found = True
         year = re.search(r'\b20\d{2}\b', preceding.get_text()) if preceding else None
         for row in table.select('tr')[1:]:
             cells = [cell.get_text(' ', strip=True).replace('\u200b', '').strip()
                      for cell in row.find_all('td', recursive=False)]
+            if state == 'la':
+                if len(cells) == 1 and NO_UPCOMING.fullmatch(cells[0]):
+                    found = True
+                    continue
+                if (len(cells) != len(fields) or not all(cells[:5])
+                        or str(datetime.strptime(cells[0], date_format).year) != cells[3]):
+                    raise ValueError('Incomplete Louisiana commission listing')
+                cells = cells[:5]
+                found = True
             if len(cells) != len(columns):
                 continue
             raw_day, name = cells[:2]

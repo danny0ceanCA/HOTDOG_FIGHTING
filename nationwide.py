@@ -17,6 +17,7 @@ from time import time
 from urllib.parse import unquote, urljoin, urlsplit
 from urllib.error import HTTPError
 from uuid import uuid4
+from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
@@ -39,6 +40,7 @@ from interview_storage import InterviewStore
 from nevada_calendar import nsac_feed, parse_nsac_calendar
 from promoter_lineups import COMBAT_ZONE_95, FIGHT_CARDS, preview_opening, promoter_lineup
 from regional_sources import REGIONAL_SOURCES
+from regional_event_aliases import REGIONAL_EVENT_ALIASES
 from regional_polls import matchup_for
 from finish_evidence import camo_snapshot
 from finish_feeds import refresh_feeds
@@ -50,8 +52,10 @@ from regional_calendar_readers import (DYNASTY_SCHEDULE, FURY_SCHEDULE, NE_SCHED
                                        REFERENCE_PAGES, already_listed, asap_cards, dynasty_lineup,
                                        fury_cards, nebraska_cards, new_jersey_cards, soca_cards)
 import eastern_calendars
+import fight_for_it
 import western_calendars
-from mma_gap_sources import EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES, HTML_SCHEDULE_SOURCES, html_schedule_cards
+from mma_gap_sources import (COMMISSION_FEEDS, EMPTY_SCHEDULE_SOURCES, GAP_STRUCTURED_SOURCES,
+                             HTML_SCHEDULE_SOURCES, html_schedule_cards, registry_commission_cards)
 from mma_discovery import (GAP_STATES, TICKET_HOSTS, TKOTIX_MMA, allowed_url, candidate_url, event_page,
                            explicitly_empty, fallback_cards, fetch_source, linked_sources, matching_title,
                            matchup_rows, source_owner, tkotix_leads)
@@ -70,7 +74,8 @@ REGISTRY_HOSTS = ('combatreg.com', 'www.combatreg.com')
 REGISTRY_ID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.I)
 SOL = 'gpt-6.2-sol'
 LUNA = 'gpt-6-luna'
-CALENDAR_READERS = {**eastern_calendars.READERS, **western_calendars.READERS, 'ASAP Fight League': asap_cards}
+CALENDAR_READERS = {**eastern_calendars.READERS, **western_calendars.READERS,
+                    'ASAP Fight League': asap_cards, 'Fight For It': fight_for_it.cards}
 CALENDAR_URLS = {**eastern_calendars.URLS, **western_calendars.URLS}
 
 
@@ -153,6 +158,17 @@ def registry_links(html, today):
     return links
 
 
+def registry_title(url, title):
+    # Verified promoter titles for the same Registry IDs. Keep both ingestion
+    # paths on one event even if the promoter page is discovered first.
+    titles = {
+        'd4b7e5a2-ad52-4b83-982b-17d886a39e01': ('BCM Promotions: Fight Night 29', 'Fight Night 29'),
+        '1e61b2c2-79ef-4008-8877-445ae4baeffc': ('No Love Lost', 'Ego Fight Series: No Love Lost'),
+    }
+    original, canonical = titles.get(registry_id(url), ('', title))
+    return canonical if normalize(title) == normalize(original) else title
+
+
 def registry_card(entry):
     url, sport, day, title = entry
     soup = BeautifulSoup(fetch_html(url), 'html.parser')
@@ -167,7 +183,7 @@ def registry_card(entry):
     if not parsed:
         return None
     state, venue = parsed
-    return dict(name=title, date=day.isoformat(), end_date=day.isoformat(), venue=venue[:240],
+    return dict(name=registry_title(url, title), date=day.isoformat(), end_date=day.isoformat(), venue=venue[:240],
                 category=sport, state=state, url=url, source='Combat Registry',
                 sport_label='MMA & other combat sports' if sport == 'mma' else 'Boxing')
 
@@ -324,6 +340,21 @@ def promoter_cards(state, label, source_url, *, mma_names=None, html=None):
                    ticket_url=ticket if ticket_url.scheme == 'https' and ticket_url.hostname
                    and not ticket_url.username and not ticket_url.password else '',
                    organizer_email=email if re.fullmatch(r'[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+', email) else '')
+
+
+def detroit_cards(url):
+    """Read the tourism board's current event index instead of a sold-out edition's URL."""
+    try:
+        root = ElementTree.fromstring(fetch_html(url))
+    except ElementTree.ParseError as error:
+        raise ValueError('Invalid Visit Detroit event index') from error
+    links = {node.text for node in root.findall('./{*}url/{*}loc')
+             if node.text and re.fullmatch(r'https://visitdetroit\.com/events/[a-z0-9-]+/', node.text)}
+    if not links or root.tag.split('}')[-1] != 'urlset':
+        raise ValueError('Missing Visit Detroit event index')
+    for link in sorted(links):
+        if '/events/motorcity-cage-night' in link:
+            yield from promoter_cards('mi', 'Visit Detroit', link, mma_names='')
 
 
 def florida_cards(label, source_url):
@@ -803,6 +834,9 @@ def scan(store, *, today=None, only_source=None):
                 if not today.isoformat() <= card['date'] <= horizon:
                     continue
                 slug = existing_slug(card, known)
+                primary = REGIONAL_EVENT_ALIASES.get(slug)
+                if primary and (primary in known or primary in cards):
+                    continue
                 if key == 'combat-registry' and slug in known:
                     # Preserve official lineup links for the same event, including
                     # on subsequent scans when Registry is already the main URL.
@@ -839,7 +873,7 @@ def scan(store, *, today=None, only_source=None):
                             'lineup_sources': list(dict.fromkeys(map(tuple, (
                                 *seeded[slug]['lineup_sources'], *card.get('lineup_sources', ())))))}
                 cards[slug] = card
-            save_scan(store, key, cards, started, status=status)
+            save_scan(store, key, cards, started, status=status() if callable(status) else status)
             known.update({slug: (card['category'], card) for slug, card in cards.items()})
         except SOURCE_ERRORS as error:
             failed.add(key)
@@ -848,10 +882,12 @@ def scan(store, *, today=None, only_source=None):
                 reason = f'http-{error.code}'
             elif isinstance(error, ValueError):
                 reason = 'unconfirmed-sport' if str(error) == 'Unconfirmed event sport' else 'unsupported-markup'
+                if re.fullmatch(r'http-\d{3}', str(error)):
+                    reason = str(error)
             log.warning('%s scan failed (%s)', key, reason)
             retryable = isinstance(error, (OSError, HTTPException))
-            if isinstance(error, HTTPError):
-                retryable = error.code in (408, 429) or error.code >= 500
+            if reason.startswith('http-'):
+                retryable = reason in ('http-408', 'http-429') or reason.startswith('http-5')
             save_scan(store, key, None, started, status=reason, retryable=retryable)
 
     sources = [(state + '-usab', lambda state=state: fetch_state_boxing(state)) for state in STATES]
@@ -888,7 +924,38 @@ def scan(store, *, today=None, only_source=None):
         ingest(f'{state}: {label}', lambda: commission_cards(state, label, url, columns, fmt, fetch_html(url)),
                match_mma=True)
     def supplemental(cards):
-        return (card for card in cards if card and not already_listed(card, known))
+        # A Registry card can reuse the original promoter slug. Replaying the
+        # promoter feed must not oscillate its URL or invalidate the lineup.
+        for card in cards:
+            if not card or already_listed(card, known):
+                continue
+            previous = known.get(card.get('slug'))
+            if (previous and previous[1]['date'] == card['date']
+                    and urlsplit(previous[1]['url']).hostname in REGISTRY_HOSTS
+                    and previous[1]['url'] != card['url'] and card.get('calendar_visible', True)):
+                continue
+            yield card
+
+    def commission_schedule(state, label, url):
+        for row in registry_commission_cards(state, label, url, fetch_html(url)):
+            if not today.isoformat() <= row['date'] <= horizon:
+                continue
+            row['name'] = registry_title(row['url'], row['name'])
+            if row['slug'] in known or already_listed(row, known):
+                continue
+            detail = registry_card((row['url'], row['category'], date.fromisoformat(row['date']), row['name']))
+            if not detail or detail['state'] != state:
+                raise ValueError('Unverified commission event location')
+            yield detail
+
+    # Keep direct agency failures visible, even when a commission-specific
+    # Registry listing provides independent coverage.
+    for state, (code, region) in COMMISSION_FEEDS.items():
+        if state == 'wy':
+            continue  # Wyoming is already a named discovery seed.
+        label = f'{state}: {region} commission via Combat Registry'
+        url = f'{REGISTRY}/commission/{code}'
+        ingest(label, lambda: commission_schedule(state, label, url))
 
     # Preserve scan and retry keys when a discovery seed gains a dedicated reader.
     seeds = {(state, label) for state, label, *_ in GAP_STRUCTURED_SOURCES}
@@ -896,14 +963,25 @@ def scan(store, *, today=None, only_source=None):
     for state, label, url, pattern in (*MMA_STRUCTURED_SOURCES, *GAP_STRUCTURED_SOURCES):
         if (state, label) in specialized:
             continue
-        if label in CALENDAR_READERS:
+        if label == 'Visit Detroit':
+            ingest(f'mma: {label}', lambda: detroit_cards(url), match_mma=True)
+        elif label in CALENDAR_READERS:
             ingest(f'mma: {label}', lambda: supplemental(CALENDAR_READERS[label](state, label, url, fetch_html(url))))
         else:
             ingest(f'mma: {label}', lambda: promoter_cards(state, label, url, mma_names=pattern), match_mma=True)
     for state, label, url, reader in HTML_SCHEDULE_SOURCES:
         key = f'mma: {label}' if (state, label) in seeds else f'{state}: {label}'
         def schedule():
-            cards = html_schedule_cards(state, label, url, reader, fetch_html(url), fetch=fetch_html)
+            if reader == 'registry-commission':
+                return commission_schedule(state, label, url)
+            try:
+                html = fetch_html(url)
+            except TimeoutError:
+                if reader != 'aka':
+                    raise
+                log.info('%s calendar timed out, retrying once', label)
+                html = fetch_html(url)
+            cards = html_schedule_cards(state, label, url, reader, html, fetch=fetch_html)
             return supplemental(cards) if (state, label) in seeds else cards
         ingest(key, schedule, match_mma=True)
     for state, label, url, empty_message in EMPTY_SCHEDULE_SOURCES:
@@ -954,6 +1032,12 @@ def scan(store, *, today=None, only_source=None):
             if label == 'Shamrock Fighting Championships':
                 # The promoter publishes an image. The commission provides dated text for all Missouri cards.
                 ingest(f'{state}: {label}', lambda: supplemental(eastern_calendars.missouri_cards()))
+            elif label == 'Made Men Promotions':
+                backup = []
+                ingest(f'{state}: {label}', lambda: supplemental(
+                    eastern_calendars.made_men_schedule(state, label, CALENDAR_URLS[label], fetch_html,
+                                                        on_fallback=backup.append)),
+                    status=lambda: f'fallback: {backup[0]}' if backup else None)
             elif label in CALENDAR_READERS:
                 url = CALENDAR_URLS.get(label, url)
                 ingest(f'{state}: {label}', lambda: supplemental(
@@ -1018,7 +1102,7 @@ def wake_promoter_cards(store, now, today):
     """Revisit previously empty listings when a dedicated reader becomes available."""
     with store.transaction(write=True) as db:
         return db(f"""UPDATE nationwide_cards SET next_check=?
-            WHERE slug IN ({','.join('?' for _ in FIGHT_CARDS)}) AND sport='mma' AND day>=?
+            WHERE slug IN ({','.join('?' for _ in FIGHT_CARDS)}) AND sport IN ('mma','boxing') AND day>=?
                 AND status IN ('waiting-lineup','queued','retry') AND story IS NULL
                 AND next_check>? AND (lease_until IS NULL OR lease_until<=?)""",
                   (now, *FIGHT_CARDS, today.isoformat(), now, now)).rowcount
@@ -1051,10 +1135,13 @@ def card_urls(card):
     return list(dict.fromkeys([card['url'], *(url for _, url in card.get('lineup_sources', ()))]))
 
 
-def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None):
+def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None, check=None):
+    if check is None:
+        check = {}
     if slug in FIGHT_CARDS:
         return promoter_lineup(slug, card, fetch_source)
     if card.get('listing_only') and card.get('category') != 'boxing':
+        check['skipped'] = True
         return None
     if card.get('lineup_adapter') == 'fightertix':
         return fightertix_lineup(fetch_html(card['url']))
@@ -1096,6 +1183,7 @@ def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None):
                         if pre_fight is not None:
                             pre_fight.update(snapshot)
                         return [(row['red'], row['blue'], row.get('details', '')) for row in rows]
+                    check['failed'] = True
                     continue
             if card.get('category') == 'boxing' and (sheet := sheet_url(url)):
                 _, html = fetch_source(sheet, ('matchmyboxer.com',))
@@ -1103,8 +1191,12 @@ def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None):
                 if bouts and sheet_matches(event, slug, card):
                     log.info('Verified %d public boxing bouts from Match My Boxer: %s', len(bouts), slug)
                     return bouts
+                if not sheet_matches(event, slug, card):
+                    check['failed'] = True
                 continue
             html = fetch_source(url, discovery_domains)[1] if discovery_domains else fetch_html(url)
+            if not html.strip() or re.search(r'<title[^>]*>\s*(?:Access denied|Just a moment|Forbidden|Robot Check)', html, re.I):
+                raise ValueError('Unavailable lineup page')
             if documents is not None and url == card['url']:
                 documents[url] = html
             if urlsplit(url).hostname in REGISTRY_HOSTS:
@@ -1116,8 +1208,14 @@ def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None):
                 bouts = [(red, blue, details) for red, blue, details, _ in rows]
                 # A Registry venue alone says nothing about a separately sourced lineup.
                 # Keep the last verified pairs if that alternate cannot be read.
-                if bouts or (len(urls) == 1 and soup.find(string=lambda text: text and text.strip() == 'Location:')):
+                if bouts:
                     return bouts
+                if not soup.find(string=lambda text: text and text.strip() == 'Location:'):
+                    check['failed'] = True
+                elif len(urls) == 1 and not soup.select_one('.event--main-fight, .event--basic-fight'):
+                    # A location alone is not evidence the previous matchups were withdrawn.
+                    if not store or not store.lineup(slug):
+                        return []
                 continue
             if expected_registry or discovery_domains or scoped or os.getenv('NATIONWIDE_AUTO_PUBLISH') == '1':
                 root = event_page(card['state'], card, html, require_mma=False)
@@ -1130,7 +1228,8 @@ def public_lineup(slug, card, *, store=None, documents=None, pre_fight=None):
             # Keep pairs together. A site-wide fighter-name match can combine two unrelated bouts.
             pages.extend(normalize(node.get_text(' ', strip=True)) for node in soup.select('tr, li, article, section, div')
                          if 0 < len(node.get_text(' ', strip=True)) <= 500)
-        except (OSError, ValueError):
+        except (OSError, HTTPException, ValueError):
+            check['failed'] = True
             continue
     confirmed = [(red, blue, '') for red, blue, *_ in research_bouts(curated, None)
                  if any(f' {normalize(red)} vs {normalize(blue)} ' in f' {page} '
@@ -1576,12 +1675,15 @@ def process_one(store, *, now=None, briefs=None):
     sheet = None
     invalidated = set()
     documents = {}
+    lineup_check = {}
+    lineup_status = None
     pre_fight, observed = {}, None
     try:
         past = date.fromisoformat(card.get('end_date') or card['date']) < today
         days_left = (date.fromisoformat(card['date']) - today).days
         active = card.get('calendar_visible', True)
         if active and not past:
+            lineup_status = 'failed'
             if slug in FIGHT_CARDS and FIGHT_CARDS[slug][1] not in card_urls(card):
                 card['slug'] = slug
                 card['lineup_sources'] = [FIGHT_CARDS[slug], *card.get('lineup_sources', ())]
@@ -1591,7 +1693,7 @@ def process_one(store, *, now=None, briefs=None):
                     card['lineup_sources'] = [('Match My Boxer confirmed bout sheet', sheets[0]),
                                               *card.get('lineup_sources', ())]
             try:
-                bouts = public_lineup(slug, card, store=store, documents=documents,
+                bouts = public_lineup(slug, card, store=store, documents=documents, check=lineup_check,
                                       pre_fight=pre_fight if days_left > 0 else None)
                 if camo and bouts is None:
                     raise ValueError('CAMO lineup unavailable')
@@ -1599,6 +1701,7 @@ def process_one(store, *, now=None, briefs=None):
                     # Use the observation time, including when a request crosses midnight.
                     observed = int(time()) if use_wall_clock else now
             except (OSError, ValueError):
+                lineup_check['failed'] = True
                 if slug in FIGHT_CARDS or card.get('state') not in GAP_STATES or card.get('category') != 'mma':
                     raise
             if (publishing and not bouts and not old_story and 0 < days_left <= GUIDE_DAYS
@@ -1611,6 +1714,12 @@ def process_one(store, *, now=None, briefs=None):
                 bouts = search_lineup(store, slug, card, bouts, now)
             if card.get('category') == 'boxing' and (0 < days_left <= EDITORIAL_DAYS or consider_guide) and not bouts:
                 bouts = search_lineup(store, slug, card, bouts, now)
+            if bouts:
+                lineup_status = 'verified'
+            elif lineup_check.get('skipped'):
+                lineup_status = None
+            elif not lineup_check.get('failed'):
+                lineup_status = 'awaiting'
         already_covered = any(article.get('type') == 'Card preview'
                               for article in ARTICLES_BY_EVENT.get(slug, {}).values())
         status = 'covered' if already_covered else 'waiting-lineup'
@@ -1756,7 +1865,8 @@ def process_one(store, *, now=None, briefs=None):
         log.warning('Regional card %s needs retry (%s)', slug, type(exc).__name__)
         status = 'retry'
         next_check = now + HOUR
-        serialized_lineup = None
+        if lineup_status != 'verified':
+            serialized_lineup = None
         result = feature = None
     # A failed prose check must not discard a verified lineup or results sheet.
     if feature and article_needs_edit(feature[2]):
@@ -1769,6 +1879,8 @@ def process_one(store, *, now=None, briefs=None):
             story=COALESCE(?,story), published_at=COALESCE(published_at,?)
             WHERE slug=? AND lease=? AND fingerprint=?''',
             (next_check, status, result, instant.isoformat() if result else None, slug, token, fingerprint))
+        if written.rowcount and lineup_status:
+            store.record_lineup_check(db, slug, fingerprint, now, lineup_status)
         if written.rowcount and sheet and (sheet.get('complete') or provisional_count(sheet)):
             save_result_sheet(db, slug, fingerprint, now, sheet, invalidated=invalidated)
         elif written.rowcount and invalidated:
@@ -1825,7 +1937,7 @@ def process_one(store, *, now=None, briefs=None):
     if written.rowcount and status == 'published' and result and not old_story:
         log.info('Published regional card preview: %s', slug)
     if written.rowcount and slug in FIGHT_CARDS and serialized_lineup is not None:
-        log.info('Promoter card %s: %d bouts, %d MMA, %s, next check %s, brief deadline %s', slug,
+        log.info('Promoter card %s: %d bouts, %d eligible, %s, next check %s, brief deadline %s', slug,
                  len(lineup), len(bouts), status, datetime.fromtimestamp(next_check, PACIFIC),
                  datetime.fromtimestamp(due, PACIFIC))
     if written.rowcount and feature and feature[0] == GUIDE_KEY:

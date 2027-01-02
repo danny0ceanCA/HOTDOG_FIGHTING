@@ -2,6 +2,7 @@
 from datetime import datetime
 from hashlib import sha256
 from io import BytesIO
+import logging
 import re
 import ssl
 from urllib.error import URLError
@@ -24,6 +25,7 @@ URLS = {
 }
 MVP_URL = 'https://www.mostvaluablepromotions.com/events/'
 MISSOURI_SCHEDULE = 'https://pr.mo.gov/boards/athletics/Calendar.pdf'
+MADE_MEN_BACKUP = 'https://www.sherdog.com/organizations/Made-Men-Promotions-13823'
 
 
 def rows(html, selector):
@@ -108,6 +110,17 @@ def missouri_rows(pages):
         raise ValueError('No dated Missouri commission events')
 
 
+def _sparta_date(page, selector, attribute, visible):
+    # The calendar drops the year from the visible date in January.
+    tag = page.select_one(selector)
+    if not tag:
+        return day_from_text(visible)
+    day = datetime.strptime(tag[attribute], '%Y-%m-%d')
+    if day_from_text(visible + f', {day.year}') != day.date().isoformat():
+        raise ValueError('Inconsistent Sparta date')
+    return day.date().isoformat()
+
+
 def sparta(state, label, url, html):
     for row in rows(html, 'article.tribe-events-calendar-list__event'):
         title = text(row, 'h4 a')
@@ -121,24 +134,46 @@ def sparta(state, label, url, html):
         if (target != f'https://nationalwesterncenter.com/event/sparta-{number[1]}/'
                 or venue != 'Livestock Center CoBank Arena' or not location.endswith(', Denver, CO, United States')):
             raise ValueError('Unverified Sparta venue')
+        day = _sparta_date(row, 'time[datetime]', 'datetime', when)
         detail = event_detail(url, target)
+        detail_day = _sparta_date(detail, 'abbr.tribe-events-start-date[title]', 'title',
+                                  text(detail, 'abbr.tribe-events-start-date') or detail.get_text(' ', strip=True))
         if (not detail.select_one('a[href="https://www.spartase.com/"]')
                 or not any(h.get_text(' ', strip=True) == title for h in detail.select('h2'))
-                or day_from_text(detail.get_text(' ', strip=True)) != day_from_text(when)):
+                or not day or detail_day != day):
             raise ValueError('Inconsistent Sparta details')
-        card = as_card(state, 'National Western Center', target, title, when, f'{venue}, Denver, CO')
+        card = as_card(state, 'National Western Center', target, title,
+                       datetime.fromisoformat(day).strftime('%B %d, %Y'), f'{venue}, Denver, CO')
         if card:
             yield card
 
 
 def combat_night(state, label, url, html):
     # The promoter announces cities before releasing individual venues.
-    for entry in rows(html, 'li[class^="s"] span[class$="-c"]'):
-        when, _, city = entry.get_text(' ', strip=True).partition(': ')
+    for entry in rows(html, '.ev-r, li[class^="s"] span[class$="-c"]'):
+        venue = ''
+        if 'ev-r' in entry.get('class', ()):
+            when, city = text(entry, '.ev-d'), text(entry, '.ev-c')
+            if re.search(r'\b(?:cancelled|canceled|postponed)\b', entry.get_text(' ', strip=True), re.I):
+                continue
+            poster = entry.select_one('.ev-p img[src]')
+            if poster:
+                match = re.search(r'/cn-([a-z-]+)-(\d{4}-\d{2}-\d{2})-portrait', poster['src'])
+                if not match or match[1] != city.lower().replace(' ', '-'):
+                    raise ValueError('Unconfirmed Combat Night poster')
+                when = when if day_from_text(when) else when + ', ' + match[2][:4]
+                if day_from_text(when) != match[2]:
+                    raise ValueError('Inconsistent Combat Night date')
+                venue = text(entry, '.ev-v')
+            if not city or not day_from_text(when):
+                raise ValueError('Incomplete Combat Night date or city')
+        else:
+            when, _, city = entry.get_text(' ', strip=True).partition(': ')
         if city not in ('Orlando', 'Fort Lauderdale', 'Tallahassee', 'Gainesville',
                         'Jacksonville', 'Kissimmee', 'Tampa', 'Miami'):
             continue
-        card = as_card(state, label, url, f'Combat Night {city}', when, f'{city}, FL')
+        location = f'{venue}, {city}, FL' if venue and 'coming soon' not in venue.lower() else f'{city}, FL'
+        card = as_card(state, label, url, f'Combat Night {city}', when, location)
         if card:
             yield dict(card, listing_only=True)
 
@@ -294,7 +329,7 @@ def treasure_island(state, label, url, html):
 
 
 def cage_fury(state, label, url, html):
-    links = rows(html, '.sqs-col-3 a[href^="/tickets/cage-fury-"][href*="-mma-"]')
+    links = rows(html, 'a[href^="/tickets/cage-fury-"][href*="-mma-"]')
     for path in dict.fromkeys(row['href'] for row in links):
         match = re.fullmatch(r'/tickets/cage-fury-(\d+)-[a-z0-9-]+/?', path)
         if not match:
@@ -303,12 +338,12 @@ def cage_fury(state, label, url, html):
         target = url.rstrip('/') + path
         detail = event_detail(url, target)
         if text(detail, 'h1.ProductItem-details-title') != title + ' Tickets':
-            continue
+            raise ValueError('Unexpected Cage Fury ticket listing')
         venue = next((p.get_text(' ', strip=True)[6:].strip() for p in detail.select('p')
                       if p.get_text(' ', strip=True).startswith('VENUE:')), '')
         region = re.search(r', ([A-Z]{2}) \d{5}\b', venue)
         if not region or region[1].lower() not in STATES:
-            continue
+            raise ValueError('Unconfirmed Cage Fury venue')
         card = as_card(region[1].lower(), label, target, title, text(detail, 'h2'), venue, target)
         if card:
             yield card
@@ -316,17 +351,109 @@ def cage_fury(state, label, url, html):
 
 def made_men(state, label, url, html):
     for row in rows(html, '.wixui-repeater [role="listitem"]'):
-        title = text(row, 'h2')
+        title = text(row, 'h2, h5')
         target = link(row, 'a[href*="/eventdetails/"]', url)
-        if not target or not title:
-            continue
+        if not target or not title or not day_from_text(row.get_text(' ', strip=True)):
+            raise ValueError('Incomplete Made Men listing')
         detail = event_detail(url, target)
         venue = next((p.get_text(' ', strip=True) for p in detail.select('p')
-                      if re.search(r', OH \d{5}\b', p.get_text(' ', strip=True))), '')
-        if title == text(detail, 'h1'):
+                      if re.search(r', [A-Z]{2} \d{5}\b', p.get_text(' ', strip=True))), '')
+        if not venue or title != text(detail, 'h1'):
+            raise ValueError('Unverified Made Men details')
+        if re.search(r', OH \d{5}\b', venue):
             card = sport_card(state, label, target, title, row.get_text(' ', strip=True), venue)
             if card:
                 yield card
+
+
+def made_men_schedule(state, label, url, fetch_html, *, on_fallback=None):
+    """Use only the promotion's upcoming MMA tab if its own DNS or tickets page fails."""
+    try:
+        return list(made_men(state, label, url, fetch_html(url)))
+    except (OSError, ValueError) as exc:
+        logging.getLogger(__name__).warning('%s: %s unavailable (%s), checking Sherdog',
+                                            state, label, type(exc).__name__)
+    page = BeautifulSoup(fetch_html(MADE_MEN_BACKUP), 'html.parser')
+    count = re.match(r'Made Men Promotions has (\d+) upcoming events?\b', text(page, '.organization-description'))
+    entries = page.select('#upcoming_tab tr[itemtype$="/Event"]')
+    if not count or len(entries) != int(count[1]):
+        raise ValueError('Incomplete Made Men backup schedule')
+    cards = []
+    for row in entries:
+        target = link(row, 'a[itemprop="url"]', MADE_MEN_BACKUP)
+        name = text(row, '[itemprop="name"]')
+        venue = text(row, '[itemprop="location"]')
+        stamp = row.select_one('meta[itemprop="startDate"][content]')
+        day = day_from_text(text(row, '.calendar-date'))
+        if (not re.fullmatch(r'https://www\.sherdog\.com/events/Made-Men-Promotions-[\w-]+-\d+', target)
+                or not name.startswith('Made Men Promotions - ') or venue.count(',') < 2
+                or not day or not stamp or stamp['content'][:10] != day):
+            raise ValueError('Unverified Made Men backup listing')
+        if venue.endswith(', Ohio, United States'):
+            card = sport_card(state, 'Sherdog', target, name.removeprefix('Made Men Promotions - '),
+                              text(row, '.calendar-date'), venue.removesuffix(', United States'))
+            if card:
+                cards.append(dict(card, listing_only=True))
+    if on_fallback:
+        on_fallback('Sherdog')
+    return cards
+
+
+def legends_fight_series(state, label, url, html):
+    """Use the promoter's dated Ohio cards, excluding its undated and multi-day teasers."""
+    for anchor in rows(html, 'main .wp-block-column a[href*="/event-card/"]'):
+        row = anchor.find_parent(class_='wp-block-column')
+        location = row.get_text(' ', strip=True)
+        if not re.search(r',\s*[A-Z]{2}\b', location):
+            raise ValueError('Missing Legends Fight Series state')
+        if not re.search(r',\s*OH\b', location):
+            continue
+        if re.search(r'\b(cancelled|canceled|postponed)\b', location, re.I):
+            continue
+        target = urljoin(url, anchor['href'])
+        if target.endswith('/event-card/march-arnold-classic/'):
+            # The promoter lists multiple nights with no sport-specific dates.
+            continue
+        match = re.fullmatch(r'https://legendsfightseries\.com/event-card/([a-z]+)-(\d{1,2})-(boxing|mma)/', target)
+        if not match or not re.search(rf'\b{match[3]}\b', location, re.I):
+            raise ValueError('Unverified Legends Fight Series listing')
+        detail = event_detail(url, target)
+        fields = [v.get_text(' ', strip=True) for v in detail.select('.is-acf-field > .value')
+                  if v.get_text(strip=True)]
+        if len(fields) < 3 or not fields[1].endswith(', OH'):
+            raise ValueError('Incomplete Legends Fight Series details')
+        title, venue, when = fields[:3]
+        day = day_from_text(when)
+        if (not day or day_from_text(f'{match[1]} {match[2]}, {day[:4]}') != day
+                or not re.search(rf'\b{match[3]}\b', text(detail, 'title'), re.I)):
+            raise ValueError('Inconsistent Legends Fight Series date or sport')
+        ticket = link(detail, 'a[href^="https://www.ticketor.com/legendsfightseries/tickets/"]', target)
+        card = as_card(state, label, target, f'{label}: {title}', when, venue, ticket)
+        if card and not re.search(r'\b(cancelled|canceled|postponed)\b', ' '.join(fields), re.I):
+            yield dict(card, category=match[3], sport_label='Boxing' if match[3] == 'boxing' else 'MMA')
+
+
+def ego_combat(state, label, url, html):
+    for row in rows(html, '.event__content__titles'):
+        name = text(row, '.event__title')
+        target = link(row, '.event__title a', url)
+        venue = text(row, '.event-meta__location')
+        if not name or not venue:
+            raise ValueError('Incomplete Ego Combat listing')
+        if not name.startswith('Ego Fight Series') or venue != 'The Piqua Center, 45356':
+            continue
+        if not re.fullmatch(r'https://www\.tickettailor\.com/events/egocombat/\d+', target):
+            raise ValueError('Unexpected Ego Combat link')
+        detail = event_detail(url, target)
+        when = text(row, '.event-meta__date').replace(' ,', ',')
+        if (not day_from_text(when) or text(detail, 'h1') != name
+                or text(detail, '.hero__meta .event-meta__location') != venue
+                or text(detail, '.hero__meta .event-meta__date').replace(' ,', ',') != when
+                or 'MMA bouts are sanctioned under The Ohio Athletic Commission' not in detail.get_text(' ', strip=True)):
+            raise ValueError('Unverified Ego Combat details')
+        card = as_card(state, label, target, name, when, 'The Piqua Center, Piqua, OH', target)
+        if card and not re.search(r'\b(cancelled|canceled|postponed)\b', detail.get_text(' ', strip=True), re.I):
+            yield card
 
 
 def caged_thunder(state, label, url, html):
@@ -383,6 +510,8 @@ READERS = {
     'Fighting Alliance Championship': fighting_alliance,
     'Cage Fury Fighting Championships': cage_fury,
     'Made Men Promotions': made_men,
+    'Legends Fight Series': legends_fight_series,
+    'Ego Combat': ego_combat,
     'Caged Thunder': caged_thunder,
     '247 Fighting Championships': sunny_days,
     'National Fighting Championship': national_fighting,

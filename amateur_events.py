@@ -426,6 +426,22 @@ def cached_amateur_lineup(db_file, slug):
     return json.loads(row[0]) if row else None
 
 
+def lineup_info(slug, has_bouts, checks):
+    """Keep an unsuccessful attempt distinct from the last successful lineup read."""
+    check = checks.get(slug, {}) if isinstance(checks, dict) else {}
+    curated = COVERAGE.get(slug, {})
+    checked = check.get('checked')
+    if not checked and has_bouts and curated.get('bouts'):
+        checked = curated.get('lineup_checked_on')
+    if has_bouts:
+        label = 'Bouts verified' if check.get('status') == 'verified' or checked else 'Bouts listed'
+        if check.get('status') in ('failed', 'awaiting'):
+            label = 'Previously listed bouts'
+    else:
+        label = 'Lineup pending' if not check.get('failed') else 'Lineup unavailable'
+    return dict(label=label, checked=checked, failed=check.get('failed'))
+
+
 def calendar_bout_counts(db_file, slugs):
     """Count the rows the event page will show, honoring local and source lineup overrides."""
     counts = {slug: len(COVERAGE.get(slug, {}).get('bouts', ())) for slug in slugs}

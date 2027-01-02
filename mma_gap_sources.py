@@ -1,15 +1,24 @@
 """Source readers for states missing from the public MMA calendar."""
 from datetime import datetime
 from hashlib import sha256
+from html import unescape
+import json
 import re
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
+from fight_for_it import SCHEDULE as FFI_SCHEDULE
 
 
 MONTH = r'(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)'
 DATE = rf'{MONTH}\.?\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+20\d{{2}}'
 MMA = re.compile(r'\bMMA\b|mixed martial arts', re.I)
+REGISTRY_EVENT = re.compile(
+    r'https://(?:www\.)?combatreg\.com/events/[^/?#]+:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})', re.I)
+COMMISSION_FEEDS = {
+    'wy': ('WCSC', 'Wyoming'), 'wa': ('WDPA', 'Washington'),
+    'oh': ('OHAC', 'Ohio'), 'az': ('ASBC', 'Arizona'),
+}
 
 # For general calendars, the existing structured reader requires a dated event, a physical
 # venue, the expected state, and an explicit indication of MMA.
@@ -26,10 +35,10 @@ GAP_STRUCTURED_SOURCES = (
     ('ma', 'Cage Titans', 'https://cagetitans.com/upcoming-event', ''),
     ('mi', '313 Presents', 'https://www.313presents.com/events',
      r'MotorCity Cage Night\b'),
-    ('mi', 'Visit Detroit', 'https://visitdetroit.com/events/motorcity-cage-night-xxvii/', ''),
+    ('mi', 'Visit Detroit', 'https://visitdetroit.com/sitemaps-1-event-default-1-sitemap.xml', ''),
     ('nh', 'Combat Zone MMA', 'https://www.czmma.com/', r'Combat Zone\s+\d+\b'),
     ('nm', 'APFC organizer tickets', 'https://www.eventbrite.com/e/apfc-28-new-mexico-fight-night-v-tickets-2005559149404', r'APFC\s+\d+\b'),
-    ('nc', 'Fight For It', 'https://fightforitcompany.com/fight-events/', ''),
+    ('nc', 'Fight For It', FFI_SCHEDULE, ''),
     ('ri', 'ASAP Fight League', 'https://asapfightleague.com/', ''),
     ('ri', 'CES Fights', 'https://cesfights.com/', ''),
     ('sd', 'South Dakota Athletic Commission', 'https://dlr.sd.gov/athleticcommission/', ''),
@@ -37,7 +46,7 @@ GAP_STRUCTURED_SOURCES = (
      r'Tennessee SLUGFEST\s+\d+\b'),
     ('vt', 'DonnyBrooke Fight Promotions', 'https://www.joincombatconnect.com/event/bare-intentions-donnybrooke-fight-promotions-1f1u39',
      r'Bare Intentions\b'),
-    ('wy', 'Wyoming Combat Sports Commission', 'https://mma.wyo.gov/announcements', ''),
+    ('wy', 'Wyoming Combat Sports Commission', 'https://combatreg.com/events/upcoming/commission/WCSC', ''),
 )
 
 EMPTY_SCHEDULE_SOURCES = (
@@ -59,6 +68,7 @@ SPECIAL_READERS = {
     '313 Presents': '313',
     'Combat Zone MMA': 'combat-zone',
     'South Dakota Athletic Commission': 'south-dakota',
+    'Wyoming Combat Sports Commission': 'registry-commission',
 }
 
 HTML_SCHEDULE_SOURCES = (
@@ -132,14 +142,45 @@ def solid_rock_rows(soup, url, fetch):
         return
     # The promoter publishes the date and city. Require a matching venue listing as well.
     name = f'SAARFC {title[1]}: {title[2]}'
-    tickets = BeautifulSoup(fetch('https://tkotix.com/mma/'), 'html.parser')
+    full_name = f'Solid as a Rock Fighting Championship {title[1]}: {title[2]}'
+    try:
+        tickets = BeautifulSoup(fetch('https://tkotix.com/mma/'), 'html.parser')
+    except (OSError, ValueError):
+        tickets = BeautifulSoup('', 'html.parser')
     for row in tickets.select('#tko-grid-mma .tko-card'):
-        if (text(row, '.tko-title').casefold() == name.casefold()
-                and text(row, '.tko-loc p') == 'Fairbanks, AK'
-                and day_from_text(text(row, '.tko-date')) == day_from_text(day[1])):
-            venue = text(row, '.tko-loc h4')
-            if venue:
-                yield name, day[1], venue + ', Fairbanks, AK', url, ''
+        if text(row, '.tko-title').casefold() != name.casefold():
+            continue
+        if (text(row, '.tko-loc p') != 'Fairbanks, AK'
+                or day_from_text(text(row, '.tko-date')) != day_from_text(day[1])):
+            raise ValueError('Conflicting Fairbanks event listings')
+        venue = text(row, '.tko-loc h4')
+        if venue:
+            yield full_name, day[1], venue + ', Fairbanks, AK', url, ''
+            return
+
+    # The ticket index can drop a card before fight night. The Registry retains
+    # the promotion's upcoming links on each edition's page.
+    index = ('https://combatreg.com/events/Solid-as-a-Rock-Fighting-Championship-32-Roses-and-Rage:'
+             'fd7c4405-29b0-43c2-b067-1dbb5bfdf23f')
+    registry = BeautifulSoup(fetch(index), 'html.parser')
+    for block in registry.select('.event--upcoming-events'):
+        if text(block, 'h4') != 'Upcoming Events':
+            continue
+        for anchor in block.select('a.event--upcoming-event-title[href]'):
+            when, _, listed = anchor.get_text(' ', strip=True).rpartition(', ')
+            if listed.casefold() != full_name.casefold() or day_from_text(when) != day_from_text(day[1]):
+                continue
+            detail = urljoin(index, anchor['href'])
+            if not REGISTRY_EVENT.fullmatch(detail):
+                continue
+            page = registry if detail == index else BeautifulSoup(fetch(detail), 'html.parser')
+            fields = {text(tr, 'th'): text(tr, 'td') for tr in page.select('tr')}
+            venue, _, city = fields.get('Location:', '').partition(' Fairbanks, Alaska')
+            if (fields.get('Name:', '').casefold() == listed.casefold()
+                    and day_from_text(fields.get('Date/Time:', '')) == day_from_text(day[1])
+                    and venue and city.strip() == 'United States'):
+                yield listed, day[1], venue + ', Fairbanks, AK', url, ''
+                return
 
 
 def oni_rows(soup, url, fetch):
@@ -306,6 +347,56 @@ def south_dakota_cards(source, url, soup):
                 yield dict(card, category=sport.lower(), sport_label=sport, listing_only=True)
 
 
+def registry_commission_cards(state, source, url, html):
+    """Check the active commission, then the physical address of each listed event."""
+    code, region = COMMISSION_FEEDS[state]
+    soup = BeautifulSoup(html, 'html.parser')
+    selected = soup.select_one('select[name="commission"] option[selected]')
+    if (url != f'https://combatreg.com/events/upcoming/commission/{code}'
+            or not selected or selected.get('value') != url):
+        raise ValueError(f'Unexpected commission schedule for {source}')
+    rows = soup.select('#event-search tbody tr')
+    if not rows:
+        if soup.find(string=lambda s: s and s.strip() == 'No event(s)'):
+            return []
+        raise ValueError('Missing commission event table')
+    cards = {}
+    for row in rows:
+        cells = row.find_all('td', recursive=False)
+        if len(cells) < 3:
+            raise ValueError('Incomplete commission event row')
+        day, kind, name = (c.get_text(' ', strip=True) for c in cells[:3])
+        sport = {'mma': 'mma', 'hybrid': 'mma', 'boxing': 'boxing'}.get(kind.lower())
+        if not sport or re.search(r'\b(?:cancell?ed|postponed|tentative)\b', name, re.I):
+            continue
+        date = datetime.strptime(day, '%m/%d/%Y').date().isoformat()
+        detail = link(cells[2], 'a[href]', url)
+        identity = REGISTRY_EVENT.fullmatch(detail)
+        data = json.loads(text(row, 'script[type="application/ld+json"]'))
+        if (not identity or not name or data.get('@type') != 'SportsEvent'
+                or unescape(data.get('name', '')) != name or data.get('url') != detail
+                or data.get('startDate', '').split('T')[0] != date):
+            raise ValueError('Inconsistent commission event details')
+        location = data['location']
+        address = location['address']
+        # WCSC can sanction cards across state lines. Never infer the state from the commission alone.
+        if not address.get('addressRegion', '').strip():
+            raise ValueError('Missing commission event state')
+        if address['addressRegion'].strip().casefold() not in (state, region.casefold()):
+            continue
+        city, venue = address['addressLocality'].strip(), unescape(location['name']).strip()
+        if not city or not venue:
+            raise ValueError('Missing commission event location')
+        slug = 'registry-' + identity[1].lower()
+        card = dict(slug=slug, state=state, category=sport, name=name, date=date, end_date=date,
+                    venue=f'{venue}, {city}, {state.upper()}', source='Combat Registry', url=detail,
+                    sport_label='MMA & other combat sports' if sport == 'mma' else 'Boxing')
+        if slug in cards and cards[slug] != card:
+            raise ValueError('Conflicting commission event revisions')
+        cards[slug] = card
+    return list(cards.values())
+
+
 def venue_cards(state, source, url, soup, reader):
     rows = soup.select('.eventWrapper.rhpSingleEvent' if reader == 'delaware' else '.eventList__wrapper .eventItem')
     if not rows:
@@ -336,6 +427,8 @@ def venue_cards(state, source, url, soup, reader):
 
 
 def html_schedule_cards(state, source, url, reader, html, *, fetch=None):
+    if reader == 'registry-commission':
+        return registry_commission_cards(state, source, url, html)
     soup = BeautifulSoup(html, 'html.parser')
     if not fetch and reader in ('combat-zone', 'cage-titans', 'solid-rock', 'oni', 'nef'):
         raise ValueError('This schedule requires supporting event pages')

@@ -1,4 +1,4 @@
-"""Idaho and Utah regional cards announced by promoters, venues and commissions."""
+"""Idaho, Nevada and Utah cards announced by promoters, venues and commissions."""
 
 UTAH_COMMISSION_CALENDAR = (
     'https://community.utah.gov/wp-content/uploads/2026/12/'
@@ -85,6 +85,18 @@ CARDS = {
         'official_url': 'https://www.fiercefightingchampionship.com/event-calendar/2027/2/6/fierce-fc-56',
         'source': 'Fierce Fighting Championship',
         'lineup_note': 'Fierce has announced the date and venue. Matchups are pending.',
+        'bouts': [],
+    },
+    'nv-king-of-the-cage-future-legends-70': {
+        'state': 'nv', 'category': 'mma', 'sport': 'MMA',
+        'title': 'King of the Cage: Future Legends 70', 'date': '2027-02-06',
+        'venue': 'Silver Legacy Casino, Reno, NV',
+        'official_url': 'https://www.kingofthecage.com/',
+        'source': 'King of the Cage event announcement',
+        'verification': 'Promoter announced', 'source_checked_on': '2027-01-01',
+        'lineup_sources': [('Silver Legacy Casino ticket listing',
+                            'https://www.ticketmaster.com/king-of-the-cage-future-legends-reno-nevada-'
+                            '02-06-2027/event/39006588D5EB51C8')],
         'bouts': [],
     },
     'id-king-of-the-cage-2027-02-18': {

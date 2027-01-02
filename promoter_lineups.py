@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup
 
 from mma_discovery import EXCLUDED, comparable, event_page
 from mma_gap_sources import day_from_text, public_schedule_data
+from northwest_cards import EMERALD_QUEEN, WFC_202
 
 
 BARE_INTENTIONS = 'vt-event-bc815907cc33a15b7f'
@@ -15,6 +16,7 @@ FIGHT_CARDS = {
     BARE_INTENTIONS: ('DonnyBrooke fight card', 'https://donnybrookefightpromotions.com/tc-events/bare-intentions/'),
     NFC_195: ('NFC 195 fight card', 'https://www.nfcfighting.com/nfc195'),
     COMBAT_ZONE_95: ('Combat Zone fight card', 'https://www.czmma.com/fight-card'),
+    WFC_202: EMERALD_QUEEN,
 }
 
 # These posters carry the full names and divisions only in the image. Require the
@@ -127,9 +129,47 @@ def combat_zone(card, html, fetch):
     return bouts
 
 
+def emerald_queen(card, html):
+    """The venue reuses the same page for different editions of The Main Event."""
+    soup = BeautifulSoup(html, 'html.parser')
+    heading = next((h for h in soup.select('.rich-text h3')
+                    if comparable(h.get_text(' ', strip=True)) == 'fight card'), None)
+    if not heading or not re.match(r'^WFC\s+202\b', card['name'], re.I) or not re.match(
+            r'^Emerald Queen Casino\b', card['venue'], re.I):
+        return []
+    section = heading.parent
+    titles = [h.get_text(' ', strip=True) for h in section.select('h1')]
+    if (not any('the main event powered by wfc' in comparable(t) for t in titles)
+            or {day for t in titles if (day := day_from_text(t))} != {card['date']}
+            or re.search(r'\b(?:cancell?ed|postponed)\b', section.get_text(' ', strip=True), re.I)):
+        return []
+
+    bouts = []
+    for row in heading.find_next_siblings():
+        if row.name in ('hr', 'h1', 'h2', 'h3', 'h4'):
+            break
+        label = row.find('strong')
+        if not label or row.name != 'p':
+            return []  # Don't replace a complete lineup with a partially parsed page.
+        rules = re.fullmatch(r'(?:(MAIN EVENT|CO-MAIN|BARE KNUCKLE|HEAVYWEIGHT)\s*[-–—]\s*)?'
+                             r'(?:(\d{2,3})\s*lbs?\s*[,–—-]\s*)?(\d{1,2})\s*rds?',
+                             label.extract().get_text(' ', strip=True), re.I)
+        if not rules:
+            return []
+        names = re.sub(r'\([^()]*\)|["“][^"”]+["”]|\s*-\s*@[\w.]+', '', row.get_text(' ', strip=True))
+        pair = named_pair(' '.join(names.split()))
+        if not pair:
+            return []
+        group = (rules[1] or '').upper()
+        sport = {'BARE KNUCKLE': 'Bare-knuckle boxing', 'HEAVYWEIGHT': 'Heavyweight boxing'}.get(group, 'Pro boxing')
+        weight = f' · {rules[2]} lb' if rules[2] else ''
+        bouts.append((*pair, f'{sport} · {rules[3]} rounds{weight}'))
+    return bouts
+
+
 def promoter_lineup(slug, card, fetch):
     """Verify the current listing again before each publication or correction."""
-    if card['category'] != 'mma' or card['state'] != slug[:2]:
+    if card['category'] != ('boxing' if slug == WFC_202 else 'mma') or card['state'] != slug[:2]:
         return None
     url = FIGHT_CARDS[slug][1]
 
@@ -145,6 +185,8 @@ def promoter_lineup(slug, card, fetch):
             if urlsplit(card['url']).hostname != 'www.joincombatconnect.com':
                 raise
             bouts = combat_connect(card, fetch(card['url'], ('www.joincombatconnect.com',))[1])
+    elif slug == WFC_202:
+        bouts = emerald_queen(card, read(url))
     elif slug == NFC_195:
         bouts = nfc(card, read(url))
     else:

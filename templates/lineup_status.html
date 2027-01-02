@@ -1,0 +1,5 @@
+<p class="story-meta" data-lineup-status>
+    {{ info.label }}
+    {% if info.checked %} · Last checked <time datetime="{{ info.checked }}">{{ info.checked|publication_label }}</time>{% endif %}
+    {% if info.failed %} · <strong>Check failed <time datetime="{{ info.failed }}">{{ info.failed|publication_label }}</time></strong>{% endif %}
+</p>

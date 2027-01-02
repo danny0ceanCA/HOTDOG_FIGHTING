@@ -140,6 +140,7 @@ class SiteNavigationTests(unittest.TestCase):
         self.assertFalse(nevada.select_one('#amateur-boxing').has_attr('hidden'))
         self.assertEqual({row['data-event-slug'] for row in nevada.select('.regional-card')}, {
             'nv-lfa-248', 'nv-operation-knockout-15', 'boxing-860643', 'boxing-931481',
+            'nv-king-of-the-cage-future-legends-70',
             'nv-mma-f5ce6675e65e7cb0d571', 'nv-mma-d62e51e891167fb456df', 'nv-mma-1290ff7dfe1b8677440f',
         })
         self.assertIsNotNone(nevada.select_one('[data-event-slug="boxing-860643"] time[datetime="2026-12-12"]'))

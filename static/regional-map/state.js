@@ -67,7 +67,7 @@
     const headline=eventLink(card.querySelector('.headline'),event.link);
     headline.textContent=event.title;
     headline.classList.toggle('long',event.title.length>62);
-    card.querySelector('.ticket-bouts').textContent=event.bouts;
+    card.querySelector('.ticket-bouts').textContent=event.bouts || (event.lineup?.failed ? 'Check failed' : 'Pending');
     attach(card,index);
     return card;
   }
@@ -220,6 +220,13 @@
       content.append(storyActions(entry));
     }
     if (!story && entry.venue) content.append(textNode('p',entry.venue));
+    if (!story && entry.lineup) {
+      const {label, checked, failed} = entry.lineup;
+      const status = [label];
+      if (checked) status.push('Last checked ' + dateLabel.format(asDate(checked)));
+      if (failed) status.push('Check failed ' + dateLabel.format(asDate(failed)));
+      content.append(textNode('p',status.join(' · ')));
+    }
     row.append(content);
     if (!story || !lead) row.insertAdjacentHTML('beforeend', arrow);
     return row;

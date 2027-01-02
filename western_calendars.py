@@ -70,18 +70,59 @@ def central_california(state, label, url, html):
 
 
 def tuff_n_uff(state, label, url, html):
-    for row in schedule(html, 'article.tnu-event-card'):
-        name = text(row, 'h2')
-        when = text(row, 'time')
-        if not day_from_text(when) or not re.match(r'Tuff-N-Uff \d+\b', name, re.I):
-            raise ValueError('Unrecognized Tuff-N-Uff card')
+    for row in schedule(html, 'article.tnu-event-card, article.tnue-card'):
         if UNCONFIRMED.search(row.get_text(' ', strip=True)):
             continue
-        venue = text(row, '.tnu-event-card-meta strong')
-        city = text(row, '.tnu-event-card-meta span')
+        if 'tnue-card' in row['class']:
+            name = text(row, '.tnue-body h3')
+            when = text(row, '.tnue-meta')
+            location = text(row, '.tnue-body h3 + p')
+            if not re.match(r'UPCOMING\s*\|', when, re.I):
+                raise ValueError('Unknown Tuff-N-Uff event status')
+        else:
+            name = text(row, 'h2')
+            when = text(row, 'time')
+            venue = text(row, '.tnu-event-card-meta strong')
+            city = text(row, '.tnu-event-card-meta span')
+            location = f'{venue}, {city}'
         detail = link(row, 'a[href*="/event/"]', url)
-        if (venue and city.endswith(', NV') and re.fullmatch(r'https://tuffnuff\.com/event/[\w-]+/?', detail)):
-            yield from confirmed_card(state, label, detail, name, when, f'{venue}, {city}')
+        title = re.match(r'Tuff-N-Uff (\d+)\b', name, re.I)
+        if (not day_from_text(when) or not title or not re.fullmatch(r'.+, [^,]+, [A-Z]{2}', location)
+                or not re.fullmatch(rf'https://tuffnuff\.com/event/(?:tuff-n-uff-)?{title[1]}(?:-[\w-]+)?/?', detail)):
+            raise ValueError('Unrecognized Tuff-N-Uff card')
+        if location.endswith(', NV'):
+            yield from confirmed_card(state, label, detail, name, when, location)
+
+
+def rage_in_the_cage(state, label, url, html):
+    # The site describes several sports and also lists giveaway dates. Only
+    # use the discipline and date attached to the next-event announcement.
+    for row in schedule(html, 'section#event-info'):
+        top = row.select_one('.event-access-top')
+        if not top or not text(top, '.eyebrow').upper().startswith('NEXT EVENT'):
+            raise ValueError('Missing Rage in the Cage announcement')
+        sport = text(top, 'h2')
+        when = top.select_one('time[datetime]')
+        if UNCONFIRMED.search(top.get_text(' ', strip=True)):
+            continue
+        if not sport or not when or day_from_text(when.get_text(strip=True)) != when['datetime']:
+            raise ValueError('Unverified Rage in the Cage date or discipline')
+        mma = re.search(r'\b(?:MMA|mixed martial arts)\b', sport, re.I)
+        boxing = re.search(r'\bboxing\b', re.sub(r'\bkick[- ]?boxing\b', '', sport, flags=re.I), re.I)
+        if not mma and not boxing:
+            if re.search(r'\b(?:kick[- ]?boxing|muay thai)\b', sport, re.I):
+                continue
+            raise ValueError('Unconfirmed event sport')
+        venue = next((text(dt.parent, 'dd') for dt in row.select('.event-access-facts dt')
+                      if dt.get_text(strip=True).casefold() == 'venue'), '')
+        address = row.select_one('.event-access-details p')
+        city = list(address.stripped_strings)[-1] if address and address.get_text(strip=True) else ''
+        if not venue or not re.fullmatch(r'.+, (?:Arizona|AZ)', city, re.I):
+            raise ValueError('Unverified Rage in the Cage venue')
+        card = as_card(state, label, url, label, when.get_text(strip=True), f'{venue}, {city}')
+        if card:
+            card.update(category='mma' if mma else 'boxing', sport_label=sport)
+            yield card
 
 
 def fcff(state, label, url, html):
@@ -154,8 +195,16 @@ def spokane(state, label, url, html):
 
 
 def front_street(state, label, url, html):
+    page = BeautifulSoup(html, 'html.parser')
+    rows = page.select('.e-loop-item.type-event')
+    if not rows:
+        heading = page.find('h3', string=re.compile(r'^\s*Upcoming Fights\s*$', re.I))
+        section = heading.find_parent(class_='e-con-inner') if heading else None
+        if section and section.select_one('.elementor-widget-loop-grid .e-loop-nothing-found-message'):
+            return
+        raise ValueError('Missing Front Street Fights schedule')
     found = False
-    for row in schedule(html, '.e-loop-item.type-event'):
+    for row in rows:
         name = text(row, 'h4')
         title = re.fullmatch(r'Front Street Fights (\d+)', name, re.I)
         detail = link(row, 'a[href*="/events/front-street-fights-"]', url)
@@ -179,6 +228,13 @@ def king_of_the_cage(state, label, url, html):
         page = BeautifulSoup(detail_html(detail, 'www.cdacasino.com'), 'html.parser')
         name = text(page, 'h1')
         when = text(page, '.tribe-events-start-date')
+        # Tribe drops the year from visible dates after New Year's Day.
+        stamp = page.select_one('.tribe-events-start-date[title]')
+        if stamp and re.fullmatch(r'\d{4}-\d{2}-\d{2}', stamp['title']):
+            if not day_from_text(when):
+                when = f"{when}, {stamp['title'][:4]}"
+            if day_from_text(when) != stamp['title']:
+                raise ValueError('Inconsistent King of the Cage venue date')
         venue = text(page, '.tribe-venue')
         if (not re.match(r'King of the Cage\b', name, re.I) or not venue or not day_from_text(when)
                 or text(page, '.tribe-region') != 'ID' or text(page, '.tribe-locality') != 'Worley'):
@@ -273,6 +329,7 @@ def texas(state, label, url, html):
 READERS = {
     '559 Fights': central_california,
     'Tuff-N-Uff': tuff_n_uff,
+    'Rage in the Cage': rage_in_the_cage,
     'Full Contact Fighting Federation': fcff,
     'Roseland Theater': roseland,
     'Spokane Tribe Resort & Casino': spokane,

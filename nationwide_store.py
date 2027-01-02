@@ -127,6 +127,9 @@ class NationwideStore:
                 month TEXT PRIMARY KEY, reserved INTEGER NOT NULL)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_lineups (
                 slug TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, lineup TEXT NOT NULL, first_seen BIGINT NOT NULL)''')
+            db('''CREATE TABLE IF NOT EXISTS nationwide_lineup_checks (
+                slug TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, attempted BIGINT NOT NULL,
+                succeeded BIGINT, status TEXT NOT NULL)''')
             db('''CREATE TABLE IF NOT EXISTS nationwide_outreach (
                 slug TEXT PRIMARY KEY, email TEXT NOT NULL, source TEXT NOT NULL,
                 claimed BIGINT, sent BIGINT)''')
@@ -341,6 +344,31 @@ class NationwideStore:
                 ON CONFLICT(slug) DO UPDATE SET sent=excluded.sent
                 WHERE nationwide_outreach_followups.sent<=?''',
                       (now, slug, due, due)).rowcount
+
+    @staticmethod
+    def record_lineup_check(db, slug, fingerprint, now, status):
+        # A retry must not advance the last successful check, including when
+        # article generation ran independently of the lineup check.
+        db('''INSERT INTO nationwide_lineup_checks VALUES (?,?,?,?,?)
+              ON CONFLICT(slug) DO UPDATE SET fingerprint=excluded.fingerprint,
+                attempted=excluded.attempted, status=excluded.status,
+                succeeded=CASE WHEN nationwide_lineup_checks.fingerprint=excluded.fingerprint
+                    THEN COALESCE(excluded.succeeded,nationwide_lineup_checks.succeeded)
+                    ELSE excluded.succeeded END
+              WHERE nationwide_lineup_checks.attempted<=excluded.attempted''',
+           (slug, fingerprint, now, None if status == 'failed' else now, status))
+
+    def lineup_checks(self, *, state=None, slug=None):
+        """Only checks for the current card revision. Never use a calendar scan as a lineup check."""
+        column, value = ('c.slug', slug) if slug else ('c.state', state)
+        with self.transaction() as db:
+            rows = db(f'''SELECT c.slug,l.attempted,l.succeeded,l.status FROM nationwide_cards c
+                        JOIN nationwide_lineup_checks l ON l.slug=c.slug AND l.fingerprint=c.fingerprint
+                        WHERE {column}=?''', (value,)).fetchall()
+        def local_day(stamp):
+            return datetime.fromtimestamp(stamp, ZoneInfo('America/Los_Angeles')).date().isoformat() if stamp else None
+        return {key: dict(checked=local_day(succeeded), failed=local_day(attempted) if status == 'failed' else None,
+                          status=status) for key, attempted, succeeded, status in rows}
 
     def lineup(self, slug):
         with self.transaction() as db:

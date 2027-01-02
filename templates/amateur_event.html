@@ -64,6 +64,9 @@
                 <section class="fight-rail" aria-labelledby="bout-card-heading" data-regional-section="lineup">
                     {% set has_results = event.pro_results or lineup|selectattr('result')|first %}
                     {{ lineup_heading('Official Results' if event.lineup_final else 'Bout Results' if has_results else 'Bout Lineup', board.count) }}
+                    {% if event.lineup_info and event.calendar_visible and not (event.lineup_final or has_results) %}
+                    {% with info=event.lineup_info %}{% include 'lineup_status.html' %}{% endwith %}
+                    {% endif %}
                     {% if board.bouts %}<div id="bout-list" class="fight-scroll" tabindex="0" role="region" aria-label="Fight card">{% endif %}
                     {% if event.ticket_url and event.calendar_visible %}
                     <a class="lineup-source" href="{{ event.ticket_url }}" data-regional-action="ticket_click">Tickets &rarr;</a>
@@ -104,6 +107,8 @@
                         {% endfor %}
                     </ul>
                     {% if lineup|length > 4 %}</div>{% endif %}
+                    {% elif event.lineup_info and event.lineup_info.failed %}
+                    <p>We couldn’t verify the latest matchups.</p>
                     {% elif not event.promoter_bouts %}
                     <p>No public bout lineup is available for this event.</p>
                     {% endif %}
