@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
+{% from 'matchup_board.html' import mic %}
 {% block title %}{{ state_name }} Regional Fights | HOTDOG FIGHTING{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/state.css', v=5) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='regional-map/state.css', v=7) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='regional-map/story-actions.css') }}">
-<script defer src="{{ url_for('static', filename='regional-map/state.js', v=5) }}"></script>
+<script defer src="{{ url_for('static', filename='regional-map/state.js', v=6) }}"></script>
 {% endblock %}
 {% block content %}
 <main id="regional-state" data-regional-page="state" data-sport="{{ sport }}" data-regional-state="{{ regional_state }}">
@@ -47,7 +48,8 @@
 </section>
 <noscript><p><a href="{{ url_for('amateur', sport=sport, state=regional_state) }}">Browse {{ state_name }} stories and events</a></p></noscript>
 <div id="below">
-  <section class="digest" id="stories" data-regional-section="coverage" aria-labelledby="storiesTitle">
+  {% set interviews = request.args.get('coverage') == 'interviews' %}
+  <section class="digest" id="stories" data-regional-section="{{ 'interviews' if interviews else 'coverage' }}" aria-labelledby="storiesTitle">
     <div class="block-heading">
       <h2 id="storiesTitle" tabindex="-1">Latest stories</h2>
       <button type="button" aria-label="Search stories" aria-controls="storiesSearch" aria-expanded="false" title="Search stories">
@@ -56,10 +58,14 @@
         </svg>
       </button>
     </div>
-    <div class="search-row" id="storiesSearch" hidden>
-      <input type="search" aria-label="Search by fighter, story or event" placeholder="Search by fighter, story or event" autocomplete="off">
+    <div class="digest-tabs story-filters" role="group" aria-label="Filter stories">
+      <button type="button" data-coverage="articles" aria-controls="storyList" aria-pressed="{{ 'false' if interviews else 'true' }}">Articles <span></span></button>
+      <button type="button" data-coverage="interviews" aria-controls="storyList" aria-pressed="{{ 'true' if interviews else 'false' }}">{{ mic() }} Interviews <span></span></button>
     </div>
-    <ul class="digest-list"></ul>
+    <div class="search-row" id="storiesSearch" hidden>
+      <input type="search" aria-label="Search by name, story or event" placeholder="Search by name, story or event" autocomplete="off">
+    </div>
+    <ul id="storyList" class="digest-list"></ul>
     <p class="digest-empty" role="status" hidden></p>
     <nav class="pager" aria-label="Browse stories" hidden>
       <button class="paper" type="button" data-step="-1" aria-label="Previous stories">← Previous</button>
@@ -77,7 +83,7 @@
         </svg>
       </button>
     </div>
-    <div class="event-period" role="group" aria-label="Event dates">
+    <div class="digest-tabs event-period" role="group" aria-label="Event dates">
       <button type="button" data-period="upcoming" aria-controls="eventList" aria-pressed="{{ 'false' if past else 'true' }}">Upcoming <span></span></button>
       <button type="button" data-period="past" aria-controls="eventList" aria-pressed="{{ 'true' if past else 'false' }}">Past events <span></span></button>
     </div>

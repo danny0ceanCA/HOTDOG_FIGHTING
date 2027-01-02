@@ -76,6 +76,12 @@ def _story_match(article, story_slug, bout, names, name_counts):
                for name, opponent in ((red, blue), (blue, red)))
 
 
+def is_interview_kind(kind):
+    """Editorial interviews and Q&As can also be published as regular stories."""
+    kind = (kind or '').strip().casefold()
+    return 'interview' in kind or kind == 'q&a'
+
+
 def matchup_board(event, slug, lineup, stories, interview_key=None, *, ufc=False):
     endpoint = 'event_page' if ufc else 'amateur_event_page'
     base = url_for(endpoint, slug=slug)
@@ -104,7 +110,8 @@ def matchup_board(event, slug, lineup, stories, interview_key=None, *, ufc=False
             kind = article.get('type') or 'Story'
             post = dict(title=article['title'], path=link, story_id=story_slug, day=article.get('published_on'),
                         anchor=f'event-story-{story_slug}' if ufc else story_slug,
-                        interview=not ufc and 'interview' in kind.casefold(), external=article if ufc else None)
+                        interview=not ufc and is_interview_kind(kind),
+                        external=article if ufc else None)
             targets = [k for k,b in choices.items() if _story_match(article, story_slug, b, names[k], counts)]
         post.update(position=len(posts), targets=[k for k in targets if k in choices])
         posts.append(post)

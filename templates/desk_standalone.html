@@ -1,38 +1,59 @@
 <section class="desk-ed" aria-labelledby="standalone-title">
     <header class="desk-ed-header">
-        <p class="desk-ed-kicker">California Regional</p>
+        <p class="desk-ed-kicker">Regional coverage</p>
         <h1 id="standalone-title">Standalone interviews</h1>
-        <p class="desk-ed-subtitle">Choose a guest, a topic, and how long Hotdog has for the interview.</p>
+        <p class="desk-ed-subtitle">Invite a guest without choosing an event. The published interview will appear on the state page under the sport you select.</p>
         {% if config.INTERVIEW_PREVIEW %}<p>Preview links open on this computer. Use the live Interview Desk to invite a guest on another device.</p>{% endif %}
     </header>
     {% for message in get_flashed_messages() %}<p class="ld-notice" role="status">{{ message }}</p>{% endfor %}
     <section class="desk-ed-panel" aria-labelledby="new-guest">
-        <h2 id="new-guest">Invite a guest</h2>
+        <header class="desk-ed-panel-heading"><h2 id="new-guest">Invite a guest</h2></header>
         {% if error %}<p class="desk-ed-alert" role="alert">{{ error }}</p>{% endif %}
         <form method="post" class="desk-ed-form">
             {{ form_token() }}<input type="hidden" name="request_id" value="{{ form_id }}">
-            <label for="guest-name">Guest name</label>
-            <input id="guest-name" name="name" value="{{ fields.name }}" maxlength="100" required>
-            <label for="guest-role">Role (optional)</label>
-            <input id="guest-role" name="guest_role" value="{{ fields.guest_role }}" maxlength="100" placeholder="Coach, promoter, photographer…">
+            <div class="desk-article-meta">
+                <div>
+                    <label for="guest-name">Guest name</label>
+                    <input id="guest-name" name="name" value="{{ fields.name }}" maxlength="100" required>
+                </div>
+                <div>
+                    <label for="guest-role">Role (optional)</label>
+                    <input id="guest-role" name="guest_role" value="{{ fields.guest_role }}" maxlength="100" placeholder="Coach, promoter, photographer…">
+                </div>
+            </div>
+            <div class="desk-article-meta">
+                <div>
+                    <label for="guest-state">State</label>
+                    <select id="guest-state" name="state" required>
+                        <option value="">Choose a state</option>
+                        {% for code, name in regional_state_names|dictsort(by='value') %}
+                        <option value="{{ code }}"{% if fields.state == code %} selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="guest-sport">Sport</label>
+                    <select id="guest-sport" name="sport">
+                        <option value="mma">MMA</option>
+                        <option value="boxing"{% if fields.sport == 'boxing' %} selected{% endif %}>Boxing</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="guest-minutes">Length in minutes (1–{{ max_minutes }})</label>
+                    <input id="guest-minutes" name="minutes" type="number" min="1" max="{{ max_minutes }}" step="1" value="{{ fields.minutes }}" required>
+                </div>
+            </div>
             <label for="guest-topic">Private interviewer notes</label>
             <p id="guest-topic-help">What should Hotdog ask about? These notes guide the conversation.</p>
             <textarea id="guest-topic" name="topic" rows="3" maxlength="600" aria-describedby="guest-topic-help" required>{{ fields.topic }}</textarea>
-            <label for="guest-minutes">Interview length in minutes (1–{{ max_minutes }})</label>
-            <input id="guest-minutes" name="minutes" type="number" min="1" max="{{ max_minutes }}" step="1" value="{{ fields.minutes }}" required>
-            <label for="guest-sport">Regional feed for the article</label>
-            <select id="guest-sport" name="sport">
-                <option value="mma">MMA</option>
-                <option value="boxing"{% if fields.sport == 'boxing' %} selected{% endif %}>Boxing</option>
-            </select>
             <div class="desk-ed-actions"><button type="submit" class="desk-ed-button desk-ed-primary">Create private invite</button></div>
         </form>
     </section>
     <section class="desk-ed-panel" aria-labelledby="guest-list">
-        <h2 id="guest-list">Guest interviews</h2>
+        <header class="desk-ed-panel-heading"><h2 id="guest-list">Guest interviews</h2></header>
         {% for item in guests %}
-        <article class="desk-ed-panel" id="guest-{{ item.guest_id }}">
-            <p class="desk-ed-kicker">{{ 'Boxing' if item.sport == 'boxing' else 'MMA' }} · {% if item.submitted_by %}Submitted interview · {{ {'queued':'Writing queued','written':'Scheduled','review':'Writing held','writer_failed':'Writing failed'}.get(item.article_state, item.status) }}{% else %}{{ item.interview_minutes }} min · {{ 'Revoked' if item.revoked_at else 'Expired' if item.expired else item.status }}{% endif %}</p>
+        <article class="desk-guest" id="guest-{{ item.guest_id }}">
+            <p class="desk-ed-kicker">{{ regional_state_names.get(item.coverage_state, item.coverage_state|upper) }} {{ 'Boxing' if item.sport == 'boxing' else 'MMA' }} · {% if item.submitted_by %}Submitted interview · {{ {'queued':'Writing queued','written':'Scheduled','review':'Writing held','writer_failed':'Writing failed'}.get(item.article_state, item.status) }}{% else %}{{ item.interview_minutes }} min · {{ 'Revoked' if item.revoked_at else 'Expired' if item.expired else item.status }}{% endif %}</p>
             <h3>{{ item.participant_name }}{% if item.guest_role %} · {{ item.guest_role }}{% endif %}</h3>
             <p>{{ item.topic }}</p>
             {% if item.status == 'Invited' and not item.expired %}
@@ -50,6 +71,6 @@
             </div>
             {% endif %}
         </article>
-        {% else %}<p>Your guest interviews will appear here once you create an invite.</p>{% endfor %}
+        {% else %}<p class="desk-guest">Your guest interviews will appear here once you create an invite.</p>{% endfor %}
     </section>
 </section>

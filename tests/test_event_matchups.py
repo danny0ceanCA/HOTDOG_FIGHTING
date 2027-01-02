@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -7,6 +8,7 @@ import time
 from bs4 import BeautifulSoup
 
 from app import create_app
+from amateur_coverage import ARTICLES_BY_EVENT
 from event_matchups import lineup_weight
 from interview_preview import register_interview_desk
 from matchup_videos import youtube_id
@@ -58,11 +60,12 @@ class EventMatchups(TestCase):
         self.assertIn('Burbank Marriott', header.text)
         self.assertEqual(header.time['datetime'], '2026-12-19')
         self.assertEqual(header.select_one('[data-share-path]')['data-share-path'], self.path)
+        self.assertIsNotNone(page.select_one('.fight-reads .coverage-pager[hidden]'))
+        self.assertFalse(page.select('.fight-more'))
         self.assertFalse(page.select('.fight-panel:not([hidden]), .fight-ballot:not([hidden]), .fight-row[aria-current]'))
         self.assertIn('Interviews (4)', page.select_one('.interview-switch').text)
         self.assertEqual(page.select_one('.event-stories-title h3').text, 'Articles')
-        self.assertEqual(page.select_one('.story-filters [aria-pressed=true]').text,
-                         f"All ({len(page.select('#event-stories li'))})")
+        self.assertEqual(page.select_one('.story-filters [aria-pressed=true]').text, 'Articles')
         self.assertEqual(len(page.select('#event-stories [data-interview]')), 4)
         self.assertFalse(page.select('.fight-story .interview-mic'))
         self.assertEqual(len(page.select('#event-stories li')), len(page.select('.fight-story')))
@@ -77,8 +80,7 @@ class EventMatchups(TestCase):
         landing = self.page()
         self.assertFalse(landing.select('.fight-detail:not([hidden]), .fight-ballot:not([hidden])'))
         self.assertIn('Interviews (5)', landing.select_one('.interview-switch').text)
-        self.assertEqual(landing.select_one('.story-filters [aria-pressed=true]').text,
-                         f"All ({len(landing.select('#event-stories li')) + 1})")
+        self.assertEqual(landing.select_one('.story-filters [aria-pressed=true]').text, 'Articles')
         clip = landing.select_one('#event-clips a')
         self.assertEqual(clip.get_text(strip=True), 'Interview')
         self.assertIn('Video interview', clip['aria-label'])
@@ -86,6 +88,26 @@ class EventMatchups(TestCase):
         self.assertEqual(self.page(clip['href']).select_one('.fight-panel:not([hidden])')['data-fight'], pair.key)
         self.assertEqual(self.page(first['href']).select_one('.fight-panel:not([hidden])')['data-fight'],
                          first['data-select-fight'])
+
+    def test_state_video_opens_current_bout_and_omits_replaced_pair(self):
+        pair = matchup_for(*self.other)
+        videos = self.app.extensions['matchup_videos']
+        videos.put(self.path, pair.key, pair.red_id, self.other[0], 'Video with Brayan', 'abc123XYZ_1')
+        videos.put(self.path, 'old', pair.red_id, self.other[0], 'Replaced matchup', 'abc123XYZ_2')
+
+        def clips(state):
+            with patch('matchup_videos.cached_amateur_lineup', return_value=self.rows):
+                page = self.page('/regional/states/' + state)
+            stories = json.loads(page.select_one('#regional-state-data').string)['stories']
+            return [story for story in stories if story.get('video')]
+
+        clip, = clips('ca')
+        self.assertTrue(clip['interview'])
+        self.assertEqual(clip['link'], self.path + '?matchup=' + pair.key + '#matchup')
+        self.assertEqual(clip['guest'], self.other[0])
+        self.assertEqual(clips('tx'), [])
+        videos.remove(self.path, pair.key, pair.red_id, 'abc123XYZ_1')
+        self.assertEqual(clips('ca'), [])
 
     def test_reorder_share_alias_and_substitution(self):
         page = self.page()
@@ -167,6 +189,31 @@ class EventMatchups(TestCase):
                               [a['href'] for a in second.select('.fight-story')])
         self.assertIn('Brendan Farnsworth Plans His Get-Back', first.select_one('.fight-related').text)
         self.assertIn('Brendan Farnsworth Plans His Get-Back', second.select_one('.fight-others').text)
+
+    def test_interview_filter_includes_whole_card_when_viewing_one_matchup(self):
+        selected = matchup_for(*self.pair)
+        other = matchup_for(*self.other)
+        self.app.extensions['matchup_videos'].put(
+            self.path, other.key, other.red_id, self.other[0], 'Other bout video', 'abc123XYZ_1')
+        path = self.path + '?matchup=' + selected.key
+        for kind, count in [('Q&A', 2), ('Coach interview', 2), ('Report', 1)]:
+            with self.subTest(kind=kind), patch.dict(ARTICLES_BY_EVENT, {self.slug: {
+                'conversation': dict(type=kind, title='A conversation', published_on='2026-12-10',
+                                     poll_pair=self.pair),
+            }}):
+                page = self.page(path)
+                self.assertIn(f'Interviews ({count})', page.select_one('.interview-switch').text)
+                self.assertEqual(page.select_one('#event-clips a')['data-select-fight'], other.key)
+                self.assertEqual(len(page.select('.fight-reads [data-interview]')), count - 1)
+                self.assertEqual(len(page.select('.fight-reads .story-filters')), 1)
+                self.assertEqual(len(page.select('.fight-related .story-title')), 1)
+
+    def test_event_without_interviews_offers_an_empty_interviews_view(self):
+        with patch.dict(ARTICLES_BY_EVENT, {self.slug: {}}):
+            page = self.page()
+        self.assertIn('Interviews (0)', page.select_one('.interview-switch').text)
+        self.assertIsNotNone(page.select_one('.no-interviews[hidden]'))
+        self.assertFalse(page.select('.fight-reads [data-interview], #event-clips'))
 
     def test_approved_one_two_and_withdraw(self):
         videos = self.app.extensions['matchup_videos']

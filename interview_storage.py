@@ -90,13 +90,14 @@ class PublishedInterview(InterviewIdentity):
     guest_role: str = ''
     sport: str = ''
     staff_pen_name: str = ''
+    coverage_state: str = 'ca'
 
     @classmethod
     def from_publication(cls, fighter, opponent, title, body, published_at, kind, transcript=None,
-                         coach_name='', guest_id='', guest_role='', sport='', staff_pen_name=''):
+                         coach_name='', guest_id='', guest_role='', sport='', staff_pen_name='', coverage_state='ca'):
         quote, answered = verified_corner(body, transcript) if kind == 'fighter' and transcript else ('', False)
         return cls(fighter, opponent, title, body, published_at, kind, quote, answered, coach_name,
-                   guest_id, guest_role, sport, staff_pen_name)
+                   guest_id, guest_role, sport, staff_pen_name, coverage_state)
 
     @property
     def published_on(self):
@@ -146,6 +147,8 @@ class Interview(InterviewIdentity):
     source_summary: str = ''
     source_transcript: str = ''
     staff_pen_name: str = ''
+    # Standalone interviews published before state selection belonged to California.
+    coverage_state: str = 'ca'
 
     def publish(self, timestamp):
         self.status = 'Published'
@@ -167,7 +170,7 @@ class Interview(InterviewIdentity):
         if self.interview_kind not in ('coach', 'standalone', 'demo'):
             del details['fighter'], details['opponent']
         if self.interview_kind != 'standalone':
-            for field_name in ('guest_role', 'topic', 'sport'):
+            for field_name in ('guest_role', 'topic', 'sport', 'coverage_state'):
                 del details[field_name]
             if self.interview_kind != 'demo':
                 del details['guest_id']
@@ -278,7 +281,7 @@ class InterviewStore:
                                details->>'title', details->>'body', details->>'published_at',
                                COALESCE(details->>'interview_kind','fighter'), {turns_column}, COALESCE(details->>'coach_name',''),
                                COALESCE(details->>'guest_id',''), COALESCE(details->>'guest_role',''), COALESCE(details->>'sport',''),
-                               COALESCE(details->>'staff_pen_name','')
+                               COALESCE(details->>'staff_pen_name',''), COALESCE(details->>'coverage_state','ca')
                         FROM amateur_interviews WHERE details->>'status' = 'Published'"""
             with self._connect() as conn:
                 rows = conn.execute(query + (' AND event_slug = %s' if slug else ''),
@@ -288,7 +291,8 @@ class InterviewStore:
             with self._lock:
                 items = [(event_slug, PublishedInterview.from_publication(item.fighter, item.opponent, item.title, item.body,
                           item.published_at, item.interview_kind, item.transcript if slug and with_corners else None,
-                          item.coach_name, item.guest_id, item.guest_role, item.sport, item.staff_pen_name))
+                          item.coach_name, item.guest_id, item.guest_role, item.sport, item.staff_pen_name,
+                          item.coverage_state))
                          for event_slug, entries in self._previews.items() if slug is None or event_slug == slug
                          for item in entries.values() if item.status == 'Published']
         return sorted(items, key=lambda row: (row[1].published_at or '', row[0], row[1].fighter), reverse=True)

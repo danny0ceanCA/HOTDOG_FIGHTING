@@ -128,6 +128,46 @@ class InterviewSubmissionTests(TestCase):
         with patch('interview_articles.request_json', return_value=output):
             self.assertIsNone(write_feature('mock', 'mock', 'standalone', None, item))
 
+    def test_standalone_destination_survives_submission_and_publication(self):
+        headers = {'Authorization': 'Bearer ' + self.aiden}
+        payload = dict(state='MA', sport='boxing', guest='Sample Coach', role='Trainer',
+                       submission_id='guest-1', on_record=True, summary=self.summary)
+        check = self.client.post(self.endpoint + '/test', json=payload, headers=headers)
+        self.assertEqual(check.json['state'], 'ma')
+        self.assertFalse(check.json['queued'])
+        for invalid in ('', 'xx', None, ['ma']):
+            self.assertEqual(self.client.post(self.endpoint, json=dict(payload, state=invalid),
+                                              headers=headers).status_code, 422)
+        response = self.client.post(self.endpoint, json=payload, headers=headers)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json['state'], 'ma')
+        self.assertEqual(self.client.post(self.endpoint, json=dict(payload, state='ca'), headers=headers).status_code, 409)
+        store = LocalInterviewStore(self.private, COVERAGE)
+        with store.card('standalone', write=True) as entries:
+            item, = entries.values()
+            item.title = 'Preparing for fight night'
+            item.body = 'The coach discussed training.'
+            item.publish(datetime.now().astimezone().isoformat())
+        path = '/regional/interviews/' + interview_article_key(item)
+
+        def edition(state):
+            page = BeautifulSoup(self.client.get(f'/regional/states/{state}?sport=boxing').data, 'html.parser')
+            return json.loads(page.select_one('#regional-state-data').string)['stories']
+
+        story, = [row for row in edition('ma') if row['link'] == path]
+        self.assertTrue(story['interview'])
+        self.assertEqual((story['sport'], story['guest'], story['role']), ('boxing', 'Sample Coach', 'Trainer'))
+        self.assertIsNone(story['eventPath'])
+        self.assertNotIn(path, [row['link'] for row in edition('ca')])
+        article = BeautifulSoup(self.client.get(path).data, 'html.parser')
+        self.assertEqual(article.main['data-regional-state'], 'ma')
+        self.assertEqual(article.main['data-event-slug'], 'standalone')
+        self.assertIn('Massachusetts Boxing', article.select_one('.regional-breadcrumbs').get_text())
+        self.assertIn('Sample Coach', article.select_one('[aria-label="Interview guest"]').get_text())
+        self.assertEqual(article.select_one('.story-card-return')['href'],
+                         '/regional/states/ma?sport=boxing&coverage=interviews#stories')
+        self.assertNotIn(self.summary, article.get_text())
+
     def test_event_submission_reaches_its_own_state_and_spotlight_catalog(self):
         slug = 'nv-lfa-248'
         payload = dict(event=slug, submission_id='nevada-1', guest='Guest Fighter', on_record=True,

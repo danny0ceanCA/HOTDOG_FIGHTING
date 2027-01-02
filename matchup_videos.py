@@ -66,6 +66,35 @@ class MatchupVideos:
                          FROM matchup_interviews WHERE event_path=? ORDER BY fighter''', (path,))
             return [dict(zip(('pair_key','fighter_id','fighter','title','video_id'), row)) for row in rows]
 
+    def regional_interviews(self, state):
+        """Only surface approved videos still attached to a public matchup in this state."""
+        prefix = url_for('amateur_event_page', slug='').rstrip('/') + '/'
+        try:
+            with self.transaction() as db:
+                rows = db('''SELECT event_path,pair_key,fighter_id,fighter,title FROM matchup_interviews
+                             WHERE event_path LIKE ? ORDER BY event_path,fighter''',
+                          (prefix + '%',)).fetchall()
+        except (sqlite3.Error, psycopg.Error) as exc:
+            current_app.logger.warning('State interview videos unavailable (%s)', type(exc).__name__)
+            return []
+        filename = current_app.config['DB_FILE']
+        pairs = {}
+        videos = []
+        for path, key, fighter_id, fighter, title in rows:
+            slug = path.removeprefix(prefix)
+            if slug not in pairs:
+                # Published videos can outlive their event's calendar listing.
+                event = regional_event(filename, slug)
+                pairs[slug] = {}
+                if event and event['calendar_visible'] and event['state'] == state:
+                    lineup = event_bout_lineup(event, cached_amateur_lineup(filename, slug))
+                    pairs[slug] = {p.key: (p.red_id, p.blue_id) for _, p in confirmed(card_rows(event, lineup))}
+            if fighter_id in pairs[slug].get(key, ()):
+                videos.append(dict(event_slug=slug, story_slug=key, title=title, guest=fighter, kind='Video interview',
+                                   interview=True, video=True, published_on=None,
+                                   path=url_for('amateur_event_page', slug=slug, matchup=key, _anchor='matchup')))
+        return videos
+
     def put(self, path, pair, person, fighter, title, video_id):
         with self.transaction() as db:
             db('''INSERT INTO matchup_interviews (event_path,pair_key,fighter_id,fighter,title,video_id)

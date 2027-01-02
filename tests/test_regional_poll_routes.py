@@ -57,7 +57,7 @@ class RegionalPollRouteTests(unittest.TestCase):
                          csrf=second_form.select_one('[name=csrf]')['value'])).status_code, 303)
         self.assertEqual([s.text.strip() for s in self.page(path).select('.pick-result')], ['50% (1)', '50% (1)'])
         legacy = self.page(self.event.replace('/regional/', '/amateur/'))
-        self.assertEqual(legacy.select_one('[aria-pressed=true]')['value'], red['value'])
+        self.assertEqual(legacy.select_one('.bout-poll button[name=choice][aria-pressed=true]')['value'], red['value'])
         vote.update(choice=blue['value'], view='poll')
         changed = self.client.post(path, data=vote)
         self.assertEqual(changed.location, path)

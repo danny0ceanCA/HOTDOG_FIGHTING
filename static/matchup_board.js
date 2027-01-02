@@ -16,6 +16,12 @@
     const clips = root.querySelector('#event-clips');
     const filters = root.querySelector('.story-filters');
     const reads = root.querySelector('.fight-reads');
+    const noInterviews = reads.querySelector('.no-interviews');
+    const noCoverage = reads.querySelector('.no-coverage');
+    const listArea = reads.querySelector('.coverage-items');
+    const pager = reads.querySelector('.coverage-pager');
+    const pageSize = 4;
+    const positions = {articles: 1, interviews: 1};
     const find = key => panels.find(p => p.dataset.fight === key);
     const focus = el => el.focus({preventScroll:true});
     const jump = el => el.scrollIntoView({block:'start',behavior:'instant'});
@@ -64,8 +70,60 @@
     }
     let selected = null;
     let filtering = false;
+    let articlesExpanded = false;
+
+    function paginate(target) {
+        const tab = filtering ? 'interviews' : 'articles';
+        // On a selected bout the video player sits above the list. Keep the
+        // clip index accessible here too when videos are the only coverage.
+        const includeClips = filtering || !find(selected) || !headlines.length;
+        const entries = [...listArea.querySelectorAll('li')];
+        const items = entries.filter(item => item.hasAttribute('data-story-position')
+            ? !filtering || item.hasAttribute('data-interview') : includeClips);
+        const pages = Math.ceil(items.length / pageSize);
+        if (target) positions[tab] = Math.floor(items.indexOf(target) / pageSize) + 1;
+        const page = positions[tab] = Math.max(1, Math.min(positions[tab], pages));
+        const visible = new Set(items.slice((page - 1) * pageSize, page * pageSize));
+        entries.forEach(item => {item.hidden = !visible.has(item);});
+        related.hidden = !related.querySelector('li:not([hidden])');
+        others.hidden = !others.querySelector('li:not([hidden])');
+        if (clips) clips.hidden = !clips.querySelector('li:not([hidden])');
+        listArea.scrollTop = 0;
+
+        const total = entries.length;
+        reads.classList.toggle('paged-coverage', total > 0);
+        reads.style.setProperty('--coverage-rows', Math.min(total, pageSize));
+        pager.hidden = total <= pageSize;
+        pager.replaceChildren();
+        if (pager.hidden) return;
+        const label = document.createElement('span');
+        label.setAttribute('role', 'status');
+        label.textContent = items.length ? 'Page ' + page + ' of ' + pages : '0 interviews';
+        pager.append(label);
+        if (pages <= 1) return;
+        function add(text, number, name) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = text;
+            button.setAttribute('aria-label', name);
+            button.setAttribute('aria-controls', listArea.id);
+            if (page === number) button.setAttribute('aria-current', 'page');
+            button.disabled = number < 1 || number > pages;
+            button.onclick = () => {
+                positions[tab] = number;
+                paginate();
+                focus(pager.querySelector('[aria-current]'));
+            };
+            pager.append(button);
+        }
+        add('‹', page - 1, 'Previous page');
+        const first = Math.max(1, Math.min(page - 1, pages - 2));
+        for (let n = first; n <= Math.min(first + 2, pages); n++) add(n, n, 'Page ' + n);
+        add('›', page + 1, 'Next page');
+    }
 
     function expandStories(open) {
+        articlesExpanded = open;
         const limit = find(selected) ? 3 : 6;
         const items = [...others.querySelectorAll('#event-stories li')];
         const extra = Math.max(0, items.length - limit);
@@ -78,35 +136,39 @@
             'Show ' + extra + ' more ' + (extra === 1 ? 'article' : 'articles');
     }
 
-    function filterInterviews(on) {
+    function showStories(on, target) {
         filtering = on;
         filters?.querySelectorAll('button').forEach(button => {
             button.setAttribute('aria-pressed', String(button.matches('.interview-switch') === on));
         });
-        expandStories(false);
+        // The interview index spans the whole event. Leave the bout and its player mounted.
+        const key = on ? null : find(selected)?.dataset.fight;
+        const first = related.querySelector('ul');
+        const rest = others.querySelector('#event-stories');
+        for (const story of headlines) {
+            const match = key && story.dataset.fights.split(' ').includes(key);
+            story.hidden = false;
+            (match ? first : rest).append(story);
+        }
+        if (clips) clips.hidden = !!key;
+        if (noInterviews) noInterviews.hidden = !on;
+        if (noCoverage) noCoverage.hidden = on;
+        related.hidden = !first.childElementCount;
+        if (filters) {
+            others.querySelector('.event-stories-title h3').textContent =
+                related.hidden ? 'Articles' : 'More from this event';
+        }
+        others.hidden = (!rest.childElementCount && (!clips || clips.hidden)) || (on && !!noInterviews);
+        if (pager) paginate(target);
+        else expandStories(articlesExpanded);
     }
     filters?.querySelectorAll('button').forEach(button => {
         button.onclick = () => {
             const on = button.matches('.interview-switch');
-            if (on !== filtering) filterInterviews(on);
+            if (on !== filtering) showStories(on);
         };
     });
-    more.onclick = () => expandStories(more.getAttribute('aria-expanded') !== 'true');
-
-    function showStories(key) {
-        const first = related.querySelector('ul');
-        const rest = others.querySelector('#event-stories');
-        for (const story of headlines) {
-            story.hidden = false;
-            const match = key && story.dataset.fights.split(' ').includes(key);
-            (match ? first : rest).append(story);
-        }
-        if (clips) clips.hidden = !!key;
-        if (filters) filters.hidden = !!key;
-        related.hidden = !first.childElementCount;
-        others.hidden = !rest.childElementCount && (!clips || clips.hidden);
-        filterInterviews(false);
-    }
+    if (more) more.onclick = () => expandStories(more.getAttribute('aria-expanded') !== 'true');
 
     function showCard(open) {
         if (!scroll) return;
@@ -142,7 +204,9 @@
         }
         panels.forEach(p => {p.hidden = p !== next;});
         ballots.forEach(el => {el.hidden = el.dataset.ballot !== key;});
-        showStories(next?.dataset.fight);
+        articlesExpanded = false;
+        positions.articles = 1;
+        showStories(false);
         rows.forEach(row => {
             if (row.dataset.selectFight === key) {
                 row.setAttribute('aria-current','true');
@@ -166,9 +230,9 @@
         if (selected !== key) select(key);
         const list = anchor && rail.contains(anchor);
         showCard(!!list);
-        if (anchor?.matches('li[data-story-position][hidden]')) {
-            filterInterviews(false);
-            expandStories(true);
+        if (anchor?.matches('li[data-story-position]') && (filtering || anchor.hidden)) {
+            showStories(false, anchor);
+            if (more) expandStories(true);
         }
         if (anchor && (target || poll || list || anchor === detail || anchor.matches('li[data-story-position],#coverage-heading'))) jump(anchor);
     }
@@ -214,6 +278,6 @@
     window.addEventListener('popstate',restore);
     window.addEventListener('hashchange',restore);
     if (filters) filters.hidden = false;
-    expandStories(false);
+    showStories(false);
     layout();
 })();

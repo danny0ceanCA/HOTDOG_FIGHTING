@@ -309,7 +309,7 @@ class StandaloneInterviewTests(unittest.TestCase):
         path = Path(self.enterContext(TemporaryDirectory())) / 'desk.sqlite3'
         store = LocalInterviewStore(path, {})
         guest = Interview(self.guest_name, '', interview_kind='standalone', guest_id='guest-1',
-                          status='Published', title='Ringside', body='Published story.', sport='boxing',
+                          status='Published', title='Ringside', body='Published story.', sport='boxing', coverage_state='tx',
                           topic=self.topic, guest_role=self.role, transcript=[['Guest', 'Private answer.']],
                           published_at='2026-12-06T12:00:00+00:00')
         with store.card('standalone', write=True) as entries:
@@ -321,9 +321,49 @@ class StandaloneInterviewTests(unittest.TestCase):
         self.assertEqual(slug, 'standalone')
         self.assertEqual((story.participant_name, story.guest_role, story.sport),
                          (self.guest_name, self.role, 'boxing'))
+        self.assertEqual(story.coverage_state, 'tx')
         self.assertEqual(interview_article_key(story), interview_article_key(guest))
         self.assertFalse(hasattr(story, 'transcript'))
         self.assertFalse(hasattr(story, 'topic'))
+
+    def test_preexisting_guest_interviews_stay_in_california(self):
+        store = LocalInterviewStore(Path(self.enterContext(TemporaryDirectory())) / 'desk.sqlite3', {})
+        guest = Interview(self.guest_name, '', interview_kind='standalone', guest_id='old-guest',
+                          status='Published', title='Ringside', body='Published story.', sport='boxing')
+        details = guest.storage_details()
+        del details['coverage_state']
+        with store.transaction(write=True) as conn:
+            conn.execute('INSERT INTO interviews VALUES (?, ?, ?, ?, ?)',
+                         ('standalone', *guest.storage_pair, guest.expires.isoformat(), json.dumps(details)))
+        with store.card('standalone') as entries:
+            self.assertEqual(entries[guest.storage_pair].coverage_state, 'ca')
+        self.assertEqual(store.publications('standalone')[0][1].coverage_state, 'ca')
+        self.assertNotIn('coverage_state', Interview('A', 'B').storage_details())
+
+    def test_guest_state_selector_validates_and_preserves_the_destination_on_replacement(self):
+        desk = self.page(self.owner, self.desk_path)
+        options = desk.select('#guest-state[required] option[value]:not([value=""])')
+        self.assertEqual([option.text for option in options],
+                         sorted(self.app.jinja_env.globals['regional_state_names'].values()))
+        fields = self.owner_form()
+        for state in ('', 'zz'):
+            self.assertEqual(self.post(self.owner, self.desk_path, **fields, state=state).status_code, 422)
+        invalid = self.post(self.owner, self.desk_path, **dict(fields, topic='', state='tx'))
+        self.assertIsNotNone(BeautifulSoup(invalid.data, 'html.parser').select_one('#guest-state [value=tx][selected]'))
+        original, = self.create(dict(fields, state='tx'))
+        self.assertEqual(self.post(self.owner, self.desk_path, **fields, state='ca').status_code, 409)
+        desk = self.page(self.owner, self.desk_path)
+        self.assertIn('Texas Boxing', desk.select_one('article .desk-ed-kicker').text)
+        form = desk.select_one('article form[action$="/manage-invite"]')
+        params = {el['name']: el['value'] for el in form.select('input[type=hidden]')}
+        self.assertEqual(self.post(self.owner, form['action'], **params, action='replace').status_code, 303)
+        replacement = self.page(self.owner, self.desk_path).select_one('article [data-share-path] a')['href']
+        self.assertNotEqual(urlsplit(replacement).path, original)
+        with self.store.card('standalone', write=True) as entries:
+            item, = entries.values()
+            self.assertEqual(item.coverage_state, 'tx')
+            item.publish(datetime.now(timezone.utc).isoformat())
+        self.assertEqual(self.store.publications('standalone')[0][1].coverage_state, 'tx')
 
     def test_duration_field_rejects_invalid_values_and_accepts_both_limits(self):
         control = self.page(self.owner, self.desk_path).select_one('input[name=minutes]')

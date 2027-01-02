@@ -167,7 +167,7 @@ def create_preview_app(db_file=None, database_url=None, *, local_interview_db=No
         database_url = configured_url if database_url is None else database_url
     if database_url and not session_key:
         raise RuntimeError('INTERVIEW_SESSION_KEY is required for the Postgres Interview Desk.')
-    app = create_app(db_file, discussion_database_url=database_url)
+    app = create_app(db_file, discussion_database_url=database_url, nationwide_preview=True)
     app.config.update(INTERVIEW_PREVIEW=True, TEMPLATES_AUTO_RELOAD=True,
                       INTERVIEW_PERSISTENT=bool(local_store or database_url), SESSION_COOKIE_NAME=cookie_name,
                       LOCAL_INTERVIEW_SQLITE=local_store is not None,
@@ -348,7 +348,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 return store().publications(slug, with_corners=True)
             return store().publications(slug)
         except STORAGE_ERRORS as error:
-            if request.endpoint in ('amateur', 'amateur_event_page', 'submit_event_comment', 'friday_fight_sheet'):
+            if request.endpoint in ('amateur', 'regional_state', 'amateur_event_page', 'submit_event_comment', 'friday_fight_sheet'):
                 app.logger.warning('Published interviews unavailable (%s)', type(error).__name__)
                 return []
             raise
@@ -368,12 +368,14 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             key = interview_article_key(item)
             body = without_sources(item.body or '')
             lead = next((p for p in body.splitlines() if p.strip() and not p.startswith('## ')), '')
-            yield dict(event_slug=slug, story_slug=key.rsplit('-', 1)[-1], title=item.title,
-                       kind=item.article_kind, interview=True,
-                       coverage_sport=item.sport if slug == STANDALONE_SLUG else None,
-                       summary=shorten(lead, width=200, placeholder='…'),
-                       published_on=item.published_on.isoformat() if item.published_on else None,
-                       published_at=item.published_at or '', path=url_for('preview_interview_article', slug=slug, key=key))
+            story = dict(event_slug=slug, story_slug=key.rsplit('-', 1)[-1], title=item.title,
+                         kind=item.article_kind, interview=True, summary=shorten(lead, width=200, placeholder='…'),
+                         published_on=item.published_on.isoformat() if item.published_on else None,
+                         published_at=item.published_at or '', path=url_for('preview_interview_article', slug=slug, key=key))
+            if slug == STANDALONE_SLUG:
+                story.update(coverage_sport=item.sport, coverage_state=item.coverage_state,
+                             guest=item.participant_name, role=item.guest_role)
+            yield story
 
     app.extensions['regional_interview_feed'] = regional_interview_feed
 
@@ -889,6 +891,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
         form_id = request.form.get('request_id', '') if writing else token_urlsafe(24)
         fields = {key: ' '.join(request.form.get(key, '').split()) for key in ('name', 'guest_role', 'topic', 'sport')}
         fields['minutes'] = request.form.get('minutes', '5').strip()
+        # Older open forms omitted the state and published in California.
+        fields['state'] = request.form.get('state', 'ca' if writing else '').strip().lower()
         error = ''
         with store().card(STANDALONE_SLUG, write=writing) as entries:
             if writing:
@@ -897,6 +901,8 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 if not (re.fullmatch(r'[0-9]{1,3}', fields['minutes']) and
                         1 <= int(fields['minutes']) <= MAX_STANDALONE_MINUTES):
                     error = f'Choose an interview length between 1 and {MAX_STANDALONE_MINUTES} whole minutes.'
+                elif fields['state'] not in app.jinja_env.globals['regional_state_names']:
+                    error = 'Choose a state for the published interview.'
                 elif not (0 < len(fields['name']) <= 100 and len(fields['guest_role']) <= 100 and
                         0 < len(fields['topic']) <= 600 and fields['sport'] in ('mma', 'boxing')
                         and all(value.isprintable() for value in fields.values() if value)):
@@ -904,11 +910,12 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
                 else:
                     item = Interview(fields['name'], '', interview_kind='standalone', guest_id=form_id,
                                      topic=fields['topic'], sport=fields['sport'], guest_role=fields['guest_role'],
-                                     interview_minutes=int(fields['minutes']),
+                                     coverage_state=fields['state'], interview_minutes=int(fields['minutes']),
                                      invited_at=datetime.now(timezone.utc).isoformat())
                     existing = entries.setdefault(item.storage_pair, item)
-                    if (existing.fighter, existing.guest_role, existing.topic, existing.sport, existing.interview_minutes) != (
-                            item.fighter, item.guest_role, item.topic, item.sport, item.interview_minutes):
+                    if (existing.fighter, existing.guest_role, existing.topic, existing.sport,
+                        existing.coverage_state, existing.interview_minutes) != (
+                            item.fighter, item.guest_role, item.topic, item.sport, item.coverage_state, item.interview_minutes):
                         abort(409, 'This form has already been used. Reopen the desk to create a new invitation.')
                     flash(f'Private invite created for {item.fighter}.')
                     return redirect(url_for('standalone_desk', _anchor='guest-' + form_id), code=303)
@@ -1547,7 +1554,7 @@ def register_interview_desk(app, database_url, owner_hash, preview=False, local_
             if item is None:
                 abort(404)
             article = dict(title=item.title, type=item.article_kind, body=item.body, published_on=item.published_on,
-                           guest=item.participant_name, role=item.guest_role, sport=item.sport,
+                           guest=item.participant_name, role=item.guest_role, sport=item.sport, state=item.coverage_state,
                            staff_pen_name=item.staff_pen_name)
             return discussion_page(None, 'preview_interview_article', 'submit_interview_comment',
                                    thread_key=interview_thread_key(item), article=article)

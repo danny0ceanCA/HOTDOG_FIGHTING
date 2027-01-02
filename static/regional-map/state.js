@@ -26,8 +26,9 @@
   }
   function storyActions(story) {
     const actions = textNode('div', '', 'map-story-actions');
-    actions.append(storyLink(textNode('a', 'Read article'), story));
-    if (story.eventPath) {
+    const action = story.video ? 'Watch interview' : story.interview ? 'Read interview' : 'Read article';
+    actions.append(storyLink(textNode('a', action), story));
+    if (story.eventPath && !story.video) {
       actions.append(eventLink(textNode('a', 'View event page'), story.eventPath));
     }
     return actions;
@@ -160,6 +161,11 @@
     }
   }
   const blocks = ['stories','events'];
+  const storyBlock = get('stories');
+  const categories = storyBlock.querySelectorAll('[data-coverage]');
+  let coverage = storyBlock.querySelector('[data-coverage][aria-pressed=true]').dataset.coverage;
+  let storyViews = {};
+  const storyKey = () => filter + '-' + coverage;
   const eventBlock = get('events');
   const periods = eventBlock.querySelectorAll('[data-period]');
   let period = eventBlock.dataset.regionalSection;
@@ -195,9 +201,11 @@
     const label = dayLabel(entry);
     if(story){
       metadata.append(textNode('b',entry.kind));
-      const date = textNode('time',label);
-      date.dateTime = entry.day;
-      metadata.append(date);
+      if (label) {
+        const date = textNode('time',label);
+        date.dateTime = entry.day;
+        metadata.append(date);
+      }
     }else{
       const start = asDate(entry.day);
       const badge = document.createElement('time');
@@ -215,6 +223,10 @@
     }
     title.append(link);
     content.append(metadata,title);
+    if (story && entry.video) {
+      const context = [entry.guest, entry.event].filter(Boolean).join(' · ');
+      if (context) content.append(textNode('p', context));
+    }
     if (story && lead) {
       if (entry.summary) content.append(textNode('p', entry.summary));
       content.append(storyActions(entry));
@@ -233,6 +245,20 @@
   }
   function searchText(value) {
     return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  }
+  function storyRows(){
+    // Keep the full written feed, including reported interviews. Videos live only in Interviews.
+    const stories = edition.stories.filter(entry => entry.sport === filter);
+    const lists = {
+      articles: stories.filter(entry => !entry.video),
+      interviews: stories.filter(entry => entry.interview)
+    };
+    for(const button of categories){
+      button.setAttribute('aria-pressed',String(coverage===button.dataset.coverage));
+      button.querySelector('span').textContent=lists[button.dataset.coverage].length;
+    }
+    storyBlock.dataset.regionalSection=coverage==='interviews' ? 'interviews' : 'coverage';
+    return lists[coverage];
   }
   function eventRows(){
     const cutoff = mapDay > edition.mapFrom ? mapDay : edition.mapFrom;
@@ -253,11 +279,10 @@
   function renderBlock(type, page=0){
     const block=get(type);
     const query=searchText(block.querySelector('input').value);
-    const items=type==='stories' ? edition.stories : eventRows();
+    const items=type==='stories' ? storyRows() : eventRows();
     const rows=items.filter(entry=>{
-      if(entry.sport!==filter) return false;
       if(!query) return true;
-      const index=searchText([entry.title,entry.venue,entry.event,entry.kind,entry.summary,entry.city,entry.body,dayLabel(entry),entry.sport].join(' '));
+      const index=searchText([entry.title,entry.venue,entry.event,entry.kind,entry.guest,entry.role,entry.summary,entry.city,entry.body,dayLabel(entry),entry.sport].join(' '));
       return query.split(' ').every(term=>index.includes(term));
     });
     const lastPage = Math.max(0, Math.ceil(rows.length / pageSize) - 1);
@@ -271,7 +296,7 @@
     if(!rows.length){
       const sport = sportName(filter)+' ';
       empty.textContent=query ? 'No matches. Try another name or clear the search.' :
-        type==='stories' ? 'You’re caught up on '+sport+'stories in '+edition.name+'.' :
+        type==='stories' ? 'No '+sport+coverage+' published in '+edition.name+' yet.' :
         'No '+period+' '+sport+'events listed in '+edition.name+'.';
     }
     const pager=block.querySelector('.pager');
@@ -329,6 +354,29 @@
         }
       });
     }
+  }
+  function listView(type){
+    const block=get(type);
+    return {
+      expanded:!block.querySelector('.search-row').hidden,
+      search:block.querySelector('input').value,
+      page:Number(block.dataset.page)
+    };
+  }
+  function restoreList(type,{expanded=false,search='',page=0}={}){
+    const block=get(type);
+    block.querySelector('.search-row').hidden=!expanded;
+    block.querySelector('[aria-expanded]').setAttribute('aria-expanded',String(expanded));
+    block.querySelector('input').value=search;
+    renderBlock(type,page);
+  }
+  for(const button of categories){
+    button.addEventListener('click',()=>{
+      if(coverage===button.dataset.coverage)return;
+      storyViews[storyKey()]=listView('stories');
+      coverage=button.dataset.coverage;
+      restoreList('stories',storyViews[storyKey()]);
+    });
   }
   function selectPeriod(next){
     if(next===period)return;
@@ -468,6 +516,8 @@
   }
 
   function showSport(kind){
+    const switching=kind!==filter;
+    if(switching)storyViews[storyKey()]=listView('stories');
     mapDay=todayOnMap();
     filter=kind;
     selected=0;
@@ -485,7 +535,9 @@
         ? 'See Upcoming Events below for cards without a mapped city.'
         : 'No upcoming '+sportName(filter)+' events listed in '+edition.name+'.';
     }
-    for(const type of blocks) renderBlock(type);
+    if(switching)restoreList('stories',storyViews[storyKey()]);
+    else renderBlock('stories',Number(storyBlock.dataset.page)||0);
+    renderBlock('events');
     renderPins();
   }
   function renderPins(reveal=true) {
@@ -529,16 +581,11 @@
   // Save the UI on its own history entry. Drop stale state when switching regions.
   function rememberMap(){
     const lists={};
-    for(const id of blocks){
-      const section=get(id);
-      lists[id]={
-        expanded:!section.querySelector('.search-row').hidden,
-        search:section.querySelector('input').value,
-        page:Number(section.dataset.page)
-      };
-    }
+    for(const id of blocks)lists[id]=listView(id);
     const url=new URL(location.href);
     url.searchParams.set('sport',filter);
+    if(coverage==='interviews')url.searchParams.set('coverage','interviews');
+    else url.searchParams.delete('coverage');
     if(period==='past'){
       url.searchParams.set('events','past');
       url.hash='events';
@@ -546,7 +593,7 @@
       url.searchParams.delete('events');
       if(url.hash==='#events')url.hash='';
     }
-    const mapView={mode:'events',filter,spreadIndex,selected,lists,top:scrollY};
+    const mapView={mode:'events',filter,spreadIndex,selected,lists,storyViews,top:scrollY};
     try{history.replaceState({...history.state,mapView},'',url)}catch{}
   }
   function restoreMap(saved){
@@ -556,13 +603,8 @@
       selected=Math.min(saved.selected,Math.max(0,visible.length-1));
       renderPins();
     }
-    for(const type of blocks){
-      const section=get(type), list=saved.lists[type];
-      section.querySelector('.search-row').hidden=!list.expanded;
-      section.querySelector('[aria-expanded]').setAttribute('aria-expanded',String(list.expanded));
-      section.querySelector('input').value=list.search;
-      renderBlock(type,list.page);
-    }
+    storyViews=saved.storyViews||{};
+    for(const type of blocks)restoreList(type,saved.lists[type]);
     window.scrollTo(0,saved.top);
   }
   region.addEventListener('input',rememberMap);

@@ -161,7 +161,8 @@ def register_invite_controls(app, get_store, require_owner, numbered_roster):
                 # Replace the one unused reservation in place, including at a full cap.
                 entries[pair] = Interview(*bout, interview_kind=item.interview_kind, coach_name=item.coach_name,
                                           interview_minutes=item.interview_minutes, invited_at=now,
-                                          guest_id=item.guest_id, guest_role=item.guest_role, topic=item.topic, sport=item.sport)
+                                          guest_id=item.guest_id, guest_role=item.guest_role, topic=item.topic,
+                                          sport=item.sport, coverage_state=item.coverage_state)
         if standalone:
             flash(f'Private link { "revoked" if action == "revoke" else "replaced" } for {item.fighter}.')
             return redirect(url_for('standalone_desk', _anchor='guest-' + item.guest_id), code=303)

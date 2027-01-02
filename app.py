@@ -52,9 +52,8 @@ def refresh_amateur_data(db_file):
     return counts
 
 
-def create_app(db_file=None, discussion_database_url=None):
+def create_app(db_file=None, discussion_database_url=None, *, nationwide_preview=False):
     app = Flask(__name__)
-    app.jinja_env.globals['regional_state_names'] = REGIONAL_STATES
     app.secret_key = os.getenv('INTERVIEW_SESSION_KEY') or token_urlsafe(32)
     app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
@@ -107,7 +106,7 @@ def create_app(db_file=None, discussion_database_url=None):
     init_coverage(app.config['DB_FILE'])
     init_amateur_events(app.config['DB_FILE'])
     regional_database = os.getenv('INTERVIEW_DATABASE_URL', '') if discussion_database_url is None else discussion_database_url
-    state_names = REGIONAL_STATES
+    state_names = STATES if nationwide_preview else REGIONAL_STATES
     if regional_database and os.getenv('NATIONWIDE_ENABLED') == '1':
         nationwide = NationwideStore(regional_database)
         nationwide.initialize()
@@ -115,7 +114,7 @@ def create_app(db_file=None, discussion_database_url=None):
         app.extensions['nationwide'] = nationwide
         app.config['NATIONWIDE_ENABLED'] = True
         state_names = STATES
-        app.jinja_env.globals['regional_state_names'] = state_names
+    app.jinja_env.globals['regional_state_names'] = state_names
     spotlight = Spotlight(app, regional_database)
     app.extensions['regional_spotlight'] = spotlight
     register_weekly_pages(app)
@@ -254,13 +253,15 @@ def create_app(db_file=None, discussion_database_url=None):
         ]
         if 'regional_interview_feed' in app.extensions:
             stories.extend(app.extensions['regional_interview_feed']())
+        if state_page:
+            stories.extend(app.extensions['matchup_videos'].regional_interviews(state))
         for story in state_feature_stories():
             if story['state'] == state:
                 calendars[story['sport']]['coverage'].append(story)
         for story in stories:
             slug = story['event_slug']
             if category := story.get('coverage_sport'):
-                if state == 'ca':
+                if state == story.get('coverage_state', 'ca'):
                     calendars[category]['coverage'].append(story)
                 continue
             if slug not in events:

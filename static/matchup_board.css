@@ -161,22 +161,68 @@
     background:#f7f4ec;
     box-shadow:0 3px 10px #142e4b0d;
 }
-.fight-reads:has(>.fight-related[hidden]+.fight-others[hidden]) {border:0;background:none;box-shadow:none;padding:0}
+.fight-reads:not(:has(.story-filters)):has(.fight-related[hidden]+.fight-others[hidden]) {border:0;background:none;box-shadow:none;padding:0}
 .fight-reads #coverage-heading {top:0}
 .fight-detail:not([hidden])+.fight-reads {margin-top:20px}
 .fight-reads h3 {margin:0}
 .fight-reads .event-stories-title {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}
 .fight-reads .event-stories-title h3 {flex:1 1 auto;font:900 clamp(24px,2.6vw,32px)/1.12 Arial,sans-serif;letter-spacing:-.04em;color:var(--hf-navy)}
-.fight-reads>div>h3 {font:bold 19px/1.25 Arial,sans-serif;letter-spacing:-.02em}
-.fight-reads>div>h3,.fight-reads .event-stories-title {padding-bottom:9px;border-bottom:1px solid var(--hf-line);position:relative}
-.fight-reads>div>h3::after,.fight-reads .event-stories-title::after {content:"";position:absolute;left:0;bottom:-1px;width:32px;height:3px;background:var(--hf-mustard)}
-.story-filters {display:inline-flex;gap:2px;padding:2px;border:1px solid #cbc6b9;border-radius:6px;background:var(--hf-paper)}
-.story-filters button {display:inline-flex;gap:5px;align-items:center;justify-content:center;white-space:nowrap;min-height:32px;background:none;border:0;border-radius:4px;padding:5px 10px;font-size:13px;font-weight:bold}
-.story-filters button:hover {background:var(--hf-ticket)}
-.story-filters button[aria-pressed=true] {background:var(--hf-navy);color:var(--hf-paper)}
-.story-filters button[aria-pressed=false] .interview-mic {color:var(--hf-red)}
+.fight-reads .event-stories-title {padding-bottom:9px;border-bottom:1px solid var(--hf-line)}
+.story-filters {display:flex;align-items:stretch;gap:clamp(14px,2.2vw,28px);flex-wrap:wrap;border-bottom:1px solid var(--hf-line)}
+.story-filters button {
+    display:inline-flex;align-items:center;gap:7px;position:relative;
+    min-height:44px;padding:0 0 10px;background:none;border:0;
+    font-size:clamp(21px,2.3vw,28px);font-weight:900;letter-spacing:-.04em
+}
+.story-filters button[aria-pressed=false] {color:var(--hf-muted)}
+.story-filters button:hover,.story-filters .interview-mic {color:var(--hf-red)}
+.story-filters button[aria-pressed=true]::after {
+    content:"";position:absolute;inset:auto 0 -1px;height:4px;background:var(--hf-mustard)
+}
+.story-filters:not([hidden]) ~ .coverage-items .fight-related:not(:has(li)) + .fight-others .event-stories-title {display:none}
+.story-filters:not([hidden]) ~ .coverage-items .event-stories-title {border:0;padding:0}
+.fight-reads .fight-related>h3,
+.story-filters:not([hidden]) ~ .coverage-items .event-stories-title h3 {
+    display:flex;align-items:center;gap:10px;margin-top:13px;
+    color:var(--hf-navy);font:normal 19px/1.15 var(--hf-wordmark-font);
+    text-transform:uppercase;letter-spacing:.035em
+}
+.fight-reads .fight-related>h3::before,
+.story-filters:not([hidden]) ~ .coverage-items .event-stories-title h3::before {
+    content:"";width:18px;height:15px;margin-left:3px;transform:skew(-18deg);
+    background:repeating-linear-gradient(90deg,var(--hf-mustard) 0 4px,transparent 4px 7px)
+}
+.fight-reads .fight-related>h3::after,
+.story-filters:not([hidden]) ~ .coverage-items .event-stories-title h3::after {
+    content:"";flex:1;border-top:1px solid #adb4b5
+}
+.paged-coverage .coverage-items {
+    height:calc(var(--coverage-rows) * 70px);
+    overflow-y:auto;overflow-anchor:none;scrollbar-width:thin;scrollbar-color:#778493 transparent;
+}
+.coverage-items :focus-visible {outline-offset:-3px}
+.coverage-pager {
+    min-height:53px;display:flex;align-items:center;justify-content:center;gap:6px;
+    border-top:1px solid var(--hf-line);padding-top:9px
+}
+.coverage-pager span {font:700 13px Arial;color:var(--hf-muted);margin-right:auto}
+.coverage-pager button {
+    display:grid;place-items:center;background:var(--hf-paper);font:bold 14px Arial;
+    border:1px solid var(--hf-ink);border-radius:2px;box-shadow:2px 2px var(--hf-ink);
+    width:36px;height:36px;padding:0
+}
+.coverage-pager button:first-of-type,.coverage-pager button:last-of-type {font-size:22px}
+.coverage-pager button:disabled {cursor:default;opacity:.38;box-shadow:none}
+.coverage-pager button:enabled:hover {background:var(--hf-ticket)}
+.coverage-pager button[aria-current=page] {background:var(--hf-mustard)}
+.fight-reads .no-interviews {font-size:15px;line-height:1.5;color:var(--hf-muted)}
 .fight-reads #event-clips li:last-child {border-bottom:1px solid var(--hf-line)}
-.fight-related:not([hidden])+.fight-others {margin-top:19px}
+.fight-reads .event-clip::before {
+    content:"▶ Video";display:inline-block;margin-right:8px;vertical-align:2px;
+    background:var(--hf-navy);color:var(--hf-paper);padding:3px 6px;
+    font:700 10px/1.25 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase
+}
+.fight-related:not([hidden])+.fight-others {margin-top:5px}
 .fight-reads ul {list-style:none;margin:0;padding:0}
 .fight-reads li {margin:0;padding:0;border-bottom:1px solid var(--hf-line);overflow-wrap:anywhere}
 .fight-reads li:not(:has(~ li:not([hidden]))) {border-bottom:0}
@@ -301,11 +347,14 @@
  .event-page-content {padding:14px}
  .event-page-content .event-when-where {font-size:12px;flex-basis:166px}
  .fight-reads li a.fight-story.story-title,.fight-reads .event-clip {font-size:15px}
- .story-filters button {font-size:12px;gap:3px;padding:5px 7px;min-height:35px}
+ .story-filters {gap:16px}
+ .story-filters button {font-size:clamp(17px,4.8vw,21px);gap:4px;padding-bottom:6px}
  .fight-reads .event-stories-title {gap:6px}
  .fight-reads {padding:17px 12px 6px}
  .fight-reads .headline-copy {width:28px}
- .fight-related:not([hidden])+.fight-others {margin-top:13px}
- .fight-reads>div>h3 {font-size:18px}
+ .paged-coverage .coverage-items {height:calc(var(--coverage-rows) * 85px)}
+ .coverage-pager {gap:5px}
+ .coverage-pager button {width:34px;height:36px}
+ .coverage-pager span {font-size:12px}
  .fight-reads .regional-story-card {gap:4px}
 }

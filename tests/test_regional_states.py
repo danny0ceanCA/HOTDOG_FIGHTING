@@ -98,6 +98,22 @@ class RegionalStateTests(TestCase):
         for path in ['/regional/states/xx', '/regional/states/ca?sport=invalid']:
             self.assertEqual(self.client.get(path).status_code, 404)
 
+    def test_editorial_interviews_keep_their_story_links_in_the_interviews_tab(self):
+        slug = 'battle-at-the-hive-5'
+        stories = {key: dict(title=key, type=kind, body='Sample', published_on='2026-12-10')
+                   for key, kind in [('coach', 'Coach interview'), ('guest', 'Q&A'), ('feature', 'Feature')]}
+        with patch.dict(ARTICLES_BY_EVENT[slug], stories, clear=True):
+            page = BeautifulSoup(self.client.get('/regional/states/ca?coverage=interviews').data, 'html.parser')
+        self.assertEqual([button['data-coverage'] for button in page.select('#stories [data-coverage]')],
+                         ['articles', 'interviews'])
+        rows = json.loads(page.select_one('#regional-state-data').string)['stories']
+        prefix = '/regional/events/' + slug
+        interviews = [row for row in rows if row['eventPath'] == prefix and row['interview']]
+        self.assertCountEqual([row['title'] for row in interviews], ['coach', 'guest'])
+        for row in interviews:
+            self.assertEqual(row['onCard'], prefix + '#' + row['title'])
+            self.assertEqual(row['link'], prefix + '/stories/' + row['title'])
+
     def test_state_page_offers_two_sports_and_defaults_to_mma(self):
         for query, sport in [('', 'mma'), ('?sport=all', 'mma'), ('?sport=boxing', 'boxing')]:
             with self.subTest(query=query):

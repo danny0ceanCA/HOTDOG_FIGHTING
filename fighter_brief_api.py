@@ -193,6 +193,7 @@ def register_fighter_brief_api(app, get_cards, get_event, get_roster, get_store,
                 'guest': 'Example Guest',
                 'role': 'Fighter',
                 'sport': 'mma',
+                'state': 'ca',
                 'on_record': True,
                 'transcript': [
                     {'speaker': 'guest', 'text': 'In this fictional interview I describe adding an extra round of '
@@ -207,19 +208,27 @@ def register_fighter_brief_api(app, get_cards, get_event, get_roster, get_store,
         try:
             if slug == STANDALONE_SLUG:
                 sport = payload.get('sport')
+                state = payload.get('state', 'ca')
+                if not isinstance(state, str) or state.strip().lower() not in app.jinja_env.globals['regional_state_names']:
+                    raise ValueError('Use a two-letter state code for the standalone interview.')
+                state = state.strip().lower()
             else:
                 event = get_event(slug)
                 if not event['calendar_visible']:
                     raise NotFound()
                 sport = event['category']
+                state = event.get('state', 'ca')
             item = submitted_interview(payload, slug, sport, g.brief_contributor)
+            if slug == STANDALONE_SLUG:
+                item.coverage_state = state
             if test_only:
                 return reply(dict(
                     valid=True, test_only=True, queued=False, published=False,
-                    event=None if slug == STANDALONE_SLUG else slug, sport=sport,
+                    event=None if slug == STANDALONE_SLUG else slug, sport=sport, state=state,
                     writer_configured=article_writer_ready, submission_id=payload['submission_id'],
                     submission_endpoint='/api/interview-articles', example_payload=example,
-                    event_instructions='For event coverage, replace sport with event using the slug from the event URL.',
+                    event_instructions='For standalone interviews send state and sport. For event coverage, replace both '
+                                       'with event using the slug from the event URL.',
                     transcript_instructions='Send transcript or summary with at least 25 words of on-record '
                                             'material. Label transcript turns guest or interviewer for direct quotes.',
                 ))
@@ -227,10 +236,11 @@ def register_fighter_brief_api(app, get_cards, get_event, get_roster, get_store,
                 return reply({'error': 'Interview writing is temporarily unavailable.'}, 503)
             with get_store().card(slug, write=True) as entries:
                 existing = entries.setdefault(item.storage_pair, item)
-                if existing.submission_fingerprint != item.submission_fingerprint:
+                if (existing.submission_fingerprint != item.submission_fingerprint
+                        or (slug == STANDALONE_SLUG and existing.coverage_state != state)):
                     return reply({'error': 'This submission ID already belongs to different material.'}, 409)
                 created = existing is item
-                result = dict(event=slug, submission_id=payload['submission_id'], article_state=existing.article_state,
+                result = dict(event=slug, state=state, submission_id=payload['submission_id'], article_state=existing.article_state,
                               publish_after=existing.publish_after, published=existing.status == 'Published')
             return reply(result, 201 if created else 200)
         except NotFound:

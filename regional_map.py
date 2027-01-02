@@ -11,6 +11,7 @@ from flask import url_for
 
 from amateur_coverage import COVERAGE, event_bout_lineup, supplemental_bouts
 from amateur_events import cached_amateur_lineup
+from event_matchups import is_interview_kind
 from regional_editorial import publication_time
 
 
@@ -79,11 +80,16 @@ def state_edition(state, name, calendars, today):
             if story.get('event_title'):
                 event_path = url_for('amateur_event_page', slug=story['event_slug'])
             anchor = 'interview-' + story['story_slug'] if story['interview'] else story['story_slug']
-            item = dict(sport=sport, title=story['title'], kind=story['kind'], link=path, interview=story['interview'],
+            item = dict(sport=sport, title=story['title'], kind=story['kind'], link=path,
+                        interview=story['interview'] or is_interview_kind(story['kind']),
                         event=story.get('event_title'), eventPath=event_path,
                         onCard=f'{event_path}#{anchor}' if event_path else path,
                         summary=story.get('summary'), venue=story.get('venue'),
                         day=story['published_on'])
+            if story.get('guest'):
+                item.update(guest=story['guest'], role=story.get('role', ''))
+            if story.get('video'):
+                item.update(video=True, onCard=path)
             if location := locations.get(story['event_slug']):
                 item['city'] = location[0]
             # Sort using the same timezone-aware timestamps as the regional feed.
